@@ -1,28 +1,8 @@
-// Copy constructors of the framework's exception classes and two folded
-// member getters (Win32\Classes.cpp; RTTI names; framework-r11). The
-// compiler uses the copy constructors when it copies a thrown exception
-// object (catch by value, the error report).
-//
-// Win32::CException::CException_copy (0x00610690) and
-// Win32::CRunTimeError::CRunTimeError_copy (0x00610510): (const CException&
-//   other, mostDerived) ret 8: if mostDerived, the virtual-base pointer (+4)
-//   = 0x65d898 / 0x65d884; +0 = CObject's vtable 0x65d67c; the message (+8)
-//   made empty with the low byte of mostDerived as allocator byte and
-//   assigned other's message (assign(x, 0, npos) inlined: shares the buffer
-//   when it can); +0 = 0x65d890 / 0x65d744. EAX = this. (Their code for a
-//   copy from the object itself, where the message would be its own
-//   argument, can't run: a constructor's object is never its argument.)
-// GetMemberString1c (0x00613910, a folded getter; callers: the
-//   CHResult location and the like): (string* result) ret 4: *result =
-//   copy of the string at +0x1c (made empty with the low byte of `result`
-//   as allocator byte, then assign(x, 0, npos) inlined). EAX = result.
-// GetMemberDword18 (0x00613900, a folded getter): EAX = the dword at +0x18
-//   (4 bytes, hooked through the padding after it).
+// Members the exceptions with a code or a location share.
 
 #include "game/framework/exceptions.h"
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -41,9 +21,7 @@ framework::CException::CException(const CException& other) : CObject(other), mes
 
 framework::CRunTimeError::CRunTimeError(const CRunTimeError& other) : CException(other) {}
 
-// The same function for the callers that hold the exception's base class (the
-// caught object is a CHResult, or another class with its code there).
-// Purpose: returns the error code of a caught exception.
+// The error code of a caught exception.
 std::uint32_t framework::CException::GetCode() const { return static_cast<const framework::CHResult*>(this)->code; }
 
 }  // namespace s3re::game

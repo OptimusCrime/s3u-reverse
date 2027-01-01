@@ -83,7 +83,7 @@ constexpr std::int32_t kDefaultGuiFont = 17;     // GetStockObject's DEFAULT_GUI
 constexpr std::int32_t kBoldWeight = 700;        // FW_BOLD
 constexpr std::uint8_t kShiftJisCharset = 0x80;  // SHIFTJIS_CHARSET
 constexpr std::uint8_t kDefaultCharset = 1;      // DEFAULT_CHARSET
-constexpr std::uint32_t kJapanese = 7;           // GameConfig::Dword28 for the Japanese version (probably)
+constexpr std::uint32_t kJapanese = 7;           // GameConfig::Language for the Japanese version (probably)
 
 struct LogFont {          // LOGFONTA
     std::int32_t height;  // +0x00
@@ -219,7 +219,7 @@ void CTextSurface::AddFont(std::int32_t font, const std::string* face, std::int3
     std::memset(&logFont, 0, sizeof(logFont));
     // unbounded, as the original
     std::strcpy(logFont.face, face->c_str());
-    const std::uint32_t language = g_config->Dword28();
+    const std::uint32_t language = g_config->Language();
     logFont.height = height;
     logFont.charset = language == kJapanese ? kShiftJisCharset : kDefaultCharset;
     if (static_cast<std::uint8_t>(bold) != 0) {

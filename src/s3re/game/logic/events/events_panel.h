@@ -1,7 +1,5 @@
 #pragma once
 
-// What events_panel.cpp offers the other files.
-
 #include "game/logic/events/process_events.h"
 
 namespace s3re::game::events {

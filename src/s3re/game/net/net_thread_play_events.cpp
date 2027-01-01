@@ -1,45 +1,18 @@
-// CNetThread::PlayEventsFromFile (0x0046b080, Dirk\Net.cpp; b2-part2):
-// thiscall, no arguments, EAX not read (CNetThread::Step). The game's -play
-// option: feeds the packets of the event file (written by -record) to the
-// network code as if they had arrived.
-//
-//   Only with the byte +0x8a (playing). While a packet was read before
-//   (+0x90, its ExecuteStep, non-zero) and that step is at most 300 steps
-//   past MinActivePlayerStep 0x46dc60 (unsigned difference, +0x90 read
-//   again after the call), nothing happens. Otherwise, in a loop:
-//   - a packet from the event file (+0x94, CEventFile::ReadEvent 0x49de10;
-//     none: done); its ExecuteStep (the unaligned dword at +6) to +0x90;
-//     with the byte +0x88 the DebugLog "NET: Event queued for ExecuteStep:
-//     %u";
-//   - a CAnnounceType (operator new(0x30); null: 0; else 0x49d820(packet,
-//     now +0x378, &player_active +0x23d)), inserted into the sorted pointer
-//     vector +0x198 at the index its slot 3 (find(&element, 3, &index))
-//     gives (0 for an empty vector), inlined: an index past the length ->
-//     the error hook 0x59f200 and the length, a negative one -> the hook
-//     and 0; full (length == capacity): the hook, then no growth (grow 0)
-//     or a failing resize 0x429a00 -> nothing inserted (the element leaks,
-//     as in the original), else the length clamped to the new capacity;
-//     the element stored at the end or the tail moved up one; length and
-//     filled counted up;
-//   - CNetThread::OnNetAnnounce 0x46cbd0(packet), the byte +0x23c = 1;
-//   - the next packet only while this one's ExecuteStep is at most
-//     MinActivePlayerStep + 300.
-//   EH map 0x675e18: the new block deleted when the constructor throws.
+// The -play option of a network game (Dirk\Net.cpp).
 
 #include "game/net/event_file_layout.h"
 #include "game/net/net_help_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
-#include "game/framework/game_new.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <utility>
 #include <vector>
 
 namespace s3re::game {
@@ -59,8 +32,7 @@ std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
 
 S3RE_METHOD(0x0046b080, net::NetThread::PlayEventsFromFile);
 
-// Purpose: The -play option: replays the packets recorded by -record, each
-// handed to the network code as if it had just arrived, up to 300 steps
+// Replays the packets recorded by -record, each handed to the network code as if it had just arrived, up to 300 steps
 // ahead of the slowest player.
 void net::NetThread::PlayEventsFromFile() {
     if (playing == 0) {
@@ -73,19 +45,21 @@ void net::NetThread::PlayEventsFromFile() {
         }
     }
     for (;;) {
-        std::uint8_t* const packet = event_file->ReadEvent();
-        if (packet == nullptr) {
+        net::PacketBytes event = event_file->ReadEvent();
+        if (event == nullptr) {
             return;
         }
-        play_next_step = ExecuteStepOf(packet);
+        const std::uint8_t* const packet = event.get();
+        const std::uint32_t step = ExecuteStepOf(packet);
+        play_next_step = step;
         if (debug_log != 0) {
-            DebugLog(texts::kNetEventQueued, ExecuteStepOf(packet));
+            DebugLog(texts::kNetEventQueued, step);
         }
-        pending.Insert(new net::CAnnounceType(packet, now, player_active));
+        pending.Insert(net::CAnnounceType(std::move(event), now, player_active));
         Hooked_CNetThread_OnNetAnnounce(this, packet);
         step_changed = 1;
         const std::uint32_t limit = MinActivePlayerStep() + kLookAheadSteps;
-        if (ExecuteStepOf(packet) > limit) {
+        if (step > limit) {
             return;
         }
     }

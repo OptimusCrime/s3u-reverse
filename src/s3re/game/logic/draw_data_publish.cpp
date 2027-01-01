@@ -1,9 +1,4 @@
-// CLogicThread::PublishDrawData (0x0051f0e0; Volker\LogicDraw.cpp): ()
-//   thiscall; the end of PrepareDrawData 0x51f110 (which returns its EAX).
-//   Exchanges the filled draw-data buffer (+0x3d0) into the shared slot
-//   (*(+0x3cc), InterlockedExchange through S3.EXE's import), keeps the
-//   buffer that was there as the next one to fill, and sets the draw event
-//   (+0x3d4, Win32::CEvent::Set 0x42cf80); EAX is Set's.
+// Hands over the draw data that CLogicThread::PrepareDrawData filled.
 
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -20,8 +15,8 @@
 
 namespace s3re::game {
 
-// Purpose: Hands the draw data the logic thread just filled to the draw
-// thread (swapping buffers with it) and wakes the draw thread up.
+// Hands the draw data the logic thread just filled to the draw thread (swapping buffers with it) and wakes the draw
+// thread up.
 std::uint32_t CLogicThread::PublishDrawData() {
     draw_data = draw_slot->Exchange(std::move(draw_data));
     return draw_event->Set();

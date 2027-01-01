@@ -25,7 +25,7 @@ constexpr std::uint32_t kTitleFormat = 0x25;
 constexpr std::uint32_t kTitleFont = 7;
 
 // The user name of the last log-on.
-const std::string& StoredLoginName() { return *g_config.get().String14(); }
+const std::string& StoredLoginName() { return *g_config.get().PlayerName(); }
 
 }  // namespace
 
@@ -64,7 +64,7 @@ CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
 
     // 0x4391e9: the check box; the caller's texts.
     remember_box.SetTooltipTextId(kRememberTooltip);
-    remember_box.SetChecked(g_config.get().Byte24());
+    remember_box.SetChecked(g_config.get().ClanFlag());
     if (prefill != 0) {
         name_edit.SetText(nameText);
         password_edit.SetText(passwordText);

@@ -62,7 +62,7 @@ void CLobbyDialog::CloseDownloadDialog() {
     if (download->GetError() != 0) {
         return;
     }
-    g_config.get().SetLobbyPair148(banner_image.id, banner_image.second);
+    g_config.get().SetBannerIds(banner_image.id, banner_image.second);
     if (download != nullptr) {
         download->Delete();
     }

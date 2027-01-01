@@ -89,9 +89,9 @@ void SetUpMissionCd(CNationSelectDialog* dialog, gfx::CGraphicsData* graphics) {
     dialog->mission_cd_picture0.command_id = 17;
     dialog->mission_cd_picture2.command_id = 19;
     SetCaption(dialog->caption1);
-    SetText(dialog->mission_cd_text0, graphics->TextAddress(0x90126, g_config.get().Dword28()));
-    SetText(dialog->mission_cd_text1, graphics->TextAddress(0x90127, g_config.get().Dword28()));
-    SetText(dialog->mission_cd_text2, graphics->TextAddress(0x90128, g_config.get().Dword28()));
+    SetText(dialog->mission_cd_text0, graphics->TextAddress(0x90126, g_config.get().Language()));
+    SetText(dialog->mission_cd_text1, graphics->TextAddress(0x90127, g_config.get().Language()));
+    SetText(dialog->mission_cd_text2, graphics->TextAddress(0x90128, g_config.get().Language()));
     AddChildren(dialog,
                 {dialog->close_button.Element(), dialog->campaign_button0.Element(), dialog->campaign_button1.Element(),
                  dialog->campaign_button2.Element(), &dialog->mission_cd_text0, &dialog->mission_cd_text2,

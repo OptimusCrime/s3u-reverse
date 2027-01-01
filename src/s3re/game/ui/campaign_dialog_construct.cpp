@@ -41,7 +41,7 @@ bool InGroup(std::int32_t mission, std::int32_t group) {
 // One text view's text, scrolled to the top, transparent. The missions
 // 24..47 have the text in the configured variant.
 void FillView(CCampaignDialog* dialog, ui::CTextView& view, std::uint32_t textId) {
-    const std::uint32_t variant = InGroup(dialog->mission, 1) ? g_config.get().Dword28() : kAnyVariant;
+    const std::uint32_t variant = InGroup(dialog->mission, 1) ? g_config.get().Language() : kAnyVariant;
     view.SetText(OrEmpty(dialog->graphics->TextAddress(textId, variant)));
     view.ScrollTo(0);
     view.Element()->MakeTransparent();

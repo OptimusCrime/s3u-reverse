@@ -1,7 +1,4 @@
-// LobbyClient::CChatMessage (Dirk\lobbyclient.cpp; layout
-// lobby::ChatMessage in lobby_client_layout.h): one line of the lobby's
-// chat. The copy constructor and the destructor (0x5dc350) are the
-// compiler's.
+// One line of the lobby's chat (Dirk\lobbyclient.cpp).
 
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"

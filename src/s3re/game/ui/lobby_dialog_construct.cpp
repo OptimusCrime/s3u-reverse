@@ -2,7 +2,7 @@
 // day, server numbers), side menu, rooms, chat, games with their filters, private chats, and the columns beside the
 // chat.
 
-#include "game/framework/string_members.h"
+#include "game/class_types.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
@@ -63,9 +63,7 @@ void FillStatusList(gfx::CGraphicsData* graphics, ui::CListView& list) {
     }
 }
 
-void SetTooltipText(ui::CTextButton& button, const GameText& tip) {
-    SetStringMember10_4181f0(&button, OrEmpty(tip.c_str()));
-}
+void SetTooltipText(ui::CTextButton& button, const GameText& tip) { button.tooltip_text = tip; }
 
 }  // namespace
 
@@ -153,7 +151,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       shown_offset(0),
       download(nullptr),
       slot_ids{kAll, kAll, kAll},
-      option_mask(g_config.get().LobbyValue68()),
+      option_mask(g_config.get().GameZoneSelection()),
       default_send_button(nullptr),
       leaving(0),
       idle_functor(this, ui::On<&CLobbyDialog::OnIdle>),
@@ -331,7 +329,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     last_button.click_functor = &move_selection_functor;
     group_list.listener = &group_cell_functor;
 
-    g_config.get().GetLobbyPair148(&banner_image.id, &banner_image.second);
+    g_config.get().GetBannerIds(&banner_image.id, &banner_image.second);
     LoadBanner();
 }
 

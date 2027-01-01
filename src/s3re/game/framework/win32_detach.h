@@ -1,7 +1,5 @@
 #pragma once
 
-// What win32_detach.cpp offers the other files.
-
 #include <cstdint>
 
 namespace s3re::game {

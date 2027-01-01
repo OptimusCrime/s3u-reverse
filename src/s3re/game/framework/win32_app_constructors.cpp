@@ -1,51 +1,4 @@
-// Constructors of the application and messaged-thread classes
-// (Win32\Classes.cpp, DirectX\Gamebase.cpp; RTTI names; framework-r11).
-// Their virtual bases (Win32::CThread, Win32::CMessageQueue) are built by
-// the most derived class only: with `mostDerived` (the hidden last
-// argument) the constructor sets the virtual-base pointers, constructs the
-// CThread part (CThread::CThread 0x60df70) and the CMessageQueue part
-// (CMessageQueue::CMessageQueue 0x60d690, no window filter); then it calls
-// its base's constructor with mostDerived 0, sets its own fields, and
-// stores its vtables (the primary one, the CThread part's two, the
-// CMessageQueue part's, at the offsets of the virtual-base table) and the
-// vtordisps, as the destructors in win32_app_destructors.cpp do in reverse.
-// EAX = this. All of that is what a C++ compiler makes of these classes
-// (thread_layout.h); below only their own parts are written out.
-//
-// Win32::CMessagedThread::CMessagedThread (0x0060f290): (a, b, mostDerived)
-//   ret 0Ch: vbptr at +0 (0x65d7dc); CThread(+0xc)(a, b), CMessageQueue(+0x34);
-//   always +4 (the started event) = 0; vtables 0x65d7b8 / 0x65d7ac /
-//   0x65d79c, vtordisp entry - 0xc.
-// Win32::CApplication::CApplication (0x0060ec50): (instance, mostDerived)
-//   ret 8: vbptr at +4 (0x65d790), CThread(+0x10)(0, 0); +8 = instance; +0 =
-//   0x65d78c, the CThread part's 0x65d764 / 0x65d758, vtordisp entry - 0xc.
-//   A second application is an error: the assertion "Only one instance of
-//   CApplication allowed" (Classes.cpp line 245, ThrowAssertmentFailed
-//   0x6119b0). Otherwise the
-//   application pointer 0x7e9168 = this, the CThread part's handle =
-//   GetCurrentThread() (CWin32Handle::Set 0x60bf00, not owned) and its
-//   thread id (+0x14 of the part) = GetCurrentThreadId() (0x622a41).
-// Win32::CWindowedApp::CWindowedApp (0x0060f6b0): (instance, b, c,
-//   mostDerived) ret 10h: vbptrs +4 (0x65d844) and +0xc (0x65d838),
-//   CThread(+0x20), CMessageQueue(+0x4c); CApplication(instance, 0),
-//   CMessagedThread(+0xc)(0, 0, 0); +0x14 = b, +0x18 = c; vtables 0x65d830 /
-//   0x65d808 / 0x65d7fc / 0x65d7ec, vtordisps entry - 0x1c / entry - 0x48.
-// DirectX::CApplication::CApplication (0x005b8c50): (instance, b, c,
-//   mostDerived) ret 10h: vbptrs 0x65cc20 / 0x65cc14, CThread(+0x24),
-//   CMessageQueue(+0x50); CWindowedApp(instance, b, c, 0); +0x1c (active) =
-//   0; vtables 0x65cc08 / 0x65cbe0 / 0x65cbd4 / 0x65cbc4, vtordisps entry -
-//   0x20 / entry - 0x4c.
-// DirectX::CGameApp::CGameApp (0x005b52a0): (instance, b, c, mostDerived)
-//   ret 10h: vbptrs 0x65c90c / 0x65c900, CThread(+0x40), CMessageQueue(+0x6c);
-//   DirectX::CApplication(instance, b, c, 0); the thread bag at +0x20:
-//   CObject() (0x610320), +0x28..+0x38 = 0, +0x24 = 0x65c8f4, +0x20 =
-//   0x65c8ec, +0x24 = 0x65c8dc, +0x28 = 0x7f; vtables 0x65c8c0 / 0x65c898 /
-//   0x65c88c / 0x65c87c, vtordisps entry - 0x3c / entry - 0x68.
-// DirectX::CGameAppDraw::CGameAppDraw (0x005b58d0): (instance, b, c,
-//   mostDerived) ret 10h: vbptrs 0x65c9b8 / 0x65c9ac, CThread(+0x48),
-//   CMessageQueue(+0x74); CGameApp(instance, b, c, 0); +0x3c (main window) =
-//   0, +0x40 (owns it) = 1; vtables 0x65c98c / 0x65c964 / 0x65c958 /
-//   0x65c948, vtordisps entry - 0x44 / entry - 0x70.
+// Constructors of the application and messaged-thread classes (thread_layout.h).
 
 #include "game/framework/thread_layout.h"
 #include "game/globals.h"
@@ -80,17 +33,15 @@ using framework::CWindowedApp;
 
 }  // namespace
 
-// ---------------------------------------------------------------------------
-// The constructors
-// ---------------------------------------------------------------------------
+// --- The constructors
 
 namespace framework {
 
-// Purpose: constructor of a thread with a message queue.
+// Constructor of a thread with a message queue.
 CMessagedThread::CMessagedThread(std::uint32_t a, std::uint32_t b) : CThread(a, b), CMessageQueue(nullptr) {}
 
-// Purpose: constructor of the (one) application object: remembers it in
-// the application pointer and makes the current thread its thread.
+// Constructor of the (one) application object: a second one is an error. Remembers it in the application pointer and
+// makes the current thread its thread.
 CApplication::CApplication(void* programInstance) : CThread(0, 0), instance(programInstance) {
     if (g_app.get() != nullptr) {
         Win32_ThrowAssertmentFailed(texts::kOnlyOneApplication.c_str(), texts::kClassesFile.c_str(),
@@ -102,9 +53,6 @@ CApplication::CApplication(void* programInstance) : CThread(0, 0), instance(prog
     threadId = ThisThreadNumber();
 }
 
-// (Each class below: its two vbptrs are its CApplication's and its
-// CMessagedThread's; what CMessagedThread passes to the virtual bases counts
-// only when it is the whole object.)
 CWindowedApp::CWindowedApp(void* programInstance, const char* programCommandLine, std::uint32_t show)
     : CThread(0, 0),
       CMessageQueue(nullptr),
@@ -122,9 +70,7 @@ CGameApp::CGameApp(void* programInstance, const char* programCommandLine, std::u
 CGameAppDraw::CGameAppDraw(void* programInstance, const char* programCommandLine, std::uint32_t show)
     : CGameApp(programInstance, programCommandLine, show), mainWindow(nullptr) {}
 
-// A complete CGameAppDraw. C++ has no such object, the class is abstract, and
-// its compiled constructor ignores the hidden "most derived" argument; the
-// original's also constructs the virtual bases (nobody in the game asks for it).
+// A complete CGameAppDraw, whose class is abstract (nobody in the game asks for one).
 struct CGameAppDrawAlone final : CGameAppDraw {
     CGameAppDrawAlone(void* programInstance, const char* programCommandLine, std::uint32_t show)
         : CThread(0, 0), CMessageQueue(nullptr), CGameAppDraw(programInstance, programCommandLine, show) {}
@@ -134,9 +80,6 @@ struct CGameAppDrawAlone final : CGameAppDraw {
 static_assert(sizeof(CGameAppDrawAlone) == sizeof(CGameAppDraw));
 
 }  // namespace framework
-
-// The constructors under their second names: with the
-// hidden last argument, which C++ can't write.
 
 S3RE_METHOD(0x0060f290, framework::CMessagedThread::CMessagedThread);
 S3RE_METHOD(0x0060ec50, framework::CApplication::CApplication);

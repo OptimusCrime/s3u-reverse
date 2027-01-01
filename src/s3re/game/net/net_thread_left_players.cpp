@@ -1,60 +1,4 @@
-// CNetThread::UpdatePlayerPresence (0x0046e290; was Net_sub_46e290; Dirk\Net.cpp,
-// r20-part3): thiscall () ret 0; callers CNetThread::Step 0x46ab50,
-// ReceivePackets 0x46ada0 and MarkPlayerAndUpdate 0x46c6c0 (EAX clobbered
-// or passed on; left over here).
-//
-// For each player p (0..19):
-//   alive = not marked (+0x251[p]) and packets came from it (+0x23d[p]) and
-//   the game settings still have it as a network player
-//   (Net_IsLocalPlayerId 0x470440(p), AL; ECX = the session +0x44, unused).
-//   The local player (+0x9c) not alive: DebugLog "NET: ACHTUNG, der lokale
-//   Spieler ist nicht aktiv %i". +0x251[p] = 0, +0x23d[p] = alive (the AL
-//   as it is).(the AL
-//   as it is, not only 0 / 1).
-//   alive but not active before: ThrowAssertmentFailed("Es dürfen keine
-//   Spieler hinzustossen", Net.cpp, 1875) (can't happen: alive needs it).
-//   Not alive but active before (the player has left):
-//   - DebugLog "NET: player %u has left the game" and "NET: %u announces
-//     pending" (the pending packets, +0x198);
-//   - every pending packet acknowledged in its name (Acknowledge 0x49d890,
-//     AL: now acknowledged by everyone) is removed (the inlined removeAt:
-//     the checked index, the later pointers moved down (signed compare with
-//     length - 1), length and filled - 1; with length 0 the empty error hook
-//     0x59f200) and, when not null, its data freed (0x49d870) and the packet
-//     deleted;
-//   - with debug logging (+0x88): "NET: now %u announces pending", "NET:
-//     first for step %u" (the first packet's data dword +6) and per packet
-//     "NET: NoAck %i: (%i %i) %i ... %i" (index, its data bytes +4 / +5,
-//     IsAcknowledged 0x49d8c0 for players 0..10, called from 10 down to 0);
-//   - net -> logic message {5, p, 8, 0, 0} (MessageQueue::Push 0x4309c0(msg,
-//     2, 0) on +0x4c);
-//   - with +0xa4 and GameSettings::HasPlayerId(p) (AL): the player's record
-//     (NetPlayerOfId 0x471590(p), ECX the session) dynamic_cast from
-//     DirectX::CPlayer to DirectX::CRemotePlayer (__RTDynamicCast 0x61f9f0):
-//     a remote player: looked up and cast again, its slot 3; otherwise
-//     looked up again, its slot 1;
-//   - with ttp_refused (+0x30c) and +0xa4: BroadcastCorrectExecuteTo
-//     0x46f250;
-//   - p is the time server (+0xa8): +0xa0 = 0, +0xa8 = -1, ttp_refused = 1,
-//     +0x310 = now (+0x378), DebugLog "NET: TTP activated"; when playing
-//     back events (+0x8a): +0x8a = 0, message {4, 1, 4, 1} (1 dword) pushed,
-//     with debug logging "NET: EventPlayback stopped due to lost
-//     timeserver".
-// Then, with no host record (+0xa0) and +0xa4 clear: DebugLog "NET: No
-// TimeServer %i" (ttp_refused); when the settings say we may take over
-// (0x470e00, a forwarder to GameSettings 0x4318a0; AL): DebugLog "NET: Ich
-// bin der neue TimeServer", +0xa8 = the local index, +0xa4 = 1, a NewHost
-// message {0x16, local index, 8, 0, last step (+0x224)} and a 12-byte
-// packet {CRC-32 (Crc32 0x46dbd0 over the next two dwords), the message's
-// two dwords} sent through the local player (+0x98, slot 4 (0, 1, packet,
-// 12)), DebugLog "NET: NewHost sent", the MaxExecuteTo steps (+0x314, 20
-// dwords) and flags (+0x364, 20 bytes) cleared, OnNetNewHost 0x46d6a0(msg,
-// +0xa8).
-//
-// The debug dump reads the packet once through the checked operator[]
-// 0x428ee0 and eleven more times through inlined copies whose out-of-range
-// paths can't run (the index is below the length; nothing in the dump
-// changes the vector); ours reads the element directly for those.
+// Players who have left a network game (Dirk\Net.cpp).
 
 #include "game/net/message_bytes.h"
 #include "game/net/net_help_layout.h"
@@ -63,31 +7,17 @@
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
-#include "game/logic/message_queue.h"
+#include "game/class_types.h"
 #include "game/net/net_thread_layout.h"
 #include "game/replacements.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-
-// Our replacements called here.
-namespace s3re::msvc6 {
-namespace rtti {
-struct TypeDescriptor;
-}  // namespace rtti
-}  // namespace s3re::msvc6
-namespace s3re::msvc6::rtti {
-struct TypeDescriptor;
-}  // namespace s3re::msvc6::rtti
-namespace s3re::msvc6::rtti {
-struct TypeDescriptor;
-}  // namespace s3re::msvc6::rtti
 
 namespace s3re::game {
 
@@ -102,64 +32,52 @@ constexpr std::uint8_t kMessageNewHost = 0x16;    // net message {0x16, player, 
 constexpr std::uint8_t kMessageBytes = 8;
 constexpr std::uint32_t kNoPlayer = 0xffffffffu;
 
-// The CNetThread members used here.
 struct NetMessage {
     std::uint8_t header[4];
     std::uint32_t value;  // +4
 };
 static_assert(sizeof(NetMessage) == kMessageBytes);
 
-using Member0 = std::uint32_t (*)(std::uint32_t);
-using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
-using Member4 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
-
-bool Flag(std::uint32_t eax) { return (eax & 0xff) != 0; }
-
-// The player's record as a DirectX::CRemotePlayer (0: another kind).
+// The player's record as a remote player (null: another kind).
 framework::CRemotePlayer* RemotePlayerOf(const net::NetThread* thread, std::uint32_t p) {
     return dynamic_cast<framework::CRemotePlayer*>(thread->session->PlayerOfId(p));
 }
 
 using PendingVector = net::AnnounceVector;
 
-// 0x46e38d..0x46e41b: the packets the leaving player was the last to
-// acknowledge are done.
+// The packets the leaving player was the last to acknowledge are done (0x46e38d).
 void AcknowledgeForLeavingPlayer(net::NetThread* thread, std::uint32_t p) {
     PendingVector& pending = thread->pending;
     for (std::uint32_t i = 0; i < pending.size();) {
-        net::CAnnounceType* const packet = pending[i];
-        if (!Flag(packet->Acknowledge(p))) {
+        if (pending[i].Acknowledge(p)) {
+            pending.RemoveAt(static_cast<std::int32_t>(i));
+        } else {
             ++i;
-            continue;
         }
-        pending.RemoveAt(static_cast<std::int32_t>(i));
-        packet->FreeData();
-        msvc6::GameOperatorDelete(packet);
     }
 }
 
-// 0x46e421..0x46ea5a: the debug log of the packets still pending.
+// The debug log of the packets still pending (0x46e421).
 void LogPendingPackets(net::NetThread* thread) {
     const PendingVector& pending = thread->pending;
     DebugLog(texts::kNetNowAnnouncesPending, pending.size());
     if (!pending.empty()) {
-        const net::CAnnounceType* const first = pending[0];
         std::uint32_t step = 0;
-        std::memcpy(&step, first->data + 6, 4);
+        std::memcpy(&step, pending[0].data.get() + 6, 4);
         DebugLog(texts::kNetFirstForStep, step);
     }
     for (std::uint32_t i = 0; i < pending.size(); ++i) {
         std::uint32_t acks[kAckDumpPlayers];
         for (std::uint32_t k = kAckDumpPlayers; k-- > 0;) {  // called from player 10 down to 0
-            acks[k] = pending[i]->IsAcknowledged(k) & 0xff;
+            acks[k] = pending[i].IsAcknowledged(k) ? 1 : 0;
         }
-        const std::uint8_t* const data = pending[i]->data;
+        const net::PacketBytes& data = pending[i].data;
         DebugLog(texts::kNetNoAck, i, static_cast<std::uint32_t>(data[4]), static_cast<std::uint32_t>(data[5]), acks[0],
                  acks[1], acks[2], acks[3], acks[4], acks[5], acks[6], acks[7], acks[8], acks[9], acks[10]);
     }
 }
 
-// 0x46e33d..0x46eb77: player p has left.
+// Player p has left (0x46e33d).
 void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
     DebugLog(texts::kNetPlayerHasLeft, p);
     DebugLog(texts::kNetAnnouncesPending, thread->pending.size());
@@ -169,7 +87,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
     }
     NetMessage left{{kMessagePlayerLeft, static_cast<std::uint8_t>(p), kMessageBytes, 0}, 0};
     replay::Hooked_MessageQueue_Push(thread->from_net_queue, &left, 2, 0);
-    if (thread->is_host != 0 && Flag(g_gameSettings->HasPlayerId(p))) {
+    if (thread->is_host != 0 && g_gameSettings->HasPlayerId(p)) {
         if (RemotePlayerOf(thread, p) != nullptr) {
             RemotePlayerOf(thread, p)->DestroyPlayer();
         } else {
@@ -182,7 +100,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
     if (p != thread->host_index) {
         return;
     }
-    // 0x46eb0f: the time server left.
+    // the time server left
     thread->host_player = nullptr;
     thread->host_index = kNoPlayer;
     thread->ttp_refused = 1;
@@ -199,10 +117,10 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
     }
 }
 
-// 0x46eb9f..0x46ec82: no time server: maybe we become it.
+// No time server: maybe we become it (0x46eb9f).
 void TakeOverAsHost(net::NetThread* thread) {
     DebugLog(texts::kNetNoTimeServer, static_cast<std::uint32_t>(thread->ttp_refused));
-    if (!Flag(thread->session->IsTimeServer())) {
+    if (!thread->session->IsTimeServer()) {
         return;
     }
     DebugLog(texts::kNetNewTimeServer);
@@ -224,25 +142,19 @@ void TakeOverAsHost(net::NetThread* thread) {
 
 S3RE_METHOD(0x0046e290, net::NetThread::UpdatePlayerPresence);
 
-// Purpose: In a network game, notices players that have left (marked, or
-// gone from the session): stops waiting for their acknowledgements, tells
-// the game, and when the time server (host) was among them, switches to
-// the "no time server" state in which a player may take over as the new
-// host.
+// In a network game, notices players that have left (marked, or gone from the session): stops waiting for their
+// acknowledgements, tells the game, and when the time server (host) was among them, switches to the "no time server"
+// state in which a player may take over as the new host.
 void net::NetThread::UpdatePlayerPresence() {
     for (std::uint32_t p = 0; p < kPlayers; ++p) {
         const std::uint8_t wasActive = player_active[p];
-        // The flag keeps the callee's AL as it is (not only 0 / 1).
-        std::uint8_t alive = 0;
-        if (player_marks[p] == 0 && wasActive != 0) {
-            alive = static_cast<std::uint8_t>(CNetSession_IsNetPlayer(session, p));
-        }
-        if (p == local_index && alive == 0) {
+        const bool alive = player_marks[p] == 0 && wasActive != 0 && Net_IsLocalPlayerId(p);
+        if (p == local_index && !alive) {
             DebugLog(texts::kNetLocalPlayerNotActive, p);
         }
         player_marks[p] = 0;
-        player_active[p] = alive;
-        if (alive != 0) {
+        player_active[p] = alive ? 1 : 0;
+        if (alive) {
             if (wasActive == 0) {
                 Win32_ThrowAssertmentFailed(texts::kNetNoPlayersMayJoin, texts::kNetCppFile, kAssertLine);
             }

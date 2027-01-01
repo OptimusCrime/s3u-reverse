@@ -74,7 +74,7 @@ void CLobbyDialog::OnPrivateChatInvite(ui::CScreenElement*) {
     {
         const GameLock locked(shared->GetLock());
         const game::lobby::PrivateChat chat(partner);
-        shared->lobby_client->AnswerPrivateChat(&chat, accepted ? 1 : 0);
+        shared->lobby_client->AnswerPrivateChat(&chat, accepted);
     }
     if (accepted) {
         OpenPrivateChat(partner, 1);

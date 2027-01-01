@@ -31,8 +31,8 @@ void CMainMenu::OnOptionButton(ui::CScreenElement* /*sender*/) {
     CMainMenu* const menu = this;
     ui::CTextButton* button = &option_button;
     GameConfig* config = &g_config.get();
-    config->SetByte189(button->IsChecked());
-    const bool set = config->GetByte189() != 0;
+    config->SetNewbie(button->IsChecked());
+    const bool set = config->IsNewbie() != 0;
     menu->draw_thread->ShowText(set ? kTextMessageSet : kTextMessageClear);
     const std::string label = menu->graphics->Text(set ? kTextLabelSet : kTextLabelClear);
     button->SetText(label);

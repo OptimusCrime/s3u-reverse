@@ -1,47 +1,5 @@
-// ProtectCD_RunEmbeddedCheck (0x005b2f70; s5): the CD copy protection's
-// loader. stdcall (const char* marker, int key) ret 8 -> the check's cookie
-// or 0. Its only caller is Menus::CDrawThread::PromptForCD 0x497040
-// (prompt_for_cd.cpp: marker g_amazonsCdMarker or "", key 0x95; "CHECK.2").
-//
-// The original is filled with anti-disassembly junk (re/picture_code.md):
-// `jmp $+N` over garbage bytes, `push eax; push ebx; call next; pop ax;
-// pop bx; pop eax; pop ebx; xchg ebx, eax`, `cmp edi, edi; xchg esi, edi;
-// jne (never); xchg edi, esi` and `push eax; cmp eax, eax; jne (never);
-// pop eax`, all without effect (the 27 inventory rows
-// ProtectCD_RunEmbeddedCheck_junk_* are the `call next` targets). Its
-// filler blocks are real code: GetModuleHandleA("KERNEL32.DLL"),
-// GetModuleHandleA("USER32.DLL"), then N times GetModuleHandleA
-// ("SHELL32.DLL"), GetModuleHandleA("GDI32.DLL") and timeGetTime(), the
-// results unused (they only scribble over bytes of their own frame:
-// ebp-0x2ec, -0x2eb, -0x2b9, never read otherwise). Followed with a
-// recursive-descent disassembly, the real body is:
-//   - the export's offset (g_protectCdExportOffset 0x79db68) read first;
-//     the temp folder buffer (0x104 bytes) filled with 1, the file name
-//     buffer (0x104) with 0;
-//   - GetVersionExA (size 0x94); g_isWindowsNT 0x7e8bc0 = (platform id ==
-//     VER_PLATFORM_WIN32_NT);
-//   - filler 13; GetTempPathA(0x104, folder);
-//   - filler 13; when the cookie 0x735b1c (initially -1) is negative:
-//     GetSystemTime, cookie = (wDayOfWeek + 1) * 253;
-//   - GetTempFileNameA(folder, "swp", 0, name); CreateFileA(name,
-//     GENERIC_READ | GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,
-//     FILE_ATTRIBUTE_TEMPORARY | FILE_ATTRIBUTE_NORMAL, NULL);
-//   - filler 13; a null handle (CreateFileA's INVALID_HANDLE_VALUE is not
-//     tested): filler 11, 0;
-//   - filler 13; WriteFile(handle, the embedded ProtectCD.dll 0x735b58,
-//     its size 0x79db58, &written, NULL); filler 11; CloseHandle;
-//     LoadLibraryA(name); filler 11;
-//   - no module: filler 11, the file deleted (below), filler 11, 0;
-//   - the export (module + offset) null: filler 12, FreeLibrary, filler 11,
-//     the file deleted, filler 11, 0;
-//   - filler 13; result = export(marker, key ^ 0xa42198fa) (stdcall);
-//     filler 11, filler 12, FreeLibrary, filler 11, the file deleted; the
-//     cookie when the result is 0xffcc8c89, else 0.
-//   Deleting: DeleteFileA(name), and while it fails filler 8 and
-//   DeleteFileA again.
-// Known difference: when GetVersionExA fails, the original reads the
-// platform id from uninitialized stack; ours from a zeroed structure (it
-// never fails with a correct size).
+// The CD copy protection's loader; its only caller is Menus::CDrawThread::PromptForCD (prompt_for_cd.cpp). The original
+// hides it under junk instructions and filler calls without effect (re/picture_code.md); the filler calls are kept.
 
 #include "game/framework/protect_cd.h"
 #include "game/globals.h"
@@ -64,7 +22,7 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uint32_t kPathBytes = 0x104;          // MAX_PATH
-constexpr std::uint8_t kFolderFill = 1;              // the temp folder buffer's bytes before GetTempPathA
+constexpr std::uint8_t kFolderFill = 1;              // the temp folder buffer's bytes at first
 constexpr std::uint32_t kKeyMask = 0xa42198fau;      // the key is passed xor this
 constexpr std::uint32_t kCheckPassed = 0xffcc8c89u;  // the export's answer for a genuine CD
 constexpr std::int32_t kCookieFactor = 253;
@@ -75,7 +33,7 @@ constexpr std::uint32_t kTemporaryFile = 0x180;    // FILE_ATTRIBUTE_TEMPORARY |
 
 using ExportFn = std::uint32_t (*)(const char* marker, std::uint32_t key);
 
-// The obfuscation's filler block (see the header).
+// The obfuscation's filler calls.
 void Filler(int rounds) {
     LoadedLibrary(texts::kKernel32DllUpper.c_str());
     LoadedLibrary(texts::kUser32DllUpper.c_str());
@@ -86,7 +44,7 @@ void Filler(int rounds) {
     }
 }
 
-// DeleteFileA until it works.
+// Deletes the file, trying until it works.
 void DeleteTempFile(const char* name) {
     if (RemoveFile(name) != 0) {
         return;
@@ -98,9 +56,8 @@ void DeleteTempFile(const char* name) {
 
 }  // namespace
 
-// Purpose: The CD copy protection: writes the ProtectCD.dll embedded in
-// the executable to a temporary file, loads it and lets its check run;
-// returns the check's cookie when it passed, else 0.
+// The CD copy protection: writes the ProtectCD.dll embedded in the executable to a temporary file, loads it and lets
+// its check run; returns the check's cookie when it passed, else 0.
 std::int32_t ProtectCD_RunEmbeddedCheck(const char* marker, std::uint32_t key) {
     const std::uint32_t exportOffset = g_protectCdExportOffset.get();
     char folder[kPathBytes];

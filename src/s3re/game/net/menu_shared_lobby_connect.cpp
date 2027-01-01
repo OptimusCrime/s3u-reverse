@@ -1,24 +1,4 @@
-// CMenuSharedData::ConnectToLobby (0x004676e0, Dirk\MenuShared.cpp;
-// r18-part3). thiscall (), no stack arguments. Only caller
-// CLogonStatusDialog::CLogonStatusDialog (online only).
-//
-//   A local WCValOrderedVector<String> (capacity 10: operator new(0xa0)
-//   0x61efb9, null -> capacity 0; filled, length 0, grow 5) assigned from
-//   the game configuration's server list (GameConfig::Object3C 0x412110;
-//   the inlined operator=: unless the same object, resize(0) 0x40a580 and
-//   on success a positive length set to 0, base_copy 0x40a380, grow copied,
-//   length copied when there is a block, else 0). The copy is never used.
-//   Under the shared data's lock (GetLock 0x4672d0, CLock 0x60da00 /
-//   0x60da20): CLobbyClient::NewSession 0x5dcbd0 on +0x160; the lobby
-//   manager (+0x164) Lobby_sub_450e60(&player_name +0x13c,
-//   GameConfig::Dword28 0x4120a0, 1) ret 0xc (the 1 is pushed before the
-//   Dword28 call, which takes no argument); online +0x15c = 1;
-//   CGroup::Clear 0x5dadf0 of +0x168.
-//   Then the local's inlined destructor: the WCBareVectorBase<String>
-//   vtable; with a block: the empty hook 0x59f200, each of the filled
-//   strings erase(0, npos) 0x407b10 and _Tidy(true) 0x402170, the block
-//   freed (operator delete 0x61e4ef). EAX: operator delete's, or 0 without
-//   a block.
+// The menus go online (Dirk\MenuShared.cpp).
 
 #include "game/framework/critical_section.h"
 #include "game/call.h"
@@ -29,7 +9,6 @@
 #include "game/tables.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -41,12 +20,12 @@ namespace {}  // namespace
 
 S3RE_METHOD(0x004676e0, MenuSharedData::ConnectToLobby);
 
-// Purpose: Logs on to the online lobby: opens a new lobby session, hands
-// the player's lobby name to the lobby manager and marks the menus online.
+// Logs on to the online lobby: opens a new lobby session, hands the player's lobby name to the lobby manager and marks
+// the menus online.
 void MenuSharedData::ConnectToLobby() {
     const GameLock locked(GetLock());
     lobby_client->NewSession();
-    lobby_manager->Start(player_name, g_config->Dword28(), true);
+    lobby_manager->Start(player_name, g_config->Language(), true);
     online = 1;
     lobby_group.Clear();
 }

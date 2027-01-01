@@ -1,5 +1,4 @@
-// CLobbySession::OnResult (0x005cd820, Dirk\lobbyclient.cpp): a result code
-// from the lobby or index server or from a chat partner.
+// A result code from the lobby or index server or from a chat partner (Dirk\lobbyclient.cpp).
 
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -83,11 +82,11 @@ bool FromChatPartner(const LobbySession* session, const lobby::SocketAddress* se
 }
 
 void UpdatePlayers(LobbySession* session, const lobby::SocketAddress* sender, bool keepSender) {
-    auto* const protocol = session->connection;
+    auto* const protocol = session->connection.get();
     for (std::uint32_t i = 0; i < protocol->GetPlayerCount(); ++i) {
         lobby::SocketAddress* const key = protocol->GetPlayerKeyAt(i);
         if (!keepSender || key != sender) {
-            protocol->Update_608ea0(key);
+            protocol->ClosePlayer(key);
         }
     }
 }
@@ -138,10 +137,9 @@ lobby::PrivateChat* AnsweredChat(LobbySession* session, const lobby::SocketAddre
 
 }  // namespace
 
-// Purpose: a result code from the lobby or index server or from a chat
-// partner: logon answers set the logon state and make the sender our
-// server; private chat answers accept or refuse the chat; others become
-// status messages for the lobby screen (probably).
+// A result code from the lobby or index server or from a chat partner: logon answers set the logon state and make the
+// sender our server; private chat answers accept or refuse the chat; others become status messages for the lobby screen
+// (probably).
 void lobby::LobbySession::OnMessage09(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     if (!FromChatPartner(session, sender) && session->server != nullptr && session->server != sender) {

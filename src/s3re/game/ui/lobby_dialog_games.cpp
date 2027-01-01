@@ -162,7 +162,7 @@ void CLobbyDialog::OnOptionBox(ui::CScreenElement* element) {
     }
     const GameLock locked(shared->GetLock());
     shared->lobby_manager->SetOptionMask(option_mask);
-    g_config.get().SetLobbyValue68(option_mask);
+    g_config.get().SetGameZoneSelection(option_mask);
 }
 
 }  // namespace s3re::game

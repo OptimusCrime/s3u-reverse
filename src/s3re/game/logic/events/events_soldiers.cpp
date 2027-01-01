@@ -1,7 +1,6 @@
-// CLogicThread::ProcessEvents (0x00524fa0), part: menu 5, the selected
-// settler group (0x52ec5a..0x52fe70).
+// Part of CLogicThread::ProcessEvents (process_events.h): menu 5, the selected settler group.
 //
-// Purpose: the buttons of the group menu. The page (world ui_special_menu)
+// The buttons of the group menu. The page (world ui_special_menu)
 // is chosen by UpdateGroupMenu (0x542990) from the current group
 // (g_currentSettlerGroup); the big button of most pages is at columns
 // 4..36, rows 82..91, and acts only for a non-empty group:
@@ -120,7 +119,7 @@ void SendGroupIfChanged(Run& run) {
     g_settlerGroupChanged[g_currentSettlerGroup.get()] = 0;
 }
 
-// 0x52ecac..0x52edca: page 0: hold position.
+// Page 0: hold position (0x52ecac).
 void HoldPositionPage(Run& run) {
     if (!GroupButton(run)) {
         return;
@@ -135,7 +134,7 @@ void HoldPositionPage(Run& run) {
     }
 }
 
-// 0x52ee79..0x52f4b7: the spell buttons of page 1.
+// The spell buttons of page 1 (0x52ee79).
 void SpellButtons(Run& run) {
     const std::int32_t column = run.column;
     if (column < 4 || column > 15) {
@@ -165,7 +164,7 @@ void SpellButtons(Run& run) {
     }
 }
 
-// 0x52edd8..0x52f528: page 1: the mage's spells.
+// Page 1: the mage's spells (0x52edd8).
 void MagePage(Run& run) {
     CGameData* world = run.world();
     if (g_campaignMission == kMageMission && (world->players[0].mission_state & kMissionMageUnlocked) == 0) {
@@ -195,8 +194,7 @@ void MagePage(Run& run) {
     }
 }
 
-// 0x52f56d..0x52f799: pages 2 and 3: a command for each settler of `type`
-// in the group that is on water.
+// Pages 2 and 3: a command for each settler of `type` in the group that is on water (0x52f56d).
 void ShipPage(Run& run, SettlerType type, std::uint8_t command) {
     if (!GroupButton(run)) {
         return;
@@ -225,8 +223,7 @@ void ShipPage(Run& run, SettlerType type, std::uint8_t command) {
     }
 }
 
-// 0x52f7e3..0x52f89e: page 4: LoadAmmunition for each settler of type 41 (the
-// feedback comes for every settler of the group).
+// Page 4: LoadAmmunition for each settler of type 41 (the feedback comes for every settler of the group) (0x52f7e3).
 void LoadAmmunitionPage(Run& run) {
     if (!GroupButton(run)) {
         return;
@@ -247,9 +244,8 @@ void LoadAmmunitionPage(Run& run) {
     }
 }
 
-// 0x52f8e4..0x52fe60: pages 5..7: the group moves to its own average
-// position (MoveUnitsMode2 {0x21, 0x0e, 12, ?, player, group, x, y}, x and y
-// big-endian words; unsigned averages).
+// Pages 5..7: the group moves to its own average position (MoveUnitsMode2 {0x21, 0x0e, 12, ?, player, group, x, y}, x
+// and y big-endian words; unsigned averages) (0x52f8e4).
 void MoveToAveragePage(Run& run) {
     if (!GroupButton(run)) {
         return;

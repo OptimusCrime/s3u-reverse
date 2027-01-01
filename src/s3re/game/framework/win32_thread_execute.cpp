@@ -1,7 +1,5 @@
-// Win32::CThread::Execute (0x0060e2d0, Win32\Classes.cpp): the body of every framework thread. What its start, its main
-// loop or its end throw is caught here and reported through HandleUnhandledException (win32_unhandled.cpp). The
-// original also caught Windows' own exceptions (a crash) as a CStructuredException; ours has none.
-// This file is compiled with /EHa on Windows (CMakeLists.txt).
+// The body of every framework thread. What its start, its main loop or its end throw is caught here and reported
+// through HandleUnhandledException (win32_unhandled.cpp).
 
 #include "game/debug_log.h"
 #include "game/framework/exceptions.h"
@@ -16,7 +14,7 @@ namespace s3re::game {
 
 namespace {
 
-// CThread::state (+0x18) values.
+// CThread::state's values.
 constexpr std::uint32_t kStateStarting = 5;
 constexpr std::uint32_t kStateNotStartedBit = 1;  // set by the constructor, cleared after OnStart
 constexpr std::uint32_t kStateRunningBit = 2;     // set after OnStart
@@ -28,10 +26,9 @@ constexpr std::uint32_t kExitCodeAfterException = 0xFFFFFFFFu;  // -1
 
 S3RE_METHOD(0x0060e2d0, framework::CThread::Execute);
 
-// Purpose: Runs a framework thread: its start (OnStart), its main loop
-// (Main) and its end (OnExit), and reports an exception any of them lets
-// through to the thread's HandleUnhandledException. Returns the thread's
-// exit code (Main's result, or -1 after an exception).
+// Runs a framework thread: its start (OnStart), its main loop (Main) and its end (OnExit), and reports an exception any
+// of them lets through to the thread's HandleUnhandledException. Returns the thread's exit code (Main's result, or -1
+// after an exception).
 std::uint32_t framework::CThread::Execute() {
     try {
         state = kStateStarting;

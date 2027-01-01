@@ -214,7 +214,7 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       ngo_minutes(kDefaultNgoMinutes),
       map_folder(),
       map_name(),
-      game_name(*g_config.get().String14()),
+      game_name(*g_config.get().PlayerName()),
       updating(0) {
     containers::Vector<std::string> items;
 

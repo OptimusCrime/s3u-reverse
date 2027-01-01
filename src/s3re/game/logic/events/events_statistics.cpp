@@ -1,7 +1,6 @@
-// CLogicThread::ProcessEvents (0x00524fa0), part: menu 2, the statistics
-// and area menu (0x528a38..0x52c237).
+// Part of CLogicThread::ProcessEvents (process_events.h): menu 2, the statistics and area menu.
 //
-// Purpose: the buttons of the area menu's four pages (world ui_2d290[0];
+// The buttons of the area menu's four pages (world ui_2d290[0];
 // drawn by CDrawer::DrawPanel, panel_statistics.cpp). The four tabs at the
 // top choose the page. Pages 2..4 act on the area PrepareDrawData found
 // near the camera (CLogicThread area_in_view = 1 when there is one, its number in
@@ -124,7 +123,7 @@ void Command9Button(Run& run, std::uint32_t feedback, std::uint8_t which) {
     run.thread->ClearSelection();
 }
 
-// 0x528a45..0x528b8b: the page tabs (rows 11..18, ten columns each).
+// The page tabs (rows 11..18, ten columns each) (0x528a45).
 void PageTabs(Run& run) {
     struct Tab {
         std::int32_t first, last, page;
@@ -237,8 +236,7 @@ std::int32_t LocalRace(Run& run) {
 
 bool KnownRace(std::int32_t race) { return race >= 0 && race < kRaces; }
 
-// 0x529d3f..0x52ad0a: the category buttons (columns 2..7, rows 30 + 7 i ..
-// 35 + 7 i).
+// The category buttons (columns 2..7, rows 30 + 7 i .. 35 + 7 i) (0x529d3f).
 void ConditionCategories(Run& run) {
     if (!In(run.column, 2, 7)) {
         return;
@@ -268,8 +266,7 @@ void ConditionCategories(Run& run) {
     }
 }
 
-// 0x52ad0a..0x52b17a: the sliders of the six kinds (columns 20..36, rows
-// 35 + 11 i .. 38 + 11 i); an empty slot does not act.
+// The sliders of the six kinds (columns 20..36, rows 35 + 11 i .. 38 + 11 i); an empty slot does not act (0x52ad0a).
 void ConditionSliders(Run& run) {
     const std::int32_t column = run.column;
     if (!In(column, kSliderFirstColumn, kSliderLastColumn)) {
@@ -327,9 +324,8 @@ void GoodsMap(Run& run) {
     }
 }
 
-// 0x52bd20..0x52c19f: the transport order buttons below the map (rows
-// 86..91): ChangeTransportOrder operation 1..6 for the chosen good (only
-// when there is one).
+// The transport order buttons below the map (rows 86..91): ChangeTransportOrder operation 1..6 for the chosen good
+// (only when there is one) (0x52bd20).
 void TransportButtons(Run& run) {
     struct Button {
         std::int32_t first, last;

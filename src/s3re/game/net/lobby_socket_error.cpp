@@ -1,43 +1,4 @@
-// Lobby::CSocketError (Dirk\Lobby.cpp; RTTI): the exception the lobby's
-// WinSock code throws, and CSocketAddress::Resolve, its first thrower.
-//
-// CSocketError (0x1c bytes): a Win32::CRunTimeError (+0 vtable 0x65d390,
-// +4 the virtual-base pointer 0x65d398, +8 the message) and +0x18 the
-// WinSock error code.
-//
-// CSocketError(const string& message, code, mostDerived) (0x005ed800) ret
-//   0xc: if mostDerived, +4 = 0x65d398; CRunTimeError(message, 0)
-//   (0x614c60); +0x18 = code; vtable; then its Describe (vf01) into a
-//   temporary that is destroyed again (split, erase, free inlined; a removed
-//   log call). EAX = this.
-// ~CSocketError (0x005ed990): the message at +8 destroyed (split, erase,
-//   free inlined), then ~CObject (0x610330), whose EAX it returns. The
-//   scalar deleting destructor (0x005ed970) (flags) ret 4: the destructor,
-//   operator delete when flags & 1; EAX = this.
-// Describe (vf01, 0x005eda90) (string* result) ret 4: " at " and "Winsock
-//   Error #" built through the out-of-line constructors (0x407a50 /
-//   0x4078a0), _ultoa(code, 10) (0x6213aa), then "Winsock Error #" + code
-//   (0x401c70), + " at " (0x4077f0), + the message (0x4077f0); the result
-//   constructed from that (0x4078a0); the five temporaries destroyed with
-//   the out-of-line erase (sum, its two parts, the two texts).
-//   EAX = result.
-// Lobby_ThrowSocketError (0x005edd80, our name): fastcall (ECX = the
-//   failed condition's text or null, EDX = the source file's name, stack:
-//   line, code) ret 8, never returns: message = text (through the
-//   constructors when not null) + ", file " + file + ", line " +
-//   _itoa(line, 10) (0x401c70, 0x437480, 0x401c70, 0x401c70; the four
-//   temporaries destroyed with the out-of-line erase after assigning the
-//   whole to the message); a CSocketError (operator new 0x1c bytes, most
-//   derived) with the message and code is thrown as a pointer (ThrowInfo
-//   0x689b98; null when operator new fails). The message itself is left to
-//   the original's unwinding (ours leaks it, as Lobby_ThrowDataError does).
-// CSocketAddress::Resolve (0x005ed710): when the host name (+0x14) is not
-//   equal to "" (0x7a7868; compare inlined): hostent = gethostbyname
-//   (0x5ec8b0) of it (the static empty text 0x6553a0 when it has no
-//   buffer); null: Lobby_ThrowSocketError("host != NULL", Lobby.cpp, 2348,
-//   WSAGetLastError() (0x5ec8c0)); else h_length bytes of h_addr_list[0]
-//   copied to the address (+8) and the host name set to "" (0x413d70). EAX:
-//   none (callers ignore it).
+// The exception for a failed socket call of the lobby, and the lookup of a host name, which throws it (Dirk\Lobby.cpp).
 
 #include "game/net/lobby_socket_error.h"
 #include "game/net/lobby_winsock.h"
@@ -49,7 +10,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "system/compiler.h"
 
@@ -58,8 +18,6 @@
 #include <cstring>
 #include <string>
 
-// Our replacements called here.
-namespace s3re::game {}  // namespace s3re::game
 namespace s3re::game {
 
 namespace {
@@ -70,35 +28,32 @@ constexpr std::int32_t kLineResolve = 2348;  // Dirk\Lobby.cpp, ASSERT(host != N
 
 void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line, std::int32_t code);
 
-// The constructors under their second names, with the most-derived flag
 S3RE_METHOD(0x005ed800, lobby::CSocketError::CSocketError);
 S3RE_METHOD(0x005ed990, CSocketError::~CSocketError);
 S3RE_METHOD(0x005eda90, lobby::CSocketError::Describe);
 S3RE_FUNCTION(0x005edd80, Lobby_ThrowSocketError);
 S3RE_METHOD(0x005ed710, lobby::SocketAddress::Resolve);
 
-// Purpose: Constructor of the exception thrown when a WinSock call of the
-// lobby fails (keeps the message and the WinSock error code).
+// Constructor of the exception thrown when a WinSock call of the lobby fails (keeps the message and the WinSock error
+// code).
 lobby::CSocketError::CSocketError(const std::string& text, std::int32_t code_) : CRunTimeError(text), code(code_) {}
 
-// Purpose: The error report's text of the lobby's WinSock exception:
-// "Winsock Error #<code> at <message>".
+// The error report's text of the lobby's WinSock exception: "Winsock Error #<code> at <message>".
 std::string lobby::CSocketError::Describe() {
     return std::string(texts::kWinsockError.c_str()) + std::to_string(static_cast<std::uint32_t>(code)) +
            texts::kSpaceAt.c_str() + message;
 }
 
-// Purpose: Throws the lobby's WinSock exception with a message naming the
-// failed condition, the source file and line, and the WinSock error code.
+// Throws the lobby's WinSock exception with a message naming the failed condition, the source file and line, and the
+// WinSock error code.
 void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line, std::int32_t code) {
     throw new lobby::CSocketError(std::string(OrEmpty(condition)) + texts::kCommaFile.c_str() + OrEmpty(file) +
                                       texts::kCommaLine.c_str() + std::to_string(line),
                                   code);
 }
 
-// Purpose: Resolves the host name of a lobby network address (a name given
-// instead of an IP address) with gethostbyname, once, before the address is
-// used; throws the WinSock exception when the name is unknown.
+// Resolves the host name of a lobby network address (a name given instead of an IP address) with gethostbyname, once,
+// before the address is used; throws the WinSock exception when the name is unknown.
 void lobby::SocketAddress::Resolve() {
     auto* address = this;
     if (address->host.empty()) {

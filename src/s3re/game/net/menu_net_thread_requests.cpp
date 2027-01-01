@@ -1,11 +1,6 @@
-// Menus::CNetThread's handlers of two menu requests (Dirk\MenuNetThread.cpp,
-// wip/net-r16; called by its step, slot 9 0x45f4c0). thiscall; the thread's
-// fields in menu_net_thread.cpp (+0x44 the CMenuSharedData, layout in
-// net/menu_shared_layout.h; +0x48 the CNetSession; +0x70 the chosen
-// DirectX::CRunningSession, its string at +0xc0). Both take their argument
-// by value and destroy it at the end.
+// The menus' network thread carries out two requests of the menus (Dirk\MenuNetThread.cpp).
 
-#include "game/net/menu_net_thread_requests.h"
+#include "game/class_types.h"
 #include "game/framework/critical_section.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
@@ -29,21 +24,17 @@ constexpr std::uint32_t kStatusSessionSelected = 0x90013;  // raw-ok: text id
 
 }  // namespace
 
-void MenuCNetThread_OpenConnection(menus::CNetThread* self, const std::optional<std::string>& address);
-void MenuCNetThread_SelectSession(menus::CNetThread* self, const framework::CRunningSession& session);
+S3RE_METHOD(0x004602d0, menus::CNetThread::OpenConnection);
+S3RE_METHOD(0x00460420, menus::CNetThread::SelectSession);
 
-S3RE_FUNCTION(0x004602d0, MenuCNetThread_OpenConnection);
-S3RE_FUNCTION(0x00460420, MenuCNetThread_SelectSession);
-
-// Purpose: Opens the chosen connection for the
-// multiplayer menus and forgets the sessions listed so far.
-void MenuCNetThread_OpenConnection(menus::CNetThread* self, const std::optional<std::string>& address) {
-    MenuSharedData* const shared = self->shared;
-    shared->BeginNetOperation(0);
+// Opens the chosen connection for the multiplayer menus and forgets the sessions listed so far.
+void menus::CNetThread::OpenConnection(const std::optional<std::string>& address) {
+    MenuSharedData* const shared = this->shared;
+    shared->BeginNetOperation(false);
     if (!address) {  // (no connection chosen)
         framework::ThrowNetworkError(framework::NetworkError::kInvalidParameters, texts::kDPInitializeConnection);
     }
-    self->session->Connect(*address);
+    session->Connect(*address);
     {
         const GameLock locked(shared->GetLock());
         shared->net_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
@@ -51,15 +42,14 @@ void MenuCNetThread_OpenConnection(menus::CNetThread* self, const std::optional<
         shared->last_error = framework::NetworkError::kNone;
         shared->status_text = kStatusConnectionOpen;
     }
-    shared->EndNetOperation(0);
+    shared->EndNetOperation(false);
 }
 
-// Purpose: Remembers the session the player chose in the multiplayer menu's
-// list and forgets the list.
-void MenuCNetThread_SelectSession(menus::CNetThread* self, const framework::CRunningSession& session) {
-    MenuSharedData* const shared = self->shared;
+// Remembers the session the player chose in the multiplayer menu's list and forgets the list.
+void menus::CNetThread::SelectSession(const framework::CRunningSession& session) {
+    MenuSharedData* const shared = this->shared;
     const GameLock locked(shared->GetLock());
-    self->chosen = session;
+    chosen = session;
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
     shared->ForgetSessions();
     shared->last_error = framework::NetworkError::kNone;

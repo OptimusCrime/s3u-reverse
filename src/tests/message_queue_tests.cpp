@@ -1,7 +1,8 @@
 // The queue between the logic and the network thread: a ring of 32-bit words.
 
 #include "game/logic/event_queue_overflow.h"
-#include "game/logic/message_queue.h"
+#include "game/class_types.h"
+#include "game/logic/logic_thread_layout.h"
 
 #include <gtest/gtest.h>
 
@@ -14,7 +15,7 @@ namespace s3re::game {
 namespace {
 
 void Push(MessageQueue* queue, std::initializer_list<std::uint32_t> words) {
-    MessageQueue_Push(queue, std::data(words), static_cast<std::int32_t>(words.size()), 0);
+    queue->Push(std::data(words), static_cast<std::int32_t>(words.size()), 0);
 }
 
 TEST(MessageQueue, FirstInFirstOutAcrossTheEnd) {
@@ -25,7 +26,7 @@ TEST(MessageQueue, FirstInFirstOutAcrossTheEnd) {
         Push(&queue, {next, next + 1, next + 2});
         next += 3;
         for (int i = 0; i < 3; ++i) {
-            EXPECT_EQ(expected++, *MessageQueue_Pop(&queue));
+            EXPECT_EQ(expected++, *queue.Pop());
         }
     }
     EXPECT_EQ(0, queue.count);
@@ -36,9 +37,9 @@ TEST(MessageQueue, MayBeFilledToTheLastWord) {
     MessageQueue queue(4);
     Push(&queue, {1, 2, 3, 4});
     EXPECT_EQ(4, queue.count);
-    EXPECT_EQ(4, queue.WaitForMessage(0, 1));  // doesn't wait
+    queue.WaitForMessage(0, true);  // doesn't wait
     for (std::uint32_t expected = 1; expected <= 4; ++expected) {
-        EXPECT_EQ(expected, *MessageQueue_Pop(&queue));
+        EXPECT_EQ(expected, *queue.Pop());
     }
 }
 

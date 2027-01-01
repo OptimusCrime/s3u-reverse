@@ -1,24 +1,6 @@
-// Small CLogicThread members that mostly call others (Volker\LogicInit.cpp,
-// LogicDraw.cpp; wip/logic-r8).
-//
-// CLogicThread::TakeDrawRequest (0x0051f0b0): () thiscall: asks the
-//   draw-request event (+0x3d8) whether it is signalled (vtable slot 0,
-//   Wait(0 ms, no throw)), resets it (Win32::CEvent::Reset 0x523110) and
-//   returns the wait's AL, zero-extended (PrepareDrawData tests EAX).
-// CLogicThread::UpdateLobby (0x00541170): () thiscall, every step: when
-//   there is a lobby object (+0x66c) and it is connected (0x5dd3a0, AL),
-//   the lobby client (+0x670) is polled (CLobbyManager::Update(1) 0x4532f0),
-//   then PollLobbyStatus 0x540980 and PollLobbyChat 0x540f40. EAX not used.
-// CLogicThread::OnExit (0x0053dab0): () thiscall, vtable slot 6, EAX not
-//   used (Win32::CThread::Execute keeps Main's): the wait set's list (+0x3e0)
-//   clearAndDestroy (0x60b560), StopMusic 0x53f5c0, the timer's Stop
-//   0x60d3e0, the graphics-data semaphore Release(1) 0x53e830,
-//   DirectX::CGameThread::OnExit 0x5b6470; the draw-data buffer (+0x3d0)
-//   destroyed (0x405a50, probably ~DrawData) and freed, +0x3d0 = 0; each
-//   computer player deleted (vtable slot 0, the deleting destructor, with
-//   1) and its slot cleared.
+// Small CLogicThread members that mostly call others.
 
-#include "game/framework/win32_synchronize.h"
+#include "game/class_types.h"
 #include "game/framework/win32_timer.h"
 #include "game/ai/ai_layout.h"
 #include "game/graphics/draw_data_layout.h"
@@ -30,7 +12,6 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "game/world.h"
 
 #include <cstddef>
@@ -38,11 +19,6 @@
 #include <cstring>
 #include <vector>
 #include <memory>
-
-namespace s3re::game::framework {
-// Types of the declarations below.
-struct CTimer;
-}  // namespace s3re::game::framework
 
 namespace s3re::game {
 
@@ -55,20 +31,17 @@ constexpr std::uint32_t kReleaseOne = 1;
 S3RE_METHOD(0x0051f0b0, CLogicThread::TakeDrawRequest);
 S3RE_METHOD(0x00541170, CLogicThread::UpdateLobby);
 
-// Purpose: Whether the draw thread asked for new draw data (the request
-// is taken: the event is reset).
-std::uint32_t CLogicThread::TakeDrawRequest() {
+// Whether the draw thread asked for new draw data (the request is taken: the event is reset).
+bool CLogicThread::TakeDrawRequest() {
     framework::CEvent* const event = draw_request_event;
-    const auto signalled = static_cast<std::uint8_t>(event->Wait(0, 0));
+    const bool signalled = event->Wait(0, false);
     draw_request_event->Reset();
     return signalled;
 }
 
-// Purpose: Polls the lobby (multiplayer over the Blue Byte lobby) once per
-// step when it is connected.
+// Polls the lobby (multiplayer over the Blue Byte lobby) once per step when it is connected.
 void CLogicThread::UpdateLobby() {
-    if (this->lobby == nullptr ||
-        static_cast<std::uint8_t>(static_cast<lobby::LobbyClient*>(this->lobby)->IsLoggedIn()) == 0) {
+    if (this->lobby == nullptr || !static_cast<lobby::LobbyClient*>(this->lobby)->IsLoggedIn()) {
         return;
     }
     lobby_client->Update();
@@ -79,8 +52,8 @@ void CLogicThread::UpdateLobby() {
 void CLogicThread::OnExit() {
     wait_set.Clear();
     this->StopMusic();
-    Win32_CTimer_Stop(&timer);
-    Win32_CSemaphore_Release(g_graphicsDataLock.get(), kReleaseOne);
+    timer.Stop();
+    g_graphicsDataLock.get()->Release(kReleaseOne);
     framework::CGameThread::OnExit();
     draw_data.reset();
     for (std::unique_ptr<ai::ComputerPlayer>& player : computer_players) {

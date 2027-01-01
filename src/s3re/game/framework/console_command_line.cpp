@@ -1,27 +1,4 @@
-// CConsoleThread::ParseCommandLine (0x00405e50, was App_sub_405e50)
-// (Dirk\Console.cpp; r18-part1).
-//
-// () thiscall on the console thread (the application): the command line
-// (+0x14, a char*; null: empty) is copied into a local string (string(alloc)
-// 0x407880; string(const char*, alloc) 0x407a50 and string(x, 0, -1, alloc)
-// 0x4078a0 temporaries, assign(x, 0, npos) 0x401d60, both freed with
-// _Tidy(true) 0x402170) and searched (find(s, 0, strlen(s)) 0x409b40) for
-// each option in turn:
-//   -debug    g_debugSwitch = 1
-//   -netmon   g_optionNetMon = 1
-//   -record   g_optionRecord = 1
-//   -play     g_optionPlay = 1
-//   -demo     g_optionDemo = 1 and this+0x44 = 1
-//   -detach   GameConfig::SetDword2C(2) 0x4120c0 on g_config
-//   -nodetach GameConfig::SetDword2C(1)
-//   -nopatch  g_optionNoPatch = 1
-//   -help     the help text, 12 lines, to cout (ostream::operator<<(const
-//             char*) 0x61c6b2, put('\n') 0x61c4f0, then the flush
-//             manipulator 0x406410 through ostream_ApplyManipulator
-//             0x4063f0), then exit(0) 0x61f097.
-// The local is destroyed inline (_Split, erase(0, npos), _Tidy(true)).
-// The options are found anywhere in the line ("-play" also matches
-// "-player"). EAX: _Tidy's (the caller, OnStart, ignores it).
+// The switches of the game's command line (the original's Dirk\Console.cpp).
 
 #include "host/game_start.h"
 #include "game/framework/console_thread_layout.h"
@@ -37,13 +14,11 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::host {}  // namespace s3re::host
-
 namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kDetachAlways = 2;  // GameConfig +0x2c: copy files to the swap file always
+constexpr std::uint32_t kDetachAlways = 2;  // copy the files to the swap file: always
 constexpr std::uint32_t kDetachNever = 1;   //   never
 
 bool Has(const std::string* line, const char* option) { return line->find(option) != std::string::npos; }
@@ -61,9 +36,8 @@ void PrintHelp() {
 
 }  // namespace
 
-// Purpose: Reads the game's command line switches (-debug, -netmon,
-// -record, -play, -demo, -detach, -nodetach, -nopatch; -help prints them
-// and quits).
+// Reads the switches -debug, -netmon, -record, -play, -demo, -detach, -nodetach and -nopatch; -help prints them and
+// quits. They are found anywhere in the line: "-play" also matches "-player".
 void CConsoleThread::ParseCommandLine() {
     auto* thread = this;
     const char* commandLine = thread->commandLine;
@@ -88,10 +62,10 @@ void CConsoleThread::ParseCommandLine() {
         thread->game_state = 1;
     }
     if (Has(&line, texts::kOptionDetach.c_str())) {
-        g_config.get().SetDword2C(kDetachAlways);
+        g_config.get().SetDetachFlags(kDetachAlways);
     }
     if (Has(&line, texts::kOptionNoDetach.c_str())) {
-        g_config.get().SetDword2C(kDetachNever);
+        g_config.get().SetDetachFlags(kDetachNever);
     }
     if (Has(&line, texts::kOptionNoPatch.c_str())) {
         g_optionNoPatch = 1;

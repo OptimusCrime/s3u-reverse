@@ -1,14 +1,14 @@
 #pragma once
 
-// Menus::CNetThread (0xfc bytes; constructor 0x45eee0): the menus' network
-// thread. It carries out what the menus ask for in CMenuSharedData (open a
-// connection, search, create, join and leave sessions).
+// The menus' network thread. It carries out what the menus ask for in MenuSharedData (open a connection, search,
+// create, join and leave sessions).
 
 #include "game/framework/thread_layout.h"
 #include "game/net/menu_shared_layout.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 
 namespace s3re::game {
@@ -35,29 +35,34 @@ namespace s3re::game::menus {
 
 struct CNetThread : framework::CGameThread {
     CNetThread(net::NetSession* session, MenuSharedData* shared);  // 0x45eee0
-    ~CNetThread() noexcept(false) override;                        // 0x45f170; the handle part's slot 0: 0x45f030
-    void OnStart() override;                                       // slot 4: 0x45f380
-    void OnExit() override;                                        // slot 6: 0x45f4a0
-    void Step() override;                                          // slot 9: 0x45f4c0
+    ~CNetThread() noexcept(false) override;                        // 0x45f170
+    void OnStart() override;                                       // 0x45f380
+    void OnExit() override;                                        // 0x45f4a0
+    void Step() override;                                          // 0x45f4c0
 
-    s3re::game::MenuSharedData* shared;                 // +0x44 MenuSharedData*
-    s3re::game::net::NetSession* session;               // +0x48 net::NetSession*
-    s3re::game::framework::CLocalPlayer* local_player;  // +0x4c (null: none)
-    framework::CWaitableBag waits;                      // +0x50 what Step waits for
-    s3re::game::framework::CTimer* timer;               // +0x6c framework::CTimer* every 500 ms
-    framework::CRunningSession chosen;                  // +0x70 the chosen session
-    std::string game_name;                              // +0xd0
-    std::string password;                               // +0xe0
-    std::int32_t poll_countdown;                        // +0xf4 PollSession: polls left without waiting
-    std::uint32_t poll_time;                            // +0xf8 PollSession: the last poll
+    s3re::game::MenuSharedData* shared;                 // MenuSharedData*
+    s3re::game::net::NetSession* session;               // net::NetSession*
+    s3re::game::framework::CLocalPlayer* local_player;  // (null: none)
+    framework::CWaitableBag waits;                      // what Step waits for
+    std::unique_ptr<framework::CTimer> timer;           // every 500 ms
+    framework::CRunningSession chosen;                  // the chosen session
+    std::string game_name;
+    std::string password;
+    std::int32_t poll_countdown;  // PollSession: polls left without waiting
+    std::uint32_t poll_time;      // PollSession: the last poll
 
     void CreateSession(const std::string* playerName, const std::string* sessionName, const std::string* password);
-    void LeaveSession(std::uint32_t state, std::uint32_t setRequest);
+    void LeaveSession(std::uint32_t state, bool setRequest);
     void PollSession();
     void RefreshConnections();
     void RefreshSessionLists();
     void ResetSessions(std::uint32_t state);
     void SendTypedKeys();
+    void OpenSession(framework::CRunningSession& session, const std::string* playerName, const std::string* password,
+                     bool lobby);
+    void OpenConnection(const std::optional<std::string>& address);
+    void SelectSession(const framework::CRunningSession& session);
+    void LeaveSessionState();
 };
 
 }  // namespace s3re::game::menus

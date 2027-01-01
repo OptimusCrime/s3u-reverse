@@ -1,22 +1,20 @@
-// CNetThread: the lockstep command layer.
+// The lockstep's announce packets (Dirk\Net.cpp).
 //
-// Player commands (and those of computer players) are "announce" packets
-// scheduled for an ExecuteStep. Every announced packet passes through
-// CNetThread::OnNetAnnounce (0x0046cbd0), which queues it for execution and,
-// with the game's `-record` option, appends it to Siedler3.evt.
+// Player commands (and those of computer players) are "announce" packets scheduled for an ExecuteStep. Each passes
+// through CNetThread_OnNetAnnounce, which queues it for execution and, with the -record option, appends it to the event
+// file.
 //
-// Announce packet layout (from OnNetAnnounce and recorded files):
-//   +0  uint8  packet type (0x12 = announce)
-//   +1  uint8  command id
-//   +2  uint8  packet size in bytes (20 for every command seen so far)
-//   +3  uint8  unknown (4 for command 0x01, else 0)
-//   +4  uint8  net player id of the sender
-//   +5  uint8  sequence number (per sender)
-//   +6  uint32 ExecuteStep at which the command runs
-//   +10 uint16 unknown (0)
-//   +12 ...    command payload (size - 12 bytes)
+//  +0  uint8  packet type (0x12 = announce)
+//  +1  uint8  command id
+//  +2  uint8  packet size in bytes (20 for every command seen so far)
+//  +3  uint8  unknown (4 for command 0x01, else 0)
+//  +4  uint8  net player id of the sender
+//  +5  uint8  sequence number (per sender)
+//  +6  uint32 ExecuteStep at which the command runs
+//  +10 uint16 unknown (0)
+//  +12 ...    command payload (size - 12 bytes)
 //
-// Every announced packet is logged when S3RE_LOG_COMMANDS is set (`--log-commands`); the function itself:
+// Every announced packet is logged when S3RE_LOG_COMMANDS is set (`--log-commands`).
 
 #include "game/net/net_thread_announce.h"
 #include "game/globals.h"
@@ -32,10 +30,6 @@
 #include <cstring>
 
 namespace s3re::game {
-
-namespace net {
-struct NetThread;
-}  // namespace net
 
 namespace {
 

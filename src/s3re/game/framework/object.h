@@ -1,10 +1,7 @@
 #pragma once
 
-// Win32::CObject (Win32\Classes.cpp), the root class of most of the
-// game's classes (re/classes.json: every RTTI base list that ends in
-// Win32::CObject). In its own header so that the simulation's headers
-// (game/layout.h: CGameData) can derive from it without the thread
-// classes. Packed and checked.
+// The root class of most of the game's classes, in its own header so that the simulation's headers can derive from it
+// without the thread classes.
 
 #include "msvc6/virtual_class.h"
 
@@ -12,14 +9,12 @@
 
 namespace s3re::game::framework {
 
-// Win32::CObject: the root class (vtable only), a real C++ virtual class
-// (docs/history/virtual_classes_plan.md). No copy assignment: C++ would leave the vtable word
-// out where a struct copy took it along.
+// Win32::CObject (Win32\Classes.cpp).
 struct CObject {
     CObject();                      // 0x610320
     CObject(const CObject& other);  // 0x610800
     CObject& operator=(const CObject&) = delete;
-    virtual ~CObject() noexcept(false);  // 0x610330; slot 0: 0x60bfc0
+    virtual ~CObject() noexcept(false);  // 0x610330
 };
 
 }  // namespace s3re::game::framework

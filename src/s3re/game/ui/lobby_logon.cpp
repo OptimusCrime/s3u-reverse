@@ -45,7 +45,7 @@ void LogOnBody(CLogonDialog* d, const ui::CScreenElement* sender) {
         d->password = dialog->password_edit.GetText();
     }
     g_config->SetPlayerName(&d->name);
-    g_config.get().SetByte24(remember);
+    g_config.get().SetClanFlag(remember);
     std::uint32_t result = 0;
     {
         const auto dialog = std::make_unique<CLogonStatusDialog>(d->graphics, d->draw_thread, d->shared, d->name,

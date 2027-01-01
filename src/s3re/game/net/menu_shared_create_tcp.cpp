@@ -1,6 +1,4 @@
-// CMenuSharedData::RequestCreateSessionTCP (0x00467c80, Dirk\MenuShared.cpp;
-// was Menu_sub_467c80; r18-part3). thiscall (gameName, playerName) ret 8;
-// the other host path of CGameSetupDialog::OnOk 0x488300.
+// The menus ask for a new game over TCP/IP (Dirk\MenuShared.cpp).
 
 #include "game/framework/running_session.h"
 #include "game/framework/netsession_layout.h"
@@ -15,13 +13,12 @@ namespace s3re::game {
 
 S3RE_METHOD(0x00467c80, MenuSharedData::RequestCreateSessionTCP);
 
-// Purpose: Hosts a new multiplayer game over TCP/IP: no address (this machine),
-// then the session's request.
-std::uint32_t MenuSharedData::RequestCreateSessionTCP(const std::string* gameName, const std::string* playerName) {
+// Hosts a new multiplayer game over TCP/IP: no address (this machine), then the session's request.
+void MenuSharedData::RequestCreateSessionTCP(const std::string* gameName, const std::string* playerName) {
     Lock();
     address = std::string();
     RequestCreateSession(gameName, playerName);
-    return Unlock();
+    Unlock();
 }
 
 }  // namespace s3re::game

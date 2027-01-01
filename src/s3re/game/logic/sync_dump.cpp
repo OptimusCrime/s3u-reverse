@@ -1,23 +1,4 @@
-// CGameData::DumpTableToFile (0x004ff6d0): (const uint8_t* start, const
-// uint8_t* end, kind) thiscall, ret 0xc. A debug dump that ExecuteCommands'
-// network synchronisation code writes when the players' worlds disagree
-// (execute_commands_net.cpp, six call sites). The kind's low word picks the
-// file and its header line (the CRT's sprintf into a 100-byte path and a
-// 200-byte text buffer, both zeroed first):
-//   0 "d:\Worldump.dmp"  "WorldSize = %u\n" (map_size), records of 0x18 bytes
-//   1 "d:\EconDump.dmp"  "maxusedeconomysector = %u\n" (the areas' high-water mark), 0x2e0
-//   2 "d:\TradDump.dmp"  "maxusedtrade = %u\n", 0x5a
-//   3 "d:\PlayDump.dmp"  "maxplayers = %u\n" (20), 0x148
-//   4 "d:\PileDump.dmp"  "maxusedpile = %u\n", 0x0e
-//   5 "d:\SettDump.dmp"  "maxusedsettler = %u\n", 0x40
-//   6 "d:\BuilDump.dmp"  "maxusedbuilding = %u\n", 0x3a
-// (another kind leaves both buffers empty and the record size 0). fopen(path,
-// "w"); if it opened: the header (fprintf with the text as its format),
-// then for kind 0 every tile of the map as "World[%3u][%3u]: ..." with
-// twelve of its fields, otherwise the bytes start..end as "%6u: %5u " for
-// the first and "%5u " for each next one, with "\n%6u: " before each
-// record (at offsets divisible by the record size: a record size of 0 would
-// divide by zero, unreachable since such a kind has no file name); fclose.
+// A debug dump of a world table when the players' worlds disagree (execute_commands_net.cpp).
 
 #include "game/call.h"
 #include "game/framework/game_file.h"
@@ -45,8 +26,7 @@ void Format(char* buffer, const char* format, Args... args) {
     msvc6::Sprintf(buffer, format, args...);
 }
 
-// The file name, the header line and the record size of a kind; false for
-// an unknown kind (0x4ff711, the jump table 0x4ffa28).
+// The file name, the header line and the record size of a kind; false for an unknown kind.
 bool PrepareHeader(const CGameData* world, std::uint32_t kind, char* path, char* text, std::uint32_t* recordSize) {
     struct Table {
         const GameText* file;
@@ -74,7 +54,7 @@ bool PrepareHeader(const CGameData* world, std::uint32_t kind, char* path, char*
     return true;
 }
 
-// 0x4ff944..0x4ffa0b: every tile of the map_size square, outer index first.
+// Every tile of the map_size square, outer index first (0x4ff944).
 void DumpTiles(const CGameData* world, std::string* file, char* text) {
     for (std::uint32_t a = 0; a < world->map_size; ++a) {
         for (std::uint32_t b = 0; b < world->map_size; ++b) {
@@ -91,7 +71,7 @@ void DumpTiles(const CGameData* world, std::string* file, char* text) {
     }
 }
 
-// 0x4ff89f..0x4ff93d: the bytes of a table, a line per record.
+// The bytes of a table, a line per record, numbered from the table's start (0x4ff89f).
 void DumpBytes(std::string* file, char* text, const std::uint8_t* start, const std::uint8_t* end,
                std::uint32_t recordSize) {
     const auto count = static_cast<std::uint32_t>(end - start);
@@ -111,9 +91,8 @@ void DumpBytes(std::string* file, char* text, const std::uint8_t* start, const s
 
 S3RE_METHOD(0x004ff6d0, CGameData::DumpTableToFile);
 
-// Purpose: Writes one of the world's tables (tiles, areas, trade, players,
-// piles, settlers, buildings) as text to a debug file on drive D:, to find
-// out why the players' games went out of sync.
+// Writes one of the world's tables (tiles, areas, trade, players, piles, settlers, buildings) as text to a debug file
+// on drive D:, to find out why the players' games went out of sync.
 void CGameData::DumpTableToFile(const std::uint8_t* start, const std::uint8_t* end, std::uint32_t kind) {
     char text[kTextBytes];
     char path[kPathBytes];

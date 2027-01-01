@@ -1,23 +1,4 @@
-// Lobby::CSocketAddress::GetText (0x005ecee0, was Lobby_sub_5ecee0;
-// Dirk\Lobby.cpp; layout in lobby_socket_address.cpp): the address as text.
-// thiscall (std::string* result, bool withPort) ret 8; EAX = result; the
-// name is ours. Resolve (0x5ed710). When the host name (+0x14)
-//   differs from "" (compare 0x40a0e0 against 0x7a7868) the text is assigned
-//   from it (0x401d60 (x, 0, npos); Resolve has just emptied a resolvable
-//   name, so this is for a failed one only); otherwise from inet_ntoa(the
-//   address) (0x5ec890) through a temporary, or from "" when
-//   that is null. withPort: a temporary ":" (string(":" 0x69748c) 0x407a50
-//   with allocator U1, copied by string(x, 0, -1) 0x4078a0 with allocator U2
-//   (another uninitialized frame byte) into a second one, assigned (npos) to
-//   a third (allocator U1), both freed), then _ltoa(ntohs(port), buffer,
-//   10) (0x5ec870, 0x6212f7), ":" + buffer (0x401c70) appended to the text
-//   (append(x, 0, npos) 0x42f920); the temporaries erased (0x407b10) and
-//   freed (_Tidy(true)). Finally the result
-//   assigned from the text (0x401d60 (x, 0, -1)); the text erased and freed.
-// Unwinding (handler 0x64e1ca, EH map 0x6899d8, 11 states): on a throw
-// (out of memory, or Resolve's socket error) the temporaries, the text and
-// (once assigned) the result are freed; ours: one framework::UndoOnUnwind
-// per state, nested as the map chains them (c5; states in the comments).
+// A lobby address as text (Dirk\Lobby.cpp).
 
 #include "game/net/lobby_winsock.h"
 #include "game/net/socket_address.h"
@@ -25,7 +6,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstdint>
 #include <cstring>
@@ -40,7 +20,7 @@ namespace {
 
 using lobby::SocketAddress;
 
-// The address part of the text (inside state 1).
+// The address part of the text.
 void SetAddressText(SocketAddress* a, std::string* text) {
     if (!a->host.empty()) {
         *text = a->host;
@@ -54,7 +34,7 @@ void SetAddressText(SocketAddress* a, std::string* text) {
     *text = dotted;
 }
 
-// ":" and the port appended to the text (inside state 1).
+// ":" and the port appended to the text.
 void AppendPort(SocketAddress* a, std::string* text) {
     const std::string port = std::to_string(Lobby_Winsock_ntohs(a->port) & 0xFFFFu);
     *text += std::string(texts::kColon.c_str()) + port;
@@ -62,8 +42,7 @@ void AppendPort(SocketAddress* a, std::string* text) {
 
 }  // namespace
 
-// Purpose: the lobby address as text ("a.b.c.d", or the unresolved host
-// name), optionally with ":port".
+// The lobby address as text ("a.b.c.d", or the unresolved host name), optionally with ":port".
 std::string lobby::SocketAddress::GetText(std::uint32_t withPort) {
     std::string text;
     Resolve();

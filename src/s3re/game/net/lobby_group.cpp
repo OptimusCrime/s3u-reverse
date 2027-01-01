@@ -1,7 +1,4 @@
-// LobbyClient::CGroup (Dirk\lobbyclient.cpp; layout lobby::Group in
-// lobby_client_layout.h): a chat room or a game of the lobby, with its
-// players and the groups inside it. The copies (constructor 0x5daa50,
-// assignment 0x5db590) and the destructor (0x5dac50) are the compiler's.
+// A chat room or a game of the lobby, with its players and the groups inside it (Dirk\lobbyclient.cpp).
 
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -17,7 +14,7 @@ using lobby::Group;
 
 namespace {
 
-// unk2c: the full constructor fills the memory block (a flag; raw-ok)
+// the full constructor fills the memory block (a flag; raw-ok)
 constexpr std::uint32_t kFlagAppendBlock = 0x40000;
 
 }  // namespace
@@ -32,11 +29,10 @@ S3RE_METHOD(0x005db590, lobby::Group::operator=);
 S3RE_METHOD(0x005db7e0, lobby::Group::RemovePlayer);
 S3RE_METHOD(0x005dd3d0, lobby::LobbyClient::GetGroups);
 
-// Purpose: an empty group.
+// An empty group.
 lobby::Group::Group() = default;
 
-// Purpose: a group from the server's data (id, name, text, flags, its entry
-// and an optional data block).
+// A group from the server's data (id, name, text, flags, its entry and an optional data block).
 lobby::Group::Group(std::uint32_t id_, std::uint32_t joined_, const std::string* name_, const std::string* text,
                     std::uint32_t flags_, const GroupRecord* entry_, const void* data, std::uint32_t size)
     : id(id_),
@@ -50,20 +46,17 @@ lobby::Group::Group(std::uint32_t id_, std::uint32_t joined_, const std::string*
     }
 }
 
-// Purpose: makes the group an empty one (when the lobby leaves or releases
-// it).
+// Makes the group an empty one (when the lobby leaves or releases it).
 void lobby::Group::Clear() { *this = Group(); }
 
-// Purpose: removes a player from the group's player list (probably when
-// the server reports that the player left the group).
+// Removes a player from the group's player list (probably when the server reports that the player left the group).
 void lobby::Group::RemovePlayer(lobby::Player* player) {
     if (const std::int32_t index = players.IndexOf(*player); index >= 0) {
         players.RemoveAt(index);
     }
 }
 
-// Purpose: returns a copy of the lobby's group list (empty without a
-// session), probably for the lobby dialogs.
+// Returns a copy of the lobby's group list (empty without a session), probably for the lobby dialogs.
 lobby::Groups lobby::LobbyClient::GetGroups() { return session != nullptr ? session->groups : Groups(); }
 
 }  // namespace s3re::game

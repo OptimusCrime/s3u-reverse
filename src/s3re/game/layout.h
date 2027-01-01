@@ -957,7 +957,7 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t IsClearOfType70Nearby(std::uint32_t x, std::uint32_t y);
     std::uint32_t IsFreeOfCatapultsNearby(std::uint32_t x, std::uint32_t y);
     std::uint32_t IsFreeSmallTowerSite(std::uint32_t player, std::uint32_t x, std::uint32_t y);
-    std::uint32_t IsGameOutcome1(std::uint32_t arg1);
+    bool IsGameOutcome1();
     std::uint32_t IsGoodStartPosition(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t attempts);
     std::uint32_t IsInsideMapBorder(std::uint32_t x, std::uint32_t y);
     std::uint32_t IsNeighbourhoodByte9Clear(std::uint32_t x, std::uint32_t y);
@@ -968,11 +968,11 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t IsSpellTarget(std::uint32_t settler);
     std::uint32_t IsStationaryJob(std::uint32_t job);
     std::uint32_t IsTransformableTerrain(std::uint32_t kind, std::uint32_t terrain);
-    std::uint32_t IsUiField298(std::uint32_t value);
-    std::uint32_t IsUiSelectionMode(std::uint32_t mode);
-    std::uint32_t IsUiSelectionMode4Field298Is2();
-    std::uint32_t IsUiSelectionParam1(std::uint32_t value);
-    std::uint32_t IsUiSelectionParam2(std::uint32_t value);
+    bool IsSpecialMenu(std::uint32_t value);
+    bool IsUiSelectionMode(std::uint32_t mode);
+    bool IsSpecialMenu2Shown();
+    bool IsUiSelectionParam1(std::uint32_t value);
+    bool IsUiSelectionParam2(std::uint32_t value);
     std::uint32_t IsWalkingJob(std::uint32_t job);
     std::uint32_t JobAfter01Or37(std::uint32_t job);
     void JoinAreasAtTile(std::uint32_t x, std::uint32_t y);
@@ -1010,7 +1010,7 @@ struct CGameData : layout::CGameDataFields {
                                     std::uint32_t height);
     std::int32_t PlayerOfColour(std::uint32_t colour);
     void PrepareLoadedTerrain();
-    std::uint32_t PushUiFeedback(std::uint32_t value);
+    void PushUiFeedback(std::uint32_t value);
     void QueueEvent(std::uint32_t type, std::uint32_t a, std::uint32_t b, std::uint32_t c);
     void QueueMarkedTile(std::uint32_t x, std::uint32_t y, std::uint32_t player);
     void QueueMarkedTileNoOwner(std::uint32_t x, std::uint32_t y);
@@ -1102,7 +1102,7 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t TileShade(std::uint32_t x, std::uint32_t y);
     std::uint32_t TileSlope(std::uint32_t x, std::uint32_t y);
     std::uint32_t TransformTerrainAround(std::uint32_t kind, std::int32_t x, std::int32_t y);
-    std::uint32_t TutorialWaitDone();
+    bool TutorialWaitDone();
     void UnblockCastleTiles();
     void UnblockTile(std::uint32_t x, std::uint32_t y);
     std::uint32_t UpdateAllBorderFlags();

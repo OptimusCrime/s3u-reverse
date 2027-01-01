@@ -216,7 +216,7 @@ enum MainMenuResult : std::uint32_t {
 // Code 8 (0x494e5d): the lobby logon.
 void ShowLogon(CDrawThread* self) {
     self->campaign_mission = kNoMission;
-    const std::uint32_t flag = g_config.get().Byte6C() & 0xff;
+    const std::uint32_t flag = g_config.get().FirstLogon() & 0xff;
     const std::string none;
     self->SetActualScreen(
         kStateLogon, std::make_unique<CLogonDialog>(self->graphics.get(), self, self->shared, flag, 0, none, none, 0));

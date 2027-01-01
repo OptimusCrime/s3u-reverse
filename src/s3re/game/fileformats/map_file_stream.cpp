@@ -1,40 +1,5 @@
-// CMapFileStream, the file stream of Dirk::CMapFile (CMapFile + 8; layout
-// in map_file.h). A Win32::CFile (Win32\Mapping.cpp, called at its S3.EXE
-// addresses) whose errors are caught: every member runs the CFile call in
-// a try block with `catch (Win32::CHResult* e)` that stores e's code
-// (GetCode, the folded getter 0x613900: +0x18) in `error`, then rethrows
-// if the constructor's `rethrow` flag is set, else deletes e (vtable slot
-// 0 with 1). Every caller in S3.EXE passes 0 for that flag.
-//
-// CMapFileStream::CMapFileStream (0x004a55e0): (rethrow) ret 4: +0 =
-//   rethrow (byte), Win32::CFile::CFile (0x6195c0) at +4, error = 0.
-//   EAX = this.
-// CMapFileStream::Open (0x004a5600): (const string& path, mode) ret 8: if
-//   no error is pending, CFile::Open (0x619610) with the path's text ("" if
-//   empty), access GENERIC_READ (mode bit 1) | GENERIC_WRITE (bit 2), share
-//   FILE_SHARE_READ for reading only, no security attributes, OPEN_EXISTING
-//   (read) or CREATE_ALWAYS (write; the later bit wins), attributes
-//   FILE_ATTRIBUTE_NORMAL, no template. A second catch clause, before the
-//   CHResult one, takes Win32::CFileNotFound* and sets error 2 (no GetCode).
-//   EAX = (error == 0).
-// CMapFileStream::Close (0x004a5710): () if no error is pending, the
-//   CFile's vtable slot 1 (Close); then error = 0. EAX: the error from
-//   before clearing with its low byte replaced by (error == 0) (sete al).
-// CMapFileStream::Read (0x004a57b0): (buffer, size) ret 8: if no error is
-//   pending, CFile::Read (0x6198d0: ReadFile, bytes read into a local that
-//   starts at 0). EAX = -1 if an error is pending afterwards, else the
-//   bytes read.
-// CMapFileStream::Write (0x004a5870): (buffer, size) ret 8: the same with
-//   CFile::Write (0x619b10, WriteFile).
-// CMapFileStream::Seek (0x004a5930): (offset, origin) ret 8: CFile::Seek
-//   (0x619d50: SetFilePointer without a high dword), also with an error
-//   pending. EAX = the new position.
-// CMapFileStream::GetSize (0x004a59d0): () CFile::GetSize (0x61a080:
-//   GetFileSize without a high dword), also with an error pending. EAX =
-//   -1 if an error is pending afterwards, else the size.
+// The file stream of CMapFile: a CFile whose errors are caught and kept as a code.
 
-#include "game/framework/win32_mapping.h"
-#include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/exceptions.h"
@@ -45,6 +10,7 @@
 #include "registration.h"
 #include "game/framework/framework_layout.h"
 
+#include <cstdint>
 #include <cstring>
 #include <string>
 #include <memory>
@@ -79,9 +45,9 @@ std::int32_t Transfer(CMapFileStream* stream, Direction direction, void* buffer,
     if (stream->error == 0) {
         KeepError(stream, [&] {
             if (direction == Direction::Read) {
-                Win32_CFile_Read(&stream->file, buffer, size, &transferred, nullptr);
+                stream->file.Read(buffer, size, &transferred, nullptr);
             } else {
-                Win32_CFile_Write(&stream->file, buffer, size, &transferred, nullptr);
+                stream->file.Write(buffer, size, &transferred, nullptr);
             }
         });
     }
@@ -96,13 +62,13 @@ std::int32_t Transfer(CMapFileStream* stream, Direction direction, void* buffer,
 
 using namespace fileformats;
 
-// Purpose: sets up the file stream of a map or savegame file object.
+// Sets up the file stream of a map or savegame file object.
 fileformats::CMapFileStream::CMapFileStream(std::uint32_t rethrow)
     : rethrow(static_cast<std::uint8_t>(rethrow)), error(0) {}
 
-// Purpose: opens a map or savegame file for reading (loading, the map and
-// savegame lists) or writing (saving); a missing file becomes error 2.
-std::uint32_t fileformats::CMapFileStream::Open(const std::string* path, std::uint32_t mode) {
+// Opens a map or savegame file for reading (loading, the map and savegame lists) or writing (saving); a missing file
+// becomes error 2. Returns whether it worked; nothing happens while an error is pending.
+void fileformats::CMapFileStream::Open(const std::string* path, std::uint32_t mode) {
     if (error == 0) {
         std::uint32_t access = 0;
         std::uint32_t creation = 0;
@@ -120,7 +86,7 @@ std::uint32_t fileformats::CMapFileStream::Open(const std::string* path, std::ui
         const char* name = path->c_str();
         KeepError(this, [&] {
             try {
-                Win32_CFile_Open(&file, name, access, share, nullptr, creation, kFileNormal, nullptr);
+                file.Open(name, access, share, nullptr, creation, kFileNormal, nullptr);
             } catch (framework::CFileNotFound* exception) {
                 error = kFileNotFoundError;
                 if (rethrow != 0) {
@@ -130,45 +96,37 @@ std::uint32_t fileformats::CMapFileStream::Open(const std::string* path, std::ui
             }
         });
     }
-    return error == 0 ? 1 : 0;
 }
 
-// Purpose: closes the file of a map or savegame and forgets a pending
-// error.
-std::uint32_t fileformats::CMapFileStream::Close() {
+// Closes the file of a map or savegame and forgets a pending error.
+void fileformats::CMapFileStream::Close() {
     if (this->error == 0) {
         KeepError(this, [&] { file.Close(); });
     }
     const std::uint32_t error = this->error;
     this->error = 0;
-    return (error & 0xffffff00u) | (error == 0 ? 1 : 0);  // sete al over the error in EAX
 }
 
-// Purpose: reads bytes of a map or savegame (chunk headers and chunks,
-// the checksum pass); -1 once an error is pending.
+// Reads bytes of a map or savegame (chunk headers and chunks, the checksum pass); -1 once an error is pending.
 std::int32_t fileformats::CMapFileStream::Read(void* buffer, std::uint32_t size) {
     return Transfer(this, Direction::Read, buffer, size);
 }
 
-// Purpose: writes bytes of a savegame (header and chunks); -1 once an
-// error is pending.
-std::int32_t fileformats::CMapFileStream::Write(const void* buffer, std::uint32_t size) {
-    return Transfer(this, Direction::Write, const_cast<void*>(buffer), size);
+// Writes bytes of a savegame (header and chunks); -1 once an error is pending.
+void fileformats::CMapFileStream::Write(const void* buffer, std::uint32_t size) {
+    Transfer(this, Direction::Write, const_cast<void*>(buffer), size);
 }
 
-// Purpose: moves within a map or savegame file (over chunk headers and
-// chunks, back to the start for the checksum).
-std::uint32_t fileformats::CMapFileStream::Seek(std::int32_t offset, std::uint32_t origin) {
+// Moves within a map or savegame file (over chunk headers and chunks, back to the start for the checksum).
+void fileformats::CMapFileStream::Seek(std::int32_t offset, std::uint32_t origin) {
     std::uint32_t position = 0;
-    KeepError(this, [&] { position = Win32_CFile_Seek(&file, offset, nullptr, origin); });
-    return position;
+    KeepError(this, [&] { position = file.Seek(offset, nullptr, origin); });
 }
 
-// Purpose: the size of a map or savegame file, which bounds the checksum
-// pass.
+// The size of a map or savegame file, which bounds the checksum pass.
 std::uint32_t fileformats::CMapFileStream::GetSize() {
     std::uint32_t size = 0;
-    KeepError(this, [&] { size = Win32_CFile_GetSize(&file, nullptr); });
+    KeepError(this, [&] { size = file.GetSize(nullptr); });
     if (error != 0) {
         return 0xffffffffu;  // -1: also for an error pending before the call
     }

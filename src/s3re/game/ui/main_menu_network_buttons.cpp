@@ -42,7 +42,7 @@ void CMainMenu::OnLanButton(ui::CScreenElement* /*sender*/) { StartNetwork(this,
 // The main menu's Internet button: as the LAN button, but only when Internet play is enabled in the configuration
 // (otherwise a message).
 void CMainMenu::OnInternetButton(ui::CScreenElement* /*sender*/) {
-    if (!ConfigFlag(g_config.get().Byte39())) {
+    if (!ConfigFlag(g_config.get().NetworkWorks())) {
         draw_thread->ShowText(kTextNoInternet);
     } else {
         StartNetwork(this, kCommandInternet);

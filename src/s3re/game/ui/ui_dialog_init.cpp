@@ -23,7 +23,7 @@ constexpr int kLogPixelsY = 90;        // GetDeviceCaps(LOGPIXELSY)
 constexpr std::int32_t kPenSolid = 0;  // CreatePen(PS_SOLID)
 constexpr int kDefaultGuiFont = 17;    // GetStockObject(DEFAULT_GUI_FONT)
 constexpr std::uint32_t kLineDefaultFont = 0x1e0;
-constexpr std::uint32_t kJapanese = 7;  // GameConfig::Dword28 for SHIFTJIS_CHARSET
+constexpr std::uint32_t kJapanese = 7;  // GameConfig::Language for SHIFTJIS_CHARSET
 constexpr std::uint8_t kShiftJisCharset = 0x80;
 constexpr std::uint8_t kDefaultCharset = 1;
 constexpr std::int32_t kBold = 700;
@@ -90,7 +90,7 @@ void Dialog_Init(s3re::game::framework::CSurface* surface, gfx::CGraphicsData* g
     std::strcpy(font.face, g_config->FontName().c_str());
 
     font.height = static_cast<std::int32_t>(g_config->FontSize());
-    font.char_set = g_config->Dword28() == kJapanese ? kShiftJisCharset : kDefaultCharset;
+    font.char_set = g_config->Language() == kJapanese ? kShiftJisCharset : kDefaultCharset;
     void* const normal = CreateFont(&font, defaultFont);
     for (std::size_t i = 0; i < kFontSlots; ++i) {
         g_dialogFonts[i] = normal;

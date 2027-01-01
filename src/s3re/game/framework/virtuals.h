@@ -1,10 +1,6 @@
 #pragma once
 
-// The virtual functions of the Win32 and DirectX framework's classes, as the
-// compiler calls them: the slots of the vtables in order
-// (msvc6/vtable_tables.cpp lists every class's functions). Our structs keep
-// their vtable pointer as a field, so a virtual call goes through one of
-// these views: thread->Virtual().Step().
+// Objects we only delete, through their virtual destructor.
 
 #include "game/class_types.h"
 #include "msvc6/destructor_virtuals.h"
@@ -23,7 +19,7 @@ using msvc6::DestructorVirtuals;
 
 // A standard exception (std::exception).
 struct StdExceptionVirtuals : DestructorVirtuals {
-    virtual const char* what() const = 0;  // +0x04
+    virtual const char* what() const = 0;
 };
 
 // An object of a class we only delete through its vtable.

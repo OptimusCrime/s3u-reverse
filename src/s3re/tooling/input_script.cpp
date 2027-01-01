@@ -365,7 +365,7 @@ void SyncDrawThread(game::CLogicThread* thread) {
     // number), which the game never does.
     const auto* const before = thread->draw_data.get();
     while (thread->draw_data.get() == before && MillisecondsSinceStart() - start < kSyncTimeoutMs) {
-        thread->PrepareDrawData(0);
+        thread->PrepareDrawData(false);
         if (thread->draw_data.get() == before) {
             PauseThread(kSyncPauseMs);
         }

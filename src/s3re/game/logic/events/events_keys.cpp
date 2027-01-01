@@ -1,12 +1,9 @@
-// CLogicThread::ProcessEvents (0x00524fa0), part: a key press (event type
-// 1, 0x52547c..0x5268d5).
+// Part of CLogicThread::ProcessEvents (process_events.h): a key press (event type 1).
 //
-// The key is a Windows virtual key code (signed byte at event +4). With
-// the cheat input on (g_cheatMode, after typing O I U J K) only F7 (ends
-// it) and F8 (single player: Shift+F8 wins the campaign mission; F8 alone
+// The key is a Windows virtual key code. With the cheat input on
+// (g_cheatMode, after typing O I U J K) only F7 (ends it) and F8 (single player: Shift+F8 wins the campaign mission; F8 alone
 // picks the campaign from the map name "Single??j?", "...e?", "...r?",
-// "...Z??", "...G??" and announces it) count. Otherwise the switch
-// (jump table 0x534c00, index 0x534cbc):
+// "...Z??", "...G??" and announces it) count. Otherwise:
 //   Enter      multiplayer: open the chat input with the player's name as
 //              the prompt, or send the typed line (a type 6 message to the
 //              players whose chat flag is set) and close it
@@ -19,15 +16,15 @@
 //   Y/Z X C V  settler menu pages 1..4; G  the objectives menu (11)
 //   B (Ctrl)   show the build costs;  T  toggle g_victoryProtectActive
 //   P          single player: pause (menu 9) / resume
-//   numpad + - the volume (+0x664) in steps of 20 within -10000..0
+//   numpad + - the volume in steps of 20 within -10000..0
 //   F1 F2 F3   switch the display mode (through the draw thread)
-//   F5 F6      chat to everybody / to the team (F5 only when the frame's
-//              slot158 is set, a local of the players menu: a quirk kept)
+//   F5 F6      chat to everybody / to the team (F5 only when the players
+//              menu of the same call set targets_were_team: a quirk kept)
 //   F12        single player: fast-forward 882 steps
 //   O I U J K  the cheat sequence; any other key resets it
 
 #include "game/framework/win32_throwers.h"
-#include "game/logic/message_lines.h"
+#include "game/logic/message_line.h"
 #include "game/strings.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
@@ -45,16 +42,16 @@
 #include "msvc6/format.h"
 #include "tooling/wrapped.h"
 
+#include <cstdint>
 #include <algorithm>
 #include <cstring>
 #include <string>
 
 namespace s3re::game {
-// Purpose: Sets the game options' screen layout (F1..F3: the display mode
-// less 1; the code of CEventFile::SetHeaderValue 0x49ded0).
-void GameConfig_SetScreenLayout(GameConfig* self, std::uint32_t layout) { self->screen_layout = layout; }
+// Sets the game options' screen layout (F1..F3: the display mode less 1; the code of CEventFile::SetHeaderValue
+// 0x49ded0).
+void GameConfig::SetScreenLayout(std::uint32_t layout) { screen_layout = layout; }
 
-// Our replacements called here.
 }  // namespace s3re::game
 
 namespace s3re::game::events {
@@ -95,8 +92,6 @@ constexpr std::uint32_t kLastCampaignMission = 72;
 constexpr std::uint8_t kChatMessageType = 6;          // NetMessage::InGameChat
 constexpr std::uint32_t kLineReleaseSemaphore = 299;  // Win32\synchronize.ipp
 
-// Callees by address.
-
 }  // namespace
 
 std::uint16_t GroupCount(std::int32_t group) { return SettlersInGroup(group); }
@@ -108,7 +103,7 @@ std::uint16_t& GroupEntry(std::int32_t group, std::int32_t index) {
 
 void ShowWideMessage(Run& run, const std::u16string& text) {
     const std::uint32_t colour = g_playerColourIndex[run.world()->local_player];
-    CLogicThread_ShowMessage(run.thread, text, colour);
+    run.thread->ShowMessage(text, colour);
 }
 
 namespace {
@@ -184,13 +179,12 @@ void ChatEnter(Run& run) {
     thread->chat_dirty = 1;
 }
 
-// 0x525a77..0x525cbb: F1..F3: switch the display mode (the draw thread
-// waits on the semaphore g_graphicsDataLock).
+// F1..F3: switch the display mode (the draw thread waits on the semaphore g_graphicsDataLock) (0x525a77).
 void SwitchDisplayMode(std::int32_t mode) {
     if (g_logicStartState != 0 || g_displayMode == mode) {
         return;
     }
-    GameConfig_SetScreenLayout(&g_config.get(), static_cast<std::uint32_t>(mode - 1));
+    g_config.get().SetScreenLayout(static_cast<std::uint32_t>(mode - 1));
     const auto handle = g_graphicsDataLock.get()->handle;
     if (AddToSemaphore(handle, 1, nullptr) == 0) {
         std::string message(texts::kEmpty.c_str());
@@ -232,7 +226,7 @@ void JumpToNotification(Run& run) {
 
 // 0x526171 / 0x5261ae: the chat recipients.
 void ChatToEverybody(Run& run) {
-    if (run.frame->slot158 == 0) {
+    if (run.frame->targets_were_team == 0) {
         return;
     }
     for (auto& player : run.world()->players) {
@@ -430,7 +424,7 @@ void KeyDown(Run& run) {
         break;
     case kKeyF5: ChatToEverybody(run); break;
     case kKeyF6: ChatToTeam(run); break;
-    // 0x526203..0x526297: the cheat sequence O I U J K.
+    // The cheat sequence O I U J K (0x526203).
     case 'O': g_cheatKeys = 1; break;
     case 'I':
         if (g_cheatKeys == 1) {

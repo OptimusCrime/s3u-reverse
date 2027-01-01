@@ -1,86 +1,5 @@
-// Small network helper types of the code between Dirk\netdialogs.cpp and
-// Dirk\nethelp.cpp (wip/netdialogs-r15): the lobby's player-data message
-// Dirk::priv::CLMPlayerdata, the queue keys CRequestType / CAnnounceType /
-// CExecuteType / CAcknowledgeType (CAnnounceType is CNetThread's record of a
-// sent announce; was NetPendingPacket, our name) and CEventFile's
-// constructor and destructor.
-// All thiscall unless noted.
-//
-// Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric, vtable 0x658568; message
-// id 0) carries seven dwords and a text, in this order: a flag (written as
-// its low byte, zero-extended), five values, the clan pack, the text.
-// CLMPlayerdata(flag, v1..v5, clanPack, const string* text) (0x0049ca80):
-//   ret 0x20: CLMGeneric(0), the vtable, WriteDword of the seven values,
-//   WriteString(text), DebugLog("CLAN-Pack %i %s", clanPack, text or "").
-//   EAX = this.
-// CLMPlayerdata(data, size) (0x0049cb70): ret 8: CLMGeneric(data, size, 0),
-//   the vtable. EAX = this.
-// CLMPlayerdata_IsFlagSet (0x0049cba0; was Net_sub_49cba0): ReadDword at
-//   offset 0 != 0. CLMPlayerdata_Value4 / Value5 / ClanPack (0x0049cbc0,
-//   0x0049cbe0, 0x0049cc00; were Net_sub_49cbc0, Net_sub_49cbe0,
-//   Unknown_sub_49cc00): ReadDword at offsets 0x10 / 0x14 / 0x18.
-// CLMPlayerdata_Text (0x0049cc20; was Net_sub_49cc20): (string* result)
-//   ret 4: ReadString at offset 0x1c into a local, *result = it (the
-//   result's allocator byte is the low byte of the result pointer, a
-//   leftover of the original's frame), then the local is erased and freed.
-//   EAX = result.
-//
-// CRequestType (vtable 0x658570; a key of the network thread's request
-// list): +4 an owned packet, +8 / +0xc two of its bytes, +0x10 a value.
-// CRequestType(packet, value) (0x0049d760): ret 8: +4 = packet, +8 / +0xc =
-//   packet bytes 4 / 5 (zero-extended), +0x10 = value, the vtable. EAX =
-//   this.
-// CRequestType(a, b) (0x0049d7b0): ret 8: +4 = 0, +8 = a, +0xc = b, the
-//   vtable (+0x10 untouched). EAX = this.
-// ~CRequestType (0x0049d7d0): the vtable, +8 = +0xc = -1, operator delete
-//   of the packet. EAX: operator delete's.
-// CRequestType scalar deleting destructor (0x0049d790): (flags) ret 4.
-// CRequestType::operator== (0x0049d7f0): (other*) ret 4: +8 and +0xc equal.
-// CAnnounceType::operator< (0x0049d900) / operator== (0x0049d940): (other*)
-//   ret 4: the announce packets (+0) of both: the ExecuteStep dword +6, then
-//   the sender +4 and sequence +5 bytes, compared unsigned (lexicographic) /
-//   for equality.
-// CExecuteType::operator== (0x0049d990) / operator< (0x0049d9c0): +4 and +8,
-//   equality / signed lexicographic.
-// CAcknowledgeType::operator== (0x0049d9f0): (other*) ret 4: the
-//   acknowledge packets (+0) of both: bytes +4 and +5 equal.
-// CExecuteType_Destroy (0x0049d980; was Net_DeletePointee_49d980):
-//   ~CExecuteType and ~CAcknowledgeType, folded (net_help_layout.h):
-//   operator delete of the owned block (+0). EAX = whatever delete leaves
-//   (callers don't use it; ours 0).
-//
-// CAnnounceType (an announce CNetThread sent and keeps until every player
-// acknowledged it; 0x30 bytes, built by CNetThread::PlayEventsFromFile and
-// CNetThread::OnNetRequest 0x46c8d0, freed by ~CNetThread):
-// CAnnounceType::Construct (0x0049d820; was Net_sub_49d820): (data, time,
-//   const byte* present) ret 0xc: +0 = data, +0x2c = time, +4[i] = 1 for
-//   the 20 players not present (present[i] == 0), else 0; the 20 resend
-//   counters +0x18 = 0. EAX = this.
-// CAnnounceType::FreeData (0x0049d870; was Net_sub_49d870): operator
-//   delete of +0, +0 = 0. EAX: operator delete's.
-// CAnnounceType::Acknowledge (0x0049d890; was Net_sub_49d890): (player)
-//   ret 4: +4[player] = 1; AL = 1 when all 20 flags are set (the loop stops
-//   at the first clear one). The rest of EAX is the caller's.
-// CAnnounceType::IsAcknowledged (0x0049d8c0; was Net_sub_49d8c0): (player)
-//   ret 4: AL = +4[player]; the rest of EAX is from the argument.
-// CAnnounceType::CountResend (0x0049d8d0; was Net_sub_49d8d0): (player)
-//   ret 4: ++(byte) +0x18[player]. EAX = player.
-// CAnnounceType::Resends (0x0049d8e0; was Net_sub_49d8e0): (player) ret 4:
-//   AL = +0x18[player]; the rest of EAX is from the argument.
-// CAnnounceType::GetSentTime (0x0049d8f0): the folded getter of +0x2c (here the sent
-//   time; 20 callers, most on g_config).
-//
-// CEventFile (the `-record` / `-play` event file; its other members are in
-// net_player_setup.cpp): CEventFile() (0x0049da20): Win32::CObject at +0,
-//   the MSVCIRT fstream (+4, its virtual base constructed: argument 1), +0x74
-//   = 0, the vtable 0x658578, +0x6c = the header magic 0x47832443, +0x70 =
-//   0. EAX = this. ~CEventFile (0x0049dab0): the vtable, the fstream's
-//   destructors (0x61d28c and ios::~ios, both on +0x18, its ios part),
-//   ~CObject. EAX: ~CObject's.
-//
-// Known difference: a failed protocol check inside a CLMPlayerdata
-// constructor throws; the original's frame destroys the half-built message
-// while unwinding, ours leaks it (as protocol_messages.cpp).
+// Small network types (Dirk\nethelp.cpp): the lobby's player-data message, the queues' entries and the event file's
+// constructor.
 
 #include "game/net/net_help_types.h"
 #include "game/framework/thread_layout.h"
@@ -93,7 +12,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -101,6 +19,7 @@
 #include <cstring>
 #include <new>
 #include <string>
+#include <utility>
 
 namespace s3re::game {
 
@@ -120,8 +39,7 @@ constexpr std::int32_t kOffsetText = 0x1c;
 constexpr int kPlayers = 20;  // CAnnounceType's flag and counter arrays
 constexpr std::uint32_t kEventFileMagic = 0x47832443u;
 
-// The fields of the announce and acknowledge packets that their keys
-// compare (net_thread_announce.cpp).
+// The fields of the announce and acknowledge packets that the entries compare (net_thread_announce.cpp).
 constexpr std::size_t kPacketSender = 4;
 constexpr std::size_t kPacketSequence = 5;
 constexpr std::size_t kPacketStep = 6;  // the ExecuteStep (unaligned dword)
@@ -132,23 +50,13 @@ std::uint32_t PacketStep(const std::uint8_t* packet) {
     return step;
 }
 
-using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
-using Member2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);
-using Member8 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d,
-                                  std::uint32_t e, std::uint32_t f, std::uint32_t g, std::uint32_t h);
-
 std::uint32_t ReadDwordAt(framework::CLMGeneric* message, std::int32_t offset) { return (message)->ReadDword(&offset); }
 
 }  // namespace
 
-// ---------------------------------------------------------------------------
-// Dirk::priv::CLMPlayerdata
-// ---------------------------------------------------------------------------
+// --- The player-data message: a flag, five values, the clan pack, the text
 
-// Purpose: Builds a player-data message from received bytes.
-// Purpose: Builds the lobby message with a player's data (seven values and a
-// text; logged as the clan pack).
+// Builds the message with a player's data, or from received bytes.
 lobby::CLMPlayerdata::CLMPlayerdata(std::uint32_t flag, std::uint32_t v1, std::uint32_t v2, std::uint32_t v3,
                                     std::uint32_t v4, std::uint32_t v5, std::uint32_t clanPack, const std::string* text)
     : CLMGeneric(kPlayerdataMessageId) {
@@ -161,67 +69,48 @@ lobby::CLMPlayerdata::CLMPlayerdata(std::uint32_t flag, std::uint32_t v1, std::u
 
 lobby::CLMPlayerdata::CLMPlayerdata(const void* data, std::uint32_t size) : CLMGeneric(data, size, 0) {}
 
-// Purpose: Reads the player-data message's flag (its first value).
+// Reads the player-data message's flag (its first value).
 std::uint32_t CLMPlayerdata_IsFlagSet(s3re::game::framework::CLMGeneric* self) {
     return ReadDwordAt(self, kOffsetFlag) != 0 ? 1 : 0;
 }
 
-// Purpose: Read the player-data message's fifth and sixth values.
+// Read the player-data message's fifth and sixth values.
 std::uint32_t CLMPlayerdata_Value4(s3re::game::framework::CLMGeneric* self) { return ReadDwordAt(self, kOffsetValue4); }
 std::uint32_t CLMPlayerdata_Value5(s3re::game::framework::CLMGeneric* self) { return ReadDwordAt(self, kOffsetValue5); }
 
-// Purpose: Reads the player-data message's clan pack value.
+// Reads the player-data message's clan pack value.
 std::uint32_t CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self) {
     return ReadDwordAt(self, kOffsetClanPack);
 }
 
-// Purpose: Reads the player-data message's text.
+// Reads the player-data message's text.
 std::string CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self) {
     std::int32_t offset = kOffsetText;
     return self->ReadString(&offset);
 }
 
-// ---------------------------------------------------------------------------
-// The queue keys
-// ---------------------------------------------------------------------------
+// --- The queues' entries
 
 namespace net {
 
-// The constructors (0x49d760, 0x49d7b0) and the destructor (0x49d7d0).
-CRequestType::CRequestType(std::uint8_t* packet, std::uint32_t value) {
-    this->packet = packet;
-    byte4 = packet[4];
-    byte5 = packet[5];
-    this->value = value;
-}
+// A request with the packet it owns.
+CRequestType::CRequestType(PacketBytes packet, std::uint32_t sent_time)
+    : packet(std::move(packet)), sender(this->packet[4]), sequence(this->packet[5]), sent_time(sent_time) {}
 
-// Purpose: Key of a received request packet (its bytes 4 and 5) with a value.
-// Purpose: Key without a packet, for looking a request up.
-CRequestType::CRequestType(std::uint32_t a, std::uint32_t b) {
-    packet = nullptr;
-    byte4 = a;
-    byte5 = b;
-}
-
-// Purpose: Destructor: frees the packet.
-CRequestType::~CRequestType() noexcept(false) {
-    byte4 = 0xffffffffu;
-    byte5 = 0xffffffffu;
-    msvc6::GameOperatorDelete(packet);
-}
+// Only the packet's two key bytes, for looking one up.
+CRequestType::CRequestType(std::uint32_t sender, std::uint32_t sequence) : sender(sender), sequence(sequence) {}
 
 }  // namespace net
 
-// Purpose: Request keys are equal when both packet bytes are.
+// Requests are equal when both packet bytes are.
 bool net::CRequestType::operator==(const CRequestType& other) const {
-    return byte4 == other.byte4 && byte5 == other.byte5;
+    return sender == other.sender && sequence == other.sequence;
 }
 
-// Purpose: Ordering of the announcement list (by the dword, then the two
-// bytes; unsigned).
+// Ordering of the announcement list (by the dword, then the two bytes; unsigned).
 bool net::CAnnounceType::operator<(const CAnnounceType& other) const {
-    const std::uint8_t* const a = data;
-    const std::uint8_t* const b = other.data;
+    const std::uint8_t* const a = data.get();
+    const std::uint8_t* const b = other.data.get();
     if (PacketStep(a) != PacketStep(b)) {
         return PacketStep(a) < PacketStep(b);
     }
@@ -231,15 +120,15 @@ bool net::CAnnounceType::operator<(const CAnnounceType& other) const {
     return a[kPacketSequence] < b[kPacketSequence];
 }
 
-// Purpose: Equality of the announcement list's entries.
+// Equality of the announcement list's entries.
 bool net::CAnnounceType::operator==(const CAnnounceType& other) const {
-    const std::uint8_t* const a = data;
-    const std::uint8_t* const b = other.data;
+    const std::uint8_t* const a = data.get();
+    const std::uint8_t* const b = other.data.get();
     return PacketStep(a) == PacketStep(b) && a[kPacketSender] == b[kPacketSender] &&
            a[kPacketSequence] == b[kPacketSequence];
 }
 
-// Purpose: Equality and ordering (signed) of the execution list's keys.
+// Equality and ordering (signed) of the execution list's keys.
 bool net::CExecuteType::operator==(const CExecuteType& other) const {
     return sender == other.sender && sequence == other.sequence;
 }
@@ -247,86 +136,59 @@ bool net::CExecuteType::operator<(const CExecuteType& other) const {
     return sender != other.sender ? sender < other.sender : sequence < other.sequence;
 }
 
-// Purpose: Equality of the acknowledgement list's entries (two bytes).
+// Equality of the acknowledgement list's entries (two bytes).
 bool net::CAcknowledgeType::operator==(const CAcknowledgeType& other) const {
-    const std::uint8_t* const a = block;
-    const std::uint8_t* const b = other.block;
+    const std::uint8_t* const a = packet.get();
+    const std::uint8_t* const b = other.packet.get();
     return a[kPacketSender] == b[kPacketSender] && a[kPacketSequence] == b[kPacketSequence];
 }
 
-// Purpose: The destructor of CExecuteType and CAcknowledgeType (folded):
-// frees the command or acknowledge block the object owns.
-std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self) {
-    msvc6::GameOperatorDelete(self->block);
-    return 0;
-}
+// --- CAnnounceType
 
-// ---------------------------------------------------------------------------
-// CAnnounceType
-// ---------------------------------------------------------------------------
-
-// Purpose: Starts tracking a sent packet: players not in the game count as
-// having acknowledged it.
-net::CAnnounceType::CAnnounceType(std::uint8_t* data, std::uint32_t time, const std::uint8_t* present) {
-    CAnnounceType* const packet = this;
-    packet->data = data;
-    packet->sent_time = time;
+// Starts tracking a sent packet: players not in the game count as having acknowledged it.
+net::CAnnounceType::CAnnounceType(PacketBytes data, std::uint32_t time, const std::uint8_t* present)
+    : data(std::move(data)), resends{}, sent_time(time) {
     for (int i = 0; i < kPlayers; ++i) {
-        packet->acknowledged[i] = present[i] != 0 ? 0 : 1;
+        acknowledged[i] = present[i] != 0 ? 0 : 1;
     }
-    std::memset(packet->resends, 0, sizeof(packet->resends));
 }
 
-// Purpose: Frees the tracked packet's data.
-void net::CAnnounceType::FreeData() {
-    CAnnounceType* const packet = this;
-    msvc6::GameOperatorDelete(packet->data);
-    packet->data = nullptr;
-}
-
-// Purpose: Notes a player's acknowledgement; true when every player has.
-std::uint32_t net::CAnnounceType::Acknowledge(std::uint32_t player) {
-    CAnnounceType* const packet = this;
-    packet->acknowledged[player] = 1;  // the index is not checked
+// Notes a player's acknowledgement; true when every player has.
+bool net::CAnnounceType::Acknowledge(std::uint32_t player) {
+    acknowledged[player] = 1;  // the index is not checked
     for (int i = 0; i < kPlayers; ++i) {
-        if (packet->acknowledged[i] == 0) {
-            return 0;
+        if (acknowledged[i] == 0) {
+            return false;
         }
     }
-    return 1;
+    return true;
 }
 
-// Purpose: Whether a player acknowledged the packet (AL).
-std::uint32_t net::CAnnounceType::IsAcknowledged(std::uint32_t player) {
-    return (player & 0xffffff00u) | acknowledged[player];
-}
+// Whether a player acknowledged the packet.
+bool net::CAnnounceType::IsAcknowledged(std::uint32_t player) const { return acknowledged[player] != 0; }
 
-// Purpose: Counts one more resend of the packet to a player.
+// Counts one more resend of the packet to a player.
 void net::CAnnounceType::CountResend(std::uint32_t player) { ++resends[player]; }
 
-// Purpose: How often the packet was resent to a player (AL).
-std::uint32_t net::CAnnounceType::Resends(std::uint32_t player) { return (player & 0xffffff00u) | resends[player]; }
+// How often the packet was resent to a player.
+std::uint32_t net::CAnnounceType::Resends(std::uint32_t player) const { return resends[player]; }
 
-// Purpose: The folded getter of the dword at +0x2c: a pending packet's sent
-// time.
+// When the packet was sent.
 std::uint32_t net::CAnnounceType::GetSentTime() const { return sent_time; }
 
-// The same function under its other callers' types:
-// Purpose: The configuration's detach flags.
-std::uint32_t GameConfig::GetDetachFlags() const { return dword2c; }
+// The configuration's detach flags.
+std::uint32_t GameConfig::GetDetachFlags() const { return detach_flags; }
 
-// ---------------------------------------------------------------------------
-// CEventFile
-// ---------------------------------------------------------------------------
+// --- CEventFile
 
-// Purpose: Constructor of the `-record` / `-play` event file.
+// Constructor of the `-record` / `-play` event file.
 net::CEventFile::CEventFile() {
     buffer = nullptr;
     header[0] = kEventFileMagic;
     header[1] = 0;
 }
 
-// Purpose: Destructor of the event file (closes the stream).
+// Destructor of the event file (closes the stream).
 net::CEventFile::~CEventFile() noexcept(false) = default;
 
 S3RE_METHOD(0x0049ca80, lobby::CLMPlayerdata::CLMPlayerdata);
@@ -338,22 +200,18 @@ S3RE_FUNCTION(0x0049cc00, CLMPlayerdata_ClanPack);
 S3RE_FUNCTION(0x0049cc20, CLMPlayerdata_Text);
 S3RE_METHOD(0x0049d760, net::CRequestType::CRequestType);
 S3RE_METHOD(0x0049d7b0, net::CRequestType::CRequestType);
-S3RE_METHOD(0x0049d7d0, CRequestType::~CRequestType);
 S3RE_METHOD(0x0049d7f0, net::CRequestType::operator==);
 S3RE_METHOD(0x0049d900, net::CAnnounceType::operator<);
 S3RE_METHOD(0x0049d940, net::CAnnounceType::operator==);
 S3RE_METHOD(0x0049d990, net::CExecuteType::operator==);
 S3RE_METHOD(0x0049d9c0, net::CExecuteType::operator<);
 S3RE_METHOD(0x0049d9f0, net::CAcknowledgeType::operator==);
-S3RE_FUNCTION(0x0049d980, CExecuteType_Destroy);
 S3RE_METHOD(0x0049d820, net::CAnnounceType::CAnnounceType);
-S3RE_METHOD(0x0049d870, net::CAnnounceType::FreeData);
 S3RE_METHOD(0x0049d890, net::CAnnounceType::Acknowledge);
 S3RE_METHOD(0x0049d8c0, net::CAnnounceType::IsAcknowledged);
 S3RE_METHOD(0x0049d8d0, net::CAnnounceType::CountResend);
 S3RE_METHOD(0x0049d8e0, net::CAnnounceType::Resends);
 S3RE_METHOD(0x0049d8f0, net::CAnnounceType::GetSentTime);
-using Member0 = std::uint32_t (*)(std::uintptr_t);
 S3RE_METHOD(0x0049da20, net::CEventFile::CEventFile);
 S3RE_METHOD(0x0049dab0, net::CEventFile::~CEventFile);
 

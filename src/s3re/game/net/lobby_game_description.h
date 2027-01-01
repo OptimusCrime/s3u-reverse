@@ -1,7 +1,5 @@
 #pragma once
 
-// What lobby_game_description.cpp offers the other files.
-
 #include "game/class_types.h"
 
 #include <string>

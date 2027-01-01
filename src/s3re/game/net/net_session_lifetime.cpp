@@ -1,41 +1,7 @@
-// CNetSession's constructor and CloseSession (Dirk\Net.cpp, netb-r17).
-// thiscall (ECX = the session). CNetSession is a DirectX::CGameNetSession
-// with the game's own members from +0xf8 on (net/net_session_small.cpp).
-//
-// CNetSession::CNetSession (0x0046f9c0): () -> this: the base
-//   CGameNetSession(&application GUID 0x6970f8) 0x5bb410; +0xf8 (the local
-//   player's record) and +0xfc = 0, the eight bytes +0x100..+0x107 = 0; the
-//   two std::strings +0x108 and +0x118 empty; the sync dictionary at +0x928:
-//   WCSkipNonTempBase(3, 8, 0) 0x60b9f0, its +0x7c / +0x80 = 0, then the
-//   vtables of WCValSkipListDict<unsigned long, CSyncInfo> (0x657734) and
-//   CNetSession (0x657700). EAX: this.
-// CNetSession::CloseSession (0x00470170; was Net_sub_470170; callers
-//   CConsoleThread::vf04 0x404b60, CConsoleThread::LeaveGame 0x405990 (which
-//   returns its EAX) and Menus::CNetThread::LeaveSession 0x461c00): under the game settings' lock
-//   (CLock(ReturnThis(&g_gameSettings)) 0x60da00): DebugLog "NET:
-//   CloseSession"; GameSettings::Reset 0x433810; +0xf8, +0xfc and the bytes
-//   +0x100..+0x107 = 0; the sync dictionary cleared (0x60bd80);
-//   CGameNetSession::DPClose 0x5bb950 inside try {} catch
-//   (NetworkException* e) { delete e; } (0x470234: slot 0 with 1 when
-//   not null); other exceptions go on (~CLock on the unwind). EAX:
-//   ~CLock's 0x60da20. (The catch was missing in ours until 2026-12-10:
-//   a LAN host's New Game, whose Close throws, ended the menus' net thread
-//   and left the settings' lock taken.)
-// CNetSession::~CNetSession (0x0046fad0): the vtables (CNetSession, then
-//   the sync dictionary's WCSkipListBase<..., CSyncInfo> 0x657750); the
-//   dictionary: its error hook 0x59f200 when +0x74 is set, clear 0x60bd80,
-//   vtable WCExcept 0x655438; the string +0x118 destroyed as the compiler
-//   inlines it (split, erase(0, npos), then _Tidy(true) 0x402170), the
-//   string +0x108 the same with _Tidy(true) inlined too (operator delete
-//   or the reference count decremented, fields zeroed);
-//   ~CGameNetSession 0x5bb520. EAX: its.
-//
-// Known difference (docs/reimplementation_notes.md "Uninitialized stack
-// data in general"): the constructor's two allocator bytes (+0x108, +0x118)
-// are an uninitialized byte of the original's frame ([esp+0xf]); ours
-// stores 0. The byte is never read (MSVC 6 std::string's empty allocator).
+// The network session's construction and end (Dirk\Net.cpp).
 
-#include "game/framework/directx_drawer.h"
+#include "game/class_types.h"
+#include "game/framework/thread_layout.h"
 #include "game/framework/critical_section.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/netsession_layout.h"
@@ -54,16 +20,11 @@
 #include <cstring>
 #include <string>
 
-// The functions called here.
-namespace s3re::game {}  // namespace s3re::game
-
 namespace s3re::game {
 
 namespace {
 
-// The members of CNetSession the two functions touch.
-
-// +0xf8, +0xfc and the eight bytes after them (both functions).
+// The fields about the players, as at the start.
 void ResetPlayerFields(net::NetSession* session) {
     session->local_player = nullptr;
     session->remote_player = nullptr;
@@ -76,24 +37,18 @@ S3RE_METHOD(0x0046f9c0, net::NetSession::NetSession);
 S3RE_METHOD(0x0046fad0, net::NetSession::~NetSession);
 S3RE_METHOD(0x00470170, net::NetSession::CloseSession);
 
-// Purpose: builds the game's network session object (the
-// session with the game's GUID, its player names and the sync table).
+// Builds the game's network session object (the session with the game's GUID, its player names and the sync table).
 net::NetSession::NetSession() : CGameNetSession(g_applicationGuid.get()) { ResetPlayerFields(this); }
 
 namespace {}  // namespace
 
-// Purpose: destroys the game's network session object.
 net::NetSession::~NetSession() noexcept(false) = default;
 
-// Purpose: closes the network session when a multiplayer game is left:
-// resets the game settings, forgets the local player and the sync entries
-// and closes the session.
+// Closes the network session when a multiplayer game is left: resets the game settings, forgets the local player and
+// the sync entries and closes the session.
 namespace {
 
-// 0x47020b..0x470246: try { DPClose } catch (NetworkException* e)
-// { delete e; } (slot 0 with 1, when not null). DPClose rethrows what
-// Close or the reconnect throws (the "NET: Close end exception" path; on a
-// LAN host after New Game, every time); other exceptions go on.
+// Closes the session; a network error (on a LAN host after New Game, every time) is of no interest any more.
 void CloseAndForgetErrors(net::NetSession* self) {
     try {
         self->DPClose();
@@ -114,12 +69,7 @@ void CloseUnderLock(net::NetSession* self) {
 }  // namespace
 
 void net::NetSession::CloseSession() {
-    framework::CCriticalSection* const settings =
-        static_cast<framework::CCriticalSection*>(ReturnThis(&g_gameSettings.get()));
-    const GameLock locked(settings);
-    // The original's CLock is a C++ local: an exception unwinding out of
-    // the body (one that is not a NetworkException*) runs ~CLock, so
-    // the settings' lock is released.
+    const GameLock locked(&g_gameSettings->lock);
     CloseUnderLock(this);
 }
 

@@ -1,35 +1,7 @@
-// DirectX::CGameDrawer::~CGameDrawer (0x005b6d70, DirectX\Gamebase.cpp;
-// layout framework::CGameDrawer in framework_layout.h). thiscall (); called
-// by the scalar deleting destructor 0x5b6d50 (EAX not used there).
-//
-//   vtable = 0x65ca7c; if the DirectDraw interface (+0x04) is set,
-//   CGameDrawer::Shutdown 0x5b6f00 (directly, not through the vtable);
-//   g_drawer = 0. Then the members, inlined in reverse order:
-//   - the display modes (+0x5c): vtable WCBareVectorBase<CDisplayMode>; if
-//     it has a block (+0x08): the containers' empty check (0x59f200, a bare
-//     ret; ours leaves the call out) and operator delete of the block;
-//     vtable WCExcept.
-//   - the devices (+0x40): the same with WCBareVectorBase<CDirectDrawDevice>,
-//     and before the delete every entry 0 .. +0x10 - 1 (0x30 bytes each)
-//     destroyed by its scalar deleting destructor 0x5b8540 with 0.
-//   - the palette list (+0x28): vtable WCValListBase<CPalette*>; with links
-//     (+0x08) clearAndDestroy 0x60b560; vtable WCIsvSListBase<CPalette*>,
-//     WCIsvListBase's destructor 0x60b5a0.
-//   - the surface list (+0x10): vtable WCValListBase<CSurface*>; with links
-//     clearAndDestroy; WCIsvSListBase<CSurface*>'s destructor 0x5b7fe0.
-//   - CDirectDraw's destructor 0x5beb30. EAX = its.
-//   If Shutdown throws, the original's unwind actions destroy the members
-//   with their own destructors (0x5b7c10, 0x5b7ac0, 0x5b7a30, 0x5b79c0) and
-//   the CDirectDraw base; in ours the compiler does that for the lists and
-//   the base, a __finally for the two vectors. The member steps themselves have unwind
-//   actions in the original too (for throws from the element destructors);
-//   ours has none for them (those destructors don't throw).
-
 #include "game/framework/directdraw_device_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
 #include "msvc6/virtual_class.h"
@@ -45,9 +17,7 @@ namespace {}  // namespace
 
 S3RE_METHOD(0x005b6d70, framework::CGameDrawer::~CGameDrawer);
 
-// Purpose: destructor of the framework drawer: shuts DirectDraw down if it
-// is still connected, unregisters the drawer and frees its surface and
-// palette lists and its device and display-mode lists.
+// Shuts DirectDraw down if it is still connected and unregisters the drawer.
 framework::CGameDrawer::~CGameDrawer() noexcept(false) {
     if (directDraw != nullptr) {
         Shutdown();

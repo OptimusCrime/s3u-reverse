@@ -1,19 +1,9 @@
-// LobbyClient::CGroup::GetAddressText (0x005db390, was Lobby_sub_5db390;
-// Dirk\lobbyclient.cpp; layout lobby::Group in lobby_client_layout.h).
-// thiscall (std::string* result) ret 4; the name is ours:
-//   a local string from the entry's address (+0x30, a Lobby::CSocketAddress)
-//   as text without the port (0x5ecee0 (&local, 0), ret 8); the result made
-//   empty
-//   and assigned (0x401d60 (local, 0, -1)); the local destroyed inline
-//   (erase(0, npos) with _Split, _Tidy(true)). EAX = result. Unwinding
-//   (0x64b8a7): the local's _Tidy_free 0x401d20 when the copy throws.
-// Its only caller is CMenuSharedData::RequestJoinLobbyGame (0x467e00).
+// The address of a group's host (Dirk\lobbyclient.cpp).
 
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/socket_address.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstdint>
 #include <cstring>
@@ -24,8 +14,7 @@ namespace s3re::game::lobby {
 
 S3RE_METHOD(0x005db390, Group::GetAddressText);
 
-// Purpose: the lobby group's host address as text (dotted IP, no port),
-// probably for joining its game.
+// The lobby group's host address as text (dotted IP, no port), for joining its game.
 std::string Group::GetAddressText() { return entry.address.GetText(0); }
 
 }  // namespace s3re::game::lobby

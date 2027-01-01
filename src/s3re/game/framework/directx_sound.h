@@ -1,7 +1,6 @@
 #pragma once
 
-// The DirectSound wrapper classes (directx_sound.cpp): our replacements,
-// callable from other replacements and tests.
+// The DirectSound wrapper classes (directx_sound.cpp).
 
 #include "game/framework/framework_layout.h"
 #include <cstdint>
@@ -13,8 +12,6 @@ struct WaveFormat;
 namespace s3re::game {
 
 const char* DirectX_DSErrorText(std::int32_t hr);
-std::uint32_t DirectX_CheckDSResult(void* self, std::int32_t hr, const char* where);
-framework::DirectSoundBuffer* DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(
-    framework::CDirectSoundBuffer* self, framework::SoundBufferDescription* description);
+void DirectX_CheckDSResult(std::int32_t hr, const char* where);
 
 }  // namespace s3re::game

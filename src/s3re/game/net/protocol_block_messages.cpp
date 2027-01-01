@@ -1,42 +1,6 @@
-// Lobby::CLMMessageBlock::GetMessages (0x00601810, Dirk\protocol.cpp; was
-// Lobby_sub_601810; r19-part7): (hidden result WCValOrderedVector<CLMGeneric>*)
-// ret 4, on a CLMMessageBlock (its bytes, a CMemoryBlock, at +4): splits the
-// block into its messages.
-//
-// A local WCValOrderedVector<CLMGeneric>: WCVectorBase<CLMGeneric>(10, 5)
-// 0x60a070, vtable 0x65d518, +4 = 0x6a; a local CLMGeneric() 0x601e40. Then,
-// for pos = 0 while pos < Size() (0x601270):
-// - check "data.Length () - iPos >= 4" (line 311; ThrowDataErrorFormatted
-//   with "Ungültige Länge der Nachricht (kein Platz für Header) %i %i", pos,
-//   Size());
-// - a temporary CLMGeneric(CheckedAt(pos), 0, Size() - pos) 0x601ef0 whose
-//   bytes are assigned to the local's (CMemoryBlock::operator= 0x600e80),
-//   then destroyed (0x602190);
-// - unless the message is a CLMMessageId (GetId 0x6021a0 == 2) it is
-//   appended: insertAt(length, &message) 0x60a420;
-// - pos += GetSize() 0x6021b0; check "iPos <= data.Length ()" (line 323,
-//   "Ungültige Länge der Nachricht %i %i", pos, Size()).
-// The result: WCVectorBase<CLMGeneric>(0, 0), vtable 0x65d518, assigned from
-// the local (0x60a350). The local message destroyed (0x602190), the local
-// vector: vtable 0x65d504, ~WCBareVectorBase 0x60a590. EAX = result.
-//
-// The loop is a try block with catch(...): DebugLog "LOB: Ungültige Länge
-// der Nachricht", for each collected message "LOB: Message %i Size %i" (id,
-// size; the element is looked up twice through the index check 0x60a390),
-// "LOB: Nun folgt ein Dump der Nachricht", for each byte of the block "DUMP:
-// %i %x" (index, CheckedAt), then rethrow. The original's unwinding
-// (FuncInfo 0x68c5e0) destroys the temporary message (0x602190), a result
-// whose construction had begun (0x60a630), the local message (0x602190) and
-// the local vector (0x609940); ours does the same with __finally blocks.
-// The two checks' strings leak in ours (as in the other protocol checks,
-// known_differences.md); the original builds them with its inlined string
-// constructors. The test does not generate those two cases (a block ending
-// with 1..3 bytes after its last message; the second check cannot fail,
-// since a message never extends past the block: the constructor's check
-// line 411 throws first).
+// The messages in a block (Dirk\protocol.cpp).
 
 #include "game/net/lobby_group_access.h"
-#include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -44,7 +8,6 @@
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -52,7 +15,6 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here.
 namespace s3re::game {
 
 namespace {
@@ -68,8 +30,7 @@ using lobby_protocol::MessageVector;
 
 std::uint32_t BlockSize(framework::CMemoryBlock* block) { return block->Size(); }
 
-// The catch(...) block's log: the messages collected so far, then a dump of
-// the block's bytes.
+// The log of a block that can't be split: the messages collected so far, then a dump of the block's bytes.
 void DumpMessages(framework::CMemoryBlock* block, MessageVector* list) {
     DebugLog(texts::kLobInvalidMessageLength);
     for (CLMGeneric& message : *list) {
@@ -83,8 +44,7 @@ void DumpMessages(framework::CMemoryBlock* block, MessageVector* list) {
     }
 }
 
-// One step of the loop: the message at pos into `message`; collected unless
-// it is a CLMMessageId. Returns the new position.
+// The message at pos into `message`; collected unless it is a CLMMessageId. Returns the new position.
 std::uint32_t TakeMessage(framework::CMemoryBlock* block, CLMGeneric* message, MessageVector* list, std::uint32_t pos) {
     if (BlockSize(block) - pos < kHeaderBytes) {
         protocol::CheckFailedFormatted(texts::kDataLengthRoomForHeader, kLineRoomForHeader,
@@ -92,7 +52,7 @@ std::uint32_t TakeMessage(framework::CMemoryBlock* block, CLMGeneric* message, M
     }
     const std::uint8_t* const at = block->CheckedAt(pos);
     framework::CLMGeneric temporary(at, 0, BlockSize(block) - pos);
-    message->block.Assign(&temporary.block);
+    message->block = temporary.block;
     if (static_cast<std::uint8_t>(message->GetId()) != kMessageIdMessage) {
         list->Append(*message);
     }
@@ -104,7 +64,7 @@ std::uint32_t TakeMessage(framework::CMemoryBlock* block, CLMGeneric* message, M
     return pos;
 }
 
-// The loop inside try { } catch (...) { dump; throw; }.
+// All the block's messages; an error is logged with a dump.
 void TakeMessages(framework::CMemoryBlock* block, CLMGeneric* message, MessageVector* list) {
     try {
         std::uint32_t pos = 0;
@@ -119,8 +79,8 @@ void TakeMessages(framework::CMemoryBlock* block, CLMGeneric* message, MessageVe
 
 }  // namespace
 
-// Purpose: Splits a received block of lobby protocol bytes into its
-// messages (all but the message-number ones), for the receiver to handle.
+// Splits a received block of lobby protocol bytes into its messages (all but the message-number ones), for the receiver
+// to handle.
 MessageVector framework::CLMMessageBlock::GetMessages() {
     MessageVector list;
     framework::CLMGeneric message;
@@ -130,34 +90,8 @@ MessageVector framework::CLMMessageBlock::GetMessages() {
 
 S3RE_METHOD(0x00601810, framework::CLMMessageBlock::GetMessages);
 
-// ===========================================================================
-// Lobby::priv::CPlayerProtocol::HoldBackMessagesFrom (0x00605600; was
-// Lobby_sub_605600; r19-part7): (const CLMMessageBlock* block, index) ret 8.
-// A new block out = CLMMessageBlock(block->key (0x49f590), block's
-// FirstMessageId) 0x601370 (on the stack); a local
-// WCValOrderedVector<CLMGeneric> list (WCVectorBase(10, 5) 0x60a070, vtable
-// 0x65d518) is assigned block->GetMessages() (0x601810; the inlined
-// operator=: bare_resize(0) 0x60a1d0 and, when it succeeds, length 0 (only
-// written when not 0); then 0x60a350), the temporary vector destroyed
-// (vtable 0x65d5a4, 0x60a130). For i = index while i < length (unsigned):
-// out.AppendMessage(&list[i]) 0x6017f0 (the inlined checked index: its out
-// of range branch cannot run inside the unsigned loop). Then a pair {out's
-// FirstMessageId, a copy of out (0x601470)} is inserted into the dictionary
-// +0x1a4 (WCSkipNonTempBase::base_insert 0x60bbe0, result unused), the
-// pair's block destroyed (0x6014b0); +0x244 = out's FirstMessageId again.
-// The list destroyed inline: vtable 0x65d5e0; with a block: NoOp 0x59f200,
-// each of the `filled` elements' virtual destructor (slot 0, flag 0),
-// operator delete of the block; vtable 0x655438 (WCExcept). Then out
-// destroyed (0x6014b0). No EAX (callers ignore it).
-// The original's unwinding (FuncInfo 0x68d000) destroys the pair (0x60b2d0),
-// the temporary vector and the list (0x609940; while the list is destroyed
-// inline: 0x423a10) and out (0x6014b0); ours does the same in __finally
-// blocks.
-// ===========================================================================
-
-// Purpose: Keeps the messages of a received block from `index` on as a
-// block of their own, stored under its first message number until the
-// messages before it have arrived (probably: an out-of-order block).
+// Keeps the messages of a received block from `index` on as a block of their own, stored under its first message number
+// until the messages before it have arrived (probably: an out-of-order block).
 void lobby_protocol::PlayerProtocol::HoldBackMessagesFrom(s3re::game::framework::CLMMessageBlock* block,
                                                           std::uint32_t index) {
     framework::CLMMessageBlock held(block->GetAddress(), block->FirstMessageId());

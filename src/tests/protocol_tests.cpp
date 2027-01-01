@@ -60,7 +60,7 @@ void FillTables() {
     std::memcpy(g_messageResendDelays_storage + kConstantMargin, kDelays, sizeof(kDelays));
 }
 
-Bytes BytesOf(const CLMMessageBlock& block) { return {block.block.data, block.block.data + block.block.used}; }
+Bytes BytesOf(const CLMMessageBlock& block) { return block.block.bytes; }
 
 Ids ListOf(const lobby_protocol::IdVector& ids) { return {ids.begin(), ids.end()}; }
 
@@ -82,15 +82,12 @@ std::uint32_t HeldBack(const PlayerProtocol* player) { return player->blocks.siz
 
 // What a player of the protocol gets and sends.
 struct Listener : lobby::CLMMessageHandler {
-    std::uint32_t Send(const CLMMessageBlock* block) override {
-        sent.push_back(BytesOf(*block));
-        return 1;
-    }
+    void Send(const CLMMessageBlock* block) override { sent.push_back(BytesOf(*block)); }
     void Dispatch(CLMMessageBlock* /*block*/, CLMGeneric* message) override {
         EXPECT_EQ(kTestMessage, message->GetId() & 0xff);
         received.push_back(message->FirstDword());
     }
-    void OnConnectionClosed(lobby::SocketAddress* /*player*/, std::uint32_t lost, std::uint32_t kind) override {
+    void OnConnectionClosed(lobby::SocketAddress* /*player*/, bool lost, std::uint32_t kind) override {
         closed.emplace_back(lost, kind);
     }
     void AdjustTimeout(lobby::SocketAddress* /*player*/, std::uint32_t value) override { timeouts.push_back(value); }
@@ -134,7 +131,7 @@ protected:
 
     // A player's step after this many milliseconds (its times are put back by them instead of waiting).
     static void Tick(PlayerProtocol* player, std::uint32_t passed) {
-        player->sinceStamp.ms -= passed;
+        player->lastSent -= passed;
         player->timer -= passed;
         player->Update(Milliseconds() + kAhead);
     }
@@ -176,7 +173,7 @@ protected:
     Bytes BlockOfA(std::uint32_t value) {
         a.Queue(&b.own, value);
         FromA()->SendQueuedMessages(Milliseconds());
-        return BytesOf(SentBlock(FromA(), FromA()->unk274));
+        return BytesOf(SentBlock(FromA(), FromA()->lastBlockId));
     }
 
     Side a{0x7f000001};
@@ -192,26 +189,42 @@ protected:
     PlayerProtocol player{&a.listener, &a.own, &b.own, 0};
 };
 
+TEST(MemoryBlock, GrowsByteByByteAtItsEnd) {
+    framework::CMemoryBlock block;
+    EXPECT_EQ(0u, block.Size());
+    block.AppendBytes("abc", 3);
+    *block.At(3) = 'd';  // just behind the end
+    *block.At(0) = 'A';
+    EXPECT_EQ(4u, block.Size());
+
+    framework::CMemoryBlock copy = block;
+    EXPECT_TRUE(copy == block);
+    copy.Append(block);
+    copy.Append(framework::CMemoryBlock());
+    EXPECT_FALSE(copy == block);
+    EXPECT_EQ("AbcdAbcd", std::string(copy.bytes.begin(), copy.bytes.end()));
+}
+
 TEST_F(ProtocolNumbers, TakenInSequence) {
-    EXPECT_EQ(1u, player.TakeInSequence(1));
-    EXPECT_EQ(1u, player.TakeInSequence(2));
-    EXPECT_EQ(0u, player.TakeInSequence(2));
-    EXPECT_EQ(0u, player.TakeInSequence(0));
+    EXPECT_TRUE(player.TakeInSequence(1));
+    EXPECT_TRUE(player.TakeInSequence(2));
+    EXPECT_FALSE(player.TakeInSequence(2));
+    EXPECT_FALSE(player.TakeInSequence(0));
     EXPECT_EQ(2u, player.nextReceived);
     EXPECT_EQ((Ids{1, 2}), ListOf(player.pending));
 }
 
 TEST_F(ProtocolNumbers, AheadOfSequenceWaitForTheGap) {
     player.TakeInSequence(1);
-    EXPECT_EQ(1u, player.TakeInSequence(5));
-    EXPECT_EQ(1u, player.TakeInSequence(3));
-    EXPECT_EQ(0u, player.TakeInSequence(5));  // twice
+    EXPECT_TRUE(player.TakeInSequence(5));
+    EXPECT_TRUE(player.TakeInSequence(3));
+    EXPECT_FALSE(player.TakeInSequence(5));  // twice
     EXPECT_EQ(1u, player.nextReceived);
     EXPECT_EQ((Ids{3, 5}), ListOf(player.receivedAhead));
-    EXPECT_EQ(1u, player.TakeInSequence(2));
+    EXPECT_TRUE(player.TakeInSequence(2));
     EXPECT_EQ(3u, player.nextReceived);
     EXPECT_EQ((Ids{5}), ListOf(player.receivedAhead));
-    EXPECT_EQ(1u, player.TakeInSequence(4));
+    EXPECT_TRUE(player.TakeInSequence(4));
     EXPECT_EQ(5u, player.nextReceived);
     EXPECT_TRUE(player.receivedAhead.empty());
     EXPECT_EQ((Ids{1, 2, 3, 4, 5}), ListOf(player.pending));
@@ -283,13 +296,13 @@ TEST_F(ProtocolNumbers, MessagesAreOnlyTakenWhileConnected) {
     const CLMGeneric message = TestMessage(1);
     for (const std::int32_t state : {kIdle, kCloseMe, kClosed, kTimedOut, kSetClosed}) {
         player.state = state;
-        EXPECT_EQ(static_cast<std::uint32_t>(state), player.Send(&message));
+        player.Send(&message);
         EXPECT_EQ(0u, player.sendQueue.size());
     }
     std::uint32_t queued = 0;
     for (const std::int32_t state : {kOpening, kAnswered, kOpen, kClosedByPeer}) {
         player.state = state;
-        EXPECT_EQ(1u, player.Send(&message));
+        player.Send(&message);
         EXPECT_EQ(++queued, player.sendQueue.size());
     }
 }
@@ -304,11 +317,11 @@ TEST_F(Protocol, Opens) {
     AToB();
     ASSERT_EQ(1u, b.protocol.GetPlayerCount());
     EXPECT_EQ(kAnswered, FromB()->state);
-    EXPECT_EQ(FromA()->randomId, FromB()->unk2a4);
+    EXPECT_EQ(FromA()->randomId, FromB()->peerRandomId);
     TickB();
     BToA();
     EXPECT_EQ(kOpen, FromA()->state);
-    EXPECT_EQ(FromB()->randomId, FromA()->unk2a4);
+    EXPECT_EQ(FromB()->randomId, FromA()->peerRandomId);
     EXPECT_EQ(0u, Unacknowledged(FromA()));  // (acknowledged along with the answer)
     TickA(kAcknowledgeDelay - 100);
     EXPECT_TRUE(a.listener.sent.empty());
@@ -358,7 +371,7 @@ TEST_F(Protocol, ToEverybody) {
 
 TEST_F(Protocol, LostBlockIsSentAgainWithItsNumber) {
     Connect();
-    const std::uint32_t id = FromA()->unk274 + 1;
+    const std::uint32_t id = FromA()->lastBlockId + 1;
     a.Queue(&b.own, 21);
     TickA();
     ASSERT_EQ(1u, a.listener.sent.size());
@@ -394,13 +407,13 @@ TEST_F(Protocol, EarlyBlockIsHandedOnAtOnce) {
 TEST_F(Protocol, EarlyClosingIsHeldBack) {
     Connect();
     const Bytes message = BlockOfA(51);
-    a.protocol.Update_608ea0(&b.own);
+    a.protocol.ClosePlayer(&b.own);
     EXPECT_EQ(kCloseMe, FromA()->state);
     FromA()->SendQueuedMessages(Milliseconds());
-    const Bytes closing = BytesOf(SentBlock(FromA(), FromA()->unk274));
+    const Bytes closing = BytesOf(SentBlock(FromA(), FromA()->lastBlockId));
     GiveB(closing);
     EXPECT_EQ(kOpen, FromB()->state);
-    EXPECT_EQ(FromA()->unk274, FromB()->pendingBlocks);
+    EXPECT_EQ(FromA()->lastBlockId, FromB()->pendingBlocks);
     GiveB(message);
     // (The message's block goes into the dictionary as well, before the closing one: both are handed on from there.)
     EXPECT_EQ((Ids{51}), b.listener.received);
@@ -412,11 +425,11 @@ TEST_F(Protocol, EarlyClosingIsHeldBack) {
 
 TEST_F(Protocol, ClosedOnBothSides) {
     Connect();
-    a.protocol.Update_608ea0(&b.own);
+    a.protocol.ClosePlayer(&b.own);
     TickA();
     AToB();
     EXPECT_EQ(kClosedByPeer, FromB()->state);
-    b.protocol.Update_608ea0(&a.own);
+    b.protocol.ClosePlayer(&a.own);
     EXPECT_EQ(kClosed, FromB()->state);
     TickB();
     BToA();
@@ -510,7 +523,7 @@ TEST_F(Protocol, NewOpeningStartsOver) {
     GiveB(BytesOf(block));
     EXPECT_EQ((Closings{{1, 2}}), b.listener.closed);
     EXPECT_EQ(kAnswered, FromB()->state);
-    EXPECT_EQ(other, FromB()->unk2a4);
+    EXPECT_EQ(other, FromB()->peerRandomId);
     EXPECT_EQ(1u, FromB()->nextReceived);
 }
 

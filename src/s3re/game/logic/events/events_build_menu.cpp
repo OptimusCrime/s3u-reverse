@@ -1,7 +1,6 @@
-// CLogicThread::ProcessEvents (0x00524fa0), part: menu 1, the build menu
-// (0x526e14..0x528a38).
+// Part of CLogicThread::ProcessEvents (process_events.h): menu 1, the build menu.
 //
-// Purpose: the build menu of the side panel. Four tabs (rows 11..18)
+// The build menu of the side panel. Four tabs (rows 11..18)
 // choose the page (world ui_selection_param1: 1 production, 2 food,
 // 3 military, 4 residences, trade and temples; drawn by
 // panel_build_menu.cpp). Each page shows up to twelve building pictures
@@ -84,7 +83,7 @@ constexpr Button kButtons[] = {
     Tab(10, 19, 2, 0x4e),
     Tab(20, 29, 3, 0x4f),
     Tab(30, kLastColumn, 4, 0x50),
-    // 0x526f8a..0x5276ef: page 1, production
+    // Page 1, production (0x526f8a)
     Left(1, kAll, 0, 1, B::Woodcutter, 0x02),
     Right(1, kAll, 0, 2, B::Sawmill, 0x04),
     Left(1, kAll, 1, 3, B::Stonecutter, 0x03),
@@ -101,7 +100,7 @@ constexpr Button kButtons[] = {
     Left(1, kAsian, 5, 11, B::SulfurMine, 0x1d),
     Right(1, kAsian, 5, 12, B::PowderMaker, 0x28),
     Right(1, kAmazon, 5, 12, B::GemMine, 0x25),
-    // 0x5276ef..0x527d7b: page 2, food
+    // Page 2, food (0x5276ef)
     Left(2, kAll, 0, 1, B::Fishery, 0x19),
     Right(2, kAll, 0, 2, B::Farm, 0x18),
     Left(2, kAll, 1, 3, B::PigFarm, 0x17),
@@ -116,7 +115,7 @@ constexpr Button kButtons[] = {
     Left(2, kAsian, 4, 9, B::Distillery, 0x16),
     Right(2, kAsian, 4, 10, B::RiceFarm, 0x24),
     Right(2, kAmazon, 4, 10, B::Meadery, 0x160),
-    // 0x527d7b..0x5282ed: page 3, military
+    // Page 3, military (0x527d7b)
     Left(3, kAll, 0, 1, B::SmallTower, 0x0f),
     Right(3, kAll, 0, 2, B::LargeTower, 0x10),
     Left(3, kAll, 1, 3, B::Castle, 0x12),
@@ -129,7 +128,7 @@ constexpr Button kButtons[] = {
     Left(3, kAll, 3, 7, B::Barracks, 0x13),
     Right(3, kAll, 3, 8, B::Shipyard, 0x20),
     Left(3, kAll, 4, 9, B::Hospital, 0x23),
-    // 0x5282ed..0x528a32: page 4, residences, storehouse, trade, temples
+    // Page 4, residences, storehouse, trade, temples (0x5282ed)
     Left(4, kAll, 0, 1, B::SmallResidence, 0x1a),
     Right(4, kAll, 0, 2, B::MediumResidence, 0x1b),
     Left(4, kAll, 1, 3, B::LargeResidence, 0x1c),

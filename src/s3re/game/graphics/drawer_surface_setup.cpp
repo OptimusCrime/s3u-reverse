@@ -15,7 +15,8 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_draw.h"
-#include "game/framework/directx_drawer.h"
+#include "game/class_types.h"
+#include "game/framework/thread_layout.h"
 #include "game/strings.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
@@ -84,7 +85,7 @@ void ReadDescription(framework::CSimpleSurface* surface, ddraw::SurfaceDesc* des
 
 void LogConfigFlags() {
     const std::uint32_t byte5D = ConfigByte(&GameConfig::Byte5D);
-    const std::uint32_t byte5C = ConfigByte(&GameConfig::Byte5C);
+    const std::uint32_t byte5C = ConfigByte(&GameConfig::WaitsForVerticalBlank);
     const std::uint32_t byte5A = ConfigByte(&GameConfig::Byte5A);
     const std::uint32_t byte5B = ConfigByte(&GameConfig::Byte5B);
     DebugLog(texts::kDrawFlags, byte5B, byte5A, byte5C, byte5D);
@@ -117,7 +118,7 @@ void CreateMainSurfaces(Setup& s) {
         s.primary = std::make_unique<framework::CPrimarySurface>();
         self->back_surface = s.primary.get();
         self->back_surface->SetDirectDraw(self);
-        DirectX_CPrimarySurface_Create(self->back_surface);
+        self->back_surface->Create();
         s.back = std::make_unique<framework::COffscreenSurface>();
         self->draw_surface = s.back.get();
         s.back->SetDirectDraw(self);
@@ -133,9 +134,9 @@ void CreateMainSurfaces(Setup& s) {
     self->primary_surface = flip.get();
     s.primary = std::move(flip);
     self->primary_surface->SetDirectDraw(self);
-    DirectX_CPrimaryFlipSurface_Create(self->primary_surface);
+    self->primary_surface->Create();
     self->back_surface = self->primary_surface;
-    self->draw_surface = DirectX_CFlipSurface_GetBackBuffer(self->primary_surface);
+    self->draw_surface = self->primary_surface->GetBackBuffer();
     s.maySetCaps = 0;
     self->flipping = 1;
 }
@@ -148,11 +149,11 @@ void OpenGraphics(Setup& s) {
     DebugLog(texts::kDrawOpen1);
     g_gfxData.get() = graphics;
     DebugLog(texts::kDrawOpen2);
-    std::uint32_t language = g_config->Dword28();
+    std::uint32_t language = g_config->Language();
     DebugLog(texts::kDrawOpen3);
     if (static_cast<std::int32_t>(language) >= static_cast<std::int32_t>(graphics->LanguageCount())) {
         language = 0;
-        g_config->SetDword28(language);
+        g_config->SetLanguage(language);
     }
     DebugLog(texts::kDrawOpen4);
     graphics->SetLanguage(language);
@@ -257,7 +258,7 @@ void TryMouseSurface(Setup& s) {
 // The software cursor's surface.
 void CreateMouseSurface(Setup& s) {
     CDrawer* const self = s.self;
-    self->software_cursor = ConfigByte(&GameConfig::Byte59) == 0 ? 1 : 0;
+    self->software_cursor = ConfigByte(&GameConfig::UsesGdiMouse) == 0 ? 1 : 0;
     if (self->software_cursor == 0) {
         return;
     }
@@ -425,7 +426,7 @@ std::uint32_t CDrawer::InitSurfaces(std::uint32_t keepGraphics) {
     s.displayWidth = g_displayWidth.get();
     s.displayHeight = g_displayHeight.get();
     LogConfigFlags();
-    SetMemberByte7CToOne(this, keepGraphics);
+    MarkSurfacesMade();
     LogConfigFlags();
     BuildSurfacesProtected(s);
     SetPrimarySurface(s.primary.release());

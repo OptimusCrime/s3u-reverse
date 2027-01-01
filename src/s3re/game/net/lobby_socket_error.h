@@ -1,7 +1,5 @@
 #pragma once
 
-// What lobby_socket_error.cpp offers the other files.
-
 #include <cstdint>
 
 namespace s3re::game {

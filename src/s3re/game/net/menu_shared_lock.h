@@ -1,7 +1,6 @@
 #pragma once
 
-// The dialogs' access to the menu shared data: everything that touches it
-// runs under its critical section, held by a local Win32::CLock.
+// The dialogs' access to the menus' shared data: everything that touches it runs under its lock.
 
 #include "game/framework/critical_section.h"
 #include "game/net/menu_shared_layout.h"

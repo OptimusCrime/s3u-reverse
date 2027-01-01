@@ -1,33 +1,4 @@
-// The destructor chain of the game's threads (Win32\Classes.cpp,
-// Win32\synchronize.ipp, DirectX\Gamebase.cpp): CLogicThread ->
-// DirectX::CGameThread -> Win32::CThread -> Win32::CWin32Waitable ->
-// Win32::CWin32Handle -> Win32::CObject. The classes have a virtual base
-// (CWin32Handle at +4), so each destructor gets ECX = the object + 4 (the
-// CWin32Handle part, "self" below) and the scalar deleting destructors
-// free self - 4. Offsets in the comments are relative to the full object.
-//
-// Win32::CWin32Handle::~CWin32Handle (0x0060beb0): vtable 0x65d654, Close
-//   0x60bf20 (CloseHandle when owned), then ~CObject 0x610330.
-// Win32::CWin32Waitable::~CWin32Waitable (0x0060bfe0): vtables 0x65d660 at
-//   +0 / 0x65d670 at +4; with a waitable bag (+0x10): its list (bag + 4)
-//   clearAndDestroy 0x60b560, the bag's deleting destructor (slot 0, 1),
-//   +0x10 = 0; then ~CWin32Handle on self (null if self - 4 were null, as
-//   the compiler's adjustment does).
-// Win32::CThread::~CThread (0x0060dff0): vtables 0x65d710 / 0x65d704;
-//   with bit 2 of byte +0x18 set (the thread still runs), VERIFY failure
-//   "Thread destruction before it's finished" (Classes.cpp line 63,
-//   ThrowAssertmentFailed 0x6119b0); then ~CWin32Waitable. When that
-//   throws, the original's unwinding still runs ~CWin32Waitable; ours does
-//   the same with a guard.
-// Win32::CCriticalSection::~CCriticalSection (0x0060d660): DeleteCriticalSection
-//   (this) through S3.EXE's import; EAX: its result (nothing).
-// DirectX::CGameThread::~CGameThread (0x005b60a0): vtables 0x65ca04 /
-//   0x65c9f8; DebugLog "CGameThread::~CGameThread:: iCoInitOpen" when +0x40
-//   is set; the object at +0x38: its +4 part's slot 0 (1) (a deleting
-//   destructor); the critical section at +0x34: destroyed and freed (game
-//   operator delete); then ~CThread.
-// (DirectX::CGameThread's scalar deleting destructor 0x5b6070 is in
-// msvc6/deleting_destructors.cpp.)
+// The destructors of the framework's threads, waitables and handles.
 
 #include "system/threads.h"
 #include "game/framework/thread_layout.h"
@@ -38,7 +9,6 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/replacements.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -51,11 +21,9 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint8_t kThreadRunning = 4;  // CThread +0x18 bit 2
+constexpr std::uint8_t kThreadRunning = 4;  // in CThread::state
 constexpr std::uint32_t kThreadVerifyLine = 63;
 
-// The object whose CWin32Handle part (at +4, the destructors' `this`) is
-// `self`.
 template <typename Object>
 Object* ObjectOf(framework::CWin32Handle* self) {
     return framework::ObjectOfHandle<Object>(self);
@@ -78,7 +46,7 @@ framework::CThread::~CThread() noexcept(false) {
     }
 }
 
-// Purpose: Frees a Windows critical section.
+// Frees a Windows critical section.
 framework::CCriticalSection::~CCriticalSection() { DropLock(this); }
 
 framework::CGameThread::~CGameThread() noexcept(false) {

@@ -1,73 +1,13 @@
-// CNetThread's step (Dirk\Net.cpp, wip/net-r15): the multiplayer lockstep
-// thread's slot 9 and the parts it runs every step. thiscall (ECX = the
-// thread; fields in net/net_thread_layout.h).
-//
-// CNetThread::Step (0x0046ab50, slot 9; was CNetThread::vf09): all in a
-//   try block whose catch (Win32::CTimeout* e) deletes e (slot 0 with 1)
-//   and returns: when the logic -> net queue (+0x48) is empty (its +0x24)
-//   and the local player (+0x98) has no packets waiting (CLocalPlayer::
-//   HasMessages 0x5c1440, AL), the bag at +0xac waits (WaitFor 0x463100
-//   with App::WaitTime(1) 0x40d0e0 and 0). Then +0x378 = timeGetTime(),
-//   ReceivePackets 0x46ada0,
-//   ProcessLogicMessages 0x46ac80, PlayEventsFromFile 0x46b080,
-//   CNetThread::ReportSilentPlayers 0x46de70, CNetThread::UpdatePlayerPresence 0x46e290. With d = +0x378 - +0x234: d >= +0x230
-//   (signed) sets +0x23c; when +0x23c is set, d >= +0x238 and (+0xa4 or
-//   +0xa0 is set): the log "NET: Transfer at %u" (the local player's step,
-//   +0x1d4[+0x9c]) when +0x88, CNetThread::SendStepMessages 0x46b270 (the transfer) and +0x234 =
-//   +0x378. Then +0x23c = 0. EAX: CGameThread::Main ignores it.
-// CNetThread::ProcessLogicMessages (0x0046ac80; was Net_sub_46ac80): while
-//   the logic -> net queue (+0x48) has messages (+0x24): the first dword
-//   (MessageQueue::Pop 0x430980), with a size (byte 2) whose dword count
-//   (size >> 2) is 2 or more the rest of the message, into a 100-dword
-//   buffer; by type (byte 0): 5 MarkPlayerAndUpdate 0x46c6c0, 6
-//   CNetThread::SendToPlayerMask 0x46c6e0, 0x20 CNetThread::OnLogicCurrentStep 0x46c170, 0x21 CNetThread::OnLogicRequest 0x46c3d0 (each with
-//   the message); else Win32::ThrowAssertmentFailed("Ungültige
-//   Logiknachricht", "E:\Siedler3\Dirk\Net.cpp", 499). EAX: Step ignores it.
-// CNetThread::ReceivePackets (0x0046ada0; was Net_sub_46ada0): while the
-//   local player (+0x98) has packets (slot 5): slot 7 (buffer, &size,
-//   &sender) with size = 0x9c40 receives one into a 40,000-byte stack
-//   buffer; when it fails (AL != 1) CNetThread::UpdatePlayerPresence 0x46e290 and on. Else the
-//   sender's index i = GameSetup_sub_434ec0(g_gameSettings, sender +8),
-//   the log "NET: Received netpacket at Step: %i From: %i Size: %i" (the
-//   local player's step, i, size) when +0x88; with i != -1, +0x23d[i] set
-//   and +0x251[i] clear: +0x268[i] = +0x378, +0x2b8[i] = 0, +0x54 += 1,
-//   +0x58 += size, and when the packet's first dword is the CRC-32 of the
-//   rest (NetThread::Crc32 0x46dbd0 with (size - 4) >> 2 dwords) its
-//   messages from offset 4 on (each at offset & ~3, advancing by its byte
-//   2, while below size) go by type (byte 0) to: 6 PassToLogic 0x46c8b0,
-//   0x10 NoOp_ret8 0x45c380, 0x13 CNetThread::OnNetAcknowledge 0x46d190, 0x16 CNetThread::OnNetNewHost 0x46d6a0,
-//   0x17 CNetThread::OnMaxExecuteTo 0x46d7c0, 0x20 OnNetCurrentStep 0x46d610, 0x21
-//   CNetThread::OnNetRequest 0x46c8d0 (message, i); 0x11 CNetThread::OnNetExecuteTo 0x46d370, 0x12 OnNetAnnounce
-//   0x46cbd0, 0x18 CorrectExecuteTo 0x46d820, 0x22 PostStatus 0x46db40
-//   (message); others: the log "Invalid NetMessage %i" and the packet's
-//   end. A wrong CRC: +0x60 += 1 and ReportBadPacket(i). EAX: Step ignores
-//   it.
-// CNetThread::ReportBadPacket (0x0046b010; was Net_sub_46b010): (index)
-//   ret 4: at most every 30 s per player (+0xe20[index], the difference to
-//   +0x378 signed): +0xe20[index] = +0x378 and the 8-byte message {8, 0, 8,
-//   1, index, 0, 0, 0} to the net -> logic queue (+0x4c; MessageQueue::Push
-//   0x4309c0 with 2 dwords, 0). EAX: Push's, else index (no caller reads
-//   it).
-// CNetThread::FillPingInfo (0x0046bfe0): (message) ret 4: an unused local
-//   Watcom vector of 10 ints (operator new(0x28), freed at the end after
-//   its error hook 0x59f200); the 0x58-byte message zeroed, bytes 0..3 =
-//   {0x22, +0xa4, 0x58, 1}; with +0xa4: words 4 / 6 = 0 and per player i
-//   (of 20) the words at 8 + 4i: 0 / 0 for the local player (+0x9c), else
-//   +0x380[i] / +0x378 - +0x268[i]; without: the log "NET: FillPingInfo
-//   Time: %i LastReceive: %i Diff: %i" when +0x88, and the words 4 / 6 =
-//   +0x380[p] / +0x378 - +0x268[p] for p = +0xa8. EAX: the callers ignore
-//   it.
+// The step of the in-game network thread and the parts it runs every time (Dirk\Net.cpp).
 
 #include "game/framework/wait_times.h"
-#include "game/net/net_thread_send_mask.h"
-#include "game/net/net_thread_tick_message.h"
+#include "game/class_types.h"
 #include "tooling/net_schedule.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/framework/exceptions.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
-#include "game/logic/message_queue.h"
 #include "game/net/net_thread_layout.h"
 #include "game/replacements.h"
 #include "game/texts.h"
@@ -80,10 +20,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-
-// Our replacements called here.
-namespace s3re::game {}  // namespace s3re::game
-namespace s3re::tooling {}  // namespace s3re::tooling
 
 namespace s3re::game {
 
@@ -125,18 +61,6 @@ enum class NetMessage : std::uint8_t {
 constexpr std::uint8_t kMessageBadPacket = 8;    // ReportBadPacket's message to the logic
 constexpr std::uint8_t kMessagePingInfo = 0x22;  // FillPingInfo's message
 
-// Purpose: The ignored net message's handler (NoOp_ret8 0x45c380 in the
-// table) under this type. Does nothing.
-void NetThread_IgnoreMessage(const net::NetThread* /*self*/, const std::uint8_t* /*message*/,
-                             std::uint32_t /*sender*/) {}
-using Member0 = std::uint32_t (*)(std::uintptr_t);
-using Member1 = std::uint32_t (*)(net::NetThread*, std::uint32_t a);
-using Member2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);
-
-// CWin32WaitableBag<CWin32Waitable>::WaitFor(ms, throw on a timeout): the
-// object that was signalled.
-
 // A message from the logic thread, popped as dwords.
 union LogicMessageBuffer {
     std::uint32_t dwords[kLogicMessageDwords];
@@ -147,7 +71,7 @@ union LogicMessageBuffer {
 
 std::uint32_t LocalStep(const NetThread* thread) { return thread->player_steps[thread->local_index]; }
 
-// 0x46ab75..0x46aba6: waits for work when there is none.
+// Waits for work when there is none (0x46ab75).
 void WaitForWork(NetThread* thread) {
     if (thread->to_net_queue->count == 0 && !thread->local_player->HasMessages()) {
         const std::uint32_t timeout = App_WaitTime(kWaitKindNet);
@@ -169,7 +93,7 @@ void net::NetThread::Step() {
 
 namespace {
 
-// 0x46ab72..0x46ac4a: Step's try block.
+// One step; a time-out ends it.
 void StepBody(NetThread* thread) {
     WaitForWork(thread);
     thread->now = Milliseconds();
@@ -195,21 +119,20 @@ void StepBody(NetThread* thread) {
 
 }  // namespace
 
-// Purpose: Handles the messages the logic thread sent to the network
-// thread (commands to send, player changes).
+// Handles the messages the logic thread sent to the network thread (commands to send, player changes).
 void net::NetThread::ProcessLogicMessages() {
     LogicMessageBuffer message;
     while (to_net_queue->count != 0) {
-        message.dwords[0] = *MessageQueue_Pop(to_net_queue);
+        message.dwords[0] = *to_net_queue->Pop();
         const std::uint32_t dwords = message.bytes[2] >> 2;
         for (std::uint32_t i = 1; i < dwords; ++i) {
-            message.dwords[i] = *MessageQueue_Pop(to_net_queue);
+            message.dwords[i] = *to_net_queue->Pop();
         }
         const std::uint8_t type = message.bytes[0];
         switch (static_cast<LogicMessage>(type)) {
         case LogicMessage::MarkPlayer: MarkPlayerAndUpdate(message.bytes); break;
-        case LogicMessage::Type6: CNetThread_SendToPlayerMask(this, &message.toPlayers); break;
-        case LogicMessage::Type32: CNetThread_OnLogicCurrentStep(this, &message.step); break;
+        case LogicMessage::Type6: SendToPlayerMask(&message.toPlayers); break;
+        case LogicMessage::Type32: OnLogicCurrentStep(&message.step); break;
         case LogicMessage::Type33: tooling::OnLogicRequestWithTooling(this, message.bytes); break;
         default: Win32_ThrowAssertmentFailed(texts::kNetInvalidLogicMessage, texts::kNetCppFile, kAssertLine); break;
         }
@@ -218,7 +141,7 @@ void net::NetThread::ProcessLogicMessages() {
 
 namespace {
 
-// 0x46aeac..0x46af7d: the messages of one packet (from offset 4).
+// The messages of one packet (from offset 4) (0x46aeac).
 void DispatchPacket(net::NetThread* self, const std::uint8_t* packet, std::uint32_t size, std::uint32_t sender) {
     std::uint32_t offset = kPacketHeaderBytes;
     while (offset < size) {
@@ -226,7 +149,7 @@ void DispatchPacket(net::NetThread* self, const std::uint8_t* packet, std::uint3
         const std::uint8_t type = message[0];
         switch (static_cast<NetMessage>(type)) {
         case NetMessage::ToLogic: self->PassToLogic(message, sender); break;
-        case NetMessage::Ignored: NetThread_IgnoreMessage(self, message, sender); break;
+        case NetMessage::Ignored: break;
         case NetMessage::Type17: self->OnNetExecuteTo(MessageAs<net::ExecuteToMessage>(message)); break;
         case NetMessage::Announce: Hooked_CNetThread_OnNetAnnounce(self, message); break;
         case NetMessage::Type19: self->OnNetAcknowledge(message, sender); break;
@@ -238,9 +161,7 @@ void DispatchPacket(net::NetThread* self, const std::uint8_t* packet, std::uint3
             break;
         case NetMessage::Type33: tooling::OnNetRequestWithTooling(self, message, sender); break;
         case NetMessage::Status: self->PostStatus(MessageAs<net::PingInfoMessage>(message)); break;
-        default:
-            DebugLog(texts::kNetInvalidNetMessage, static_cast<std::uint32_t>(message[0]));
-            return;  // (the original jumps past the end: size + 0x10000)
+        default: DebugLog(texts::kNetInvalidNetMessage, static_cast<std::uint32_t>(message[0])); return;
         }
         offset += message[2];
     }
@@ -248,8 +169,7 @@ void DispatchPacket(net::NetThread* self, const std::uint8_t* packet, std::uint3
 
 }  // namespace
 
-// Purpose: Receives the packets the other players sent, checks them and
-// hands their messages to the handlers.
+// Receives the packets the other players sent, checks them and hands their messages to the handlers.
 void net::NetThread::ReceivePackets() {
     std::uint8_t packet[kPacketBufferBytes];
     while (local_player->GetMessageCount() != 0) {
@@ -284,8 +204,7 @@ void net::NetThread::ReceivePackets() {
     }
 }
 
-// Purpose: Tells the logic thread (at most every 30 seconds per player)
-// that a player's packet arrived damaged.
+// Tells the logic thread (at most every 30 seconds per player) that a player's packet arrived damaged.
 void net::NetThread::ReportBadPacket(std::uint32_t index) {
     const std::uint8_t message[8] = {kMessageBadPacket, 0, 8, 1, static_cast<std::uint8_t>(index), 0, 0, 0};
     if (static_cast<std::int32_t>(now - bad_packet_times[index]) < kBadPacketIntervalMs) {
@@ -295,8 +214,7 @@ void net::NetThread::ReportBadPacket(std::uint32_t index) {
     replay::Hooked_MessageQueue_Push(from_net_queue, message, sizeof(message) / 4, 0);
 }
 
-// Purpose: Fills the ping-information message (each player's step and the
-// time since its last packet) for the other players.
+// Fills the ping-information message (each player's step and the time since its last packet) for the other players.
 void net::NetThread::FillPingInfo(net::PingInfoMessage* message) {
     std::memset(message, 0, kPingInfoBytes);
     message->header[0] = kMessagePingInfo;

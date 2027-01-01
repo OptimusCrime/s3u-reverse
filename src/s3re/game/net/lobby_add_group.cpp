@@ -1,7 +1,5 @@
-// CLobbySession::OnAddGroupToGroup (0x005d2790) and OnAddGroupToGroup2
-// (0x005d3b50) (Dirk\lobbyclient.cpp): the lobby server announces a group,
-// or another player opens a private chat. The two do the same with
-// messages of different layouts.
+// The lobby server announces a group, or another player opens a private chat (Dirk\lobbyclient.cpp). The two messages
+// do the same with different layouts.
 
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -118,15 +116,13 @@ void HandleAddGroup(LobbySession* session, lobby::SocketAddress* sender, framewo
 
 }  // namespace
 
-// Purpose: a group was added: from the server, a new group inside a known
-// group or a new top-level group (which may ask the server for its
-// images); from another player, the request to open a private chat with
-// us inside a group we share.
+// A group was added: from the server, a new group inside a known group or a new top-level group (which may ask the
+// server for its images); from another player, the request to open a private chat with us inside a group we share.
 void lobby::LobbySession::OnMessage15(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     HandleAddGroup(SessionOf(this), sender, message, kAddGroup);
 }
 
-// Purpose: as OnAddGroupToGroup for the second message class.
+// As OnAddGroupToGroup for the second message class.
 void lobby::LobbySession::OnMessage32(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     HandleAddGroup(SessionOf(this), sender, message, kAddGroup2);
 }

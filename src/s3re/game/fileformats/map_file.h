@@ -28,46 +28,43 @@ namespace s3re::game::fileformats {
 struct CMapFileStream {
     explicit CMapFileStream(std::uint32_t rethrow);  // 0x4a55e0
 
-    std::uint8_t rethrow;   // +0x00 constructor argument: rethrow caught CHResult errors
-    std::uint8_t pad01[3];  // +0x01
-    framework::CFile file;  // +0x04
-    std::uint32_t error;    // +0x10 0, or the error code of the caught exception
+    std::uint8_t rethrow;  // constructor argument: rethrow caught CHResult errors
+    std::uint8_t pad01[3];
+    framework::CFile file;
+    std::uint32_t error;  // 0, or the error code of the caught exception
 
-    std::uint32_t Close();
+    void Close();
     std::uint32_t GetSize();
     bool HasError();
-    std::uint32_t Open(const std::string* path, std::uint32_t mode);
+    void Open(const std::string* path, std::uint32_t mode);
     std::int32_t Read(void* buffer, std::uint32_t size);
-    std::uint32_t Seek(std::int32_t offset, std::uint32_t origin);
-    std::int32_t Write(const void* buffer, std::uint32_t size);
+    void Seek(std::int32_t offset, std::uint32_t origin);
+    void Write(const void* buffer, std::uint32_t size);
 };
 
 struct ChunkHeader;  // below
 
-// Dirk::CMapFile (operator new 0x134 bytes; vtable 0x658770): a real C++
-// virtual class (docs/history/virtual_classes_plan.md). Its vtable has one slot,
-// the deleting destructor 0x4a5b20 (re/classes.json).
 struct CMapFile {
     explicit CMapFile(std::uint32_t rethrow);  // 0x4a5a70
-    virtual ~CMapFile() noexcept(false);       // 0x4a5b50; slot 0: 0x4a5b20
+    virtual ~CMapFile() noexcept(false);       // 0x4a5b50
 
-    // vptr                      // +0x000
-    std::uint8_t memory_only;  // +0x004 GetChunk never reads the file (SetMemoryOnly)
-    std::uint8_t open;         // +0x005 set by Open, cleared by Close
-    std::uint8_t pad06[2];     // +0x006
-    CMapFileStream stream;     // +0x008
-    std::string path;          // +0x01c
-    std::uint32_t mode;        // +0x02c kOpenRead / kOpenWrite / kOpenNoChecksum bits
-    containers::Dictionary<std::uint32_t, std::vector<std::uint8_t>> chunks;  // +0x030 key -> chunk (header included)
-    containers::Dictionary<std::uint32_t, std::int32_t> references;           // +0x0b0 key -> reference count
-    std::uint32_t checksum;  // +0x130 stored checksum (read mode) or the one written
+    // GetChunk never reads the file (SetMemoryOnly)
+    std::uint8_t memory_only;  // GetChunk never reads the file (SetMemoryOnly)
+    std::uint8_t open;         // set by Open, cleared by Close
+    std::uint8_t pad06[2];
+    CMapFileStream stream;
+    std::string path;
+    std::uint32_t mode;  // kOpenRead / kOpenWrite / kOpenNoChecksum bits
+    containers::Dictionary<std::uint32_t, std::vector<std::uint8_t>> chunks;  // key -> chunk (header included)
+    containers::Dictionary<std::uint32_t, std::int32_t> references;           // key -> reference count
+    std::uint32_t checksum;  // stored checksum (read mode) or the one written
 
     void Close();
     std::uint32_t GetChecksum();
     std::uint32_t GetError();
     void Open(const std::string* path, std::uint32_t mode);
-    std::uint32_t ReadPartySetup(std::uint32_t subIndex, containers::Vector<int>& parties,
-                                 containers::Vector<int>& computers, std::uint8_t* hasComputer);
+    void ReadPartySetup(std::uint32_t subIndex, containers::Vector<int>& parties, containers::Vector<int>& computers,
+                        std::uint8_t* hasComputer);
     void WriteChunk(std::uint32_t type, std::uint32_t subIndex, const ChunkHeader* chunk);
     void WriteChunkData(std::uint32_t type, std::uint32_t subIndex, std::uint32_t size, const std::uint8_t* data);
     void WriteChunkWithTail(std::uint32_t type, std::uint32_t subIndex, const ChunkHeader* chunk,
@@ -75,7 +72,7 @@ struct CMapFile {
 
     void AddChunk(std::uint32_t type, std::uint32_t subIndex, const ChunkHeader* data);
     ChunkHeader* GetChunk(std::uint32_t type, std::uint32_t subIndex);
-    std::uint32_t ReleaseChunk(std::uint32_t type, std::uint32_t subIndex);
+    bool ReleaseChunk(std::uint32_t type, std::uint32_t subIndex);
     void SetMemoryOnly();
 };
 
@@ -88,9 +85,9 @@ static_assert(sizeof(ChunkHeader) == 8);
 
 // Chunk 1: what a map is (re/file_formats.md, "Map chunks").
 struct MapInfoChunk : ChunkHeader {
-    std::uint32_t kind;         // +0x08 0 a map file, 1 (unknown), 2 a random map
-    std::uint32_t slot_count;   // +0x0c players / start positions
-    std::uint32_t start_goods;  // +0x10
+    std::uint32_t kind;        // 0 a map file, 1 (unknown), 2 a random map
+    std::uint32_t slot_count;  // players / start positions
+    std::uint32_t start_goods;
     std::uint32_t unk14[3];
 };
 static_assert(sizeof(MapInfoChunk) == 0x20);
@@ -98,7 +95,7 @@ static_assert(sizeof(MapInfoChunk) == 0x20);
 // Chunk 2: the header, then one record per player slot.
 #pragma pack(push, 1)
 struct MapSlotRecord {
-    std::uint32_t race;  // +0x00 probably; 0xff: any
+    std::uint32_t race;  // probably; 0xff: any
     std::uint32_t start_x;
     std::uint32_t start_y;
     std::uint8_t unk0c[0x2d - 0x0c];
@@ -107,7 +104,7 @@ struct MapSlotRecord {
 static_assert(sizeof(MapSlotRecord) == 0x2d);
 #pragma pack(push, 1)
 struct MapSlotsChunk : ChunkHeader {
-    MapSlotRecord slots[1];  // +0x08 variable length
+    MapSlotRecord slots[1];  // variable length
 };
 #pragma pack(pop)
 
@@ -118,8 +115,8 @@ struct TeamSetupSlot {
 };
 #pragma pack(push, 1)
 struct MapTeamSetupChunk : ChunkHeader {
-    char name[0x21];         // +0x08 zero-terminated
-    TeamSetupSlot slots[1];  // +0x29 one per player slot (chunk 1's slot_count)
+    char name[0x21];         // zero-terminated
+    TeamSetupSlot slots[1];  // one per player slot (chunk 1's slot_count)
 };
 #pragma pack(pop)
 static_assert(offsetof(MapTeamSetupChunk, name) == 0x08);
@@ -128,7 +125,7 @@ static_assert(offsetof(MapTeamSetupChunk, slots) == 0x29);
 // Chunks 11 and 12: the texts of a mission's briefing.
 #pragma pack(push, 1)
 struct MapTextChunk : ChunkHeader {
-    char text[1];  // +0x08 variable length, zero-terminated
+    char text[1];  // variable length, zero-terminated
 };
 #pragma pack(pop)
 static_assert(offsetof(MapTextChunk, text) == 0x08);
@@ -136,18 +133,18 @@ static_assert(offsetof(MapTextChunk, text) == 0x08);
 // Chunk 4: the map's preview picture.
 #pragma pack(push, 1)
 struct MapPreviewChunk : ChunkHeader {
-    std::uint32_t width;      // +0x08 256
-    std::uint16_t pixels[1];  // +0x0c variable length, RGB555
+    std::uint32_t width;      // 256
+    std::uint16_t pixels[1];  // variable length, RGB555
 };
 #pragma pack(pop)
 static_assert(offsetof(MapPreviewChunk, pixels) == 0x0c);
 
 // Chunk 5: what the random map generator starts from.
 struct RandomMapChunk : ChunkHeader {
-    std::uint32_t map_size;  // +0x08
-    std::uint32_t field0c;   // +0x0c the map dialog's second dropdown
-    std::uint32_t symmetry;  // +0x10
-    std::uint32_t seed;      // +0x14
+    std::uint32_t map_size;
+    std::uint32_t field0c;  // the map dialog's second dropdown
+    std::uint32_t symmetry;
+    std::uint32_t seed;
 };
 static_assert(sizeof(RandomMapChunk) == 0x18);
 

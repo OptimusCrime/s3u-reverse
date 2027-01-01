@@ -1,40 +1,5 @@
-// Small CLogicThread members (Volker\LogicInit.cpp, LogicDraw.cpp; see
-// re/logic_thread.md for the fields).
-//
-// CLogicThread::Setup (0x0053c970): (a1..a10) thiscall, ret 0x28. Stores the
-//   wiring the app (0x405630) hands over before the thread runs: +0x3c0 = a1,
-//   the net queues +0x3c4 = a2 / +0x3c8 = a3, byte +0x3b8 = a4, the shared
-//   draw slot +0x3cc = a5, the draw event +0x3d4 = a6, the draw-request event
-//   +0x3d8 = a7, +0x3a8 = a8, the lobby +0x66c = a9, the lobby client +0x670 =
-//   a10. EAX not used (it holds a9 at the end).
-// CLogicThread::ClearMessages (0x0051e650): () thiscall: every one of the 20
-//   message lines gets lifetime 0 and dirty 1; the current line becomes
-//   message_count - 1. EAX not used.
-// CLogicThread::AgeMessages (0x0051e680): () thiscall, called once per tick
-//   by Step: every line with a lifetime > 0 (signed) loses one tick and is
-//   marked dirty. EAX not used.
-// CLogicThread::ClearSelection (0x00542630): () thiscall: no settler group
-//   shown (g_currentSettlerGroup = -1); if a building was selected,
-//   g_selectedBuilding = 0 and +0x4c = 0; then UpdateGroupMenu(-1) (which
-//   reads the counts and lists one group before the first, as in the
-//   original) and returns its EAX (the world pointer).
-// CLogicThread::StoreSettlerGroup (0x00542820): (slot) thiscall, ret 4: when
-//   the current group (g_currentSettlerGroup) has settlers, copies its list
-//   into group `slot` (probably Ctrl+number), marks that group changed,
-//   calls RemoveSettlerFromGroups(settler, slot) for each of its settlers
-//   (the count is re-read every time), makes `slot` the current group and
-//   returns UpdateGroupMenu(slot) (the world pointer). An empty current group
-//   leaves everything alone; EAX is then the caller's (callers don't use
-//   it). Neither group number is range-checked.
-// CLogicThread::GoodsPriorityPosition (0x00542d40): (area, good) thiscall,
-//   ret 8: the position (0..35) of `good` in the transport order list of
-//   area `area` (Area::settings4, compared as zero-extended bytes with the
-//   whole dword), or 0 when the area number is 0x1000 or more (unsigned),
-//   the area is free (player 0xff) or the good isn't in the list.
-// DrawExtraSprite::DrawExtraSprite (0x005437e0, was LogicRecord24_args): (a1..a9)
-//   thiscall, ret 0x24: the nine dwords of a map-effect draw record in
-//   argument order; EAX = this. Called by MapEffect::MakeDrawRecord 0x544100.
-//   (The default constructor 0x5437b0 is in graphics_helpers.cpp.)
+// Small CLogicThread members: its wiring, the message lines' time, the settler groups and the selection
+// (re/logic_thread.md).
 
 #include "game/logic/logic_thread_members.h"
 #include "game/call.h"
@@ -63,9 +28,8 @@ constexpr std::int32_t kNoGroup = -1;         // g_currentSettlerGroup: no group
 
 }  // namespace
 
-// Purpose: Hands the logic thread its connections before it starts: the
-// queues to and from the network thread, the draw-data exchange with the
-// draw thread and the lobby objects.
+// Hands the logic thread its connections before it starts: the queues to and from the network thread, the draw-data
+// exchange with the draw thread and the lobby objects.
 void CLogicThread::Setup(s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2, s3re::game::MessageQueue* a3,
                          std::uint32_t a4, DrawDataSlot* a5, s3re::game::framework::CEvent* a6,
                          s3re::game::framework::CEvent* a7, std::uint32_t a8, lobby::LobbyClient* a9,
@@ -83,8 +47,7 @@ void CLogicThread::Setup(s3re::game::MessageQueue* a1, s3re::game::MessageQueue*
     thread->lobby_client = a10;
 }
 
-// Purpose: Removes all messages from the screen (their lines expire at once
-// and are redrawn).
+// Removes all messages from the screen (their lines expire at once and are redrawn).
 void CLogicThread::ClearMessages() {
     CLogicThread* thread = this;
     for (MessageLine& line : thread->messages) {
@@ -94,55 +57,50 @@ void CLogicThread::ClearMessages() {
     thread->message_index = thread->message_count - 1;
 }
 
-// Purpose: Counts down the time the on-screen messages stay visible, once per
-// game tick.
-std::uint32_t CLogicThread::AgeMessages() {
+// Counts down the time the on-screen messages stay visible, once per game tick.
+void CLogicThread::AgeMessages() {
     for (MessageLine& line : messages) {
         if (line.lifetime > 0) {
             line.lifetime = line.lifetime - 1;
             line.dirty = 1;
         }
     }
-    return 0;
 }
 
-// Purpose: Deselects everything in the user interface (no settler group, no
-// building) and resets the group's special menu.
-CGameData* CLogicThread::ClearSelection() {
+// Deselects everything in the user interface (no settler group, no building) and resets the group's special menu.
+// (UpdateGroupMenu(-1) reads the counts and lists one group before the first.)
+void CLogicThread::ClearSelection() {
     g_currentSettlerGroup = kNoGroup;
     if (g_selectedBuilding != 0) {
         g_selectedBuilding = 0;
         group_selection_changed = 0;
     }
-    return UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
+    UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
 }
 
-// Purpose: Stores the settlers of the current selection as settler group
-// `slot` (probably the player's numbered groups), taking them out of the
-// other groups, and shows that group.
-CGameData* CLogicThread::StoreSettlerGroup(std::uint32_t slot) {
+// Stores the settlers of the current selection as settler group `slot` (probably the player's numbered groups), taking
+// them out of the other groups, and shows that group. An empty selection leaves everything alone.
+void CLogicThread::StoreSettlerGroup(std::uint32_t slot) {
     SettlerGroups& groups = GlobalSettlerGroups();
     const std::int32_t current = g_currentSettlerGroup.get();
     const std::uint16_t count = SettlersInGroup(current);  // (-1 without a selection)
     if (count == 0) {
-        return nullptr;  // (the original leaves the caller's EAX; no caller uses it)
+        return;
     }
     for (std::uint32_t i = 0; i < count; ++i) {
         groups.lists[slot][i] = groups.lists[current][i];
     }
     groups.counts[slot] = count;
     g_settlerGroupChanged[slot] = 1;
-    // The count is re-read after every call (RemoveSettlerFromGroups skips
-    // `slot`, so it doesn't change).
     for (std::uint32_t i = 0; i < groups.counts[slot]; ++i) {
         RemoveSettlerFromGroups(groups.lists[slot][i], slot);
     }
     g_currentSettlerGroup = static_cast<std::int32_t>(slot);
-    return UpdateGroupMenu(slot);
+    UpdateGroupMenu(slot);
 }
 
-// Purpose: Where a good stands in an area's transport order (probably shown
-// by the transport priority menu).
+// Where a good stands in an area's transport order (0..35; probably shown by the transport priority menu). 0 when the
+// area is free or the good isn't in its list.
 std::uint32_t CLogicThread::GoodsPriorityPosition(std::uint32_t area, std::uint32_t good) {
     if (area >= kAreaLimit) {
         return 0;
@@ -159,8 +117,7 @@ std::uint32_t CLogicThread::GoodsPriorityPosition(std::uint32_t area, std::uint3
     return 0;
 }
 
-// Purpose: Fills a map-effect draw record (graphic, position, frame and
-// brightness of one visible effect) for the draw thread.
+// Fills a map-effect draw record (graphic, position, frame and brightness of one visible effect) for the draw thread.
 DrawExtraSprite* DrawExtraSprite_Construct_args(DrawExtraSprite* self, std::uint32_t a1, std::uint32_t a2,
                                                 std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
                                                 std::uint32_t a7, std::uint32_t a8, std::uint32_t a9) {
@@ -184,24 +141,6 @@ S3RE_METHOD(0x00542820, CLogicThread::StoreSettlerGroup);
 S3RE_METHOD(0x00542d40, CLogicThread::GoodsPriorityPosition);
 S3RE_FUNCTION(0x005437e0, DrawExtraSprite_Construct_args);
 
-// CLogicThread::SelectSettlerGroup (0x00542660): (group) thiscall, ret 4; ProcessEvents calls it for a
-//   group hotkey. An empty group does nothing. A group that isn't the current one becomes current: the
-//   thread's +0x4c = 1, no building selected, selection mode 5, special menu 0, refresh the UI, and
-//   UpdateGroupMenu(group) (its EAX is returned; the original also sums the positions of the local
-//   player's settlers there without using them). Pressing the current group again centres the camera
-//   on the average position (unsigned division) of its settlers that belong to the local player (none:
-//   nothing) and clears world+0x2d264 (redraw). The group number is not range-checked. EAX not used
-//   by the caller.
-// CLogicThread::SelectSettlersOfType (0x00542b60): (type, mode) thiscall, ret 8; ProcessEvents calls it
-//   (probably for a double click on a settler, mode 1..3; any other mode does nothing). From the tile at
-//   the screen centre, the first 3000 (mode 3: 19995) entries of the world's ring table (offsets
-//   sorted by distance) are visited in order: a tile on the map (IsOnMap) with a settler of the local
-//   player (owner compared with the whole dword) and of `type` (the type byte compared with the whole
-//   dword) that is not yet in the list is appended to settler group 0's list (RemoveSettlerFromGroups(
-//   settler, 0) for each), up to 100 settlers (mode 1: one). If any were found, group 0 holds them and
-//   becomes current (changed, thread +0x4c = 1, no building, selection mode 5, special menu 0, refresh)
-//   and UpdateGroupMenu(0) runs. EAX not used by the callers.
-
 namespace {
 
 constexpr std::int32_t kGroupSelectionMode = 5;  // ui_selection_mode of a selected settler group
@@ -217,8 +156,8 @@ void ShowGroup(CLogicThread* thread) {
 
 }  // namespace
 
-// Purpose: Selects a numbered settler group (hotkey); pressing it again
-// moves the camera to the group.
+// Selects a numbered settler group (hotkey); pressing it again moves the camera to the average position of its
+// settlers. An empty group does nothing.
 void CLogicThread::SelectSettlerGroup(std::uint32_t group) {
     CLogicThread* thread = this;
     SettlerGroups& groups = GlobalSettlerGroups();
@@ -249,9 +188,8 @@ void CLogicThread::SelectSettlerGroup(std::uint32_t group) {
     thread->world->redraw = 0;
 }
 
-// Purpose: Selects the local player's settlers of one type around the
-// screen centre (probably a double click on a settler: the nearest one, or
-// up to 100 nearby, or on a larger area) as settler group 0.
+// Selects the local player's settlers of one type around the screen centre (probably a double click on a settler) as
+// settler group 0: mode 1 the nearest one, mode 2 up to 100 within the first 3000 map offsets, mode 3 within 19995.
 void CLogicThread::SelectSettlersOfType(std::uint32_t type, std::uint32_t mode) {
     if (mode != 1 && mode != 2 && mode != 3) {
         return;

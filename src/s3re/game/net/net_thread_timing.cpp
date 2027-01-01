@@ -1,20 +1,5 @@
-// CNetThread's timing from the measured ping (Dirk\Net.cpp, wip/net-r16;
-// fields in net/net_thread_layout.h). thiscall. x87 code, written with
-// double in the original's order of operations (CLAUDE.md "Floating
-// point"); the float constants are S3.EXE's (0x657504.. / 0x6576a8..).
-//
-// CNetThread::SetTimesFromPing (0x0046f100; was Net_sub_46f100; callers the
-//   constructor 0x46a0d0 and the ping handler Net_sub_46ec90): p = the ping
-//   +0x37c (unsigned, through a qword fild):
-//   +0x22c = _ftol(clamp(p * 2.5 + 0, 500, 7000) * (1/68)),
-//   +0x228 = _ftol(clamp(p * 2.4f + 0, 500, 6500) * (1/68)),
-//   +0x230 (the transfer interval) = _ftol(clamp(p * 0.7f + 0, 150, 1000)),
-//   +0x238 (the shortest time between transfers) = min(p, 100) (unsigned).
-//   clamp(x, lo, hi): lo when x <= lo, else hi when x >= hi, else x (the
-//   original compares with lo a second time after the hi test; dead). The
-//   factors are floats (2.4f = 2.4000000953674316, 0.7f, 1/68 =
-//   0.014705882407724857). EAX: left over (the constructor and the ping
-//   handler don't read it).
+// The network thread's timing from the measured ping (Dirk\Net.cpp): floating point in exactly the original's order
+// (docs/reimplementation_notes.md).
 
 #include "game/net/net_thread_layout.h"
 #include "registration.h"
@@ -26,7 +11,7 @@ namespace s3re::game {
 
 namespace {
 
-// The float constants as stored in S3.EXE.
+// The original's constants (`float`).
 constexpr float kLongFactor = 2.5f;       // 0x657504
 constexpr float kShortFactor = 2.4f;      // 0x657514
 constexpr float kIntervalFactor = 0.7f;   // 0x65750c
@@ -52,16 +37,15 @@ double Clamp(double value, float low, float high) {
     return value;
 }
 
-// _ftol 0x61fe98: truncation toward zero.
+// Truncation toward zero.
 std::int32_t Truncate(double value) { return static_cast<std::int32_t>(value); }
 
 }  // namespace
 
 S3RE_METHOD(0x0046f100, net::NetThread::SetTimesFromPing);
 
-// Purpose: Derives the multiplayer lockstep's lead and transfer times from
-// the measured ping (longer pings: commands planned further ahead, rarer
-// transfers).
+// Derives the multiplayer lockstep's lead and transfer times from the measured ping (longer pings: commands planned
+// further ahead, rarer transfers).
 void net::NetThread::SetTimesFromPing() {
     const std::uint32_t ping = this->ping;
     const double p = static_cast<double>(ping);

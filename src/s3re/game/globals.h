@@ -111,8 +111,8 @@ struct GameConfig {
                                         //       GameConfig::SerialNumber 0x411a90)
     std::string player_name;            // +0x14 registry "Playername" (set by 0x412130, its address from 0x412120)
     std::uint8_t clan_flag = 0;         // +0x24 registry "ClanFlag" (0x412270 / 0x412280)
-    std::uint32_t dword28 = 0;          // +0x28 (0x4120a0 / 0x4120b0; 14 readers)
-    std::uint32_t dword2c = 3;          // +0x2c (set by 0x4120c0)
+    std::uint32_t language = 0;         // +0x28 (0x4120a0 / 0x4120b0; 14 readers)
+    std::uint32_t detach_flags = 3;     // +0x2c (set by 0x4120c0)
     std::uint8_t has_direct_draw = 0;   // +0x30 DirectDraw works (GameConfig::DetectDirectX; getter 0x4120d0, checked
                                         //       by CConsoleThread::OnStart)
     std::uint8_t has_direct_sound = 0;  // +0x31 DirectSound works (DetectDirectX)
@@ -126,26 +126,27 @@ struct GameConfig {
                                1, 1, 1, 0};  // +0x58..+0x5f flags (0x412290 .. 0x412820; +0x5c set by 0x4122f0);
                                              //       +0x59 registry "GDIMouse", +0x5c "WaitVBlank"
     std::uint8_t unk060[4] = {1};            // +0x60 registry "Intro" (a byte)
-    std::uint32_t notification_level = 9;    // +0x64 notifications shown if their level >= 9 - this (GetMemberDword64)
+    std::uint32_t notification_level =
+        9;  // +0x64 notifications shown if their level >= 9 - this (GameConfig::NotificationLevel)
     std::uint32_t game_zone_selection = 0x1ff;  // +0x68 registry "GameZoneSelection"; read and set by the lobby dialogs
                                                 //       (0x413b60 / 0x413b70)
     std::uint8_t first_logon = 1;               // +0x6c registry "FirstLogon" (0x412800)
     std::uint32_t screen_layout = 0;  // +0x70 0/1/2 = 640x480/800x600/1024x768 (CDrawer::ApplyScreenLayout 0x4c6d40)
     // The player's settings (SETUPS3.EXE; values: docs/game_folder.md). Getters 0x412300 .. 0x412370, none for +0x88.
-    std::uint32_t fog_speed = 3;        // +0x74 mask: in which phases of a fading tile it is drawn again (1, 3, 7, 15)
-    std::uint32_t scroll_mode = 0;      // +0x78 0: with the right button, 1: at the screen's edges
-    std::uint32_t scroll_speed = 5;     // +0x7c 1 to 10
-    std::uint32_t build_help = 1;       // +0x80 1: the best building sites are marked, 0: dots only
-    std::uint32_t sound_format = 1;     // +0x84 1, 2 or 4
-    std::uint32_t video_format = 0;     // +0x88
-    std::uint32_t window_width = 800;   // +0x8c the menus' size
-    std::uint32_t window_height = 600;  // +0x90
-    std::uint32_t color_bits = 16;      // +0x94
-    std::uint8_t byte98 = 0;            // +0x98 set by 0x412380, returned by 0x4125c0
-    std::string string9c;               // +0x9c set by 0x412380 / read by 0x4125c0
-    std::string stringAC;               // +0xac the same
-    std::uint8_t byteBC = 0;            // +0xbc the same
-    std::string paths[6];               // +0xc0..+0x110 the data paths GameConfig::PathString 0x412b00 copies out
+    std::uint32_t fog_speed = 3;         // +0x74 mask: in which phases of a fading tile it is drawn again (1, 3, 7, 15)
+    std::uint32_t scroll_mode = 0;       // +0x78 0: with the right button, 1: at the screen's edges
+    std::uint32_t scroll_speed = 5;      // +0x7c 1 to 10
+    std::uint32_t build_help = 1;        // +0x80 1: the best building sites are marked, 0: dots only
+    std::uint32_t sound_format = 1;      // +0x84 1, 2 or 4
+    std::uint32_t video_format = 0;      // +0x88
+    std::uint32_t window_width = 800;    // +0x8c the menus' size
+    std::uint32_t window_height = 600;   // +0x90
+    std::uint32_t color_bits = 16;       // +0x94
+    std::uint8_t logged_on = 0;          // +0x98 set by 0x412380, returned by 0x4125c0
+    std::string lobby_name;              // +0x9c set by 0x412380 / read by 0x4125c0
+    std::string lobby_password;          // +0xac the same
+    std::uint8_t remember_password = 0;  // +0xbc the same
+    std::string paths[6];                // +0xc0..+0x110 the data paths GameConfig::PathString 0x412b00 copies out
     // +0x120..+0x130: the CD found, five times. PromptForCD 0x497040 stores the same number in all five, the
     // menu thread sets all to -1 (0x493ae6: any CD), and every use combines two or three copies with & and |,
     // which gives that number back. The constructor's 0, 5, -2, 0x1c, 16 don't: probably so that a start that
@@ -158,46 +159,46 @@ struct GameConfig {
                                        //       stores them (0x413b80 / 0x413ba0)
     std::uint8_t has_mission_cd = 0;   // +0x150 registry "Mission": the mission CD is installed (getter
                                        //       GameConfig::HasMissionCD 0x413bc0; was byte150)
-    std::uint32_t dword154 = 0xffffffffu;  // +0x154 -1 from the constructor
-    std::uint8_t has_amazons = 0;          // +0x158 registry "Plus": the Amazons add-on is installed (getter
-                                           //       GameConfig::HasAmazons 0x413bd0; copied to GameSettings +0xcc
-                                           //       by 0x431ab0; was random_race_amazons)
-    std::uint8_t gfx_group61 = 0;  // +0x159 CGraphicsData::Open loads GFX group 61 only when set (getter 0x413be0)
-    std::uint8_t byte15a = 0;      // +0x15a (0x414020)
+    std::uint32_t registry_language = 0xffffffffu;  // +0x154 -1 from the constructor
+    std::uint8_t has_amazons = 0;                   // +0x158 registry "Plus": the Amazons add-on is installed (getter
+    //       GameConfig::HasAmazons 0x413bd0; copied to GameSettings +0xcc
+    //       by 0x431ab0; was random_race_amazons)
+    std::uint8_t gfx_group61 = 0;      // +0x159 CGraphicsData::Open loads GFX group 61 only when set (getter 0x413be0)
+    std::uint8_t tips_and_tricks = 0;  // +0x15a (0x414020)
     std::uint8_t unk15b;
     std::string start_map;  // +0x15c probably the map to start from the command line (0x413c20 / 0x413d50)
     containers::SortedVector<int> campaign_ids;  // +0x16c a WCValSortedVector<int> ( HasCampaignId 0x413ee0 /
                                                  //       SetCampaignId 0x413f20; probably the campaign missions done)
     std::uint8_t campaign_ids_changed = 0;       // +0x188 set by SetCampaignId
-    std::uint8_t unk189 = 0;                     // +0x189 registry "Newbie"; weakens computer players in campaigns
-                                                 //       (GameConfig::GetByte189; set by 0x414040)
+    std::uint8_t newbie = 0;                     // +0x189 registry "Newbie"; weakens computer players in campaigns
+                                                 //       (GameConfig::IsNewbie; set by 0x414040)
 
     std::uint32_t BuildHelp() const;
-    std::uint32_t Byte15A() const;
-    std::uint32_t Byte24() const;
-    std::uint32_t Byte39() const;
-    std::uint32_t Byte58() const;
-    std::uint32_t Byte5E() const;
-    std::uint32_t Byte5F() const;
-    std::uint32_t Byte6C() const;
+    std::uint32_t ShowsTips() const;
+    std::uint32_t ClanFlag() const;
+    std::uint32_t NetworkWorks() const;
+    std::uint32_t IsFairVersion() const;
+    std::uint32_t PlaysCdAudio() const;
+    std::uint32_t CdAudioAbove1() const;
+    std::uint32_t FirstLogon() const;
     std::uint32_t CampaignMissionCD(std::int32_t mission);
     void CheckWinsock();
     std::uint32_t ColorBits() const;
     void DetectDirectX();
-    std::uint32_t Dword28() const;
-    std::uint32_t FindCD(std::int32_t* which);
-    std::uint32_t FindCDByValue(std::int32_t which);
+    std::uint32_t Language() const;
+    bool FindCD(std::int32_t* which);
+    bool FindCDByValue(std::int32_t which);
     const std::string& FontName() const;
     std::uint32_t FontSize() const;
     std::string GetCDVideoDirectory(std::int32_t which) const;
     std::uint32_t GetLobbyLogin(std::string* a, std::string* b, std::uint8_t* c) const;
-    std::uint32_t GetLobbyPair148(std::uint32_t* a, std::uint32_t* b) const;
-    std::uint32_t HasCampaignId(std::int32_t id);
-    std::uint32_t HasDirectDraw() const;
-    std::uint32_t HasDirectInput() const;
-    std::uint32_t HasMissionCD() const;
-    std::uint32_t IsValidSerial(const std::string* serial);
-    std::uint32_t LobbyValue68() const;
+    void GetBannerIds(std::uint32_t* a, std::uint32_t* b) const;
+    bool HasCampaignId(std::int32_t id);
+    bool HasDirectDraw() const;
+    bool HasDirectInput() const;
+    bool HasMissionCD() const;
+    bool IsValidSerial(const std::string* serial);
+    std::uint32_t GameZoneSelection() const;
     const containers::Vector<std::string>& IndexServers() const;
     void ParseCommandLine(const std::string* line);
     std::int32_t PathIndexForFileKind(std::int32_t kind) const;
@@ -206,23 +207,23 @@ struct GameConfig {
     std::uint32_t ScrollSpeed() const;
     std::uint32_t SerialCheckDigit(const char* text);
     const std::string& SerialNumber() const;
-    void SetByte189(std::uint32_t value);
-    void SetByte24(std::uint32_t value);
+    void SetNewbie(std::uint32_t value);
+    void SetClanFlag(std::uint32_t value);
     void SetCDDrive(std::int32_t which, const std::string& path);
-    void SetCampaignId(std::int32_t id, std::uint32_t add);
-    void SetDword28(std::uint32_t value);
-    void SetDword2C(std::uint32_t value);
+    void SetCampaignId(std::int32_t id, bool won);
+    void SetLanguage(std::uint32_t value);
+    void SetDetachFlags(std::uint32_t value);
     void SetLobbyLogin(std::uint32_t flag, const std::string* a, const std::string* b, std::uint32_t c);
-    void SetLobbyPair148(std::uint32_t a, std::uint32_t b);
-    void SetLobbyValue68(std::uint32_t value);
+    void SetBannerIds(std::uint32_t a, std::uint32_t b);
+    void SetGameZoneSelection(std::uint32_t value);
     void SetSerial(const std::string* serial);
     const std::string& StartMap() const;
-    const std::string* String14() const;
+    const std::string* PlayerName() const;
 
-    std::uint32_t Byte59() const;
+    std::uint32_t UsesGdiMouse() const;
     std::uint32_t Byte5A() const;
     std::uint32_t Byte5B() const;
-    std::uint32_t Byte5C() const;
+    std::uint32_t WaitsForVerticalBlank() const;
     std::uint32_t Byte5D() const;
     void ClearStartMap();
     std::uint32_t GfxGroup61() const;
@@ -234,7 +235,7 @@ struct GameConfig {
 
     void ReadCampaigns();
     void SetPlayerName(const std::string* x);
-    std::uint8_t GetByte189() const;
+    std::uint8_t IsNewbie() const;
     std::uint32_t GetDisplayWidth() const;
     std::uint32_t GetDisplayHeight() const;
 
@@ -242,9 +243,13 @@ struct GameConfig {
 
     std::uint32_t GetScreenLayout() const;
 
-    std::uint32_t GetByte60() const;
+    std::uint32_t ShowsIntro() const;
 
     std::uint32_t GetSoundFormat() const;
+    std::uint32_t NotificationLevel() const;
+    void SetScreenLayout(std::uint32_t layout);
+    std::uint32_t FogSpeed() const;
+    void ReadSettings();
 };
 
 // A colour as three uint32 channels (g_playerColours).

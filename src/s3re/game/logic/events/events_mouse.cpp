@@ -1,6 +1,5 @@
-// CLogicThread::ProcessEvents (0x00524fa0), part: mouse moves, scrolling
-// by right drag and at the screen edges, and the events while
-// g_worldUpdateDisabled is set (0x5250a6..0x52544d).
+// Part of CLogicThread::ProcessEvents (process_events.h): mouse moves, scrolling by right drag and at the screen edges,
+// and the events while g_worldUpdateDisabled is set.
 //
 // A right drag (event 0x17, scroll mode 0 only) moves the camera by the
 // event's (dx, dy) * g_scrollSpeed / 8; with the game's -record option (and
@@ -127,9 +126,8 @@ void EdgeScroll(CLogicThread* thread) {
     }
 }
 
-// 0x5250a6..0x52544d: g_worldUpdateDisabled is set (the world stands still,
-// probably the end of a game): only Escape (leaves the game), mouse moves,
-// right drags, the finish buttons and the minimap.
+// g_worldUpdateDisabled is set (the world stands still, probably the end of a game): only Escape (leaves the game),
+// mouse moves, right drags, the finish buttons and the minimap (0x5250a6).
 void RestrictedEvent(Run& run) {
     CLogicThread* thread = run.thread;
     const UiEventType type = run.type();

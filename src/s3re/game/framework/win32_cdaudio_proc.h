@@ -1,7 +1,5 @@
 #pragma once
 
-// What win32_cdaudio_proc.cpp offers the other files.
-
 #include "system/handles.h"
 
 #include <cstdint>

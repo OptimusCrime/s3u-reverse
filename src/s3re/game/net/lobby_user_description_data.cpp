@@ -1,5 +1,4 @@
-// The "user description" data behind an "update group" message's texts and
-// group record: CLMUpdateGroup's (0x005eae00) and message 33's (0x005ebbb0)
+// The data a group's owner gave it, behind the texts and the group record of an "update group" message
 // (Dirk\lobby.cpp).
 
 #include "game/framework/framework_layout.h"
@@ -44,12 +43,12 @@ const void* DataOf(framework::CLMGeneric* message, const Layout& layout) {
 
 }  // namespace
 
-// Purpose: the data a group's owner gave it, in a group update.
+// The data a group's owner gave it, in a group update.
 const void* Lobby_CLMUpdateGroup_GetUserDescriptionData(framework::CLMGeneric* message) {
     return DataOf(message, kUpdateGroup);
 }
 
-// Purpose: the same in the message's second form.
+// The same in the message's second form.
 const void* Lobby_CLMMessage33_GetUserDescriptionData(framework::CLMGeneric* message) {
     return DataOf(message, kMessage33);
 }

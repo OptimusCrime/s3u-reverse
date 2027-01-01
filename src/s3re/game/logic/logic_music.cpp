@@ -1,24 +1,4 @@
-// The CD music of a running game (Volker\LogicInit.cpp; fields in
-// logic_thread_layout.h, re/logic_thread.md "Music").
-//
-// CLogicThread::StartMusic (0x0053f580): (playlist) thiscall, ret 4; from
-//   OnStart with the local player's race (or -1). If music is enabled
-//   (GameConfig::Byte5E 0x412810 on g_config): +0x65c = +0x660 = playlist,
-//   +0x654 = 0, +0x658 = -1, then PlayNextMusicTrack. EAX not used.
-// CLogicThread::StopMusic (0x0053f5c0): () thiscall, from OnExit: if music
-//   is enabled, +0x654 = 1 and Win32::CCDAudio::Stop on g_cdAudio. EAX not
-//   used.
-// CLogicThread::PlayNextMusicTrack (0x0053f5f0): () thiscall, from
-//   StartMusic and ProcessEvents (a track has ended). The same code four
-//   times, once per CD version (g_installedCd: 5, 4, 3, other) with its own
-//   track table, playlist stride (4 for the Amazons' CD, else 3), list
-//   lengths and DebugLog text. With music enabled and not stopped: a
-//   playlist of -1 becomes 0; the track index (signed) moves on while it is
-//   >= 0 and below the list's length - 1; otherwise it restarts at 0 and,
-//   when the playlist isn't fixed (+0x65c == -1), the next playlist (3 wraps
-//   to 0) plays. Then DebugLog(text, track) and CCDAudio::Play(track,
-//   track). The playlist is not range-checked: a fixed playlist above 3
-//   reads past the tables, as in the original. EAX not used.
+// The CD music of a running game (re/logic_thread.md "Music").
 
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/call.h"
@@ -66,7 +46,7 @@ MusicCd MusicCdFor(std::int32_t installed) {
     }
 }
 
-bool MusicEnabled() { return (g_config->Byte5E() & 0xff) != 0; }
+bool MusicEnabled() { return (g_config->PlaysCdAudio() & 0xff) != 0; }
 
 void CdPlay(std::int32_t from, std::int32_t to) { g_cdAudio.Play(from, to); }
 
@@ -76,9 +56,8 @@ void CallPlayNextMusicTrack(CLogicThread* thread) { thread->PlayNextMusicTrack()
 
 }  // namespace
 
-// Purpose: Plays the next track of the CD music: the next one of the
-// current race's playlist, or the first of the next playlist when it has
-// ended (called when a track has finished).
+// Plays the next track of the CD music: the next one of the current race's playlist, or the first of the next playlist
+// when it has ended (called when a track has finished); a fixed playlist starts again.
 void CLogicThread::PlayNextMusicTrack() {
     const MusicCd cd = MusicCdFor(g_installedCd);
     if (!MusicEnabled() || music_stopped != 0) {
@@ -110,8 +89,8 @@ void CLogicThread::PlayNextMusicTrack() {
     CdPlay(number, number);
 }
 
-// Purpose: Starts the CD music when a game begins, with the playlist of the
-// local player's race (or all playlists in turn for -1).
+// Starts the CD music when a game begins, with the playlist of the local player's race (or all playlists in turn for
+// -1).
 void CLogicThread::StartMusic(std::int32_t playlist) {
     if (!MusicEnabled()) {
         return;
@@ -123,7 +102,7 @@ void CLogicThread::StartMusic(std::int32_t playlist) {
     CallPlayNextMusicTrack(this);
 }
 
-// Purpose: Stops the CD music when the game ends.
+// Stops the CD music when the game ends.
 void CLogicThread::StopMusic() {
     if (!MusicEnabled()) {
         return;

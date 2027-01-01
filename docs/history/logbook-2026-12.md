@@ -3,6 +3,24 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-29 (109): the clean-up goes on, on the branch only
+- All of this was made on `cleanup/drop-32bit` (merged since, entry 110).
+- **Steps 6 and 7 of `docs/cleanup_plan.md` are mostly done there** (against `main`: 471,000 lines out, 46,000 in, generated files included). Member functions are members, calls are plain calls;
+  classes, their members and the global objects are built and freed by C++'s own constructors and destructors; strings are values; locks free themselves; the imitated
+  `__finally` is gone. What is left, by place: `docs/todo/cleanup.md` on the branch.
+- **Faults found by it and put right on the branch:** an exception while the mouse overlay was updated ended the program; the report of a credits text that can't
+  be read was never written (whether `main` has these two was not checked; both only on errors). Made by the clean-up itself and caught by the memory
+  checker or the lobby check: faults in the lobby logon, an edit field's text freed twice.
+- The lobby check that seemed to hang after "Result 9" was only a window without the focus, not a fault.
+- **Checks of the newest state** (code of `67432282`): 46 of 46 simulations with the 64-bit Windows program, the portable one and Linux; mixed network games with
+  the original, either one as host; lobby (`features`, `coverage`) and all 12 menu scripts; no findings by the memory checker; pictures: all 38 sets
+  the same.
+- **Three of these failed once and passed when repeated alone:** menus `single-player` (its log: the window lost the focus, `WM_ACTIVATEAPP 0`, and never got it
+  back), lobby `features` (the *original* didn't finish its script; cause unknown, its log was overwritten), pictures `place-egyptian` (the draw thread didn't answer; probably the
+  focus too, the user was at the PC, but its log was overwritten). To do: the menu and picture checks should notice a lost focus and say so.
+- Known differences new with the clean-up (a clan's team search that hangs in the original, empty lists, out of memory, the order of frees after an
+  exception): `docs/known_differences.md` on the branch.
+
 ### 2026-12-29 (108): the 32-bit build dropped, on a branch; all 72 missions
 - **Branch `cleanup/drop-32bit`** (worktree `../wt-drop32`; merged since, entry 110): step 5 of the clean-up. Tests, hooks'
   installation, launcher, host, emulator suite and 21 tools deleted (291,000 lines); then the first part of step 7, 20,599 calls by address as plain calls;

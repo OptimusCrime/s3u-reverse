@@ -1,121 +1,10 @@
-// The configuration's registry code (g_config 0x7a7af0, struct GameConfig in
-// game/globals.h; Dirk\ConsoleInit.cpp): the serial number, the campaign
-// progress and the settings. Tests: game_config_registry_tests.cpp.
+// What the configuration keeps in the registry (the original's Dirk\ConsoleInit.cpp): the serial number, the campaign
+// progress and the settings.
 //
-// The serial is kept in two places: the text under the settings key
-// HKLM\<g_settingsKeyPath>, value g_serialValueName, and a dword "Seed"
-// under HKCR\<g_clsidKeyPath>. The stored text is the serial four times
-// over, each byte xor-ed with the low byte of a keystream (start: the seed,
-// then seed * 0xFED42531 per byte, wrapping).
-//
-// GameConfig::ReadSerial (0x0040fb40): () -> EAX of ~CRegistryKey (0).
-//   Thiscall. A CRegistryKey on the stack (ctor 0x616430), the text `raw`
-//   (empty), seed = rand() (0x61f802). Try block 1 (catch Win32::CHResult*:
-//   delete it, go on): Open(HKLM, settings key, KEY_ALL_ACCESS); when
-//   ValueExists(serial value name): raw = QueryString(name) (the name as a
-//   std::string built through two temporaries). Close. Try block 2 (the
-//   same catch): Open(HKCR, CLSID key); when ValueExists("Seed"): found =
-//   1, seed = QueryDword("Seed"). Close. Then without a found seed: serial
-//   = raw, serial_unencoded = 1; with one: each byte of raw is "decoded"
-//   in place (both operator[]s inlined, each _Freeze 0x414490) and serial
-//   = raw.substr(0, length / 4). Then raw is destroyed (inlined erase, then
-//   _Tidy) and the key (0x616490).
-//   **S3.EXE's GOG patch**: the decoding's `xor dl, cl` at 0x40fe72 is two
-//   nops (S3_multi.EXE has it), so the bytes are copied onto themselves
-//   unchanged and the keystream is computed but unused; ours copies them
-//   unchanged as S3.EXE does.
-//   The catch blocks: the try block's temporary name string is destroyed
-//   (0x401b60) when the throw came from QueryString / QueryDword (the
-//   original's unwind map), then the exception is deleted (slot 0 with 1).
-//   The code from 0x40fdec on (an inventory row of its own; Ghidra took the
-//   second catch's continuation for a function start) is part of this
-//   function.
-//
-// GameConfig::WriteSerial (0x0040ff70): () -> EAX of ~CRegistryKey (0).
-//   Thiscall. quad = serial + serial + serial + serial (operator+ 0x4077f0
-//   three times, then a copy 0x4078a0, the three temporaries erased
-//   0x407b10 and freed). When serial_unencoded: seed = rand(); each byte
-//   of quad xor-ed with the keystream (operator[] 0x4142d0 twice per byte:
-//   destination first, then source); Create(HKLM, settings key, 0, 0,
-//   KEY_ALL_ACCESS, 0, 0) (0x6164a0), SetString(name, copy of quad by value
-//   (0x408cc0), 0) (0x617eb0), Close; Create(HKCR, CLSID key, ...),
-//   SetDword("Seed", seed) (0x618000), Close; serial_unencoded = 0, +0x188
-//   = 1 (so that 0x410910 writes the CLSID key's campaign data again).
-//   Then quad erased (0x407b10) and freed, the key destroyed. No try
-//   blocks: a registry error passes on to the caller.
-//
-// Callers: ReadSerial from the registry reader App_sub_40d700, WriteSerial
-// from GameConfig::WriteSettings. Were App_sub_40fb40 / App_sub_40fdec /
-// App_sub_40ff70.
-//
-// The campaign progress: two binary values (REG_BINARY, 54 bytes) under the
-// settings key, "Campaigns" (missions 0..47) and "CampaignsPlus" (48..95),
-// coded with the keystream of the "Seed" in the CLSID key. Mission m is bit
-// (m & 7) of byte (m * 7) % 53.
-//
-// GameConfig::ReadCampaigns (0x00410370): () -> EAX of ~CRegistryKey.
-//   Thiscall. A CRegistryKey on the stack, two 54-byte buffers holding the
-//   text 0x69743c ("1234567890..."), their sizes 54, found = 0, seed =
-//   rand(). The sorted id vector +0x16c emptied (resize(0) 0x429a00, length
-//   0). Try block 1 (catch Win32::CHResult*: delete it, go on, as in
-//   ReadSerial): Open(HKLM, settings key); for "Campaigns" and
-//   "CampaignsPlus": when ValueExists, QueryValue(name, &type, buffer,
-//   &size) (0x617810) and found = 1. Close. Without found: on to the end.
-//   Try block 2 (the same catch): Open(HKCR, CLSID key); when
-//   ValueExists("Seed"): seed = QueryDword(name) (the name through two
-//   assigned temporaries, erased and freed after). Close. Then each value
-//   whose type is 3 (REG_BINARY) and size 54: its 53 coded bytes xor-ed
-//   with the keystream's second byte (keystream >> 8, then * 0xFED42531;
-//   one stream through both values, a skipped value takes none of it; this
-//   decoding is not patched in S3.EXE), then every mission bit that is set
-//   inserted into the vector at the place its sorted find (slot 3, mode 3)
-//   gives (no find on an empty vector): "Campaigns" through insertAt
-//   0x428d10 with the mission, "CampaignsPlus" with mission + 48 through the
-//   same insertAt inlined (resize 0x429a00 for a full vector); +0x188 = 0
-//   after each. The end: when HasMissionCD (0x413bc0), SetCampaignId(id, 1)
-//   (0x413f20) for ids 0..23. The key destroyed.
-//   The original's `type` variables are uninitialized: a value that is
-//   missing (or whose QueryValue throws) leaves stack garbage there, which
-//   decodes the buffer's template text only if it happens to be 3; ours
-//   start at 0 (docs/known_differences.md).
-//
-// GameConfig::WriteCampaigns (0x00410910; wip/console-r13, was App_sub_410910
-//   with the false starts App_sub_410acd / App_sub_410d65, two catch
-//   continuations): () -> EAX of ~CRegistryKey. Thiscall. A CRegistryKey on
-//   the stack, two 54-byte buffers holding the template text. Only when
-//   campaign_ids_changed (+0x188): try block 1 (catch Win32::CHResult*:
-//   delete it, found = 0): Open(HKCR, CLSID key); when ValueExists("Seed"):
-//   seed = QueryDword(name) (the name through assign(text, n) and
-//   string(that, 0, npos) temporaries; erased 0x407b10 and freed after),
-//   found = 1. Close. Without found: +0x188 = 0, done. Otherwise for each
-//   value ("Campaigns": ids 0..47, "CampaignsPlus": 48..95) and mission m:
-//   byte (m * 7) % 53 = rand(), bit (m & 7) set when the sorted id vector
-//   holds the id (its find, slot 3, occurrence 0; none on an empty vector),
-//   else cleared; drawn again while the byte is 0; then one more find of
-//   the id (result unused). The 53 bytes of both coded with the keystream
-//   from the seed (as ReadCampaigns decodes them). Try block 2 (the same
-//   catch): Open(HKLM, settings key), SetValue(name, REG_BINARY, buffer,
-//   54) (0x617c80) for both. Close, +0x188 = 0. Called by WriteSettings.
-//
-// GameConfig::WriteSettings (0x0040f4a0): () -> EAX of ~CRegistryKey.
-//   Thiscall. Create(HKLM, settings key, 0, 0, KEY_ALL_ACCESS, 0, 0),
-//   WriteSerial (0x40ff70), then the values: SetString("Playername", copy
-//   of +0x14 by value), SetDword "ClanFlag" (byte +0x24), "WaitVBlank"
-//   (byte +0x5c), "Resolution" (+0x70), "Intro" (byte +0x60), "GDIMouse"
-//   (byte +0x59), "GameZoneSelection" (+0x68); each name a local string
-//   built through two constructed temporaries (the first four after
-//   _Tidy(false), the others after string() 0x407880), erased (0x407b10)
-//   and freed after the call, the last one destroyed (0x401b60). Then with
-//   the name globals themselves: SetDword "FirstLogon" (byte +0x6c),
-//   SetString "Font" (string(c_str() of +0x134, npos) 0x401a10 by value),
-//   SetDword "FontSize" (+0x144), "BannerId" (+0x148), "BannerSubId"
-//   (+0x14c), "Newbie" (byte +0x189). Close, WriteCampaigns 0x410910, the
-//   key destroyed. No try blocks. Callers: CConsoleThread::OnExit and
-//   GameConfig::SetSerial 0x411bc0 (3 calls). Was App_sub_40f4a0.
-//
-// An exception passing through to the caller destroys the live strings and
-// the key (__finally blocks in place of the original's unwind maps; the
-// key's destructor closes it, which the tests see).
+// The serial is stored four times over in one text, each byte coded with a keystream (start: the seed, then seed *
+// 0xFED42531 per byte, wrapping); the seed is a number "Seed" under another key. The campaign progress is two binary
+// values of 54 bytes, "Campaigns" (missions 0..47) and "CampaignsPlus" (48..95), coded with the same seed's keystream.
+// Registry errors are ignored where the settings are read and passed on where they are written.
 
 #include "containers/vector.h"
 #include "game/framework/game_config_registry.h"
@@ -139,29 +28,17 @@ using namespace config_registry;
 
 namespace {
 
-constexpr std::uint32_t kKeyAllAccess = 0xF003F;  // KEY_ALL_ACCESS (an access mask, raw-ok)
+constexpr std::uint32_t kKeyAllAccess = 0xF003F;  // KEY_ALL_ACCESS (raw-ok: an access mask)
 constexpr std::uint32_t kKeystreamMultiplier = 0xFED42531;
 constexpr std::uint32_t kSerialCopies = 4;      // the stored text holds the serial four times
 constexpr std::uint32_t kRegBinary = 3;         // REG_BINARY
 constexpr std::int32_t kPlusMissionBase = 48;   // "CampaignsPlus" holds the missions from 48 on
 constexpr std::int32_t kUnlockedMissions = 24;  // with HasMissionCD set, missions 0..23 count as done
 
-// The inlined c_str(): the text, or the static empty string.
-
-bool ValueExists(framework::CRegistryKey* key, const std::string& name) {
-    return (key->ValueExists(name.c_str()) & 0xFF) != 0;
-}
-
-// The catch clauses of ReadSerial: Win32::CHResult*.
-
-// 0x40fba1..0x40fcbd, try block 1: the stored text. The inner __finally is
-// the original's unwind action for the name (0x630a48), run when any
-// exception leaves the block (before the catch clause runs, or on the way to
-// the caller for other types).
 void TryReadText(framework::CRegistryKey* key, std::string* raw) {
     try {
         key->Open(LocalMachineKey(), g_settingsKeyPath.c_str(), kKeyAllAccess);
-        if (ValueExists(key, g_serialValueName)) {
+        if (key->ValueExists(g_serialValueName.c_str())) {
             *raw = key->QueryString(&g_serialValueName);
         }
     } catch (framework::CHResult* caught) {
@@ -169,13 +46,11 @@ void TryReadText(framework::CRegistryKey* key, std::string* raw) {
     }
 }
 
-// 0x40fcde..0x40fdec, try block 2: the seed (unwind action 0x630a80 for the
-// name, as in try block 1).
-// Whether the seed was read; `exists` also when reading it failed.
+// Reads the seed of the coding. `exists` also when reading it failed.
 bool TryReadSeed(framework::CRegistryKey* key, std::uint32_t* seed, bool* exists = nullptr) {
     try {
         key->Open(ClassesRootKey(), g_clsidKeyPath.c_str(), kKeyAllAccess);
-        if (ValueExists(key, g_seedValueName)) {
+        if (key->ValueExists(g_seedValueName.c_str())) {
             if (exists != nullptr) {
                 *exists = true;
             }
@@ -190,34 +65,30 @@ bool TryReadSeed(framework::CRegistryKey* key, std::uint32_t* seed, bool* exists
 
 }  // namespace
 
-// Purpose: At startup, reads the serial number the game stored in the
-// registry (with the seed of its encoding); without a seed the serial is
-// taken as it is and marked to be stored encoded later.
+// At startup, reads the serial number the game stored; without a seed the serial is taken as it is and marked to be
+// stored encoded later.
 void GameConfig::ReadSerial() {
     framework::CRegistryKey key;
     std::string raw;
     auto seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Rand()));
     TryReadText(&key, &raw);
-    key.Close();  // 0x40fcbd
+    key.Close();
     bool found = false;
     TryReadSeed(&key, &seed, &found);
-    key.Close();  // 0x40fdec
+    key.Close();
     if (!found) {
         serial = raw;
         serial_unencoded = 1;
         return;
     }
-    // S3.EXE goes through the text here without changing it: GOG replaced the
-    // step that decodes a character with two `nop`s (CLAUDE.md), so the seed
-    // isn't used.
+    // S3.EXE goes through the text here without changing it: GOG took out the step that decodes a character
+    // (CLAUDE.md), so the seed isn't used.
     serial = raw.substr(0, raw.size() / kSerialCopies);
 }
 
 S3RE_METHOD(0x0040fb40, GameConfig::ReadSerial);
 
-// Purpose: Stores the serial number in the registry, encoded under a new
-// random seed, if it was read without one (the registry writer calls it
-// when the settings are saved).
+// Stores the serial number, encoded under a new random seed, if it was read without one.
 void GameConfig::WriteSerial() {
     if (serial_unencoded == 0) {
         return;
@@ -247,7 +118,7 @@ S3RE_METHOD(0x0040ff70, GameConfig::WriteSerial);
 
 namespace {
 
-// One binary value of the campaign progress and what QueryValue reports.
+// One binary value of the campaign progress. A value that is missing keeps type 0 and is not read.
 struct CampaignValue {
     std::uint32_t type;
     std::uint32_t size;
@@ -261,15 +132,14 @@ CampaignValue EmptyCampaignValue() {
     return value;
 }
 
-// 0x4103fd..0x4104ac, try block 1 of ReadCampaigns: both binary values.
 void TryReadCampaignValues(framework::CRegistryKey* key, CampaignValue* campaigns, CampaignValue* plus, bool* found) {
     try {
         key->Open(LocalMachineKey(), g_settingsKeyPath.c_str(), kKeyAllAccess);
-        if (ValueExists(key, g_campaignsValueName)) {
+        if (key->ValueExists(g_campaignsValueName.c_str())) {
             key->QueryValue(g_campaignsValueName.c_str(), &campaigns->type, campaigns->bytes, &campaigns->size);
             *found = true;
         }
-        if (ValueExists(key, g_campaignsPlusValueName)) {
+        if (key->ValueExists(g_campaignsPlusValueName.c_str())) {
             key->QueryValue(g_campaignsPlusValueName.c_str(), &plus->type, plus->bytes, &plus->size);
             *found = true;
         }
@@ -282,8 +152,8 @@ bool IsCampaignValue(const CampaignValue& value) {
     return value.type == kRegBinary && value.size == kCampaignBufferBytes;
 }
 
-// 0x4106ba: the coded bytes xor-ed with the keystream's second byte; returns
-// the keystream after them.
+// Codes or decodes with the keystream's second byte; returns the keystream after them, which goes on through the other
+// value.
 std::uint32_t DecodeCampaignValue(CampaignValue* value, std::uint32_t keystream) {
     for (std::uint32_t i = 0; i < kCampaignCodedBytes; ++i) {
         value->bytes[i] = static_cast<std::uint8_t>(value->bytes[i] ^ static_cast<std::uint8_t>(keystream >> 8));
@@ -298,11 +168,9 @@ bool MissionDone(const CampaignValue& value, std::int32_t mission) {
     return (value.bytes[byte] & (1 << (mission & 7))) != 0;
 }
 
-// The sorted vector's virtual find (slot 3) in its insert-position mode.
 }  // namespace
 
-// Purpose: At startup, reads which campaign missions were won from the
-// registry (two coded bit sets) into the configuration's sorted id list.
+// At startup, reads which campaign missions were won.
 void GameConfig::ReadCampaigns() {
     framework::CRegistryKey key;
     CampaignValue campaigns = EmptyCampaignValue();
@@ -312,10 +180,10 @@ void GameConfig::ReadCampaigns() {
     campaign_ids.Clear();
 
     TryReadCampaignValues(&key, &campaigns, &plus, &found);
-    key.Close();  // 0x4104ac
+    key.Close();
     if (found) {
         TryReadSeed(&key, &seed);
-        key.Close();  // 0x41068e
+        key.Close();
 
         const auto takeMissions = [this](const CampaignValue& value, std::int32_t base) {
             for (std::int32_t mission = 0; mission < static_cast<std::int32_t>(kMissionsPerValue); ++mission) {
@@ -335,9 +203,9 @@ void GameConfig::ReadCampaigns() {
             takeMissions(plus, kPlusMissionBase);
         }
     }
-    if ((HasMissionCD() & 0xFF) != 0) {
+    if (HasMissionCD()) {
         for (std::int32_t id = 0; id < kUnlockedMissions; ++id) {
-            SetCampaignId(id, 1);
+            SetCampaignId(id, true);
         }
     }
 }
@@ -346,10 +214,8 @@ S3RE_METHOD(0x00410370, GameConfig::ReadCampaigns);
 
 namespace {
 
-// 0x410ae5 / 0x410bc5: each mission's byte (m * 7) % 53 gets a random value
-// (rand's low byte) whose bit (m & 7) says whether the id (m + base) is in
-// the list; a byte that comes out 0 is drawn again. Then the original looks
-// the id up once more (its result unused).
+// Each mission's byte gets a random value in which one bit says whether the mission was won; one that comes out 0 is
+// drawn again. (Several missions share a byte: the later ones change what the earlier ones drew, as in the original.)
 void EncodeMissionBits(const containers::SortedVector<int>& ids, CampaignValue* value, std::int32_t base) {
     for (std::int32_t mission = 0; mission < static_cast<std::int32_t>(kMissionsPerValue); ++mission) {
         std::uint8_t& slot = value->bytes[(mission * 7) % static_cast<std::int32_t>(kCampaignCodedBytes)];
@@ -362,7 +228,6 @@ void EncodeMissionBits(const containers::SortedVector<int>& ids, CampaignValue* 
     }
 }
 
-// 0x410ce5..0x410d65, try block 2 of WriteCampaigns: both binary values.
 void TryWriteCampaignValues(framework::CRegistryKey* key, CampaignValue* campaigns, CampaignValue* plus) {
     try {
         key->Open(LocalMachineKey(), g_settingsKeyPath.c_str(), kKeyAllAccess);
@@ -375,9 +240,7 @@ void TryWriteCampaignValues(framework::CRegistryKey* key, CampaignValue* campaig
 
 }  // namespace
 
-// Purpose: Stores which campaign missions were won in the registry (the two
-// coded bit sets ReadCampaigns reads), when the list changed and the seed of
-// the coding is there.
+// Stores which campaign missions were won, when the list changed and the seed of the coding is there.
 void GameConfig::WriteCampaigns() {
     if (campaign_ids_changed == 0) {
         return;
@@ -387,31 +250,25 @@ void GameConfig::WriteCampaigns() {
     CampaignValue plus = EmptyCampaignValue();
     std::uint32_t seed = 0;  // (only read when found)
     const bool found = TryReadSeed(&key, &seed);
-    key.Close();  // 0x410acd
+    key.Close();
     if (found) {
         EncodeMissionBits(campaign_ids, &campaigns, 0);
         EncodeMissionBits(campaign_ids, &plus, kPlusMissionBase);
-        // 0x410ca2: the same keystream as ReadCampaigns' decoding.
+        // The same keystream as ReadCampaigns' decoding.
         const std::uint32_t keystream = DecodeCampaignValue(&campaigns, seed);
         DecodeCampaignValue(&plus, keystream);
         TryWriteCampaignValues(&key, &campaigns, &plus);
-        key.Close();  // 0x410d65
+        key.Close();
     }
     campaign_ids_changed = 0;
 }
 
 S3RE_METHOD(0x00410910, GameConfig::WriteCampaigns);
 
-namespace {
+namespace {}  // namespace
 
-// How WriteSettings starts a value name's local string: _Tidy(false), or the
-// default constructor 0x407880.
-
-}  // namespace
-
-// Purpose: Stores the settings in the registry (player name, display and
-// mouse options, font, lobby banner, ...), with the serial number and the
-// campaign progress; called when the program ends and from GameConfig::SetSerial 0x411bc0.
+// Stores the settings (player name, display and mouse options, font, lobby banner, ...), with the serial number and the
+// campaign progress; called when the program ends and when a serial was entered.
 void GameConfig::WriteSettings() {
     framework::CRegistryKey key;
     key.Create(LocalMachineKey(), g_settingsKeyPath.c_str(), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
@@ -428,7 +285,7 @@ void GameConfig::WriteSettings() {
     key.SetDword(&g_fontSizeValueName, font_size);
     key.SetDword(&g_bannerIdValueName, banner_ids[0]);
     key.SetDword(&g_bannerSubIdValueName, banner_ids[1]);
-    key.SetDword(&g_newbieValueName, unk189);
+    key.SetDword(&g_newbieValueName, newbie);
     key.Close();
     WriteCampaigns();
 }

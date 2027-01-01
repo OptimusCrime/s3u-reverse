@@ -1,65 +1,16 @@
-// CLogicThread::PrepareDrawData (0x0051f110; Volker\LogicDraw.cpp): (bool
-//   force) thiscall, ret 4. Fills the logic thread's draw-data buffer
-//   (+0x3d0, DrawData, 0xc7720 bytes; graphics/draw_data_layout.h) from the
-//   world and hands it to the draw thread (PublishDrawData 0x51f0e0, whose
-//   EAX it returns). CLogicThread::Step calls it between the update phases
-//   while g_stepCountdown is 0. Without `force` (only its low byte counts) it
-//   works only when TakeDrawRequest 0x51f0b0 finds the draw thread's request
-//   (else EAX = TakeDrawRequest's 0). In order:
-//
-//    1. (0x51f12e) GameConfig dword +0x74 through its getter 0x412300 (the
-//       getter shared with GameSettings::StartGoods): used as a bit mask by
-//       the light of the cells (5.) and, a quirk, as the position of the
-//       area search in menu 4 page 18 when the first map offset is farther
-//       than 5 (the compiler gave those two uninitialized locals its stack
-//       slot).
-//    2. (0x51f159) First use: new DrawData (null: Win32::ThrowOutOfMemory
-//       "lpCurrentDrawData", LogicDraw.cpp line 127).
-//    3. (0x51f1b4) In the save menu (selection mode 7, menu 2) the 16
-//       caption strings of the save slots (+0x250) are copied to the draw
-//       data (+0xc65c0) with std::string::assign(x, 0, npos). The original
-//       inlines that member; ours calls the out-of-line one (0x401d60),
-//       which makes the same heap calls (re/logic_thread.md). Its
-//       self-assignment branch can't run (different objects).
-//    4. (0x51f4e1) The scalar fields: the camera (the world's drawn camera
-//       becomes the current one), the redraw flags (taken from the world and
-//       cleared), the UI state of the world (+0x2d284..+0x2d2a8), the
-//       notification blink bits (recomputed every 32 command attempts), the
-//       caption and the label of the thread (caption text and tooltip are
-//       then -1), the chat line and the 20 message lines (their redraw flags
-//       cleared), the map effects in view (MapEffects::CollectVisible
-//       0x544390, at most 100), the view geometry, the players' teams.
-//    5. (0x51fb30..0x521fe1) The side panel's values for the menu shown
-//       (draw +0x60) into CLogicThread +0x88 (panel_values, count +0x218):
-//       menu 7 objectives on/off, 6 the players and their chat state,
-//       5 the selected settler group, 1 the build menu's building counts,
-//       4 the selected building, 2 and 3 the area in view (goods, settings,
-//       settlers, soldiers), 11 the new game objectives; the menus with
-//       numbers 2, 3, 4, 5, 11 (and 1 while the build costs are shown) are
-//       redrawn whenever the tick passes a multiple of 32.
-//    6. (0x521fe3) The statistics chart (CGameData::BuildStatisticsChart
-//       0x4ff550) while it is requested (draw +0x44 or the last time's).
-//    7. (0x5220a6) The panel values are copied to the draw data (+0xa4; the
-//       last time's count when none were computed), then the world's UI
-//       feedback list (+0x1539484, its count cleared).
-//    8. (0x522151) The cells: (visible rows + 1) x (visible columns + 1),
-//       every second row shifted by one column. A cell outside the map gets
-//       fixed values; inside, the tile's bytes, the building-site marker of
-//       selection mode 1 (CGameData::CheckBuildingSite 0x4d99e0 on one tile
-//       in eight per call, +16 where no neighbour within 90 offsets has a
-//       better mark), the selected tile, the light (the fog of war fading
-//       over 56 steps), the settler standing there (a ferry's passengers, a
-//       trade ship's cargo) and the building (piles, garrison, progress)
-//       or pile there. A garrison of more than 6 + 4 soldiers is logged
-//       ("Wunsch, bestellt %u..." with the building's wanted bytes) and its
-//       types overflow into the next cells' bytes, as in the original.
-//    9. (0x52306f) The minimap and race-table pointers, world +0x2d301 + 1,
-//       the ticks since the last fill (+0x5c, -1 when none), g_lastDrawnTick.
-//
-// The panel values per menu and page are listed at the helpers below.
+// CLogicThread::PrepareDrawData: what the draw thread needs, from the world into the draw data
+// (graphics/draw_data_layout.h): the camera and UI state, the side panel's values, the texts, and the cells in view. In
+// order:
+// 1. the buffer, made on first use; in the save menu the save slots' captions;
+// 2. the scalar fields, texts, effects, the view's geometry and the teams;
+// 3. the side panel's values for the menu shown (panel_values; what they mean per menu and page is at the functions
+// below). Menus 2, 3, 4, 5 and 11 (and 1 while the build costs are shown) are redrawn whenever the tick passes a
+// multiple of 32;
+// 4. the statistics chart while it is requested;
+// 5. the cells: (visible rows + 1) x (visible columns + 1), every second row shifted by one column.
 
 #include "game/environment/map_effect_queries.h"
-#include "game/logic/message_lines.h"
+#include "game/logic/message_line.h"
 #include "game/world/player_queries.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -75,7 +26,6 @@
 #include "game/texts.h"
 #include "game/world.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -87,9 +37,8 @@ namespace s3re::game {
 
 using layout::MapEffectTable;
 
-// Purpose: The game options' value at +0x74, a player's setting the panel
-// drawing needs (the code of GameSettings::StartGoods 0x412300).
-std::uint32_t GameConfig_FogSpeed(const GameConfig* self) { return self->fog_speed; }
+// The game options' fog value, which decides in which phases of a fading light a cell is redrawn (+0x74).
+std::uint32_t GameConfig::FogSpeed() const { return fog_speed; }
 
 namespace prepare_draw_data {
 
@@ -124,13 +73,13 @@ constexpr std::uint32_t kHalfRedrawTicks = 0x1f;  // the panel is redrawn when t
 constexpr std::uint32_t kLightSteps = 56;         // the fog-of-war fade cycles over 56 steps (world fog_cycle)
 constexpr std::uint8_t kCellRedraw = 0x80;        // DrawCell::direction bit 7 (and Tile::draw_flags bit 7)
 
-// Cells outside the map (0x522f60).
+// Cells outside the map.
 constexpr std::uint8_t kOutsideTerrain = 7;
 constexpr std::uint8_t kOutsideShading = 31;
 
 // ---------------------------------------------------------------- helpers
 
-// 32-bit wrapping arithmetic on signed values (the original's adds).
+// 32-bit wrapping arithmetic on signed values.
 inline std::int32_t Add(std::int32_t a, std::int32_t b) {
     return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b));
 }
@@ -141,8 +90,7 @@ inline std::int32_t Mul(std::int32_t a, std::int32_t b) {
     return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) * static_cast<std::uint32_t>(b));
 }
 
-// The tile at (x, y) as the original addresses it (TileOffset arithmetic;
-// x and y need not be on the map).
+// The tile at (x, y); x and y need not be on the map.
 inline Tile& TileAt(CGameData* world, std::int32_t x, std::int32_t y) {
     return TileAtOffset(world, TileOffset(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)));
 }
@@ -151,11 +99,10 @@ inline Player& LocalPlayer(CGameData* world) { return world->players[world->loca
 
 inline std::uint8_t PileAmount(CGameData* world, std::uint16_t pile) { return world->piles[pile].amount; }
 
-// g_panelGoods[i] as the original reads it (a signed byte).
+// g_panelGoods[i], a signed byte.
 inline std::int32_t PanelGood(std::int32_t i) { return g_panelGoods[i]; }
 
-// GoodAllowedForRace for the local player's race (its low byte) and
-// panel good i: 1 or 0 (`neg al; sbb; neg`).
+// GoodAllowedForRace for the local player's race and panel good i: 1 or 0.
 inline std::int32_t AllowedForLocalRace(CGameData* world, std::int32_t i) {
     const std::int32_t good = PanelGood(i);
     const std::uint8_t race = static_cast<std::uint8_t>(LocalPlayer(world).race);
@@ -167,7 +114,7 @@ inline bool IsSwordsman(S type) { return type == S::Swordsman1 || type == S::Swo
 inline bool IsBowman(S type) { return type == S::Bowman1 || type == S::Bowman2 || type == S::Bowman3; }
 inline bool IsPikeman(S type) { return type == S::Pikeman1 || type == S::Pikeman2 || type == S::Pikeman3; }
 
-// What one call works with: the objects, GameConfig +0x74 and the view.
+// What one call works with: the objects, the fog value and the view.
 struct Frame {
     CLogicThread* thread;
     CGameData* world;
@@ -182,9 +129,9 @@ struct Frame {
     std::int32_t* values() const { return thread->panel_values; }
 };
 
-// ---------------------------------------------------------------- 2./3.
+// ---------------------------------------------------------------- the buffer and the scalar fields
 
-// 0x51f159..0x51f1af: the buffer, allocated on first use.
+// The buffer, allocated on first use (0x51f159).
 DrawDataView* DrawBuffer(CLogicThread* self) {
     if (self->draw_data == nullptr) {
         self->draw_data = std::make_unique<DrawDataView>();
@@ -192,7 +139,7 @@ DrawDataView* DrawBuffer(CLogicThread* self) {
     return self->draw_data.get();
 }
 
-// 0x51f1ea..0x51f4cf: the save slots' caption lines (two per slot).
+// The save slots' caption lines (two per slot) (0x51f1ea).
 void CopySaveSlotCaptions(CLogicThread* self, DrawDataView* draw) {
     for (std::uint32_t slot = 0; slot < 8; ++slot) {
         for (std::uint32_t line = 0; line < 2; ++line) {
@@ -202,10 +149,8 @@ void CopySaveSlotCaptions(CLogicThread* self, DrawDataView* draw) {
     }
 }
 
-// ---------------------------------------------------------------- 4.
-
-// 0x51f4e1..0x51f8bc: the camera, the redraw flags, the world's UI state,
-// the blinking notification buttons, the caption and the label.
+// The camera, the redraw flags, the world's UI state, the blinking notification buttons, the caption and the label
+// (0x51f4e1).
 void CopyScalars(const Frame& f) {
     CLogicThread* self = f.thread;
     CGameData* world = f.world;
@@ -267,8 +212,7 @@ void CopyScalars(const Frame& f) {
     }
 }
 
-// 0x51f879..0x51f93e: the chat line (with the "chat goes to another team"
-// mark) and the message lines.
+// The chat line (with the "chat goes to another team" mark) and the message lines (0x51f879).
 void CopyTexts(const Frame& f) {
     CLogicThread* self = f.thread;
     CGameData* world = f.world;
@@ -284,12 +228,12 @@ void CopyTexts(const Frame& f) {
         }
     }
     for (std::uint32_t line = 0; line < kDrawMessageLines; ++line) {
-        MessageLine_Assign(&draw->messages[line], &self->messages[line]);
+        draw->messages[line] = self->messages[line];
         self->messages[line].dirty = 0;
     }
 }
 
-// 0x51f940..0x51f98a: the map effects in view.
+// The map effects in view (0x51f940).
 void CollectEffects(const Frame& f) {
     CGameData* world = f.world;
     const std::int32_t bottom = Add(f.view_y, static_cast<std::int32_t>(g_screenHeight.get()));
@@ -299,9 +243,8 @@ void CollectEffects(const Frame& f) {
                                   f.view_y, right, bottom, f.draw->extras, kEffectsInView));
 }
 
-// 0x51f990..0x51fad2: the part of the map in view. Rows are 9 pixels
-// apart (two per 18), columns 16; every second row is shifted by half a
-// column. All divisions truncate toward zero (signed).
+// The part of the map in view. Rows are 9 pixels apart (two per 18), columns 16; every second row is shifted by half a
+// column. Divisions truncate toward zero (0x51f990).
 void ComputeView(Frame& f) {
     CGameData* world = f.world;
     DrawDataView* draw = f.draw;
@@ -328,8 +271,7 @@ void ComputeView(Frame& f) {
     f.origin_row = originRow;
 }
 
-// 0x51fad2..0x51fb85: the teams, two world bytes, and the panel's redraw
-// when the tick passed a multiple of 32.
+// The teams, two world bytes, and the panel's redraw when the tick passed a multiple of 32 (0x51fad2).
 void CopyTeamsAndPanelRedraw(const Frame& f) {
     CGameData* world = f.world;
     DrawDataView* draw = f.draw;
@@ -350,7 +292,7 @@ void CopyTeamsAndPanelRedraw(const Frame& f) {
     }
 }
 
-// ---------------------------------------------------------------- 5. the panel values
+// ---------------------------------------------------------------- the panel values
 
 // Menu 7, page 0 (0x51fb98): v[0] = new game objectives on.
 void OptionsMenuValues(const Frame& f) {
@@ -626,8 +568,7 @@ void StorehouseValues(const Frame& f) {
     std::int32_t x;
     std::int32_t y;
     if (world->offsets[0].distance > 5) {
-        // Quirk: x and y are uninitialized locals sharing the stack slot of
-        // GameConfig +0x74.
+        // Quirk kept: with the first offset farther than 5, the tile is this.
         x = static_cast<std::int32_t>(f.fogSpeed);
         y = static_cast<std::int32_t>(f.fogSpeed);
     } else {
@@ -935,7 +876,7 @@ void SettlerCensus(const Frame& f) {
     std::int32_t* v = f.values();
     std::int32_t carriers = 0, diggers = 0, builders = 0, mages = 0, geologists = 0, thieves = 0, pioneers = 0,
                  donkeys = 0, swords = 0, pikes = 0, bows = 0, workers = 0;
-    // (settlers 1..high-water, counted down like the original's loop)
+    // (settlers 1..high-water, counted down)
     const std::uint32_t high = world->settler_high_water;
     for (std::uint32_t n = 0, s = 1; n < high; ++n, ++s) {
         const Settler& settler = world->settlers[s];
@@ -1074,8 +1015,7 @@ void SoldierValues(const Frame& f, std::uint32_t area) {
             v[3 + k] += kMaxedOut;
         }
     } else {
-        // 0x521cab: a kind is marked when the other two are not both
-        // above level 0 (re-reading the player each time).
+        // A kind is marked when the other two are not both above level 0 (0x521cab).
         const std::int32_t* levels = LocalPlayer(world).soldier_levels;
         if ((levels[0] == 0 || levels[1] == 0) && levels[2] != 0) {
             v[5] += kMaxedOut;
@@ -1174,7 +1114,6 @@ void ObjectivesValues(const Frame& f) {
     v[14] = partner;
 }
 
-// 5. (0x51fb8a..0x521fe1).
 void ComputePanelValues(const Frame& f) {
     CLogicThread* self = f.thread;
     DrawDataView* draw = f.draw;
@@ -1208,9 +1147,9 @@ void ComputePanelValues(const Frame& f) {
     }
 }
 
-// ---------------------------------------------------------------- 6./7.
+// ---------------------------------------------------------------- the chart, and the values handed over
 
-// 0x521fe3..0x5220a2: the statistics chart of the chosen good.
+// The statistics chart of the chosen good (0x521fe3).
 void UpdateChart(const Frame& f) {
     CGameData* world = f.world;
     DrawDataView* draw = f.draw;
@@ -1235,8 +1174,7 @@ void UpdateChart(const Frame& f) {
     }
 }
 
-// 0x5220a6..0x52217e: the panel values (the last count when none were
-// computed this time) and the UI feedback list.
+// The panel values (the last count when none were computed this time) and the UI feedback list (0x5220a6).
 void PublishPanelValues(const Frame& f) {
     CLogicThread* self = f.thread;
     CGameData* world = f.world;
@@ -1247,8 +1185,7 @@ void PublishPanelValues(const Frame& f) {
         panel[i] = self->panel_values[i];
     }
     self->published_panel_values = self->panel_value_count;
-    // The count is read again per entry (entries past the ten read and
-    // write on, as the original does).
+    // The count is read again per entry (entries past the ten read and write on, as in the original).
     std::uint32_t* const feedback = draw->ui_feedback;
     const std::uint32_t* const source = world->ui_feedback;
     for (std::uint32_t i = 0; i < world->ui_feedback_count; ++i) {
@@ -1258,11 +1195,10 @@ void PublishPanelValues(const Frame& f) {
     world->ui_feedback_count = 0;
 }
 
-// ---------------------------------------------------------------- 8. the cells
+// ---------------------------------------------------------------- the cells
 
-// The garrison's slot counters as the original keeps them: the types of a
-// ferry's passengers, of the swordsmen and pikemen (6) and of the bowmen (4)
-// are written without a bound, on into the next bytes and cells.
+// The garrison's slot counters: the types of a ferry's passengers, of the swordsmen and pikemen (6) and of the bowmen
+// (4) are written without a bound, on into the next bytes and cells (quirk kept).
 constexpr std::int32_t kSoldierSlotsFirst = 5;
 constexpr std::int32_t kSoldierSlotsEnd = 11;
 constexpr std::int32_t kBowmanSlotsFirst = 11;
@@ -1284,11 +1220,9 @@ void FillOutsideCell(DrawCell& cell) {
     cell.unk2e = 0;
 }
 
-// 0x522250..0x5223b9: in selection mode 1 (a building being placed), one
-// tile in eight per call (by the world's call counter) gets its site mark
-// (CheckBuildingSite, in overlay_value with the search generation in
-// search_mark); a mark with no better mark (17 or more) within map offsets
-// 1..90 gets 16 added. Only at least 6 tiles from the map's edges.
+// In selection mode 1 (a building being placed), one tile in eight per call (by the world's call counter) gets its site
+// mark (CheckBuildingSite, in overlay_value with the search generation in search_mark); a mark with no better mark (17
+// or more) within map offsets 1..90 gets 16 added. Only at least 6 tiles from the map's edges (0x522250).
 void MarkBuildingSite(const Frame& f, std::int32_t x, std::int32_t y) {
     CGameData* world = f.world;
     if (world->ui_selection_mode != kSelectionBuildSite || world->ui_selection_param1 == 0 ||
@@ -1324,12 +1258,10 @@ void MarkBuildingSite(const Frame& f, std::int32_t x, std::int32_t y) {
     }
 }
 
-// 0x5223f5..0x5225d6: the tile's bytes and the light. The light is the
-// tile's fog level (draw_flags bits 3..5, the previous level in bits 0..2)
-// times 9; while the level changes it fades from the previous one over the
-// row's phase (`blend` / 256) and the cell is redrawn (bit 7) in the
-// phases where the GameConfig +0x74 mask and 55 - phase have no common
-// bit; else the tile's redraw bit is taken over (and cleared).
+// The tile's bytes and the light. The light is the tile's fog level (draw_flags bits 3..5, the previous level in bits
+// 0..2) times 9; while the level changes it fades from the previous one over the row's phase (`blend` / 256) and the
+// cell is redrawn (bit 7) in the phases where the GameConfig +0x74 mask and 55 - phase have no common bit; else the
+// tile's redraw bit is taken over (and cleared) (0x5223f5).
 void CopyTile(const Frame& f, DrawCell& cell, Tile& tile, std::uint32_t phase, std::uint32_t blend) {
     CGameData* world = f.world;
     cell.lift = tile.height;
@@ -1359,12 +1291,10 @@ void CopyTile(const Frame& f, DrawCell& cell, Tile& tile, std::uint32_t phase, s
     cell.direction = static_cast<std::uint8_t>(light);
 }
 
-// 0x522607..0x522b1c: the settler on the cell. Every settler: its type,
-// owner, animation and so on in +0x20..+0x2d. A ship being built (ferry or
-// trade ship with job ShipBeingBuilt): +0x0d its saved animation + 1; a
-// ferry: +0x0e its passenger count and +0x0f.. their types; a trade ship:
-// its cargo amounts (nibbles of +0x17 / +0x18) and goods (saved animation
-// / saved counter bytes) in +0x0e..+0x15.
+// The settler on the cell. Every settler: its type, owner, animation and so on in +0x20..+0x2d. A ship being built
+// (ferry or trade ship with job ShipBeingBuilt): +0x0d its saved animation + 1; a ferry: +0x0e its passenger count and
+// .. their types; a trade ship: its cargo amounts (nibbles of +0x17 / +0x18) and goods (saved animation / saved
+// counter bytes) in +0x0e..+0x15 (0x522607).
 void DescribeSettler(const Frame& f, DrawCell& cell, std::uint16_t number) {
     CGameData* world = f.world;
     const Settler& settler = world->settlers[number];
@@ -1409,10 +1339,9 @@ void DescribeSettler(const Frame& f, DrawCell& cell, std::uint16_t number) {
     }
 }
 
-// 0x522d1c..0x522e4d: a military building's garrison: swordsmen and
-// pikemen from +0x12, bowmen from +0x18 (soldiers guarding the building
-// are left out), the rest of +0x12..+0x1b cleared. More than 6 / 4 are
-// logged and run on into the next bytes.
+// A military building's garrison: swordsmen and pikemen from +0x12, bowmen from +0x18 (soldiers guarding the building
+// are left out), the rest of +0x12..+0x1b cleared. More than 6 / 4 are logged and run on into the next bytes
+// (0x522d1c).
 void DescribeGarrison(const Frame& f, DrawCell& cell, const Building& building) {
     CGameData* world = f.world;
     std::uint8_t* const soldiers = cell.workers;
@@ -1453,12 +1382,10 @@ void DescribeGarrison(const Frame& f, DrawCell& cell, const Building& building) 
     }
 }
 
-// 0x522b43..0x522ecd: the building on the cell: its number (+0x0a), race,
-// request flags, type, the amounts of piles 0 and 1, the pig/donkey farm's
-// +0x1d byte, and when finished: a military building's health and
-// garrison, else its +0x19 byte (and a workshop's +0x36); the progress
-// (+0x10: buildup 0..2, else 249 * (buildup + 50 * materials used) /
-// (50 * materials total + 4), at least 2).
+// The building on the cell: its number (+0x0a), race, request flags, type, the amounts of piles 0 and 1, the pig/donkey
+// farm's +0x1d byte, and when finished: a military building's health and garrison, else its +0x19 byte (and a
+// workshop's +0x36); the progress (+0x10: buildup 0..2, else 249 * (buildup + 50 * materials used) / (50 * materials
+// total + 4), at least 2) (0x522b43).
 void DescribeBuilding(const Frame& f, DrawCell& cell, std::uint16_t number) {
     CGameData* world = f.world;
     const Building& b = world->buildings[number];
@@ -1499,8 +1426,8 @@ void DescribeBuilding(const Frame& f, DrawCell& cell, std::uint16_t number) {
     cell.building_progress = static_cast<std::uint8_t>(progress);
 }
 
-// 0x522ed2..0x522f5b: a pile on the cell: +0x0a = (good + 256) << 7 plus
-// the amount (0 when empty); no pile: 0, and the tile's resources in +0x0c.
+// A pile on the cell: +0x0a = (good + 256) << 7 plus the amount (0 when empty); no pile: 0, and the tile's resources in
+// (0x522ed2).
 void DescribePile(CGameData* world, DrawCell& cell, const Tile& tile, std::uint16_t pile) {
     if (pile == 0) {
         cell.pile_or_building = 0;
@@ -1515,7 +1442,7 @@ void DescribePile(CGameData* world, DrawCell& cell, const Tile& tile, std::uint1
     cell.pile_or_building = static_cast<std::uint16_t>(((Value(world->piles[pile].good) + 256) << 7) + amount);
 }
 
-// 0x522219..0x523020: one cell on the map.
+// One cell on the map (0x522219).
 void FillMapCell(const Frame& f, DrawCell& cell, std::int32_t column, std::int32_t row, std::int32_t x, std::int32_t y,
                  std::uint32_t phase, std::uint32_t blend) {
     CGameData* world = f.world;
@@ -1539,8 +1466,8 @@ void FillMapCell(const Frame& f, DrawCell& cell, std::int32_t column, std::int32
     }
 }
 
-// 0x52219c..0x523069: rows 0..visible_rows of the view, columns shift..
-// shift + visible_columns (the shift grows by one after every odd row).
+// Rows 0..visible_rows of the view, columns shift.. shift + visible_columns (the shift grows by one after every odd
+// row) (0x52219c).
 void FillCells(const Frame& f) {
     CGameData* world = f.world;
     DrawCell* const cells = &f.draw->cells[0][0];
@@ -1572,10 +1499,9 @@ void FillCells(const Frame& f) {
     }
 }
 
-// ---------------------------------------------------------------- 9.
+// ----------------------------------------------------------------
 
-// 0x52306f..0x5230e5.
-std::uint32_t Finish(const Frame& f) {
+void Finish(const Frame& f) {
     CGameData* world = f.world;
     DrawDataView* draw = f.draw;
     draw->minimap = world->minimap;
@@ -1585,23 +1511,19 @@ std::uint32_t Finish(const Frame& f) {
     const std::uint32_t tick = g_gameTick.get();
     draw->sound_level = last == tick ? -1 : static_cast<std::int32_t>(tick - last - 1);
     g_lastDrawnTick = static_cast<std::uint32_t>(g_gameTick.get());
-    return f.thread->PublishDrawData();
+    f.thread->PublishDrawData();
 }
 
 }  // namespace prepare_draw_data
 
-// Purpose: Copies what the draw thread needs from the simulation (the
-// visible map cells, the side panel's numbers, texts, effects, view
-// position) into the draw-data buffer and hands it over, when the draw
-// thread asked for a new frame (or when forced).
-void CLogicThread::PrepareDrawData(std::uint32_t force) {
+// Copies what the draw thread needs from the simulation (the visible map cells, the side panel's numbers, texts,
+// effects, view position) into the draw-data buffer and hands it over, when the draw thread asked for a new frame (or
+// when forced). CLogicThread::Step calls it between the update phases, unless it is fast-forwarding.
+void CLogicThread::PrepareDrawData(bool force) {
     using namespace prepare_draw_data;
-    const std::uint32_t fogSpeed = GameConfig_FogSpeed(&g_config.get());
-    if (static_cast<std::uint8_t>(force) == 0) {
-        const std::uint32_t requested = TakeDrawRequest();
-        if (requested == 0) {
-            return;
-        }
+    const std::uint32_t fogSpeed = g_config.get().FogSpeed();
+    if (!force && !TakeDrawRequest()) {
+        return;
     }
     Frame f{};
     f.thread = this;

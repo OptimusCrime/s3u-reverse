@@ -96,21 +96,21 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
       internet_functor(this, ui::On<&CMainMenu::OnInternetButton>),
       quit_functor(this, ui::On<&CMainMenu::OnQuitButton>) {
     GameConfig& config = g_config.get();
-    option_button.SetChecked(config.GetByte189());
+    option_button.SetChecked(config.IsNewbie());
     // 0x474818 / 0x474a2c: the option button's text.
-    const std::uint32_t optionText = config.GetByte189() != 0 ? kOptionTextOn : kOptionTextOff;
+    const std::uint32_t optionText = config.IsNewbie() != 0 ? kOptionTextOn : kOptionTextOff;
     option_button.SetText(graphics->Text(optionText));
 
     // 0x474c4a: the background and the button graphics.
-    if (config.Dword28() == 0) {
+    if (config.Language() == 0) {
         background = graphics->GuiImagePointer(kPlainBackground);
     }
     if (Flag(config.HasAmazons())) {
-        background = graphics->GuiImagePointer(config.Dword28() == 0 ? kAmazonBackground : kAmazonBackground2);
+        background = graphics->GuiImagePointer(config.Language() == 0 ? kAmazonBackground : kAmazonBackground2);
         SetGraphics(this, kAmazonGfx);
     }
     if (Flag(config.GfxGroup61())) {
-        background = graphics->GuiImagePointer(config.Dword28() == 0 ? kGroup61Background : kGroup61Background2);
+        background = graphics->GuiImagePointer(config.Language() == 0 ? kGroup61Background : kGroup61Background2);
         SetGraphics(this, kGroup61Gfx);
     }
     for (CTextButton* const button : Buttons(this)) {
@@ -146,7 +146,7 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
     if (Flag(config.HasAmazons())) {
         CScreenGroup::AddChild(amazon_campaign_button.Element());
     }
-    if (Flag(config.Byte15A())) {
+    if (Flag(config.ShowsTips())) {
         CScreenGroup::AddChild(tips_button.Element());
     }
     CScreenGroup::AddChild(single_player_button.Element());

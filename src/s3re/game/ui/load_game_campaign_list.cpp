@@ -79,7 +79,7 @@ void CLoadGameDialog::FillCampaignList() {
     std::int32_t mission = 0;
     std::int32_t row = -1;
     for (; mission < missions; ++mission) {
-        if ((g_config.get().HasCampaignId(mission) & 0xff) != 0) {
+        if (g_config.get().HasCampaignId(mission)) {
             ++row;
             AddMission(this, row, mission);
         }

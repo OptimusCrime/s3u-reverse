@@ -1,6 +1,4 @@
-// CLobbySession::OnAddPlayerToGroup (0x005d5990), OnMessage37 (0x005d5f60)
-// and OnMessage38 (0x005d6520) (Dirk\lobbyclient.cpp): a player came into a
-// group. Three messages, each with more fields than the one before.
+// A player came into a group (Dirk\lobbyclient.cpp). Three messages, each with more fields than the one before.
 
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_message_fields.h"
@@ -70,20 +68,18 @@ void HandlePlayerToGroup(LobbySession* session, const lobby::SocketAddress* send
 
 }  // namespace
 
-// Purpose: the lobby server added a player to a group: the session's copy
-// of the group gets the player.
+// The lobby server added a player to a group: the session's copy of the group gets the player.
 void lobby::LobbySession::OnMessage12(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     HandlePlayerToGroup(SessionOf(this), sender, message, kAddPlayer);
 }
 
-// Purpose: probably the lobby server's full player record for a group
-// (message 37: a player with two texts and a count) added to the session's
-// copy of the group.
+// Probably the lobby server's full player record for a group (message 37: a player with two texts and a count) added to
+// the session's copy of the group.
 void lobby::LobbySession::OnMessage37(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     HandlePlayerToGroup(SessionOf(this), sender, message, kMessage37);
 }
 
-// Purpose: as message 37 with one more count (message 38).
+// As message 37 with one more count (message 38).
 void lobby::LobbySession::OnMessage38(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     HandlePlayerToGroup(SessionOf(this), sender, message, kMessage38);
 }

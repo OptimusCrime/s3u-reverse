@@ -1,32 +1,10 @@
-// Lobby::CUDPSession's sender list (Dirk\Lobby.cpp; layout in
-// lobby_udp_session.cpp): the addresses the lobby's UDP socket has received
-// from, a WCPtrSortedVector<CSocketAddress> at +0x2c (vtable slot 3: the
-// sorted vector's base_find_with_index (const T** key, mode, int* index),
-// mode 0 an exact lookup, 3 the insertion point). lobby-r16.
-//
-// AddSender (0x005ee8a0, was Lobby_sub_5ee8a0) (const CSocketAddress*
-//   address) ret 4: the argument's stack slot becomes the index (0). When
-//   the list is not empty, find(&address, 0, &index); found: on to the
-//   lookup. Otherwise a copy: operator new(0x24) and CSocketAddress's copy
-//   constructor 0x5ecd50 (when the constructor throws, the block is freed
-//   on the way out); none: Win32::ThrowOutOfMemory("lpAddr", Lobby.cpp,
-//   2508). Then the insertion point (find(&copy, 3, &index) when the list
-//   is not empty, else 0), clamped to 0..length (signed); a full list
-//   (length == capacity) grows by its step (+0x18; 0: no insert) through
-//   the pointer vector resize 0x437fe0 (0: no insert; no length clamp
-//   here); the pointer inserted (at the end: stored unless its address is
-//   null; else the last moved up (destination null-checked), the others
-//   from length-2 down to the index one up, the pointer stored); length
-//   and filled + 1. (A copy that wasn't inserted is leaked, as in the
-//   original.) The lookup: index = 0, find(&address, 0, &index) when the
-//   list is not empty; found: EAX = the entry at the index, else 0.
+// The addresses the lobby's UDP socket has received from (Dirk\Lobby.cpp).
 
 #include "game/call.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/net/socket_address.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstdint>
 #include <cstring>
@@ -36,9 +14,7 @@ namespace s3re::game {
 
 S3RE_METHOD(0x005ee8a0, lobby::CUDPSession::AddSender);
 
-// Purpose: Returns the session's entry for a sender address, adding a copy
-// of the address to the sorted sender list first when it is not there yet
-// (probably called for each datagram received from a lobby peer).
+// The session's entry for a sender address, added when it is not there yet.
 lobby::SocketAddress* lobby::CUDPSession::AddSender(const lobby::SocketAddress* address) {
     const std::int32_t index = senders.IndexOf(const_cast<lobby::SocketAddress*>(address));
     if (index >= 0) {

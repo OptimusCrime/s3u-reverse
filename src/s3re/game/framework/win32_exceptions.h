@@ -1,7 +1,5 @@
 #pragma once
 
-// What win32_exceptions.cpp offers the other files.
-
 #include <cstdint>
 #include <string>
 

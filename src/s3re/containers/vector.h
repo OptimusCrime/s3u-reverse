@@ -170,6 +170,11 @@ public:
         this->InsertAt(at, value);
         return at;
     }
+    std::int32_t Insert(T&& value) {
+        const std::int32_t at = InsertPosition(value);
+        this->InsertAt(at, std::move(value));
+        return at;
+    }
 
 private:
     // The first element that is not less than `value`; the last one if all are.

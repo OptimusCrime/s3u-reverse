@@ -1,31 +1,9 @@
-// Lobby::CSocketAddress(const std::string& text) (0x005eca70, was
-// Lobby::CAddress::ctor_or_dtor_5eca70; Dirk\Lobby.cpp; layout in
-// lobby_socket_address.cpp): an address from "host:port". thiscall ret 4;
-// EAX = this.
-//   CAddress vtable 0x65d388, CWinsockLoader(this + 4) (0x5ec550), the host
-//   name (+0x14) made empty by _Tidy(false); two locals (host text, port
-//   text) the same way; the CSocketAddress vtable 0x65d380.
-//   The host text is assigned from string(text, 0, pos) and the
-//   port text from string(text, pos + 1, -1) (0x4078a0, allocator: the
-//   text's stack slot; each temporary assigned by 0x401d60 (x, 0, npos),
-//   erased and freed). Then family = AF_INET, port = htons(atoi(port
-//   text)) (0x61f39d, 0x5ec830), address = inet_addr(host text) (0x5ec850);
-//   when that is INADDR_NONE, the host name is assigned from the host text
-//   (so it is resolved later, 0x5ed710). The sockaddr padding is not
-//   written. The port text is erased (0x407b10) and freed, the host text
-//   _Split (0x4020a0), erased inline and freed (_Tidy(true) 0x402170).
-//   Unwinding (handler 0x64e14b, EH map 0x689960, 11 states; only out of
-//   memory or a bad position, which "find" never gives): the host name
-//   (state 0), the two locals (1, 2) and each temporary (~string 0x401b60
-//   while complete, _Tidy_free 0x401d20 while erased); the loader has no
-//   unwind action. Ours: one framework::UndoOnUnwind per state, nested as
-//   the map chains them (c5; states in the comments).
+// A lobby address from text (Dirk\Lobby.cpp).
 
 #include "game/net/lobby_winsock.h"
 #include "game/strings.h"
 #include "msvc6/format.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "game/net/socket_address.h"
 
@@ -44,8 +22,7 @@ constexpr std::uint16_t kAfInet = 2;
 constexpr std::uint32_t kInaddrNone = 0xFFFFFFFFu;
 }  // namespace
 
-// Purpose: makes a lobby socket address from "host:port" text (the host
-// either a dotted IPv4 address or a name resolved later).
+// Makes a lobby socket address from "host:port" text (the host either a dotted IPv4 address or a name resolved later).
 lobby::SocketAddress::SocketAddress(const std::string* text) {
     // Without a colon the whole text is the host, and also read as the port (as the original does).
     const std::size_t colon = text->find(':');

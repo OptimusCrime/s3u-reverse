@@ -1,7 +1,6 @@
 #pragma once
 
-// The pointers stored in our variables and constant tables (standalone stage 3,
-// step 5; host/data_relocation.cpp, tools/data_pointers.py).
+// The pointers stored in our variables and constant tables (host/data_relocation.cpp, tools/data_pointers.py).
 
 #include <cstddef>
 #include <cstdint>

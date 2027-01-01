@@ -63,7 +63,7 @@ std::unique_ptr<ui::CDialog> FirstScreen(CDrawThread* thread) {
         thread->menuState = kStateStartupMap;
     }
     std::unique_ptr<ui::CDialog> screen = NewScreen<CMainMenu>(graphics, thread);
-    if (thread->menuState == kStateStartup && static_cast<std::uint8_t>(g_config.get().GetByte60()) == 0) {
+    if (thread->menuState == kStateStartup && static_cast<std::uint8_t>(g_config.get().ShowsIntro()) == 0) {
         thread->menuState = kStateMainMenu;
     }
     return screen;
@@ -74,7 +74,7 @@ std::unique_ptr<ui::CDialog> FirstScreen(CDrawThread* thread) {
 void AddWaitables(CDrawThread* thread) {
     thread->waits.Append(&thread->timer);
     thread->waits.Append(thread->event_queue);
-    thread->waits.Append(thread->shared->net_from_event);
+    thread->waits.Append(thread->shared->net_from_event.get());
 }
 
 }  // namespace
@@ -92,8 +92,8 @@ void menus::CDrawThread::OnStart() {
     VerifyThere(current_screen != nullptr, texts::kActualScreenPtr, kLineActualScreen);
     AddChild(ui::ElementOrNull(current_screen.get()));
 
-    Win32_CTimer_Create(&timer, nullptr, 0, nullptr);
-    Win32_CTimer_StartPeriodic(&timer, kTimerPeriod);
+    timer.Create(nullptr, 0, nullptr);
+    timer.StartPeriodic(kTimerPeriod);
     AddWaitables(this);
 
     auto* drawer = dynamic_cast<menus::CDrawer*>(this->drawer.get());

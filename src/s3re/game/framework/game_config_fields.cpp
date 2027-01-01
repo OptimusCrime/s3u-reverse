@@ -1,36 +1,4 @@
-// The plain field accessors of the game's configuration object (g_config
-// 0x7a7af0, struct GameConfig in game/globals.h; Dirk\ConsoleInit.cpp and
-// Dirk\DGlobals.cpp). Each is one or two instructions followed by nop
-// padding, which Detours uses (CLAUDE.md, "Detours and tiny functions").
-// What the fields mean is mostly unknown; the names give the offsets.
-//
-// Dword getters: () -> the dword at +0x28 (0x004120a0), +0x78 (0x00412310),
-//   +0x7c (0x00412320), +0x80 (0x00412330), +0x94 (0x00412370).
-// Folded dword getters (also called on the game settings 0x7a7a18 and menu
-//   objects, so named by offset as in folded_getters.cpp): +0x84
-//   (0x00412340), +0x8c (0x00412350), +0x90 (0x00412360).
-// Dword setters: (value) ret 4: +0x28 (0x004120b0), +0x2c (0x004120c0);
-//   EAX = value.
-// Byte getters: () -> AL = the byte at +0x30 (0x004120d0), +0x38
-//   (0x004120f0), +0x39 (0x00412100), +0x24 (0x00412270), +0x58..+0x5b
-//   (0x00412290, 0x004122a0, 0x004122b0, 0x004122c0), +0x5c (0x004122e0),
-//   +0x5d (0x004122d0), +0x5e (0x00412810), +0x5f (0x00412820), +0x6c
-//   (0x00412800), +0x15a (0x00414020). The rest of EAX is the caller's in
-//   the original; ours zero-extends (the callers test AL or store it as a
-//   byte).
-// Byte setters: (value) ret 4: +0x24 (0x00412280), +0x5c (0x004122f0),
-//   +0x189 (0x00414040); EAX: AL = the byte (the rest is the caller's EAX
-//   in the original, zero in ours).
-// Address getters: () -> this + 0x3c (0x00412110), this + 0x14 (the string
-//   0x412130 sets; 0x00412120).
-// GameConfig::FontSize (0x004131a0): () -> the dword +0x144 (Dialog::Init
-//   scales the dialog fonts by it). Was App_sub_4131a0.
-// GameConfig::FindCDByValue (0x004131b0): (int which) ret 4 -> EAX of
-//   GameConfig::FindCD 0x4131d0 called with the address of its own copy of
-//   `which` (FindCD may store the CD it found there; the copy is dropped).
-//   Callers: Menus::CDrawThread::IsCDPresent / PromptForCD, CLogicThread::
-//   OnStart, FindCD itself (for each CD of a group) and App_sub_409270. Was
-//   App_sub_4131b0.
+// The plain field accessors of the game's configuration and of a few other classes.
 
 #include "containers/vector.h"
 #include "game/framework/main_window_layout.h"
@@ -49,156 +17,127 @@
 
 namespace s3re::game {
 
-// Purpose: Reads a dword setting of the game's configuration (meaning not known yet).
-std::uint32_t GameConfig::Dword28() const { return dword28; }
+std::uint32_t GameConfig::Language() const { return language; }
 
-// Purpose: The setting for scrolling: with the right button (0) or at the screen's edges (1).
+// The setting for scrolling: with the right button (0) or at the screen's edges (1).
 std::uint32_t GameConfig::ScrollMode() const { return scroll_mode; }
 
-// Purpose: The scrolling speed set by the player.
+// The scrolling speed set by the player.
 std::uint32_t GameConfig::ScrollSpeed() const { return scroll_speed; }
 
-// Purpose: Whether the best building sites are marked (setting "BuildHelp").
+// Whether the best building sites are marked (setting "BuildHelp").
 std::uint32_t GameConfig::BuildHelp() const { return build_help; }
 
-// Purpose: The bits per pixel of the menus' display mode.
+// The bits per pixel of the menus' display mode.
 std::uint32_t GameConfig::ColorBits() const { return color_bits; }
 
-// The same function (0x412340) under the types of two of its callers
-//:
-// Purpose: The configuration's sound format (registry "SoundFormat": 1, 2 or
-// 4, GameConfig::ReadSettings; CSoundData::Open's format).
-std::uint32_t GameConfig::GetSoundFormat() const {
-    return sound_format;  // +0x84
-}
+// The sound format (1, 2 or 4; CSoundData::Open's format).
+std::uint32_t GameConfig::GetSoundFormat() const { return sound_format; }
 
-// Purpose: The map or savegame the game settings start.
+// The map or savegame the game settings start.
 s3re::game::fileformats::CMapFile* GameSettings::GetMapFile() const { return map_file.get(); }
 
-// Purpose: Reads a dword field of an object (the same code serves the configuration, the game
-// settings and menu objects).
-std::uint32_t GameConfig::GetDisplayWidth() const {
-    return window_width;  // +0x8c
-}
+std::uint32_t GameConfig::GetDisplayWidth() const { return window_width; }
 
-// Purpose: Reads a dword field of an object (the same code serves the configuration, the game
-// settings and menu objects).
-std::uint32_t GameConfig::GetDisplayHeight() const {
-    return window_height;  // +0x90
-}
+std::uint32_t GameConfig::GetDisplayHeight() const { return window_height; }
 
-// 0x412350 and 0x412360 under the types of their other callers:
-// Purpose: The bytes per row of a text surface.
+// The bytes per row of a text surface.
 std::uint32_t CTextSurface::GetPitch() const { return pitch; }
 
-// Purpose: The code of the error an FTP thread caught.
+// The code of the error an FTP thread caught.
 std::uint32_t menus::CFTPThread::GetError() const { return error; }
 
-// Purpose: Stores a dword setting of the game's configuration (meaning not known yet).
-void GameConfig::SetDword28(std::uint32_t value) { dword28 = value; }
+void GameConfig::SetLanguage(std::uint32_t value) { language = value; }
 
-// Purpose: Stores a dword setting of the game's configuration (meaning not known yet).
-void GameConfig::SetDword2C(std::uint32_t value) { dword2c = value; }
+// Whether the game's files are copied to the swap file: 1 never, 2 always.
+void GameConfig::SetDetachFlags(std::uint32_t value) { detach_flags = value; }
 
-// Purpose: Reads a flag of the game's configuration (meaning not known yet).
-std::uint32_t GameConfig::HasDirectDraw() const { return has_direct_draw; }
+bool GameConfig::HasDirectDraw() const { return has_direct_draw != 0; }
 
-// The same function (0x4120d0) under the main window's type (S3RE_FOLDED,
-// game/call.h; the method CSiedlerMainWindow::IsRightButtonHeld):
-// Purpose: Whether the right mouse button is held with the cursor clipped
-// (+0x30).
-std::uint32_t CSiedlerMainWindow::IsRightButtonHeld() const { return unk30; }
+// Whether the right mouse button is held with the cursor clipped.
+bool CSiedlerMainWindow::IsRightButtonHeld() const { return clip_button_held != 0; }
 
-// DirkPlayer::Byte60 (0x49f4c0) under the configuration's type (// the method GameConfig::GetByte60):
-// Purpose: The configuration's "Intro" setting (+0x60, a byte).
-std::uint32_t GameConfig::GetByte60() const { return unk060[0]; }
+// The setting "Intro": whether the films at the start are shown.
+std::uint32_t GameConfig::ShowsIntro() const { return unk060[0]; }
 
-// Purpose: Reads a flag of the game's configuration (meaning not known yet).
-std::uint32_t GameConfig::HasDirectInput() const { return has_direct_input; }
+bool GameConfig::HasDirectInput() const { return has_direct_input != 0; }
 
-// Purpose: Reads a flag of the game's configuration (meaning not known yet).
-std::uint32_t GameConfig::Byte39() const { return winsock_works; }
+// Whether the network works (CheckWinsock).
+std::uint32_t GameConfig::NetworkWorks() const { return winsock_works; }
 
-// Purpose: Reads a flag of the game's configuration (meaning not known yet).
-std::uint32_t GameConfig::Byte24() const { return clan_flag; }
+// The setting "ClanFlag".
+std::uint32_t GameConfig::ClanFlag() const { return clan_flag; }
 
-// Purpose: Reads a flag of the game's configuration (meaning not known yet).
-std::uint32_t GameConfig::Byte58() const { return bytes58[0]; }
+// Whether the program was started with -messe.
+std::uint32_t GameConfig::IsFairVersion() const { return bytes58[0]; }
 
-// Purpose: Reads a flag of the game's configuration (meaning not known yet).
-std::uint32_t GameConfig::Byte59() const { return bytes58[1]; }
+// The setting "GDIMouse": the system's own mouse pointer.
+std::uint32_t GameConfig::UsesGdiMouse() const { return bytes58[1]; }
 
-// Purpose: Reads a flag of the game's configuration (meaning not known yet).
 std::uint32_t GameConfig::Byte5A() const { return bytes58[2]; }
 
-// Purpose: Reads a flag of the game's configuration (meaning not known yet).
 std::uint32_t GameConfig::Byte5B() const { return bytes58[3]; }
 
-// Purpose: Reads a flag of the game's configuration (meaning not known yet).
-std::uint32_t GameConfig::Byte5C() const { return bytes58[4]; }
+// The setting "WaitVBlank".
+std::uint32_t GameConfig::WaitsForVerticalBlank() const { return bytes58[4]; }
 
-// Purpose: Reads a flag of the game's configuration (meaning not known yet).
 std::uint32_t GameConfig::Byte5D() const { return bytes58[5]; }
 
-// Purpose: Reads a flag of the game's configuration (meaning not known yet).
-std::uint32_t GameConfig::Byte5E() const { return bytes58[6]; }
+// The setting "CDAudio": music from the CD.
+std::uint32_t GameConfig::PlaysCdAudio() const { return bytes58[6]; }
 
-// Purpose: Reads a flag of the game's configuration (meaning not known yet).
-std::uint32_t GameConfig::Byte5F() const { return bytes58[7]; }
+// The setting "CDAudio" above 1.
+std::uint32_t GameConfig::CdAudioAbove1() const { return bytes58[7]; }
 
-// Purpose: Reads a flag of the game's configuration (meaning not known yet).
-std::uint32_t GameConfig::Byte6C() const { return first_logon; }
+// The setting "FirstLogon".
+std::uint32_t GameConfig::FirstLogon() const { return first_logon; }
 
-// Purpose: Reads a flag of the game's configuration (meaning not known yet).
-std::uint32_t GameConfig::Byte15A() const { return byte15a; }
+// The setting "Tips&Tricks".
+std::uint32_t GameConfig::ShowsTips() const { return tips_and_tricks; }
 
-// Purpose: Stores a flag of the game's configuration.
-void GameConfig::SetByte24(std::uint32_t value) { clan_flag = static_cast<std::uint8_t>(value); }
+void GameConfig::SetClanFlag(std::uint32_t value) { clan_flag = static_cast<std::uint8_t>(value); }
 
-// Purpose: Stores a flag of the game's configuration (the campaign flag GameConfig::GetByte189 reads).
-void GameConfig::SetByte189(std::uint32_t value) { unk189 = static_cast<std::uint8_t>(value); }
+void GameConfig::SetNewbie(std::uint32_t value) { newbie = static_cast<std::uint8_t>(value); }
 
-// Purpose: The addresses of the lobby's index servers.
+// The addresses of the lobby's index servers.
 const containers::Vector<std::string>& GameConfig::IndexServers() const { return index_servers; }
 
-// Purpose: Gives the address of the configuration's string at +0x14.
-const std::string* GameConfig::String14() const { return &player_name; }
+// The player's name.
+const std::string* GameConfig::PlayerName() const { return &player_name; }
 
-// Purpose: The base height of the dialog fonts (15 unless the registry
-// says otherwise, probably).
+// The base height of the dialog fonts (15 unless the registry says otherwise, probably).
 std::uint32_t GameConfig::FontSize() const { return font_size; }
 
-// Purpose: Looks for the game CD `which` (or a group of them, -1..-3) by
-// value; GameConfig::FindCD 0x4131d0 does the work and may change its copy.
-std::uint32_t GameConfig::FindCDByValue(std::int32_t which) { return FindCD(&which); }
+// Looks for the game CD `which` (or a group of them, -1..-3); the CD found is not told.
+bool GameConfig::FindCDByValue(std::int32_t which) { return FindCD(&which); }
 
-S3RE_METHOD(0x004120a0, GameConfig::Dword28);
+S3RE_METHOD(0x004120a0, GameConfig::Language);
 S3RE_METHOD(0x00412310, GameConfig::ScrollMode);
 S3RE_METHOD(0x00412320, GameConfig::ScrollSpeed);
 S3RE_METHOD(0x00412330, GameConfig::BuildHelp);
 S3RE_METHOD(0x00412370, GameConfig::ColorBits);
 S3RE_METHOD(0x00412350, GameConfig::GetDisplayWidth);
 S3RE_METHOD(0x00412360, GameConfig::GetDisplayHeight);
-S3RE_METHOD(0x004120b0, GameConfig::SetDword28);
-S3RE_METHOD(0x004120c0, GameConfig::SetDword2C);
+S3RE_METHOD(0x004120b0, GameConfig::SetLanguage);
+S3RE_METHOD(0x004120c0, GameConfig::SetDetachFlags);
 S3RE_METHOD(0x004120d0, GameConfig::HasDirectDraw);
 S3RE_METHOD(0x004120f0, GameConfig::HasDirectInput);
-S3RE_METHOD(0x00412100, GameConfig::Byte39);
-S3RE_METHOD(0x00412270, GameConfig::Byte24);
-S3RE_METHOD(0x00412290, GameConfig::Byte58);
-S3RE_METHOD(0x004122a0, GameConfig::Byte59);
+S3RE_METHOD(0x00412100, GameConfig::NetworkWorks);
+S3RE_METHOD(0x00412270, GameConfig::ClanFlag);
+S3RE_METHOD(0x00412290, GameConfig::IsFairVersion);
+S3RE_METHOD(0x004122a0, GameConfig::UsesGdiMouse);
 S3RE_METHOD(0x004122b0, GameConfig::Byte5A);
 S3RE_METHOD(0x004122c0, GameConfig::Byte5B);
-S3RE_METHOD(0x004122e0, GameConfig::Byte5C);
+S3RE_METHOD(0x004122e0, GameConfig::WaitsForVerticalBlank);
 S3RE_METHOD(0x004122d0, GameConfig::Byte5D);
-S3RE_METHOD(0x00412810, GameConfig::Byte5E);
-S3RE_METHOD(0x00412820, GameConfig::Byte5F);
-S3RE_METHOD(0x00412800, GameConfig::Byte6C);
-S3RE_METHOD(0x00414020, GameConfig::Byte15A);
-S3RE_METHOD(0x00412280, GameConfig::SetByte24);
-S3RE_METHOD(0x00414040, GameConfig::SetByte189);
+S3RE_METHOD(0x00412810, GameConfig::PlaysCdAudio);
+S3RE_METHOD(0x00412820, GameConfig::CdAudioAbove1);
+S3RE_METHOD(0x00412800, GameConfig::FirstLogon);
+S3RE_METHOD(0x00414020, GameConfig::ShowsTips);
+S3RE_METHOD(0x00412280, GameConfig::SetClanFlag);
+S3RE_METHOD(0x00414040, GameConfig::SetNewbie);
 S3RE_METHOD(0x00412110, GameConfig::IndexServers);
-S3RE_METHOD(0x00412120, GameConfig::String14);
+S3RE_METHOD(0x00412120, GameConfig::PlayerName);
 S3RE_METHOD(0x004131a0, GameConfig::FontSize);
 S3RE_METHOD(0x004131b0, GameConfig::FindCDByValue);
 

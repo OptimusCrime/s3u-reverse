@@ -1,7 +1,5 @@
 #pragma once
 
-// What directx_devices.cpp offers the other files.
-
 #include <cstdint>
 
 namespace s3re::game {

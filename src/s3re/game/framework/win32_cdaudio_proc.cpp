@@ -1,5 +1,4 @@
-// The window procedure of Win32::CCDAudio's hidden callback window (Win32\cdaudio.cpp; registered by
-// CreateCallbackWindow 0x6157c0).
+// The window procedure of the CD music player's hidden callback window.
 
 #include "game/framework/win32_cdaudio_proc.h"
 #include "game/framework/win32_cdaudio_layout.h"
@@ -27,9 +26,8 @@ std::map<WindowHandle, framework::CCDAudio*> g_players;
 
 }  // namespace
 
-// Purpose: Handles the messages of the hidden CD-audio window: the play /
-// stop requests that CCDAudio::Play and Stop post from other threads, and
-// the MCI's "finished" notification, which it passes on to the game window.
+// Handles the messages of the hidden CD-audio window: the play / stop requests that CCDAudio::Play and Stop post from
+// other threads, and the MCI's "finished" notification, which it passes on to the game window.
 std::intptr_t Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, std::uint32_t message, std::uintptr_t wParam,
                                                 std::intptr_t lParam) {
     switch (message) {

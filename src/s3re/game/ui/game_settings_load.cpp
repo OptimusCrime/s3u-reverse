@@ -206,14 +206,14 @@ std::uint32_t GameSettings::LoadSaveGame(const std::string& path, std::uint32_t 
 // Whether this computer hosts the game being set up (savegames loaded here are always hosted).
 bool GameSettings::IsHost() {
     GameLock lock(&this->lock);
-    return is_host;
+    return is_host != 0;
 }
 
 // Whether the game being set up is a multiplayer game (single player allows F12 fast-forward and names the local player
 // "you").
 bool GameSettings::IsMultiplayer() {
     GameLock lock(&this->lock);
-    return multiplayer;
+    return multiplayer != 0;
 }
 
 }  // namespace s3re::game

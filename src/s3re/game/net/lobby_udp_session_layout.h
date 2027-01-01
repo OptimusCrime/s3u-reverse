@@ -1,6 +1,6 @@
 #pragma once
 
-// Lobby::CUDPSession: the UDP socket of the lobby client.
+// The UDP socket of the lobby client.
 
 #include <cstddef>
 #include <cstdint>
@@ -12,24 +12,19 @@
 
 namespace s3re::game::lobby {
 
-// A real C++ virtual class (docs/history/virtual_classes_plan.md; vtable 0x65d3a4). The
-// original's second base Lobby::CWinsockLoader (+0x04) is empty: its
-// constructor is called in ours. The lists and the address are built and
-// destroyed in place, where the original does.
 struct CUDPSession : framework::CWaitable, CWinsockLoader {
-    CUDPSession();                                                                          // 0x5edfd0
-    std::uint32_t Wait(std::uint32_t milliseconds, std::uint32_t throwOnTimeout) override;  // slot 0: 0x5eeb60
-    virtual ~CUDPSession() noexcept(false);  // slot 1 (0x5ee0c0): 0x5ee0e0
+    CUDPSession();                                                        // 0x5edfd0
+    bool Wait(std::uint32_t milliseconds, bool throwOnTimeout) override;  // 0x5eeb60
+    virtual ~CUDPSession() noexcept(false);                               // 0x5ee0c0: 0x5ee0e0
 
-    // vptr                        // +0x00
-    SocketAddress local;                                     // +0x04 (built and destroyed in place)
-    std::uintptr_t socket;                                   // +0x28 a SOCKET
-    containers::SortedPointerVector<SocketAddress> senders;  // +0x2c (owned)
+    SocketAddress local;                                     // (built and destroyed in place)
+    std::uintptr_t socket;                                   // a SOCKET
+    containers::SortedPointerVector<SocketAddress> senders;  // (owned)
 
     SocketAddress* AddSender(const SocketAddress* address);
-    std::int32_t Close();
-    std::uint32_t IsReadable();
-    std::uint32_t Open(std::uint32_t port);
+    void Close();
+    bool IsReadable();
+    void Open(std::uint32_t port);
     std::uint32_t Receive(char* buffer, std::uint32_t length, SocketAddress** lplpFrom);
     void RemoveSender(SocketAddress* address);
     std::int32_t SendTo(SocketAddress* to, const void* data, std::uint32_t size);

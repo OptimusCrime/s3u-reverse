@@ -36,7 +36,7 @@ void WaitForVerticalBlank(CDrawer* self) {
 
 std::uint32_t Flip(CDrawer* self) {
     if (g_config->bytes58[kUseFlipCallback] == 0) {
-        return DirectX_CFlipSurface_Flip(self->primary_surface, nullptr);
+        return self->primary_surface->Flip(nullptr);
     }
     const PixelRect rect{0, 0, g_displayWidth, g_displayHeight};
     if (g_config->bytes58[kVsyncEnabled] != 0) {

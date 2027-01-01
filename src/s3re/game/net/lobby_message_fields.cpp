@@ -1,75 +1,7 @@
-// The field getters of the lobby server's messages (Lobby::CLM*, Dirk\Lobby.cpp):
-// the lobby session's handlers (LobbyClient::priv::CLobbySession, one per
-// message id) read a received message's fields through them. All thiscall;
-// the messages are CLMGenerics (protocol_messages.cpp): a four-byte header
-// (id, 0, size word), then the payload. Message classes without a
-// constructor in S3.EXE (the server's messages) are named after their id
-// here (CLMMessage11 ...): the handler slot that calls the getter gives it
-// (Lobby::CLMMessageHandler::Dispatch's table, lobby_message_handler.cpp).
-//
-// Four shapes, table-driven:
-// - Dword fields (ret 0): ASSERT(size check) (the check's text and line
-//   below; GetSize 0x6021b0 == or > (unsigned) a size; a failed check
-//   throws the lobby's data error, LobbyAssertFailed), then EAX = the dword
-//   at CheckedAt(GetData(), offset) (0x600f10 / 0x602580; the offset counts
-//   from the start of the header).
-// - Text fields (hidden result string, ret 4): the same check, then p =
-//   CheckedAt(GetData(), offset); a local string gets the C text at
-//   p (string(p) and string(that, 0, npos) inlined, destroyed in reverse
-//   order) unless p is null; *result = a copy of the local (shared buffer);
-//   the local is erased and freed. EAX = result.
-// - Address fields (hidden result CSocketAddress, ret 4): the check, the 16
-//   bytes of the sockaddr at CheckedAt(GetData(), 0xc) copied to a local,
-//   then CSocketAddress(const sockaddr*) (0x5ecd00) on the result with the
-//   local; its host name's allocator byte is therefore the low byte of the
-//   local's address, which lies 0x1c below the original's return address.
-//   EAX = result.
-// - Read texts (hidden result string, ret 4, no size check): a local string
-//   filled by CLMGeneric::ReadString (0x602af0) with a cursor at the field;
-//   *result = a copy; the local destroyed (erase, free). The second text of a
-//   message: the cursor is the first text's length + a constant (0x11, or
-//   0x19 for messages 37 and 38, whose first text is a text field at 0x1c:
-//   the original's constant, which does not point past the first text), the
-//   first text fetched through its getter (called at its S3.EXE address) and
-//   destroyed before the read. The third: both lengths + 0x12 (0x1e), the
-//   second text destroyed before the first.
-//
-// Fields (address, class, getter, check, line, offset):
-//   0x5e1e30 / 0x5e2080 CLMResult (id 9) dwords 4 / 8: == 12
-//     ("... sizeof (int) + sizeof (unsigned int)"), lines 0x10a / 0x112.
-//   0x5e22f0 / 0x5e2540 / 0x5e2790 CLMMessage11: dword 4 (> 12, "... + DPID",
-//     0x139), dword 8 (> 12, "... + unsigned int", 0x141), text 0xc
-//     (> 12, "... + DPID", 0x148).
-//   0x5e2b50 CLMChatMessage2 (id 30): read text at cursor 0xc.
-//   0x5e2e90 / 0x5e2fc0 / 0x5e3160 CLMAddGroupToGroup (15): read texts
-//     (cursor 0x10, then +0x11, +0x12).
-//   0x5e3cb0 / 0x5e3de0 / 0x5e3f80 CLMAddGroupToGroup2 (32): the same.
-//   0x5e4970 / 0x5e4bc0 CLMRemoveGroupFromGroup (16): dwords 4 / 8, == 12
-//     (two unsigned ints), 0x313 / 0x31c.
-//   0x5e4ed0 / 0x5e5120 / 0x5e5370 / 0x5e55f0 CLMAddPlayerToGroup (12):
-//     dwords 4 / 8, address 0xc, text 0x1c; all > 0x1c (two unsigned ints,
-//     the text with a trailing space), 0x337 / 0x33f / 0x347 / 0x34e.
-//   0x5e5940 / 0x5e5b90 / 0x5e5de0 / 0x5e6060 CLMMessage37: the same
-//     shape, 0x36f / 0x377 / 0x37f / 0x386; 0x5e63b0 / 0x5e6740 its second
-//     and third texts (+0x19, +0x1e).
-//   0x5e6920 / 0x5e6b70 / 0x5e6dc0 / 0x5e7040 CLMMessage38: the same,
-//     0x3b4 / 0x3bc / 0x3c4 / 0x3cb; 0x5e7390 / 0x5e7720 its texts.
-//   0x5e7b60 / 0x5e7db0 CLMRemovePlayerFromGroup (13): dword 4 (== 12,
-//     "... + DPID", 0x429), dword 8 (== 12, two unsigned ints, 0x431).
-//   0x5e8000 CLMMessage14: dword 4, == 8, 0x447.
-//   0x5e8250 CLMMessage36: read text at cursor 8.
-//   0x5e83f0 CLMMessage18: dword 4, > 0x10 ("... + 3*sizeof (unsigned
-//     int)"), 0x4b2.
-//   0x5e9fc0 CLMMessage21: read text at cursor 4.
-//   0x5ea450 / 0x5ea580 / 0x5ea720 CLMUpdateGroup (25): read texts as
-//     CLMAddGroupToGroup's.
-//   0x5eb1c0 / 0x5eb2f0 / 0x5eb490 CLMMessage33: the same.
-//   0x5e2cf0 CLMMessage35::GetTexts (hidden result) ret 4: the protocol's
-//     text-list reader 0x602e40 (result, &cursor) with the cursor at 8 (a
-//     count, then that many texts; a Watcom vector of strings). EAX =
-//     result.
-// The code after the noreturn ThrowDataError (the check strings' cleanup)
-// is dead.
+// The fields of the lobby server's messages (Dirk\Lobby.cpp); the session's handlers read a received message through
+// them. A message is a four-byte header (id, 0, size word), then the payload. Classes without a name in the original
+// are named after their id (CLMMessage11 ...). Every getter checks the message's size first and throws the lobby's data
+// error when it is wrong.
 
 #include "game/net/lobby_message_handler.h"
 #include "game/net/socket_address.h"
@@ -182,28 +114,23 @@ constexpr std::uint32_t kFieldC = 0xc;
 constexpr std::uint32_t kField1C = 0x1c;
 constexpr std::uint32_t kSecondTextSkip = 0x11;  // after a read text at cursor 0x10
 constexpr std::uint32_t kThirdTextSkip = 0x12;
-constexpr std::uint32_t kSecondTextSkipPlayer = 0x19;  // messages 37 / 38 (the original's constants)
+constexpr std::uint32_t kSecondTextSkipPlayer = 0x19;  // messages 37 / 38
 constexpr std::uint32_t kThirdTextSkipPlayer = 0x1e;
 
 }  // namespace
 
-// Purpose (each): Reads a numeric field of a message received from the
-// lobby server (checking the message's size first).
+// A numeric field.
 #define S3RE_LOBBY_DWORD(name, check, offset) \
     std::uint32_t name(framework::CLMGeneric* self) { return DwordField(self, check, offset); }
-// Purpose (each): Reads a text field of a message received from the lobby
-// server (checking the message's size first).
+// A text field.
 #define S3RE_LOBBY_TEXT(name, check, offset) \
     std::string name(framework::CLMGeneric* self) { return TextField(self, check, offset); }
-// Purpose (each): Reads the network address (a sockaddr) in a message
-// received from the lobby server (checking the message's size first).
+// A network address (a sockaddr).
 #define S3RE_LOBBY_ADDRESS(name, check, offset)                                             \
     lobby::SocketAddress* name(framework::CLMGeneric* self, lobby::SocketAddress* result) { \
         return AddressField(self, result, check, offset);                                   \
     }
-// Purpose (each): Reads a zero-terminated text of a message received from
-// the lobby server (the first one at a fixed place, the next ones after
-// the texts before them).
+// A zero-terminated text (the first one at a fixed place, the next ones after the texts before them).
 #define S3RE_LOBBY_READ_TEXT(name, cursor) \
     std::string name(framework::CLMGeneric* self) { return ReadText(self, cursor); }
 #define S3RE_LOBBY_SECOND_TEXT(name, first, skip) \
@@ -299,33 +226,8 @@ S3RE_FUNCTION(0x005eb2f0, Lobby_CLMMessage33_GetText2);
 S3RE_FUNCTION(0x005eb490, Lobby_CLMMessage33_GetText3);
 // clang-format on
 
-// ---------------------------------------------------------------------------
-// Fields after the texts (CLMAddGroupToGroup, CLMAddGroupToGroup2,
-// CLMUpdateGroup, CLMMessage33, CLMMessage37, CLMMessage38): the cursor is
-// the sum of the texts' lengths (each fetched through its getter, at its
-// S3.EXE address, in order; destroyed in reverse order) plus a constant.
-//
-// Group records (hidden result, ret 4): a local CGroupInfo (0x5e2d20; or
-//   CGroupEntry 0x5e3aa0); cursor = the three lengths + 0x13; for the
-//   AddGroupToGroup messages only if the flags (ReadMessageDword8 0x5eb180)
-//   have bit 0x400: Read (0x602850) of a sockaddr (16 bytes), a temporary
-//   CSocketAddress from it (0x5ecd00) assigned to the local's (0x5ed590) and
-//   destroyed, Read of the GUID (16 bytes) into +0x24, then three dwords
-//   (ReadDword 0x602e20: +0x34, +0x38, +0x3c; five with +0x40, +0x44 for a
-//   CGroupEntry). Then the result: CSocketAddress copy (0x5ecd50) of the
-//   local, whose allocator byte is the low byte of the local's address (0x90
-//   below the original's return address, 0x98 for a CGroupEntry), and the
-//   record's other fields copied (when the flag is clear, +0x38 / +0x3c are
-//   whatever the original's frame held there: CGroupInfo's constructor
-//   doesn't set them). The local's host name is destroyed. EAX = result.
-// A dword after a group record (0x5e3660 / 0x5e44c0): cursor = lengths +
-//   0x13, + the record's size (0x2c / 0x34) if flags & 0x400; if flags &
-//   0x40000 EAX = ReadDword(&cursor), else 0. A pointer (0x5e3880 /
-//   0x5e46e0): the same with + 0x1b, EAX = CheckedAt(GetData(), cursor) or 0.
-// Counts (ret 0): ReadDword at the lengths + a constant: 0x5e6550 /
-//   0x5e7530 (two texts, + 0x1a), 0x5e7900 (+ 0x1f), 0x5eac10 (+ 0x3f),
-//   0x5eb9c0 (+ 0x47).
-// ---------------------------------------------------------------------------
+// --- Fields after the texts: they lie behind the sum of the texts' lengths. The address of a group record is there
+// only when the flags say so.
 
 namespace {
 
@@ -350,8 +252,7 @@ void ReadBytes(framework::CLMGeneric* self, void* out, std::uint32_t n, std::int
 
 std::uint32_t Flags(framework::CLMGeneric* self) { return self->DwordAt8(); }
 
-// The sum of the texts' lengths (the getters called in order, the texts
-// destroyed in reverse order).
+// The sum of the texts' lengths.
 template <std::size_t N>
 std::uint32_t TextsLength(framework::CLMGeneric* self, const TextGetters<N>& getters) {
     std::uint32_t sum = 0;
@@ -449,34 +350,30 @@ TextGetters<3> Message38Texts() {
         return GroupRecordField(self, result, getters, record, flag);                   \
     }
 
-// Purpose (each): Reads the group record (address, GUID, values) of a lobby
-// server message about a group, behind the message's texts.
+// The group record (address, GUID, values) of a message about a group, behind the message's texts.
 S3RE_LOBBY_GROUP(Lobby_CLMAddGroupToGroup_GetGroup, AddGroupTexts(), Record::kInfo, AddressFlag::kChecked)
 S3RE_LOBBY_GROUP(Lobby_CLMAddGroupToGroup2_GetGroup, AddGroup2Texts(), Record::kEntry, AddressFlag::kChecked)
 S3RE_LOBBY_GROUP(Lobby_CLMUpdateGroup_GetGroup, UpdateGroupTexts(), Record::kInfo, AddressFlag::kAlways)
 S3RE_LOBBY_GROUP(Lobby_CLMMessage33_GetGroup, Message33Texts(), Record::kEntry, AddressFlag::kAlways)
 
-// Purpose: The optional value behind a group record of a lobby server
-// message (0 when the flags say there is none).
+// The optional value behind a group record of a lobby server message (0 when the flags say there is none).
 std::uint32_t Lobby_CLMAddGroupToGroup_GetValue(s3re::game::framework::CLMGeneric* self) {
     return ValueAfterGroup(self, AddGroupTexts(), kGroupInfoReadBytes);
 }
-// Purpose: As Lobby_CLMAddGroupToGroup_GetValue, for the larger records.
+// As Lobby_CLMAddGroupToGroup_GetValue, for the larger records.
 std::uint32_t Lobby_CLMAddGroupToGroup2_GetValue(s3re::game::framework::CLMGeneric* self) {
     return ValueAfterGroup(self, AddGroup2Texts(), kGroupEntryReadBytes);
 }
-// Purpose: The optional data behind a group record of a lobby server
-// message (null when the flags say there is none).
+// The optional data behind a group record of a lobby server message (null when the flags say there is none).
 const std::uint8_t* Lobby_CLMAddGroupToGroup_GetData(s3re::game::framework::CLMGeneric* self) {
     return PointerAfterGroup(self, AddGroupTexts(), kGroupInfoReadBytes);
 }
-// Purpose: As Lobby_CLMAddGroupToGroup_GetData, for the larger records.
+// As Lobby_CLMAddGroupToGroup_GetData, for the larger records.
 const std::uint8_t* Lobby_CLMAddGroupToGroup2_GetData(s3re::game::framework::CLMGeneric* self) {
     return PointerAfterGroup(self, AddGroup2Texts(), kGroupEntryReadBytes);
 }
 
-// Purpose (each): Reads a count (probably of the entries that follow) behind
-// the texts of a lobby server message.
+// A count (probably of the entries that follow) behind the texts.
 std::uint32_t Lobby_CLMMessage37_GetCount(s3re::game::framework::CLMGeneric* self) {
     return DwordAfterTexts(self, Message37Texts(), 0x1a);
 }

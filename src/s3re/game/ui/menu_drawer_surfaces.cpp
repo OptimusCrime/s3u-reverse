@@ -1,7 +1,8 @@
 // The menus' drawing surfaces. The in-game drawer's: graphics/drawer_surface_setup.cpp.
 
 #include "game/framework/directx_draw.h"
-#include "game/framework/directx_drawer.h"
+#include "game/class_types.h"
+#include "game/framework/thread_layout.h"
 #include "game/framework/win32_throwers.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/graphics/gfx_lookup.h"
@@ -54,7 +55,7 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     auto* const primary = new framework::CPrimarySurface();
     self->primary = primary;
     primary->SetDirectDraw(self);
-    DirectX_CPrimarySurface_Create(primary);
+    primary->Create();
     self->CGameDrawer::SetPrimarySurface(primary);
     ddraw::BltFx fx;  // only these two fields are set, as in the original (0x497fc5, 0x497fd1)
     fx.size = sizeof(fx);
@@ -82,7 +83,7 @@ void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
         static_cast<std::int32_t>(language) >= static_cast<std::int32_t>(self->graphics->LanguageCount())) {
         language = 0;
     }
-    g_config->SetDword28(language);
+    g_config->SetLanguage(language);
     self->graphics->SetLanguage(language);
     self->sound->Close();
 }
@@ -161,8 +162,8 @@ void WaitForMouseType() { g_mouseTypeChanged->Wait(kLockTimeout, 1); }
 // Creates the menus' drawing surfaces (the screen, the back buffer the menus are drawn into, the software mouse
 // cursor), opens the graphics and sound data and shows the wait cursor.
 std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) {
-    const bool noSoftwareCursor = (g_config->Byte59() & 0xff) != 0;
-    SetMemberByte7CToOne(this, keepGraphics);
+    const bool noSoftwareCursor = (g_config->UsesGdiMouse() & 0xff) != 0;
+    MarkSurfacesMade();
     ddraw::SurfaceDesc desc;
     CreateMainSurfaces(this, &desc);
     OpenData(this, &desc);

@@ -37,7 +37,6 @@
 #include <string>
 
 namespace s3re::game {
-// world/player_queries.cpp: 0x4ffd60
 std::uint32_t GoodAllowedForRace(std::uint32_t race, std::uint32_t good);
 }  // namespace s3re::game
 
@@ -60,29 +59,29 @@ enum class UiEventType : std::uint8_t {
     Music = 0x20,       // the music thread: byte 2 == 1 = track ended
 };
 
-// Modifier bits of event byte 1, as CSiedlerMainWindow::OnKey (0x45b370) sets them.
+// Modifier bits of event byte 1 (CSiedlerMainWindow::OnKey).
 constexpr std::uint8_t kModShift = 1;
 constexpr std::uint8_t kModAlt = 2;
 constexpr std::uint8_t kModCtrl = 4;
 
-// One event as popped (5 dwords, [esp+0x12c] in the original's frame).
+// One event.
 #pragma pack(push, 1)
 union UiEvent {
     struct {
-        UiEventType type;         // +0x00
-        std::uint8_t modifiers;   // +0x01 kMod* bits (keys and clicks)
-        std::uint8_t arg2;        // +0x02 (Music: 1 = track ended)
-        std::uint8_t arg3;        // +0x03
-        std::int8_t key;          // +0x04 KeyDown: the virtual key code
-        std::uint8_t arg5;        // +0x05
-        std::uint8_t char_lo[2];  // +0x06 (Char: the low half of `character`)
-        std::uint16_t x;          // +0x08 MouseMove: position; RightDrag: signed delta
-        std::uint16_t y;          // +0x0a
-        std::uint8_t rest[8];     // +0x0c
+        UiEventType type;
+        std::uint8_t modifiers;  // kMod* bits (keys and clicks)
+        std::uint8_t arg2;       // (Music: 1 = track ended)
+        std::uint8_t arg3;
+        std::int8_t key;  // KeyDown: the virtual key code
+        std::uint8_t arg5;
+        std::uint8_t char_lo[2];  // (Char: the low half of `character`)
+        std::uint16_t x;          // MouseMove: position; RightDrag: signed delta
+        std::uint16_t y;
+        std::uint8_t rest[8];
     };
     struct {
         std::uint8_t unk00[6];
-        std::uint32_t character;  // +0x06 Char: ChatInputChar's argument
+        std::uint32_t character;  // Char: ChatInputChar's argument
     };
     std::uint32_t dwords[5];  // as the input event queue carries it
 };
@@ -91,69 +90,58 @@ static_assert(sizeof(UiEvent) == 20);
 static_assert(offsetof(UiEvent, x) == 8);
 static_assert(offsetof(UiEvent, character) == 6);
 
-// The chat line message to the network (type 6); 0x400 bytes on the frame.
+// The chat line message to the network (type 6).
 struct ChatLine {
-    std::uint8_t type;         // +0x00 6
-    std::uint8_t unk01;        // +0x01 0
-    std::uint8_t size;         // +0x02 in bytes, a multiple of 4
-    std::uint8_t unk03;        // +0x03 0
-    std::uint8_t sender;       // +0x04 the player's network id
-    std::uint8_t length;       // +0x05 characters
+    std::uint8_t type;         // 6
+    std::uint8_t unk01;        // 0
+    std::uint8_t size;         // in bytes, a multiple of 4
+    std::uint8_t unk03;        // 0
+    std::uint8_t sender;       // the player's network id
+    std::uint8_t length;       // characters
     std::uint8_t unk06[2];     // never written
-    std::uint32_t recipients;  // +0x08 a bit per network id
-    char16_t text[0x1fa];      // +0x0c
+    std::uint32_t recipients;  // a bit per network id
+    char16_t text[0x1fa];
 };
 static_assert(sizeof(ChatLine) == 0x400);
 static_assert(offsetof(ChatLine, recipients) == 8);
 static_assert(offsetof(ChatLine, text) == 12);
 
-// CLogicThread+0x78: what the current event is.
+// CLogicThread::hover_state: what the current event is.
 constexpr std::int32_t kHoverNone = 0;     // a real event
 constexpr std::int32_t kHoverIdle = 1;     // the mouse has been still for more than 10 calls
 constexpr std::int32_t kHoverEvent = 2;    // the synthesized hover event: handlers set the tooltip (+0x54)
 constexpr std::int32_t kHoverPending = 3;  // exactly 10 calls without a move: synthesize the hover event
 
-// CLogicThread::PushUiFeedback values (CGameData+0x1539484, drained by
-// PrepareDrawData; probably sounds).
+// CLogicThread::PushUiFeedback values (probably sounds).
 constexpr std::uint32_t kFeedbackClick = 0x3d;  // a panel button was pressed
 
-// A tooltip: game text id (group 8) shown for the hovered button
-// (CLogicThread+0x54).
+// A tooltip: game text id (group 8) shown for the hovered button.
 constexpr std::uint32_t Tooltip(std::uint32_t index) { return 8u << 16 | index; }
 
-// ---------------------------------------------------------------- frame locals
-// Locals of the original's frame that keep their value from one event to
-// the next (the loop never leaves the frame). A handler that reads a local
-// it didn't write for the same event reads it from here. The original's
-// first event of a call sees whatever its caller left on the stack there;
-// ours start at 0 (not reproducible).
+// ---------------------------------------------------------------- what a call keeps From one event to the next. A
+// handler that reads a field it didn't write for the same event reads what an earlier one left.
 struct FrameLocals {
-    UiEvent event;  // [F+0x12c]: a hover event writes only byte 0, the rest stays
-    // The command message being built ([F+0x24], 12 bytes and more: byte 0
-    // type 0x21, byte 1 the command, byte 2 the size; the payload from byte
-    // 4). Each push writes only the bytes it needs; the rest stay from the
-    // previous command of the same call (uninitialized in the original's
-    // first one).
+    UiEvent event;  // a hover event writes only its type, the rest stays
+    // The command message being built (byte 0 type 0x21, byte 1 the command, byte 2 the size; the payload from byte 4).
+    // Each push writes only the bytes it needs; the rest stay from the previous command of the same call.
     std::uint8_t command[0x100];
-    // The chat line sent by Enter ([F+0x320]: {6, 0, size, 0, slot, length,
-    // ?, ?, recipients, wide text}; bytes 6 and 7 are never written).
+    // The chat line sent by Enter ({6, 0, size, 0, slot, length, ?, ?, recipients, wide text}; bytes 6 and 7 are never
+    // written).
     ChatLine chat_message;
-    // The sprintf buffer of the texts ([F+0x720]).
+    // The buffer of the formatted texts.
     char text[0x400];
-    // The work-area search of MapClick ([F+0x16c], [F+0x168]): the last
-    // candidate tile; reused when the search doesn't run (events_map.cpp).
+    // The work-area search of MapClick: the last candidate tile; used again when the search doesn't run
+    // (events_map.cpp).
     std::uint32_t work_area_x;
     std::uint32_t work_area_y;
-    // The area search of the storehouse's goods choice ([F+0x15c],
-    // [F+0x160], events_building_info.cpp): the last tile searched.
+    // The area search of the storehouse's goods choice (events_building_info.cpp): the last tile searched.
     std::uint32_t area_search_x;
     std::uint32_t area_search_y;
-    // The owner of the attacked tile (RightUp, [F+0x164], a byte).
+    // The owner of the attacked tile (RightUp, a byte).
     std::uint8_t target_owner;
-    // [F+0x158]: written by the players menu (menu 6, events_players.cpp)
-    // and read by key 0x74 (F5) of a later event (events_keys.cpp). Also the
-    // data pointer of a string of the cheat input ([F+0x154], 0 after it).
-    std::uint32_t slot158;
+    // Written by the players menu (menu 6, events_players.cpp) and read by the key F5 of a later event
+    // (events_keys.cpp); the cheat input clears it or makes it non-zero.
+    std::uint32_t targets_were_team;
 };
 
 // ---------------------------------------------------------------- run
@@ -161,8 +149,7 @@ struct FrameLocals {
 struct Run {
     CLogicThread* thread;
     FrameLocals* frame;
-    // The panel cell of the click/hover (events_panel.cpp, [F+0x10] and
-    // [F+0x14]): (mouse - draw origin) / g_uiCellSize, column and row.
+    // The panel cell of the click/hover (events_panel.cpp): (mouse - draw origin) / g_uiCellSize, column and row.
     std::int32_t column = 0;
     std::int32_t row = 0;
 
@@ -174,27 +161,17 @@ struct Run {
     bool Acting() const { return thread->hover_state == kHoverNone; }
 };
 
-// ---------------------------------------------------------------- callees
-// The S3.EXE addresses of the callees the tests stub.
-namespace callee {
-// CLogicThread members (ECX = the thread)
-// CGameData members (ECX = the world)
-// others
-}  // namespace callee
-
 // The settler groups by group number; -1 (g_currentSettlerGroup without a
 // selection) has no settlers (events_keys.cpp).
 std::uint16_t GroupCount(std::int32_t group);
 std::uint16_t& GroupEntry(std::int32_t group, std::int32_t index);
-// CLogicThread::ShowMessage(text, colour of the local player); the callee
-// frees text (events_keys.cpp).
+// CLogicThread::ShowMessage(text, colour of the local player) (events_keys.cpp).
 void ShowWideMessage(Run& run, const std::u16string& text);
 
 // Helpers of the frame (process_events.cpp).
 // CLogicThread::PushUiFeedback(value).
 void Feedback(Run& run, std::uint32_t value = kFeedbackClick);
-// MessageQueue::Push(frame->command, dwords, signal) on the logic -> network
-// queue (+0x3c4).
+// The command being built, to the network; `dwords` of it.
 void PushCommand(Run& run, std::uint32_t dwords, std::uint32_t signal);
 // The world's refresh_ui = 1 (the panel is redrawn).
 void RefreshUi(Run& run);
@@ -210,9 +187,8 @@ void KeyDown(Run& run);
 // events_panel.cpp: a left click (LeftDown / LeftDouble) or the hover event
 // on the panel, the tutorial click and the map click (0x525866..0x5339a1).
 void LeftClick(Run& run);
-// The menus' parts of LeftClick, each checks its menu (world
-// ui_selection_mode) itself; called in the original's order (1, 2, 3, 8,
-// 7, 6, 5, 4, 11) with the panel cell in run.column / run.row.
+// The menus' parts of LeftClick; each checks its menu (world ui_selection_mode) itself. Called in this order of menus:
+// 1, 2, 3, 8, 7, 6, 5, 4, 11.
 void BuildMenuClick(Run& run);     // events_build_menu.cpp: menu 1, 0x526e14..0x528a38
 void StatisticsClick(Run& run);    // events_statistics.cpp: menu 2, 0x528a38..0x52c237
 void SettlerMenusClick(Run& run);  // events_settler_menus.cpp: menu 3, 0x52c237..0x52e1b0

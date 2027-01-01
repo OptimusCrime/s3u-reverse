@@ -3,7 +3,6 @@
 // to another screen (SetActualScreen), or end the menus (ExitMenus) with the game to start in the game settings.
 
 #include "game/framework/win32_timer.h"
-#include "game/logic/message_queue.h"
 #include "game/ui/ui_dialog_globals.h"
 #include "game/sound/sound_layout.h"
 #include "system/windowing.h"
@@ -103,7 +102,7 @@ void StartGameIfCD(CDrawThread* self, std::uint32_t cd) {
 // campaign mission.
 void menus::CDrawThread::OnExit() {
     waits.Clear();
-    Win32_CTimer_Stop(&timer);
+    timer.Stop();
     RemoveChild(ui::ElementOrNull(current_screen.get()));
     current_screen.reset();
     Dialog_Shutdown();
@@ -307,7 +306,7 @@ bool menus::CDrawThread::OnGameSetupResult(std::uint32_t code, std::uint32_t) {
 ui::Message menus::CDrawThread::PopEvent() {
     std::uint32_t event[kEventDwords];
     for (std::uint32_t& dword : event) {
-        dword = *MessageQueue_Pop(event_queue);
+        dword = *event_queue->Pop();
     }
     ui::Message message;
     std::memcpy(&message, event, sizeof(event));
@@ -426,7 +425,7 @@ CDrawer::CDrawer(const framework::CDirectDraw* other, gfx::CGraphicsData* menuGr
     mouse_surface = nullptr;
     sound = menuSound;
     cursor = 0;
-    if (static_cast<std::uint8_t>(config->Byte58()) != 0) {
+    if (static_cast<std::uint8_t>(config->IsFairVersion()) != 0) {
         width = kMenuWidthFixed;
         height = kMenuHeightFixed;
     }

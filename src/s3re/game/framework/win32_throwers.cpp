@@ -1,81 +1,5 @@
-// The framework's other exception classes and the functions that throw them
-// (Win32\Classes.cpp, RTTI names; session 58, wip/framework-errors):
-// Win32::CHResult (a Windows error or HRESULT), CTimeout, CMMException
-// (winmm), CMCIException (the CD audio's MCI), and the destructors of every
-// exception class whose only member is the message (one shape, compiled
-// many times). Layouts: framework_layout.h (CException: +0 vtable, +4
-// virtual-base pointer, +8 message; CHResult +0x18 code, +0x1c location;
-// CCodeException +0x18 code). Constructors are thiscall with the hidden
-// last argument `mostDerived` (see win32_exceptions.cpp).
-//
-// Win32::CHResult::CHResult (0x00613220): (msg, code, const string*
-//   location, mostDerived) ret 10h: if mostDerived, +4 = 0x65d8e8;
-//   CRunTimeError(msg, 0); +0x18 = code; +0x1c = an empty string whose
-//   allocator byte is the low byte of mostDerived, then assign(location, 0,
-//   -1); +0 = 0x65d8e0; Describe() into a temporary that is split, erased
-//   and freed again (a removed log call, as in CAssertmentFailed). EAX = this.
-// Win32::CHResult::Describe (0x006134d0, slot 1): (string* result) ret 4.
-//   A Win32 HRESULT (facility bits (code & 0x1fff0000) == 0x70000):
-//   FormatMessageA(ALLOCATE_BUFFER | FROM_SYSTEM, 0, code & 0xffff,
-//   LANG_USER_DEFAULT, &text, 0, 0); on failure sprintf(buffer, "Windows
-//   error #%x occurred at %s.", code, message); otherwise the system text
-//   without its last two characters (the CR LF; string(text, al) then
-//   string(that, 0, strlen - 2, al)) goes into sprintf(buffer, "Windows
-//   error #%x (%s) occured at %s.", code, text, message), then LocalFree.
-//   Any other code: FormatMessageA with the whole code, its result not
-//   checked; the text is built with _Tidy + assign instead, then the same
-//   sprintf and LocalFree. EAX = result.
-// Win32::CHResult::~CHResult (0x00613340): location (+0x1c) and message
-//   (+8) erased and freed, then ~CObject.
-// Win32::ThrowWin32Error (0x00610de0) / ThrowHResult (0x00611050):
-//   fastcall (ECX = expression, EDX = file, stack: line, code, const
-//   string* location), never return: the message expression + ", file " +
-//   file + ", line " + _itoa(line) (Win32_BuildPlaceMessage, the code of
-//   ThrowOutOfMemory); new 0x2c bytes, CHResult(message, hr, location, 1)
-//   (null if new fails), thrown with ThrowInfo 0x68ea98. ThrowWin32Error
-//   makes the HRESULT from a GetLastError code: 0 stays 0, otherwise
-//   (code & 0xffff) | 0x80070000; ThrowHResult passes the code as it is.
-// Win32::CTimeout::CTimeout (0x00615120): (msg, mostDerived) ret 8: if
-//   mostDerived, +4 = 0x65d938; CRunTimeError(msg, 0); +0 = 0x65d930.
-// Win32::ThrowTimeout (0x00610ba0): (expression, file; line): message as
-//   above, new 0x18 bytes, CTimeout(message, 1), ThrowInfo 0x674f38.
-// Win32::CMMException::CMMException (0x00613a40) and
-//   Win32::CMCIException::CMCIException (0x00613fc0): (msg, code,
-//   mostDerived) ret 0Ch: virtual-base pointer 0x65d8fc / 0x65d910;
-//   CRunTimeError(msg, 0); +0x18 = code; vtable 0x65d8f4 / 0x65d908; then
-//   their Describe into a temporary that is split, erased and freed.
-// Win32::CMMException::Describe (0x00613cd0): "Multimedia Error #" +
-//   _ultoa(code) + " at " + message. EAX = result.
-// Win32::CMCIException::Describe (0x00614250): mciGetErrorStringA(code,
-//   text, 1024) (its result not checked; the buffer starts as the word at
-//   0x7e9178, then zeros), then "MCI Error #" + _ultoa(code) + " (" + text
-//   + ") at " + message. EAX = result.
-// Win32::ThrowMMError (0x006112a0): (expression, file; line, code): message
-//   as above, new 0x1c bytes, CMMException(message, code, 1), ThrowInfo
-//   0x682f68.
-// Win32::ThrowMCIError (0x006114f0): (expression, file; line, code): its
-//   own message code: message = expression; then the strings _itoa(line),
-//   ", line ", file and ", file " are constructed in this order and joined
-//   as message + ", file " + file + ", line " + number with operator+
-//   (0x4077f0); new 0x1c bytes, CMCIException(message, code, 1), ThrowInfo
-//   0x68ec98.
-// Destructors of the classes without members of their own (the inlined
-//   ~string of the message, then ~CObject 0x610330; EAX not used):
-//   CException 0x610830, CRunTimeError 0x5b93c0, COutOfMemory 0x612790,
-//   CProgrammingError 0x612c80, CAssertmentFailed 0x612d80, CTimeout
-//   0x615170, CMMException 0x613bd0, CStructuredException 0x60e490,
-//   DirectX::CDirectInputException 0x5b94c0, CDirectDrawException 0x5be3e0,
-//   CDirectPlayException 0x5c0010, Lobby::priv::CDataError 0x600400,
-//   CSyncError 0x600770, CReparseError 0x600ae0 (and CDirectSoundException, CAppNotActiveException, CMCIException in
-//   directx_sound_files.cpp).
-// // 0. The results of the Describe functions keep theirs (a known,
-// behaviour-irrelevant difference: MSVC 6.0's allocator is an empty class).
-//
-// Known difference: CHResult::Describe of a non-Win32 code
-// reads the pointer FormatMessageA left behind even when it failed; the
-// original's is an uninitialized local (it would take strlen of garbage),
-// ours starts as null and then skips the text. Both only happen on the
-// way to a fatal error report.
+// The framework's exceptions for a failed system call, a time-out, and multimedia and MCI errors, with the functions
+// that throw them.
 
 #include "game/framework/win32_errors.h"
 #include "game/framework/win32_throwers.h"
@@ -88,7 +12,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/format.h"
-#include "msvc6/game_heap.h"
 #include "game/call.h"
 #include "msvc6/virtual_class.h"
 #include "game/net/lobby_errors_layout.h"
@@ -103,10 +26,6 @@ namespace s3re::game {
 
 namespace {
 
-// The constructors, called through their S3.EXE addresses (ours through the
-// hooks) as the throwers call them.
-
-// Object sizes the throwers allocate.
 constexpr std::uint32_t kCodeExceptionBytes = sizeof(framework::CMMException);  // 0x1c, CMCIException's too
 static_assert(sizeof(framework::CMCIException) == kCodeExceptionBytes);
 
@@ -133,15 +52,11 @@ void Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line);
 void Win32_ThrowMMError(const char* text, const char* file, std::int32_t line, std::uint32_t code);
 void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, std::uint32_t code);
 
-// ---------------------------------------------------------------------------
-// CHResult
-// ---------------------------------------------------------------------------
+// --- CHResult
 
-// The constructors under their second names, with the most-derived flag
 S3RE_METHOD(0x00613220, framework::CHResult::CHResult);
 
-// Purpose: constructor of the exception for a failed Windows call (the
-// error code as an HRESULT, for the game's error report).
+// Constructor of the exception for a failed Windows call (the error code as an HRESULT, for the game's error report).
 framework::CHResult::CHResult(const std::string& text, std::uint32_t code_, const std::string& place)
     : CRunTimeError(text), code(code_), location(place) {}
 
@@ -161,8 +76,8 @@ std::uint32_t FormatSystemMessage(std::uint32_t id, char** text) {
 
 S3RE_METHOD(0x006134d0, framework::CHResult::Describe);
 
-// Purpose: the text of a Windows error for the error report: "Windows error
-// #<code> (<the system's message>) occured at <where>".
+// The text of a Windows error for the error report: "Windows error #<code> (<the system's message>) occured at
+// <where>".
 std::string framework::CHResult::Describe() {
     char buffer[kDescribeBufferBytes];
     char* systemText = nullptr;  // uninitialized in the original (see the header)
@@ -192,8 +107,8 @@ void ThrowHResultObject(const char* text, const char* file, std::int32_t line, s
 
 S3RE_FUNCTION(0x00610de0, Win32_ThrowWin32Error);
 
-// Purpose: the framework's check of a Windows call: throws CHResult with the
-// GetLastError code (as an HRESULT) and the place of the call.
+// The framework's check of a Windows call: throws CHResult with the GetLastError code (as an HRESULT) and the place of
+// the call.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const std::string* location) {
     const std::uint32_t hr = error == 0 ? 0 : (error & kWin32CodeMask) | kWin32ErrorBase;
@@ -202,66 +117,57 @@ void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line
 
 S3RE_FUNCTION(0x00611050, Win32_ThrowHResult);
 
-// Purpose: the same for a call that returns an HRESULT itself.
+// The same for a call that returns an HRESULT itself.
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
                         const std::string* location) {
     ThrowHResultObject(text, file, line, hr, location);
 }
 
-// ---------------------------------------------------------------------------
-// CTimeout
-// ---------------------------------------------------------------------------
+// --- CTimeout
 
 S3RE_METHOD(0x00615120, framework::CTimeout::CTimeout);
 
-// Purpose: constructor of the exception thrown when a wait for a thread or
-// event takes too long.
+// Constructor of the exception thrown when a wait for a thread or event takes too long.
 framework::CTimeout::CTimeout(const std::string& text) : CRunTimeError(text) {}
 
 S3RE_FUNCTION(0x00610ba0, Win32_ThrowTimeout);
 
-// Purpose: throws CTimeout with the place of the wait that timed out.
+// Throws CTimeout with the place of the wait that timed out.
 void Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line) {
     throw new framework::CTimeout(Win32_PlaceMessage(text, file, line));
 }
 
-// ---------------------------------------------------------------------------
-// CMMException, CMCIException
-// ---------------------------------------------------------------------------
+// --- CMMException, CMCIException
 
 S3RE_METHOD(0x00613a40, framework::CMMException::CMMException);
 
-// Purpose: constructor of the exception for a failed multimedia (winmm)
-// timer call.
+// Constructor of the exception for a failed multimedia (winmm) timer call.
 framework::CMMException::CMMException(const std::string& text, std::uint32_t code_)
     : CRunTimeError(text), code(code_) {}
 
 S3RE_METHOD(0x00613cd0, framework::CMMException::Describe);
 
-// Purpose: the text of a multimedia error: "Multimedia Error #<code> at
-// <where>".
+// The text of a multimedia error: "Multimedia Error #<code> at <where>".
 std::string framework::CMMException::Describe() {
     return std::string(texts::kMultimediaError.c_str()) + std::to_string(code) + texts::kSpaceAt.c_str() + message;
 }
 
 S3RE_FUNCTION(0x006112a0, Win32_ThrowMMError);
 
-// Purpose: throws CMMException for a failed multimedia timer call.
+// Throws CMMException for a failed multimedia timer call.
 void Win32_ThrowMMError(const char* text, const char* file, std::int32_t line, std::uint32_t code) {
     throw new framework::CMMException(Win32_PlaceMessage(text, file, line), code);
 }
 
 S3RE_METHOD(0x00613fc0, framework::CMCIException::CMCIException);
 
-// Purpose: constructor of the exception for a failed MCI command (the CD
-// music).
+// Constructor of the exception for a failed MCI command (the CD music).
 framework::CMCIException::CMCIException(const std::string& text, std::uint32_t code_)
     : CRunTimeError(text), code(code_) {}
 
 S3RE_METHOD(0x00614250, framework::CMCIException::Describe);
 
-// Purpose: the text of an MCI error: "MCI Error #<code> (<MCI's message>)
-// at <where>".
+// The text of an MCI error: "MCI Error #<code> (<MCI's message>) at <where>".
 std::string framework::CMCIException::Describe() {
     char mciText[kMciTextBytes] = {};
     PlayerErrorText(code, mciText, kMciTextBytes);  // result not checked
@@ -271,15 +177,10 @@ std::string framework::CMCIException::Describe() {
 
 S3RE_FUNCTION(0x006114f0, Win32_ThrowMCIError);
 
-// Purpose: throws CMCIException for a failed MCI command of the CD music.
+// Throws CMCIException for a failed MCI command of the CD music.
 void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, std::uint32_t code) {
     throw new framework::CMCIException(Win32_PlaceMessage(text, file, line), code);
 }
-
-// ---------------------------------------------------------------------------
-// The destructors of the exceptions without members of their own: ~CException
-// frees the message
-// ---------------------------------------------------------------------------
 
 framework::CException::~CException() noexcept(false) = default;
 

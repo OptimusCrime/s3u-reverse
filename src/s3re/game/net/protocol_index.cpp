@@ -1,68 +1,11 @@
-// Lobby protocol members around the player index and the message
-// containers (Dirk\protocol.cpp and the unnamed code after it; session-r16).
-// Lobby::CLobbyProtocol keeps its players in a sorted vector of
-// Lobby::priv::CPlayerIndex entries at +0x20 (12 bytes: vtable, the key at
-// +4, the CPlayerProtocol* at +8; its length at +0x34). All thiscall; names
-// are ours. Callees are called through their S3.EXE addresses (most are
-// ours); the library's empty error hook 0x59f200 is left out.
-//
-// Scalar deleting destructors ((flags) ret 4; the destructor, then operator
-//   delete 0x61e4ef when flags bit 0 is set; EAX = this):
-//   0x00600e20 Lobby::CMemoryBlock (destructor 0x600e70),
-//   0x00603f00 Lobby::priv::CPlayerProtocol (0x604120),
-//   0x00606ed0 Lobby::CLobbyProtocol (0x606ef0).
-// CLobbyProtocol::HasPlayer (0x00608ee0): (key) ret 4: a local
-//   CPlayerIndex(key) (0x6065f0); with a non-empty index vector its slot 3
-//   (find: (const CPlayerIndex*, 0, int* at)) where `at` is the argument's
-//   own stack slot set to 0; the local destroyed (0x606950). EAX = 1 when
-//   found, else 0 (the destructor leaves EAX as it is: +8 is null).
-// CLobbyProtocol::GetPlayerKeyAt (0x00608f80): (index) ret 4: the key (+4) of
-//   the index entry at the checked index (containers::Vector::At with the
-//   vector's resize 0x60a820).
-// CLobbyProtocol::GetPlayer (0x00609010): (key) ret 4: as HasPlayer, but the
-//   find's second argument is 1 and its result is the position (-1 when the
-//   vector is empty or nothing is found); then the CPlayerProtocol* (+8) of
-//   the entry at the checked position (the resize to one entry inlined: the
-//   same as 0x60a820(1)).
-// CLobbyProtocol::OpenPlayer (0x00608a80): (key) ret 4: without a player of
-//   that key (HasPlayer 0x608ee0, AL) a local CPlayerIndex(key) is inserted
-//   at the end of the index (0x60a9d0) and destroyed; then the entry found
-//   as in GetPlayer is opened: 0x606970(+0x3c, +0x40, +0x44) on the index
-//   entry. EAX: that call's.
-// CLobbyProtocol::AnswerPlayer (0x00608c90): (key) ret 4: the same with
-//   0x606a10(+0x3c, +0x40, +0x44, 0, -1) (the entry's answer to the
-//   player's request, 0x6045c0 inside) instead of 0x606970.
-// CPlayerProtocol::AcknowledgeUpTo (0x00605d90): (value) ret 4: a value
-//   below +0x19c (unsigned): EAX = value, nothing else. Otherwise, while the
-//   dword vector at +0x178 is not empty: its first entry (the checked index
-//   0, resize 0x429a00), when not below value (unsigned) the loop ends (EAX
-//   = value); else removeAt(0) inlined (an empty vector: nothing; a length
-//   above 0x7fffffff removes at length - 1; the later entries move down,
-//   length and filled - 1) and EAX = the new length. Then +0x19c = value.
-// Lobby_MessageBlockDict_Insert (0x00609b10): (const dword* key, const
-//   CLMMessageBlock* value) ret 8: a local {key, CLMMessageBlock copy
-//   (0x601470)} given to the skip list's base_insert 0x60bbe0, the block
-//   destroyed (0x6014b0). EAX = 1 when base_insert returned non-null.
-// Lobby_MessageBlockIterator_Value (0x0060acf0): (CLMMessageBlock* result)
-//   ret 4: no current node (+0xc null): result = a copy (0x601470) of a
-//   local empty block (0x601370(0, 0)), destroyed after (0x6014b0); else a
-//   copy of the node's value (node - 0x24). EAX = result.
-// Two leftovers of the compiler that assign a by-value temporary to a copy
-//   of itself (`this` is not used; callers 0x603c20):
-//   0x0060abf0 (CLMMessageBlock by value, 0x24 bytes) ret 0x24: a local copy
-//   (0x601470), local = local (0x601510), the local and the argument
-//   destroyed (0x6014b0). EAX: the last destructor's.
-//   0x0060ac70 (CLMGeneric by value, 0x14 bytes) ret 0x14: a local CLMGeneric
-//   copy (CMemoryBlock copy 0x600e40 of +4, the vtable), its block assigned
-//   to itself (0x600e80), the local and the argument destroyed (0x602190).
-//   EAX: the last destructor's.
+// The players of the lobby protocol, in a sorted index (Dirk\protocol.cpp).
 
-#include "game/net/protocol_lifetime.h"
+#include "game/class_types.h"
+#include "game/net/message_handler.h"
 #include "game/net/protocol_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -70,8 +13,6 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here.
-namespace s3re::game {}  // namespace s3re::game
 namespace s3re::game {
 
 namespace {
@@ -83,11 +24,9 @@ using lobby_protocol::LobbyProtocol;
 
 using lobby_protocol::PlayerProtocol;
 
-constexpr std::uint32_t kAnswerArg4 = 0;
-constexpr std::uint32_t kAnswerArg5 = 0xFFFFFFFFu;  // -1
+constexpr std::uint32_t kNoRandomId = 0xFFFFFFFF;
 
-// The entry of a key as GetPlayer finds it (an unknown key: position -1,
-// checked; an empty index first gets an entry).
+// The entry of a key as GetPlayer finds it (an unknown key: the first entry; an empty index first gets one).
 PlayerIndex* FindEntry(PlayerIndexVector* players, lobby::SocketAddress* key) {
     lobby_protocol::PlayerIndex probe(key);
     return &players->At(players->IndexOf(probe));
@@ -102,22 +41,21 @@ S3RE_METHOD(0x00608a80, lobby_protocol::LobbyProtocol::OpenPlayer);
 S3RE_METHOD(0x00608c90, lobby_protocol::LobbyProtocol::AnswerPlayer);
 S3RE_METHOD(0x00605d90, lobby_protocol::PlayerProtocol::AcknowledgeUpTo);
 
-// Purpose: Whether the lobby protocol has a player with this key.
-std::uint32_t lobby_protocol::LobbyProtocol::HasPlayer(s3re::game::lobby::SocketAddress* key) {
+// Whether the lobby protocol has a player with this key.
+bool lobby_protocol::LobbyProtocol::HasPlayer(s3re::game::lobby::SocketAddress* key) {
     lobby_protocol::PlayerIndex probe(key);
-    return players.Contains(probe) ? 1 : 0;
+    return players.Contains(probe);
 }
 
-// Purpose: The key of the player at a position of the lobby protocol's
-// index (positions outside are clamped).
+// The key of the player at a position of the lobby protocol's index (positions outside are clamped).
 s3re::game::lobby::SocketAddress* lobby_protocol::LobbyProtocol::GetPlayerKeyAt(std::uint32_t index) {
     return players.At(static_cast<std::int32_t>(index)).key;
 }
 
-// Purpose: The protocol state of the player with this key (an unknown key
-// gives the first entry's; an empty index first gets an entry).
+// The protocol state of the player with this key (an unknown key gives the first entry's; an empty index first gets an
+// entry).
 lobby_protocol::PlayerProtocol* lobby_protocol::LobbyProtocol::GetPlayer(s3re::game::lobby::SocketAddress* key) {
-    return FindEntry(&players, key)->protocol;
+    return FindEntry(&players, key)->protocol.get();
 }
 
 namespace {
@@ -125,7 +63,7 @@ namespace {
 // The entry of a key, added to the index first when it is new.
 PlayerIndex* AddOrFindEntry(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) {
     PlayerIndexVector* const players = &self->players;
-    if ((self->HasPlayer(key) & 0xFF) == 0) {
+    if (!self->HasPlayer(key)) {
         lobby_protocol::PlayerIndex entry(key);
         players->Append(entry);
     }
@@ -134,24 +72,22 @@ PlayerIndex* AddOrFindEntry(lobby_protocol::LobbyProtocol* self, lobby::SocketAd
 
 }  // namespace
 
-// Purpose: Opens the protocol of the player with this key, adding the
-// player to the index first when it is new.
+// Opens the protocol of the player with this key, adding the player to the index first when it is new.
 void lobby_protocol::LobbyProtocol::OpenPlayer(s3re::game::lobby::SocketAddress* key) {
     const LobbyProtocol* const lobby = this;
     PlayerIndex* const entry = AddOrFindEntry(this, key);
-    Lobby_CPlayerIndex_Open(entry, lobby->listener, lobby->localAddress, lobby->unk44);
+    entry->Open(lobby->listener, lobby->localAddress, lobby->sendInterval);
 }
 
-// Purpose: Answers the connection request of the player with this key
-// (probably), adding the player to the index first when it is new.
+// Answers the connection request of the player with this key (probably), adding the player to the index first when it
+// is new.
 void lobby_protocol::LobbyProtocol::AnswerPlayer(s3re::game::lobby::SocketAddress* key) {
     const LobbyProtocol* const lobby = this;
     PlayerIndex* const entry = AddOrFindEntry(this, key);
-    Lobby_CPlayerIndex_Answer(entry, lobby->listener, lobby->localAddress, lobby->unk44, kAnswerArg4, kAnswerArg5);
+    entry->Answer(lobby->listener, lobby->localAddress, lobby->sendInterval, false, kNoRandomId);
 }
 
-// Purpose: Takes an acknowledgement up to `value`: the ids below it leave
-// the front of the list of ids waiting for one.
+// Takes an acknowledgement up to `value`: the ids below it leave the front of the list of ids waiting for one.
 void lobby_protocol::PlayerProtocol::AcknowledgeUpTo(std::uint32_t value) {
     PlayerProtocol* const player = this;
     if (value < player->acknowledged) {

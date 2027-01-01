@@ -29,7 +29,7 @@ class Reader {
 public:
     Reader(framework::CLMGeneric* message, std::uint32_t offset) : message_(message), offset_(offset) {}
 
-    // Signed, as the original compares.
+    // (signed: the offset may pass the end)
     bool AtEnd() const { return static_cast<std::int32_t>(offset_) >= static_cast<std::int32_t>(message_->GetSize()); }
     std::string Text() {
         std::string text(MessageAs<char>(At()));

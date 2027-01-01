@@ -18,8 +18,6 @@ namespace s3re::game {
 void Lobby_ThrowDataError(const std::string* text, const std::string* file, std::int32_t line);
 void Lobby_ThrowSyncError(const std::string* text, const std::string* file, std::int32_t line);
 }  // namespace s3re::game
-namespace s3re::game::ui {}  // namespace s3re::game::ui
-
 namespace s3re::game::lobby_handlers {
 
 using lobby::LobbySession;

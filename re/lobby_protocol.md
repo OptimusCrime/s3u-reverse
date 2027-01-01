@@ -246,7 +246,7 @@ dispatch [V]:
   last, at **60000 ms** (+0x2a8, default) the peer goes to state 7.
   `AdjustConnectionTimeout` (sent as id 254) changes it, e.g. to 600000 ms
   while a game runs (`CLobbyManager::UnlinkGameGroups` 0x454c20 ->
-  `CLobbyClient::Forward_5cba60`).
+  `CLobbyClient::AdjustConnectionTimeout`).
 
 **What a server needs** [I]: per client address a mirror of this state
 machine: answer block 1 with its own `CLMOpenConnection`, number its own

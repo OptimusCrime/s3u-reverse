@@ -112,7 +112,7 @@ framework::CSurface::~CSurface() noexcept(false) {
 
 framework::CLandscapeSurface::~CLandscapeSurface() noexcept(false) = default;
 
-std::uint32_t framework::CLandscapeSurface::RestoreIfLost() { return COffscreenSurface::RestoreIfLost(); }
+bool framework::CLandscapeSurface::RestoreIfLost() { return COffscreenSurface::RestoreIfLost(); }
 
 namespace {
 

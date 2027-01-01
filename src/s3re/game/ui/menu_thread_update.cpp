@@ -55,7 +55,7 @@ constexpr std::uint32_t kIntroCD = 1;                 // and for the intro video
 constexpr std::uint32_t kGoodsObjectiveMinutes = 60;  // NewGame's last argument
 constexpr std::uint32_t kIntroVideoDirectory = 0;     // GetCDVideoDirectory's argument
 constexpr std::uint32_t kWaitKindMenu = 6;            // App::WaitTime's kind
-constexpr std::uint8_t kEventCodeIgnored = 0x10;      // dropped when GameConfig::Byte58
+constexpr std::uint8_t kEventCodeIgnored = 0x10;      // dropped when GameConfig::IsFairVersion
 constexpr std::uint8_t kEventCodeTick = 0x30;         // sent on the timer / shared data's event
 constexpr std::uint32_t kNetStateGameStarts = 6;
 
@@ -145,7 +145,7 @@ void DispatchEvents(CDrawThread* self, Event& event) {
             continue;
         }
         event = self->PopEvent();
-        if (static_cast<std::uint8_t>(g_config.get().Byte58()) != 0 && event.type == kEventCodeIgnored) {
+        if (static_cast<std::uint8_t>(g_config.get().IsFairVersion()) != 0 && event.type == kEventCodeIgnored) {
             continue;
         }
         self->Element()->OnMessage(event);
@@ -206,7 +206,7 @@ void MenuDrawThread_Update(CDrawThread* self, std::uint32_t redraw) {
     Event event{};
     DispatchEvents(self, event);
 
-    if (signalled == &self->timer || signalled == self->shared->net_from_event) {
+    if (signalled == &self->timer || signalled == self->shared->net_from_event.get()) {
         event.type = kEventCodeTick;
         self->Element()->OnMessage(event);
     }

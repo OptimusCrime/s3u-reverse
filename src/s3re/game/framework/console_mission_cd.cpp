@@ -1,50 +1,4 @@
-// CConsoleThread::InstallMissionCDGraphics (0x00409270, Dirk\Console.cpp;
-// was App_sub_409270): thiscall, `this` unused, no arguments, void (the
-// caller CConsoleThread::OnStart 0x40b3f0 ignores EAX). With the Mission CD
-// installed (GameConfig::HasMissionCD 0x413bc0), makes sure its graphics file
-// Gfx\Siedler3_60.f8007e01f.dat exists; if not, it copies the file from the
-// CD and starts Update.exe to convert the graphics, then ends the game:
-//
-//   if !g_config.HasMissionCD(): return;
-//   temp = g_gameFolder + file (0x401c70); h = FindFirstFileA(temp, &data);
-//   temp erased and freed (0x407b10, 0x402170);
-//   h != INVALID_HANDLE_VALUE: VERIFY(bResult = FindClose(h)) (line 0x482);
-//     return;
-//   MessageBoxA(0, "Some files are missing ...", "The Settlers III",
-//     MB_OKCANCEL | MB_ICONEXCLAMATION) == IDCANCEL: exit(-1);
-//   while !g_config.FindCDByValue(2) (0x4131b0): MessageBoxA("Please insert
-//     the Mission CD", same) != IDOK: exit(-1);
-//   try {
-//     dst = g_gameFolder + file; cd = g_config.PathString(2) (0x412b00, the
-//     CD drive); src = cd + "S3Update\S3_60.dat";
-//     VERIFY(CopyFileA(src, dst, FALSE)) (line 0x496);
-//     src, cd, dst erased and freed;
-//   } catch (Win32::CHResult* e) {
-//     e's code (0x613900) == 0x80070003 (ERROR_PATH_NOT_FOUND):
-//       MessageBoxA(0, "Your installation is corrupt ...", "The Settlers
-//       III", MB_OK); e deleted; exit(-1);
-//     otherwise rethrown;
-//   }
-//   p = g_gameFolder + file; VERIFY(SetFileAttributesA(p,
-//     FILE_ATTRIBUTE_NORMAL)) (line 0x4a3); p erased and freed;
-//   DebugLog "PATCH: Starte Convert";
-//   VERIFY(DuplicateHandle(GetCurrentProcess() x3, &handle,
-//     PROCESS_ALL_ACCESS, TRUE, 0)) (line 0x4aa; the three calls made in
-//     argument order, right to left);
-//   sprintf(number, "%u", handle);
-//   _execl(g_gameFolder + "update.exe", "\"" + g_gameFolder + "update.exe"
-//     + "\"", the same for "s3.exe" and "fileconvert.exe", "gfx",
-//     "565to555", number, 0) (each quoted path built by 0x408e50, 0x4077f0,
-//     0x401c70 into three temporaries, all destroyed by ~string 0x401b60
-//     in reverse order after the call);
-//   MessageBoxA(0, "There was an error during execution of FileConvert.exe
-//     ...", "Siedler3 Patch Info", MB_ICONHAND); exit(-1).
-//
-// VERIFY(expr): when false, loc = string("") (string_default 0x407880 and
-// two temporaries) and Win32::ThrowWin32Error(expr text, Console.cpp, line,
-// GetLastError(), &loc) (0x610de0, throws a Win32::CHResult*); the unwind
-// destroys loc (~string 0x401b60) and the strings of the enclosing block
-// (~string).
+// The graphics file of the Mission CD, fetched and converted when it is missing (the original's Dirk\Console.cpp).
 
 #include "game/framework/win32_throwers.h"
 #include "host/game_start.h"
@@ -70,9 +24,6 @@
 #include <cstring>
 #include <string>
 
-// Our replacements called here.
-namespace s3re::host {}  // namespace s3re::host
-
 namespace s3re::game {
 
 namespace {
@@ -93,15 +44,12 @@ constexpr std::size_t kNumberBytes = 0x400;
 constexpr std::size_t kFindDataBytes = 0x140;  // WIN32_FIND_DATAA
 constexpr int kExitFailure = -1;
 
-bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
-
 [[noreturn]] void Exit(int code) {
     host::HostExit(code);
     S3RE_UNREACHABLE();
 }
 
-// VERIFY(expression) failed: loc = string(""), then ThrowWin32Error; the
-// unwind destroys loc.
+// Reports a failed system function as the original's VERIFY macro does.
 [[noreturn]] void ThrowVerifyFailed(const char* expression, std::uint32_t line) {
     const std::uint32_t error = LastSystemError();
     const std::string location(texts::kEmpty.c_str());
@@ -111,7 +59,6 @@ bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
 std::string MissionFile() { return g_gameFolder.get() + texts::kMissionGfxFile.c_str(); }
 
-// 0x4092ab..0x4093a9: true when the file exists.
 bool MissionFileExists() {
     std::uint8_t data[kFindDataBytes];
     void* const find = FindFirst(MissionFile().c_str(), data);
@@ -124,19 +71,18 @@ bool MissionFileExists() {
     return true;
 }
 
-// 0x4093e8..0x409427: the questions; the game ends when the player cancels.
+// Asks for the CD until it is there; the game ends when the player cancels.
 void AskForMissionCD() {
     if (AskUser(nullptr, texts::kMissionFilesMissing, texts::kTheSettlers3, kBoxQuestion) == kIdCancel) {
         Exit(kExitFailure);
     }
-    while (!AlOf(g_config.get().FindCDByValue(kCDDrive))) {
+    while (!g_config.get().FindCDByValue(kCDDrive)) {
         if (AskUser(nullptr, texts::kInsertMissionCD, texts::kTheSettlers3, kBoxQuestion) != kIdOk) {
             Exit(kExitFailure);
         }
     }
 }
 
-// 0x40942d..0x4095d2: the try block (states 6..17).
 void CopyMissionFile() {
     const std::string source = g_config.get().PathString(kCDDrive) + texts::kMissionCDUpdateFile.c_str();
     if (CopyFileTo(source.c_str(), MissionFile().c_str(), 0) == 0) {
@@ -144,7 +90,7 @@ void CopyMissionFile() {
     }
 }
 
-// The catch block 0x409a0e (called from it).
+// Without the folder on the CD the installation is broken: a message, and the game ends.
 void HandleCopyError(framework::CHResult* exception) {
     if (exception->GetCode() == kPathNotFound) {
         AskUser(nullptr, texts::kInstallationCorrupt, texts::kTheSettlers3, kBoxOk);
@@ -161,7 +107,6 @@ void TryCopyMissionFile() {
     }
 }
 
-// 0x4095da..0x4096fa.
 void MakeMissionFileWritable() {
     if (SetFileFlags(MissionFile().c_str(), kFileAttributeNormal) == 0) {
         ThrowVerifyFailed(texts::kVerifySetMissionFileAttributes, kLineSetAttributes);
@@ -173,7 +118,7 @@ std::string QuotedPath(const std::string& name) {
     return std::string(texts::kDoubleQuote.c_str()) + g_gameFolder.get() + name + texts::kDoubleQuote.c_str();
 }
 
-// 0x4096ff..0x409a09: Update.exe converts the graphics; the game ends.
+// Update.exe converts the graphics; the game ends.
 [[noreturn]] void RunFileConvert() {
     DebugLog(texts::kPatchStartConvert);
     void* const targetProcess = ThisProgram();
@@ -198,12 +143,10 @@ std::string QuotedPath(const std::string& name) {
 
 }  // namespace
 
-// Purpose: At startup with the Mission CD installed, checks that its
-// graphics file is there; if not, asks for the CD, copies the file and
-// starts Update.exe (with FileConvert.exe) to convert it, then ends the
-// game.
+// At startup with the Mission CD installed, checks that its graphics file (Gfx\Siedler3_60.f8007e01f.dat) is there; if
+// not, asks for the CD, copies the file and starts Update.exe (with FileConvert.exe) to convert it, then ends the game.
 void CConsoleThread::InstallMissionCDGraphics() {
-    if (!AlOf(g_config.get().HasMissionCD())) {
+    if (!g_config.get().HasMissionCD()) {
         return;
     }
     if (MissionFileExists()) {

@@ -1,7 +1,7 @@
 #pragma once
 
-// A network game's session: looking for the others' sessions, opening or joining one, its players, and the
-// messages between them. (Until 2027-01-01 this had the shape of Windows' DirectPlay.)
+// A network game's session: looking for the others' sessions, opening or joining one, its players, and the messages
+// between them.
 //
 // An object is one computer's side. Its thread receives, answers and searches (play_transport.h); the game's threads
 // call the functions here, which take the messages out of the players' queues. A call that fails throws the game's
