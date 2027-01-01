@@ -15,10 +15,8 @@
 // Then it closes the file; false if the file had an error before or after
 // closing.
 //
-// Each chunk is built in a heap buffer (the game's operator new, freed after
-// the write; "out of memory" with the chunk's label and the source line
-// otherwise). Quirks kept:
-//  - Fields the original doesn't write keep the heap block's old bytes:
+// Each chunk is built in an object of its own. Quirks:
+//  - Fields the original doesn't write kept the heap block's old bytes, ours are 0:
 //    chunk 0 after the map name's zero, chunk 1 +0x22..+0x23 and each player
 //    name after its zero. (The original SaveSetup leaves stack bytes in its
 //    chunks 0x14 and 0x1a; ours, game_settings_players.cpp, writes 0 there.)
@@ -52,6 +50,8 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <memory>
+#include <vector>
 
 namespace s3re::game {
 
@@ -60,31 +60,9 @@ using fileformats::CMapFile;
 using fileformats::SaveChunk;
 
 // Our replacements called here.
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);   // framework/win32_errors.cpp
 std::uint32_t AI_SaveGlobals(ai::ComputerPlayer* self, fileformats::CMapFile* file);  // ai/ai_state.cpp
 
 namespace {
-
-// The source lines of the out-of-memory reports, one per chunk buffer.
-constexpr std::int32_t kLineHeader = 603;
-constexpr std::int32_t kLineGeneral = 621;
-constexpr std::int32_t kLineEvents = 666;
-constexpr std::int32_t kLineSectors = 689;
-constexpr std::int32_t kLinePlayer = 705;
-constexpr std::int32_t kLineSettlers = 717;
-constexpr std::int32_t kLineBuildings = 727;
-constexpr std::int32_t kLinePiles = 737;
-constexpr std::int32_t kLineDiggerTab = 747;
-constexpr std::int32_t kLineActiveSettlers = 762;
-constexpr std::int32_t kLineTrade = 773;
-constexpr std::int32_t kLineTimer = 783;
-constexpr std::int32_t kLineMessages = 793;
-constexpr std::int32_t kLineWarMap = 804;
-constexpr std::int32_t kLineVictoryConditions = 824;
-constexpr std::int32_t kLinePlayerColours = 834;
-constexpr std::int32_t kLineProdStat = 844;
-constexpr std::int32_t kLineObjective = 854;
-constexpr std::int32_t kLineObjectiveTimeout = 864;
 
 constexpr std::uint32_t kColourEntries = 20;
 
@@ -105,18 +83,6 @@ static_assert(sizeof(EventsHeader) == 0x10);
 // The fixed part of chunk 4 ("sectors"); the areas are the tail.
 constexpr std::uint32_t kSectorsHeaderBytes = offsetof(fileformats::SaveSectorsChunk, areas);
 
-// A chunk buffer from the game's heap (operator new 0x61efb9); out of
-// memory: Win32::ThrowOutOfMemory(label, "...GameDataSave.cpp", line).
-// The buffer is not cleared.
-template <typename Chunk>
-Chunk* NewChunk(std::uint32_t bytes, const GameText& label, std::int32_t line) {
-    void* buffer = msvc6::GameOperatorNew(bytes);
-    if (buffer == nullptr) {
-        Win32_ThrowOutOfMemory(label.c_str(), texts::kGameDataSaveFile.c_str(), line);
-    }
-    return static_cast<Chunk*>(buffer);
-}
-
 // The chunk header the original writes as two words and the size.
 void SetHeader(ChunkHeader& header, SaveChunk type, std::uint32_t subIndex, std::uint32_t size) {
     header.key = fileformats::ChunkKey(static_cast<std::uint32_t>(type), subIndex);
@@ -136,8 +102,6 @@ void WriteChunkWithTail(CMapFile* file, SaveChunk type, std::uint32_t subIndex, 
 void WriteChunkData(CMapFile* file, SaveChunk type, std::uint32_t subIndex, std::uint32_t bytes, const void* data) {
     file->WriteChunkData(static_cast<std::uint32_t>(type), subIndex, bytes, static_cast<const std::uint8_t*>(data));
 }
-
-void FreeChunk(void* chunk) { msvc6::GameOperatorDelete(chunk); }
 
 // strcpy, as the original's inlined repne scasb / rep movs: no bound.
 void CopyText(char* target, const char* text) {
@@ -161,8 +125,7 @@ void OpenSaveFile(CMapFile* file, const std::string* name) {
 
 // 0x509e26..0x50a03c: chunk 0 ("desc").
 void WriteHeader(CGameData* world, CMapFile* file) {
-    auto* header = NewChunk<fileformats::SaveHeaderChunk>(sizeof(fileformats::SaveHeaderChunk), texts::kSaveLabelDesc,
-                                                          kLineHeader);
+    const auto header = std::make_unique<fileformats::SaveHeaderChunk>();
     SetHeader(*header, SaveChunk::Header, 0, sizeof(fileformats::SaveHeaderChunk));
     header->version = g_versionNumber;
     header->build_info[0] = g_buildInfo[0];
@@ -172,14 +135,12 @@ void WriteHeader(CGameData* world, CMapFile* file) {
     header->save_time = msvc6::SecondsNow();
     std::string mapName = g_gameSettings->MapName();
     CopyText(header->map_name, mapName.c_str());
-    WriteChunk(file, SaveChunk::Header, header);
-    FreeChunk(header);
+    WriteChunk(file, SaveChunk::Header, header.get());
 }
 
 // 0x50a060..0x50a269: chunk 1 ("general").
 void WriteGeneral(CGameData* world, CMapFile* file) {
-    auto* general = NewChunk<fileformats::SaveGeneralChunk>(sizeof(fileformats::SaveGeneralChunk),
-                                                            texts::kSaveLabelGeneral, kLineGeneral);
+    const auto general = std::make_unique<fileformats::SaveGeneralChunk>();
     SetHeader(*general, SaveChunk::General, 0, sizeof(fileformats::SaveGeneralChunk));
     general->camera_drawn_x = world->camera_drawn_x;
     general->camera_drawn_y = world->camera_drawn_y;
@@ -209,23 +170,21 @@ void WriteGeneral(CGameData* world, CMapFile* file) {
     general->tutorial_wait = world->tutorial_wait;
     general->tutorial_step = world->tutorial_step;
     general->warmap_max_player = world->warmap_max_player;
-    WriteChunk(file, SaveChunk::General, general);
-    FreeChunk(general);
+    WriteChunk(file, SaveChunk::General, general.get());
 }
 
 // 0x50a269..0x50a32f: chunks 2/0 (pending events) and 2/1 (events), one
 // header buffer for both.
 void WriteEvents(CGameData* world, CMapFile* file) {
-    auto* events = NewChunk<EventsHeader>(sizeof(EventsHeader), texts::kSaveLabelEvents, kLineEvents);
+    const auto events = std::make_unique<EventsHeader>();
     SetHeader(*events, SaveChunk::Events, 0, sizeof(EventsHeader) + sizeof(world->pending_events));
     events->read = world->pending_event_index.read;
     events->write = world->pending_event_index.write;
-    WriteChunkWithTail(file, SaveChunk::Events, 0, events, sizeof(world->pending_events), world->pending_events);
+    WriteChunkWithTail(file, SaveChunk::Events, 0, events.get(), sizeof(world->pending_events), world->pending_events);
     SetHeader(*events, SaveChunk::Events, 1, sizeof(EventsHeader) + sizeof(world->events));
     events->read = world->event_index.read;
     events->write = world->event_index.write;
-    WriteChunkWithTail(file, SaveChunk::Events, 1, events, sizeof(world->events), world->events);
-    FreeChunk(events);
+    WriteChunkWithTail(file, SaveChunk::Events, 1, events.get(), sizeof(world->events), world->events);
 }
 
 // 0x50a32f..0x50a376: one chunk per tile row (the map size is re-read
@@ -240,8 +199,7 @@ void WriteTiles(CGameData* world, CMapFile* file) {
 // 0x50a376..0x50a480: chunk 4 ("sectors"); the size counts area_high_water
 // + 1 areas, which go out as the tail.
 void WriteSectors(CGameData* world, CMapFile* file) {
-    auto* sectors =
-        NewChunk<fileformats::SaveSectorsChunk>(kSectorsHeaderBytes, texts::kSaveLabelSectors, kLineSectors);
+    const auto sectors = std::make_unique<fileformats::SaveSectorsChunk>();
     const std::uint32_t areaBytes = (world->area_high_water + 1) * sizeof(layout::Area);
     SetHeader(*sectors, SaveChunk::Sectors, 0, kSectorsHeaderBytes + areaBytes);
     sectors->walk_region_high_water = world->walk_region_high_water;
@@ -252,131 +210,112 @@ void WriteSectors(CGameData* world, CMapFile* file) {
     std::memcpy(sectors->ids4096_used, world->ids4096_used, sizeof(sectors->ids4096_used));
     std::memcpy(sectors->wide_region_used, world->wide_region_used, sizeof(sectors->wide_region_used));
     // The size is computed again from the world (the same value).
-    WriteChunkWithTail(file, SaveChunk::Sectors, 0, sectors, (world->area_high_water + 1) * sizeof(layout::Area),
+    WriteChunkWithTail(file, SaveChunk::Sectors, 0, sectors.get(), (world->area_high_water + 1) * sizeof(layout::Area),
                        world->areas);
-    FreeChunk(sectors);
 }
 
 // 0x50a480..0x50a508: chunk 6 ("player").
 void WritePlayers(CGameData* world, CMapFile* file) {
-    auto* players = NewChunk<fileformats::SavePlayerChunk>(sizeof(fileformats::SavePlayerChunk),
-                                                           texts::kSaveLabelPlayer, kLinePlayer);
+    const auto players = std::make_unique<fileformats::SavePlayerChunk>();
     SetHeader(*players, SaveChunk::Player, 0, sizeof(fileformats::SavePlayerChunk));
     players->local_player = world->local_player;
     std::memcpy(players->player_races, world->player_races, sizeof(players->player_races));
     static_assert(sizeof(players->players) == sizeof(world->players));
     std::memcpy(players->players, world->players, sizeof(players->players));
-    WriteChunk(file, SaveChunk::Player, players);
-    FreeChunk(players);
+    WriteChunk(file, SaveChunk::Player, players.get());
 }
 
 // Chunks 7, 8, 9, 13, 14: the high-water mark in a 12-byte header buffer,
 // the records 0..high water as the tail. The original reads the mark from
 // the world for the size, the header field and the tail size.
 template <typename Record>
-void WriteTable(CMapFile* file, SaveChunk type, const std::uint32_t& highWater, const Record* records,
-                const GameText& label, std::int32_t line) {
-    auto* table = NewChunk<TableHeader>(sizeof(TableHeader), label, line);
+void WriteTable(CMapFile* file, SaveChunk type, const std::uint32_t& highWater, const Record* records) {
+    const auto table = std::make_unique<TableHeader>();
     SetHeader(*table, type, 0, highWater * sizeof(Record) + sizeof(TableHeader) + sizeof(Record));
     table->high_water = highWater;
-    WriteChunkWithTail(file, type, 0, table, (highWater + 1) * sizeof(Record), records);
-    FreeChunk(table);
+    WriteChunkWithTail(file, type, 0, table.get(), (highWater + 1) * sizeof(Record), records);
 }
 
 // 0x50a6a5..0x50a73c: chunk 10 ("diggertab").
 void WriteDiggerTab(CGameData* world, CMapFile* file) {
-    auto* digger = NewChunk<fileformats::SaveDiggerTabChunk>(sizeof(fileformats::SaveDiggerTabChunk),
-                                                             texts::kSaveLabelDiggerTab, kLineDiggerTab);
+    const auto digger = std::make_unique<fileformats::SaveDiggerTabChunk>();
     SetHeader(*digger, SaveChunk::DiggerTab, 0, sizeof(fileformats::SaveDiggerTabChunk));
     static_assert(sizeof(digger->digger_footprints) == sizeof(world->digger_footprints));
     static_assert(sizeof(digger->site_cache) == sizeof(world->site_cache));
     std::memcpy(digger->digger_footprints[0], world->digger_footprints[0], sizeof(digger->digger_footprints[0]));
     std::memcpy(digger->digger_footprints[1], world->digger_footprints[1], sizeof(digger->digger_footprints[1]));
     std::memcpy(digger->site_cache, world->site_cache, sizeof(digger->site_cache));
-    WriteChunk(file, SaveChunk::DiggerTab, digger);
-    FreeChunk(digger);
+    WriteChunk(file, SaveChunk::DiggerTab, digger.get());
 }
 
 // 0x50a75d..0x50a7d9: chunk 12 ("activesettlers").
 void WriteActiveSettlers(CGameData* world, CMapFile* file) {
-    auto* lists = NewChunk<fileformats::SaveActiveSettlersChunk>(sizeof(fileformats::SaveActiveSettlersChunk),
-                                                                 texts::kSaveLabelActiveSettlers, kLineActiveSettlers);
+    const auto lists = std::make_unique<fileformats::SaveActiveSettlersChunk>();
     SetHeader(*lists, SaveChunk::ActiveSettlers, 0, sizeof(fileformats::SaveActiveSettlersChunk));
     static_assert(sizeof(lists->active_settlers) == sizeof(world->active_settlers));
     static_assert(sizeof(lists->active_settler_counts) == sizeof(world->active_settler_counts));
     std::memcpy(lists->active_settlers, world->active_settlers, sizeof(lists->active_settlers));
     std::memcpy(lists->active_settler_counts, world->active_settler_counts, sizeof(lists->active_settler_counts));
-    WriteChunk(file, SaveChunk::ActiveSettlers, lists);
-    FreeChunk(lists);
+    WriteChunk(file, SaveChunk::ActiveSettlers, lists.get());
 }
 
 // 0x50a8e3..0x50a95f: chunk 15 ("messages").
 void WriteMessages(CGameData* world, CMapFile* file) {
-    auto* messages = NewChunk<fileformats::SaveMessagesChunk>(sizeof(fileformats::SaveMessagesChunk),
-                                                              texts::kSaveLabelMessages, kLineMessages);
+    const auto messages = std::make_unique<fileformats::SaveMessagesChunk>();
     SetHeader(*messages, SaveChunk::Messages, 0, sizeof(fileformats::SaveMessagesChunk));
     static_assert(sizeof(messages->notifications) == sizeof(world->notifications));
     static_assert(sizeof(messages->notification_timers) == sizeof(world->notification_timers));
     std::memcpy(messages->notifications, world->notifications, sizeof(messages->notifications));
     std::memcpy(messages->notification_timers, world->notification_timers, sizeof(messages->notification_timers));
-    WriteChunk(file, SaveChunk::Messages, messages);
-    FreeChunk(messages);
+    WriteChunk(file, SaveChunk::Messages, messages.get());
 }
 
 // 0x50a95f..0x50a9db: chunk 16 ("warmap").
 void WriteWarMap(CGameData* world, CMapFile* file) {
-    auto* warMap = NewChunk<fileformats::SaveWarMapChunk>(sizeof(fileformats::SaveWarMapChunk), texts::kSaveLabelWarMap,
-                                                          kLineWarMap);
+    const auto warMap = std::make_unique<fileformats::SaveWarMapChunk>();
     SetHeader(*warMap, SaveChunk::WarMap, 0, sizeof(fileformats::SaveWarMapChunk));
     static_assert(sizeof(warMap->warmap_a) == sizeof(world->warmap_a));
     static_assert(sizeof(warMap->warmap_b) == sizeof(world->warmap_b));
     std::memcpy(warMap->warmap_a, world->warmap_a, sizeof(warMap->warmap_a));
     std::memcpy(warMap->warmap_b, world->warmap_b, sizeof(warMap->warmap_b));
-    WriteChunk(file, SaveChunk::WarMap, warMap);
-    FreeChunk(warMap);
+    WriteChunk(file, SaveChunk::WarMap, warMap.get());
 }
 
 // A chunk of `bufferBytes` whose data are `bytes` copied from `source`,
 // with `size` in its header (0x18, 0x19, 0x1c).
-void WriteCopy(CMapFile* file, SaveChunk type, std::uint32_t size, const void* source, std::uint32_t bytes,
-               const GameText& label, std::int32_t line) {
-    auto* chunk = NewChunk<fileformats::SaveDataChunk>(sizeof(ChunkHeader) + bytes, label, line);
-    SetHeader(*chunk, type, 0, size);
-    std::memcpy(chunk->data, source, bytes);
-    WriteChunk(file, type, chunk);
-    FreeChunk(chunk);
+void WriteCopy(CMapFile* file, SaveChunk type, std::uint32_t size, const void* source, std::uint32_t bytes) {
+    std::vector<std::uint8_t> chunk(sizeof(ChunkHeader) + bytes);
+    ChunkHeader header;
+    SetHeader(header, type, 0, size);
+    std::memcpy(chunk.data(), &header, sizeof(header));
+    std::memcpy(chunk.data() + sizeof(header), source, bytes);
+    WriteChunk(file, type, reinterpret_cast<const ChunkHeader*>(chunk.data()));
 }
 
 // 0x50a9ff..0x50abd3: the chunks the loader reads by version.
 void WriteVersionedChunks(CGameData* world, CMapFile* file) {
     WriteCopy(file, SaveChunk::VictoryConditions, sizeof(ChunkHeader) + sizeof(world->victory_conditions),
-              &world->victory_conditions, sizeof(world->victory_conditions), texts::kSaveLabelVictoryConditions,
-              kLineVictoryConditions);
+              &world->victory_conditions, sizeof(world->victory_conditions));
     // The colours: 20 indexes (40 bytes) copied, but the header's size is
     // 40 bytes *with* the header, so the file holds only the first 16
     // (LoadSaveGame then reads 8 bytes past the chunk).
     constexpr std::uint32_t kColourBytes = kColourEntries * sizeof(std::uint16_t);
-    WriteCopy(file, SaveChunk::PlayerColours, kColourBytes, &g_playerColourIndex[0], kColourBytes,
-              texts::kSaveLabelPlayerColors, kLinePlayerColours);
+    WriteCopy(file, SaveChunk::PlayerColours, kColourBytes, &g_playerColourIndex[0], kColourBytes);
     static_assert(sizeof(world->statistics) == 0x2d000);
     WriteCopy(file, SaveChunk::ProdStat, sizeof(ChunkHeader) + sizeof(world->statistics), world->statistics,
-              sizeof(world->statistics), texts::kSaveLabelProdStat, kLineProdStat);
+              sizeof(world->statistics));
 
     // objectives_enabled and the 7 objective ids, two dwords in the original.
     static_assert(offsetof(CGameData, objectives) == offsetof(CGameData, objectives_enabled) + 1);
-    auto* objective = NewChunk<fileformats::SaveObjectiveChunk>(sizeof(fileformats::SaveObjectiveChunk),
-                                                                texts::kSaveLabelObjective, kLineObjective);
+    const auto objective = std::make_unique<fileformats::SaveObjectiveChunk>();
     SetHeader(*objective, SaveChunk::NewGameObjective, 0, sizeof(fileformats::SaveObjectiveChunk));
     std::memcpy(objective->objectives, &world->objectives_enabled, sizeof(objective->objectives));
-    WriteChunk(file, SaveChunk::NewGameObjective, objective);
-    FreeChunk(objective);
+    WriteChunk(file, SaveChunk::NewGameObjective, objective.get());
 
-    auto* timeout = NewChunk<fileformats::SaveTimeoutChunk>(sizeof(fileformats::SaveTimeoutChunk),
-                                                            texts::kSaveLabelObjectiveTimeout, kLineObjectiveTimeout);
+    const auto timeout = std::make_unique<fileformats::SaveTimeoutChunk>();
     SetHeader(*timeout, SaveChunk::NewGameObjectiveTimeout, 0, sizeof(fileformats::SaveTimeoutChunk));
     timeout->objective_timeout = world->objective_timeout;
-    WriteChunk(file, SaveChunk::NewGameObjectiveTimeout, timeout);
-    FreeChunk(timeout);
+    WriteChunk(file, SaveChunk::NewGameObjectiveTimeout, timeout.get());
 }
 
 }  // namespace
@@ -402,17 +341,15 @@ bool CLogicThread::SaveGame(const std::string* name) {
     WriteTiles(world, file);
     WriteSectors(world, file);
     WritePlayers(world, file);
-    WriteTable(file, SaveChunk::Settlers, world->settler_high_water, world->settlers, texts::kSaveLabelSettler,
-               kLineSettlers);
-    WriteTable(file, SaveChunk::Buildings, world->building_high_water, world->buildings, texts::kSaveLabelBuildings,
-               kLineBuildings);
-    WriteTable(file, SaveChunk::Piles, world->pile_high_water, world->piles, texts::kSaveLabelPiles, kLinePiles);
+    WriteTable(file, SaveChunk::Settlers, world->settler_high_water, world->settlers);
+    WriteTable(file, SaveChunk::Buildings, world->building_high_water, world->buildings);
+    WriteTable(file, SaveChunk::Piles, world->pile_high_water, world->piles);
     WriteDiggerTab(world, file);
     // 0x50a73c..0x50a75d: chunk 11, the minimap.
     WriteChunkData(file, SaveChunk::Minimap, 0, sizeof(world->minimap), world->minimap);
     WriteActiveSettlers(world, file);
-    WriteTable(file, SaveChunk::Trade, world->trade_high_water, world->trades, texts::kSaveLabelTrade, kLineTrade);
-    WriteTable(file, SaveChunk::Timer, world->timer_high_water, world->timers, texts::kSaveLabelTimer, kLineTimer);
+    WriteTable(file, SaveChunk::Trade, world->trade_high_water, world->trades);
+    WriteTable(file, SaveChunk::Timer, world->timer_high_water, world->timers);
     WriteMessages(world, file);
     WriteWarMap(world, file);
     // 0x50a9de..0x50a9ff: the computer players' state.

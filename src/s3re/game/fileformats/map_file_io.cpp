@@ -77,12 +77,11 @@
 #include <cstring>
 #include <new>
 #include <string>
+#include <vector>
 
 namespace s3re::game {
 
 // Our replacements called here.
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // framework/win32_errors.cpp
 
 using fileformats::ChunkHeader;
 using fileformats::CMapFileStream;
@@ -104,10 +103,6 @@ void EncodeChunkData(std::uint8_t* data, std::uint32_t begin, std::uint32_t end,
 }  // namespace fileformats
 
 namespace {
-
-constexpr std::int32_t kWriteChunkLine = 494;          // 0x1ee
-constexpr std::int32_t kWriteChunkWithTailLine = 529;  // 0x211
-constexpr std::int32_t kWriteChunkDataLine = 562;      // 0x232
 
 constexpr std::uint32_t kInvalidArgument = 0x80070057;  // E_INVALIDARG
 constexpr std::uint32_t kStreamModeReadWrite = 3;
@@ -151,15 +146,6 @@ std::uint32_t ChecksumFile(CMapFileStream* stream, std::uint32_t* buffer) {
     }
     StreamSeek(stream, 0, kSeekFromStart);
     return checksum;
-}
-
-// A buffer for one chunk being written ("lpTemp").
-std::uint8_t* NewTempBuffer(std::uint32_t size, std::int32_t line) {
-    auto* buffer = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(size));
-    if (buffer == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kTempName.c_str(), texts::kSaveGamesFile.c_str(), line);
-    }
-    return buffer;
 }
 
 }  // namespace
@@ -244,12 +230,12 @@ void fileformats::CMapFile::Close() {
 // savegame being written.
 void fileformats::CMapFile::WriteChunk(std::uint32_t type, std::uint32_t /*subIndex*/, const ChunkHeader* chunk) {
     const std::uint32_t size = chunk->size;
-    std::uint8_t* buffer = NewTempBuffer(size, kWriteChunkLine);
-    std::memcpy(buffer, chunk, size);
-    fileformats::EncodeChunkData(buffer, sizeof(ChunkHeader), size, static_cast<std::uint8_t>(type), kEncodeCounter);
+    std::vector<std::uint8_t> buffer(size);
+    std::memcpy(buffer.data(), chunk, size);
+    fileformats::EncodeChunkData(buffer.data(), sizeof(ChunkHeader), size, static_cast<std::uint8_t>(type),
+                                 kEncodeCounter);
     StreamSeek(&stream, 0, kSeekFromEnd);
-    StreamWrite(&stream, buffer, size);
-    msvc6::GameOperatorDelete(buffer);
+    StreamWrite(&stream, buffer.data(), size);
 }
 
 // Purpose: appends a chunk made of a header part and a separate tail
@@ -258,13 +244,13 @@ void fileformats::CMapFile::WriteChunkWithTail(std::uint32_t type, std::uint32_t
                                                std::uint32_t tailSize, const std::uint8_t* tail) {
     const std::uint32_t size = chunk->size;
     StreamSeek(&stream, 0, kSeekFromEnd);
-    std::uint8_t* buffer = NewTempBuffer(size, kWriteChunkWithTailLine);
+    std::vector<std::uint8_t> buffer(size);
     const std::uint32_t head = size - tailSize;
-    std::memcpy(buffer, chunk, head);
-    std::memcpy(buffer + head, tail, tailSize);
-    fileformats::EncodeChunkData(buffer, sizeof(ChunkHeader), size, static_cast<std::uint8_t>(type), kEncodeCounter);
-    StreamWrite(&stream, buffer, size);
-    msvc6::GameOperatorDelete(buffer);
+    std::memcpy(buffer.data(), chunk, head);
+    std::memcpy(buffer.data() + head, tail, tailSize);
+    fileformats::EncodeChunkData(buffer.data(), sizeof(ChunkHeader), size, static_cast<std::uint8_t>(type),
+                                 kEncodeCounter);
+    StreamWrite(&stream, buffer.data(), size);
 }
 
 // Purpose: appends raw data as a chunk to a savegame (the tile rows and
@@ -276,11 +262,10 @@ void fileformats::CMapFile::WriteChunkData(std::uint32_t type, std::uint32_t sub
     StreamSeek(&stream, 0, kSeekFromEnd);
     StreamWrite(&stream, &header.key, 4);
     StreamWrite(&stream, &header.size, 4);
-    std::uint8_t* buffer = NewTempBuffer(size, kWriteChunkDataLine);
-    std::memcpy(buffer, data, size);
-    fileformats::EncodeChunkData(buffer, 0, size, static_cast<std::uint8_t>(type), kDataEncodeCounter);
-    StreamWrite(&stream, buffer, size);
-    msvc6::GameOperatorDelete(buffer);
+    std::vector<std::uint8_t> buffer(size);
+    std::memcpy(buffer.data(), data, size);
+    fileformats::EncodeChunkData(buffer.data(), 0, size, static_cast<std::uint8_t>(type), kDataEncodeCounter);
+    StreamWrite(&stream, buffer.data(), size);
 }
 
 S3RE_METHOD(0x004a5a70, fileformats::CMapFile::CMapFile);
