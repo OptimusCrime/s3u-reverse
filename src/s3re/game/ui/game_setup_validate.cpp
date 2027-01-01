@@ -127,7 +127,7 @@ bool LadderMapRejected(CGameSetupDialog* self) {
 
 // The ladder rules (see the header); false after a message.
 bool CheckLadder(CGameSetupDialog* self) {
-    const std::string& saved = g_mapDirSavedMulti.get();
+    const std::string& saved = g_mapDirSavedMulti;
     if (self->map_folder == saved) {
         return true;
     }

@@ -64,15 +64,12 @@ constexpr std::uint32_t kOpenMode = 1;
 constexpr std::uint32_t kCommandStartGame = 0x17;  // the command PostCommand sends (probably "start the game")
 constexpr std::uint32_t kNewGameLast = 60;         // NewGame's 13th argument
 
-// The static string "Tutorial\t1.map" (0x7a9648).
-std::string* TutorialMapName() { return &g_tutorialMapName.get(); }
-
 // The CD is there (PromptForCD returned a non-empty string).
 bool CdPresent(const CMainMenu* menu) { return !menu->draw_thread->PromptForCD(kCdPromptMode, kCdPromptFlag).empty(); }
 
 // map->Open(g_gameFolder + "\Map\" + "Tutorial\t1.map", 1).
 void OpenTutorialMap(fileformats::CMapFile* map) {
-    const std::string path = g_gameFolder.get() + texts::kMapSubfolder.c_str() + *TutorialMapName();
+    const std::string path = g_gameFolder.get() + texts::kMapSubfolder.c_str() + g_tutorialMapName;
     map->Open(&path, kOpenMode);
 }
 
@@ -92,7 +89,7 @@ void StartTutorial(CMainMenu* self, containers::Vector<int>& listA, containers::
     std::uint8_t flag = 0;  // never read back (an uninitialized stack byte in the original)
     map->ReadPartySetup(0, listA, listB, &flag);
     const std::uint32_t race = (&g_config.get())->HasAmazons();
-    tooling::GameSettings_NewGameWithTooling(settings, 0, 0, 0, listA, listB, std::move(map), TutorialMapName(), 0, 0,
+    tooling::GameSettings_NewGameWithTooling(settings, 0, 0, 0, listA, listB, std::move(map), &g_tutorialMapName, 0, 0,
                                              0, race, 0, kNewGameLast);
     watcom::ErrorHook(settings);
     self->Element()->PostCommand(kCommandStartGame, 0);

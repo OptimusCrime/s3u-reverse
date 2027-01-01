@@ -160,9 +160,9 @@ bool ValueExists(framework::CRegistryKey* key, const std::string& name) {
 // the caller for other types).
 void TryReadText(framework::CRegistryKey* key, std::string* raw) {
     try {
-        key->Open(LocalMachineKey(), g_settingsKeyPath.get().c_str(), kKeyAllAccess);
-        if (ValueExists(key, g_serialValueName.get())) {
-            *raw = key->QueryString(&g_serialValueName.get());
+        key->Open(LocalMachineKey(), g_settingsKeyPath.c_str(), kKeyAllAccess);
+        if (ValueExists(key, g_serialValueName)) {
+            *raw = key->QueryString(&g_serialValueName);
         }
     } catch (framework::CHResult* caught) {
         const std::unique_ptr<framework::CHResult> owned(caught);
@@ -174,12 +174,12 @@ void TryReadText(framework::CRegistryKey* key, std::string* raw) {
 // Whether the seed was read; `exists` also when reading it failed.
 bool TryReadSeed(framework::CRegistryKey* key, std::uint32_t* seed, bool* exists = nullptr) {
     try {
-        key->Open(ClassesRootKey(), g_clsidKeyPath.get().c_str(), kKeyAllAccess);
-        if (ValueExists(key, g_seedValueName.get())) {
+        key->Open(ClassesRootKey(), g_clsidKeyPath.c_str(), kKeyAllAccess);
+        if (ValueExists(key, g_seedValueName)) {
             if (exists != nullptr) {
                 *exists = true;
             }
-            *seed = key->QueryDword(&g_seedValueName.get());
+            *seed = key->QueryDword(&g_seedValueName);
             return true;
         }
     } catch (framework::CHResult* caught) {
@@ -233,11 +233,11 @@ void GameConfig::WriteSerial() {
         keystream *= kKeystreamMultiplier;
     }
     framework::CRegistryKey key;
-    key.Create(LocalMachineKey(), g_settingsKeyPath.get().c_str(), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
-    key.SetString(&g_serialValueName.get(), text);
+    key.Create(LocalMachineKey(), g_settingsKeyPath.c_str(), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+    key.SetString(&g_serialValueName, text);
     key.Close();
-    key.Create(ClassesRootKey(), g_clsidKeyPath.get().c_str(), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
-    key.SetDword(&g_seedValueName.get(), seed);
+    key.Create(ClassesRootKey(), g_clsidKeyPath.c_str(), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+    key.SetDword(&g_seedValueName, seed);
     key.Close();
     serial_unencoded = 0;
     campaign_ids_changed = 1;
@@ -264,13 +264,13 @@ CampaignValue EmptyCampaignValue() {
 // 0x4103fd..0x4104ac, try block 1 of ReadCampaigns: both binary values.
 void TryReadCampaignValues(framework::CRegistryKey* key, CampaignValue* campaigns, CampaignValue* plus, bool* found) {
     try {
-        key->Open(LocalMachineKey(), g_settingsKeyPath.get().c_str(), kKeyAllAccess);
-        if (ValueExists(key, g_campaignsValueName.get())) {
-            key->QueryValue(g_campaignsValueName.get().c_str(), &campaigns->type, campaigns->bytes, &campaigns->size);
+        key->Open(LocalMachineKey(), g_settingsKeyPath.c_str(), kKeyAllAccess);
+        if (ValueExists(key, g_campaignsValueName)) {
+            key->QueryValue(g_campaignsValueName.c_str(), &campaigns->type, campaigns->bytes, &campaigns->size);
             *found = true;
         }
-        if (ValueExists(key, g_campaignsPlusValueName.get())) {
-            key->QueryValue(g_campaignsPlusValueName.get().c_str(), &plus->type, plus->bytes, &plus->size);
+        if (ValueExists(key, g_campaignsPlusValueName)) {
+            key->QueryValue(g_campaignsPlusValueName.c_str(), &plus->type, plus->bytes, &plus->size);
             *found = true;
         }
     } catch (framework::CHResult* caught) {
@@ -365,9 +365,9 @@ void EncodeMissionBits(const containers::SortedVector<int>& ids, CampaignValue* 
 // 0x410ce5..0x410d65, try block 2 of WriteCampaigns: both binary values.
 void TryWriteCampaignValues(framework::CRegistryKey* key, CampaignValue* campaigns, CampaignValue* plus) {
     try {
-        key->Open(LocalMachineKey(), g_settingsKeyPath.get().c_str(), kKeyAllAccess);
-        key->SetValue(g_campaignsValueName.get().c_str(), kRegBinary, campaigns->bytes, kCampaignBufferBytes);
-        key->SetValue(g_campaignsPlusValueName.get().c_str(), kRegBinary, plus->bytes, kCampaignBufferBytes);
+        key->Open(LocalMachineKey(), g_settingsKeyPath.c_str(), kKeyAllAccess);
+        key->SetValue(g_campaignsValueName.c_str(), kRegBinary, campaigns->bytes, kCampaignBufferBytes);
+        key->SetValue(g_campaignsPlusValueName.c_str(), kRegBinary, plus->bytes, kCampaignBufferBytes);
     } catch (framework::CHResult* caught) {
         const std::unique_ptr<framework::CHResult> owned(caught);
     }
@@ -414,21 +414,21 @@ namespace {
 // campaign progress; called when the program ends and from GameConfig::SetSerial 0x411bc0.
 void GameConfig::WriteSettings() {
     framework::CRegistryKey key;
-    key.Create(LocalMachineKey(), g_settingsKeyPath.get().c_str(), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+    key.Create(LocalMachineKey(), g_settingsKeyPath.c_str(), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
     WriteSerial();
-    key.SetString(&g_playerNameValueName.get(), player_name);
-    key.SetDword(&g_clanFlagValueName.get(), clan_flag);
-    key.SetDword(&g_waitVBlankValueName.get(), bytes58[4]);
-    key.SetDword(&g_resolutionValueName.get(), screen_layout);
-    key.SetDword(&g_introValueName.get(), unk060[0]);
-    key.SetDword(&g_gdiMouseValueName.get(), bytes58[1]);
-    key.SetDword(&g_gameZoneSelectionValueName.get(), game_zone_selection);
-    key.SetDword(&g_firstLogonValueName.get(), first_logon);
-    key.SetString(&g_fontValueName.get(), font_name);
-    key.SetDword(&g_fontSizeValueName.get(), font_size);
-    key.SetDword(&g_bannerIdValueName.get(), banner_ids[0]);
-    key.SetDword(&g_bannerSubIdValueName.get(), banner_ids[1]);
-    key.SetDword(&g_newbieValueName.get(), unk189);
+    key.SetString(&g_playerNameValueName, player_name);
+    key.SetDword(&g_clanFlagValueName, clan_flag);
+    key.SetDword(&g_waitVBlankValueName, bytes58[4]);
+    key.SetDword(&g_resolutionValueName, screen_layout);
+    key.SetDword(&g_introValueName, unk060[0]);
+    key.SetDword(&g_gdiMouseValueName, bytes58[1]);
+    key.SetDword(&g_gameZoneSelectionValueName, game_zone_selection);
+    key.SetDword(&g_firstLogonValueName, first_logon);
+    key.SetString(&g_fontValueName, font_name);
+    key.SetDword(&g_fontSizeValueName, font_size);
+    key.SetDword(&g_bannerIdValueName, banner_ids[0]);
+    key.SetDword(&g_bannerSubIdValueName, banner_ids[1]);
+    key.SetDword(&g_newbieValueName, unk189);
     key.Close();
     WriteCampaigns();
 }

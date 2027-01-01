@@ -155,88 +155,88 @@ void ReadUserName(GameConfig* self) {
 
 // 2. (0x40d7b5..0x40f2ff), inside try block 1.
 void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
-    key->Open(LocalMachineKey(), g_settingsKeyPath.get().c_str(), kKeyAllAccess);
+    key->Open(LocalMachineKey(), g_settingsKeyPath.c_str(), kKeyAllAccess);
     self->ReadSerial();
-    ReadString(key, g_playerNameValueName.get(), &self->player_name);
-    ReadFlag(key, g_clanFlagValueName.get(), &self->clan_flag);
+    ReadString(key, g_playerNameValueName, &self->player_name);
+    ReadFlag(key, g_clanFlagValueName, &self->clan_flag);
 
     std::uint32_t value = 0;
-    if (ReadDword(key, g_noAlphaValueName.get(), &value) && value != 0) {
+    if (ReadDword(key, g_noAlphaValueName, &value) && value != 0) {
         self->bytes58[2] = 0;  // +0x5a
         self->bytes58[3] = 0;  // +0x5b
         self->bytes58[5] = 0;  // +0x5d
     }
-    if (ReadDword(key, g_noFlipValueName.get(), &value) && value != 0) {
+    if (ReadDword(key, g_noFlipValueName, &value) && value != 0) {
         self->bytes58[2] = 1;
     }
-    if (ReadDword(key, g_systemBackBufferValueName.get(), &value) && value != 0) {
+    if (ReadDword(key, g_systemBackBufferValueName, &value) && value != 0) {
         self->bytes58[2] = 1;
         self->bytes58[3] = 1;
     }
-    ReadFlag(key, g_waitVBlankValueName.get(), &self->bytes58[4]);  // +0x5c
-    ReadFlag(key, g_gdiMouseValueName.get(), &self->bytes58[1]);    // +0x59
+    ReadFlag(key, g_waitVBlankValueName, &self->bytes58[4]);  // +0x5c
+    ReadFlag(key, g_gdiMouseValueName, &self->bytes58[1]);    // +0x59
 
-    ReadNumber(key, g_resolutionValueName.get(), &self->screen_layout);
+    ReadNumber(key, g_resolutionValueName, &self->screen_layout);
     if (static_cast<std::int32_t>(self->screen_layout) < 0 ||
         static_cast<std::int32_t>(self->screen_layout) > kMaxResolution) {
         self->screen_layout = 0;
     }
     std::uint32_t& fogSpeed = self->fog_speed;  // +0x74
-    ReadNumber(key, g_fogSpeedValueName.get(), &fogSpeed);
+    ReadNumber(key, g_fogSpeedValueName, &fogSpeed);
     if (!IsOneOf(fogSpeed, {1, 3, 7, 15})) {
         fogSpeed = kDefaultFogSpeed;
     }
     std::uint32_t& scrollMode = self->scroll_mode;  // +0x78
-    ReadNumber(key, g_scrollModeValueName.get(), &scrollMode);
+    ReadNumber(key, g_scrollModeValueName, &scrollMode);
     if (!IsOneOf(scrollMode, {0, 1})) {
         scrollMode = 0;
     }
     std::uint32_t& scrollSpeed = self->scroll_speed;  // +0x7c
-    ReadNumber(key, g_scrollSpeedValueName.get(), &scrollSpeed);
+    ReadNumber(key, g_scrollSpeedValueName, &scrollSpeed);
     // The original's range check can never be true (below 1 AND above 10).
     if (static_cast<std::int32_t>(scrollSpeed) < kMinScrollSpeed &&
         static_cast<std::int32_t>(scrollSpeed) > kMaxScrollSpeed) {
         scrollSpeed = kDefaultScrollSpeed;
     }
     std::uint32_t& buildHelp = self->build_help;  // +0x80
-    ReadNumber(key, g_buildHelpValueName.get(), &buildHelp);
+    ReadNumber(key, g_buildHelpValueName, &buildHelp);
     if (!IsOneOf(buildHelp, {0, 1})) {
         buildHelp = 1;
     }
     std::uint32_t& soundFormat = self->sound_format;  // +0x84
-    ReadNumber(key, g_soundFormatValueName.get(), &soundFormat);
+    ReadNumber(key, g_soundFormatValueName, &soundFormat);
     if (!IsOneOf(soundFormat, {1, 2, 4})) {
         soundFormat = kDefaultSoundFormat;
     }
-    ReadFlag(key, g_cdAudioValueName.get(), &self->bytes58[6]);  // +0x5e
+    ReadFlag(key, g_cdAudioValueName, &self->bytes58[6]);  // +0x5e
     // The same value name again (0x40e483): +0x5f = CDAudio > 1.
-    if (ReadDword(key, g_cdAudioValueName.get(), &value)) {
+    if (ReadDword(key, g_cdAudioValueName, &value)) {
         self->bytes58[7] = value > 1 ? 1 : 0;
     }
-    ReadFlag(key, g_introValueName.get(), &self->unk060[0]);  // +0x60
-    std::uint32_t& videoFormat = self->video_format;          // +0x88
-    ReadNumber(key, g_videoFormatValueName.get(), &videoFormat);
+    ReadFlag(key, g_introValueName, &self->unk060[0]);  // +0x60
+    std::uint32_t& videoFormat = self->video_format;    // +0x88
+    ReadNumber(key, g_videoFormatValueName, &videoFormat);
     if (!IsOneOf(videoFormat, {0, 1})) {
         videoFormat = 0;
     }
-    ReadNumber(key, g_messageLevelValueName.get(), &self->notification_level);
+    ReadNumber(key, g_messageLevelValueName, &self->notification_level);
     if (static_cast<std::int32_t>(self->notification_level) < 0 ||
         static_cast<std::int32_t>(self->notification_level) > kMaxMessageLevel) {
         self->notification_level = kMaxMessageLevel;
     }
-    ReadNumber(key, g_gameZoneSelectionValueName.get(), &self->game_zone_selection);
+    ReadNumber(key, g_gameZoneSelectionValueName, &self->game_zone_selection);
     self->game_zone_selection &= kGameZoneMask;
-    ReadFlag(key, g_firstLogonValueName.get(), &self->first_logon);
-    ReadString(key, g_fontValueName.get(), &self->font_name);
-    ReadNumber(key, g_fontSizeValueName.get(), &self->font_size);
-    ReadNumber(key, g_bannerIdValueName.get(), &self->banner_ids[0]);
-    ReadNumber(key, g_bannerSubIdValueName.get(), &self->banner_ids[1]);
+    ReadFlag(key, g_firstLogonValueName, &self->first_logon);
+    ReadString(key, g_fontValueName, &self->font_name);
+    ReadNumber(key, g_fontSizeValueName, &self->font_size);
+    ReadNumber(key, g_bannerIdValueName, &self->banner_ids[0]);
+    ReadNumber(key, g_bannerSubIdValueName, &self->banner_ids[1]);
 
-    ReadFlag(key, g_missionValueName.get(), &self->has_mission_cd);
+    ReadFlag(key, g_missionValueName, &self->has_mission_cd);
     if (self->has_mission_cd != 0 && g_gfxGroupSet == 0) {
         g_gfxGroupSet = kGroupSetMission;
     }
-    ReadFlag(key, g_plusValueName.get(), &self->has_amazons);  // +0x158
+    ReadFlag(key, g_plusValueName, &self->has_amazons);  // +0x158
     if (self->has_amazons != 0) {
         if (g_gfxGroupSet == 0) {
             g_gfxGroupSet = kGroupSetPlus;
@@ -245,11 +245,11 @@ void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
             g_gfxGroupSet = kGroupSetMissionAndPlus;
         }
     }
-    ReadFlag(key, g_goldValueName.get(), &self->gfx_group61);  // +0x159
-    ReadFlag(key, g_tipsAndTricksValueName.get(), &self->byte15a);
-    ReadFlag(key, g_newbieValueName.get(), &self->unk189);
+    ReadFlag(key, g_goldValueName, &self->gfx_group61);  // +0x159
+    ReadFlag(key, g_tipsAndTricksValueName, &self->byte15a);
+    ReadFlag(key, g_newbieValueName, &self->unk189);
 
-    ReadNumber(key, g_languageValueName.get(), &self->dword154);
+    ReadNumber(key, g_languageValueName, &self->dword154);
     // 0x40f2b1: the jump table 0x40f478 over 7..15.
     switch (self->dword154) {
     case 7: self->dword154 = 0; break;
@@ -263,7 +263,7 @@ void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
 
 // 4. (0x40f39d..0x40f402), inside try block 2.
 void ReadIndexServerValues(framework::CRegistryKey* key, containers::Vector<std::string>& servers) {
-    key->Open(LocalMachineKey(), g_indexServerKeyPath.get().c_str(), kKeyAllAccess);
+    key->Open(LocalMachineKey(), g_indexServerKeyPath.c_str(), kKeyAllAccess);
     const auto count = static_cast<std::int32_t>(key->GetValueCount());
     for (std::int32_t i = 0; i < count; ++i) {
         servers.Append(key->GetValueInfo(static_cast<std::uint32_t>(i)).name);
@@ -307,7 +307,7 @@ void GameConfig_ReadSettings(GameConfig* self) {
     // 5. (0x40f42b..0x40f455)
     key.Close();
     if (self->index_servers.empty()) {
-        self->index_servers.Append(g_defaultIndexServer.get());
+        self->index_servers.Append(g_defaultIndexServer);
     }
 }
 

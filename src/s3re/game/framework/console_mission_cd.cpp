@@ -189,11 +189,11 @@ std::string QuotedPath(const std::string& name) {
     }
     char number[kNumberBytes];
     msvc6::Sprintf(number, texts::kFormatUnsigned, handle);
-    const char* const mode = g_convertGfxArgument.get().c_str();
-    const std::string fileConvert = QuotedPath(g_fileConvertExeName.get());
-    const std::string game = QuotedPath(g_s3ExeName.get());
-    const std::string update = QuotedPath(g_updateExeName.get());
-    const std::string program = g_gameFolder.get() + g_updateExeName.get();
+    const char* const mode = g_convertGfxArgument.c_str();
+    const std::string fileConvert = QuotedPath(g_fileConvertExeName);
+    const std::string game = QuotedPath(g_s3ExeName);
+    const std::string update = QuotedPath(g_updateExeName);
+    const std::string program = g_gameFolder.get() + g_updateExeName;
     msvc6::ReplaceProgram(program.c_str(), {update.c_str(), game.c_str(), fileConvert.c_str(), mode,
                                             texts::kConvertMode565to555.c_str(), number});
     AskUser(nullptr, texts::kFileConvertError, texts::kSiedler3PatchInfo, kBoxError);

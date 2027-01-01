@@ -42,7 +42,7 @@ std::uint32_t Unsigned(std::int32_t value) { return static_cast<std::uint32_t>(v
 std::uint32_t ScoreOf(const PlayerInfo& info) { return Unsigned(info.stats.score); }
 
 void ComputeScores() {
-    for (PlayerInfo& info : g_playerInfo.get()) {
+    for (PlayerInfo& info : g_playerInfo) {
         PlayerStatistics& stats = info.stats;
         const std::uint32_t score = 5 * Unsigned(stats.kills) +
                                     2 * (Unsigned(stats.soldiers_trained) + Unsigned(stats.houses_left)) +

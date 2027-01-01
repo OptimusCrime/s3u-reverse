@@ -179,7 +179,7 @@ std::string menus::CDrawThread::PromptForCD(std::uint32_t fileKind, std::uint32_
         if (which == kAmazonsCD && unk148 == 0 && static_cast<std::uint8_t>(embeddedCheck) != 0) {
             // The Amazons' CD is checked by ProtectCD, once.
             DebugLog(texts::kCdCheck2, which, 0);
-            found = ProtectCD_RunEmbeddedCheck(g_amazonsCdMarker.get().c_str(), kProtectCookie) != 0;
+            found = ProtectCD_RunEmbeddedCheck(g_amazonsCdMarker.c_str(), kProtectCookie) != 0;
             const std::uint32_t foundFlag = found ? 1u : 0u;
             DebugLog(texts::kCdCheck3, kAmazonsCD, static_cast<std::uint32_t>(unk148), foundFlag);
             if (found) {

@@ -173,7 +173,7 @@ bool OpenMap(GameSettings* self, std::uint32_t checksum) {
 
 // Whether the map name is "\Random" (0x43278c..0x432811).
 bool IsRandomMapName(const GameSettings* self) {
-    return self->map_name == std::string(texts::kBackslash.c_str()) + g_randomMapName.get();
+    return self->map_name == std::string(texts::kBackslash.c_str()) + g_randomMapName;
 }
 
 }  // namespace

@@ -78,7 +78,7 @@ constexpr std::uint32_t kCommandCancel = 1;
 // The team setup dictionary's pair: the index and the name.
 
 // The inlined compare of the folder with "Save\Multi".
-bool IsSavedMultiFolder(const CGameSetupDialog* self) { return self->map_folder == g_mapDirSavedMulti.get(); }
+bool IsSavedMultiFolder(const CGameSetupDialog* self) { return self->map_folder == g_mapDirSavedMulti; }
 
 void ReadPlayers(CGameSetupDialog* self) {
     self->max_players =

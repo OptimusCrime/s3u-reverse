@@ -16,6 +16,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <string>
 
@@ -25,127 +26,98 @@ ai::AiAgentData* AI_Census_Construct(ai::AiAgentData* self);     // ai/ai_census
 ai::AiGroupOrders* AI_Army_Army(ai::AiGroupOrders* self);        // ai/ai_army_groups.cpp
 ai::AiArmyState* AI_ArmyState_ArmyState(ai::AiArmyState* self);  // ai/ai_army_groups.cpp
 
+// The registry's keys and values, file names, folders: the original constructed them at start-up too.
+const std::string g_patchBaseKey = "Software\\BlueByte\\Siedler3\\1.0";
+const std::string g_patchFileValueName = "FileName";
+const std::string g_patchDoneValueName = "Installed";
+const std::string g_patchInPatchValueName = "InPatch";
+const std::string g_patchKeyNameValueName = "KeyName";
+const std::string g_patchValue7a7758Name = "Version";
+const std::string g_patchConvertValueName = "Convert";
+const std::string g_updateExeName = "update.exe";
+const std::string g_s3ExeName = "s3.exe";
+const std::string g_fileConvertExeName = "fileconvert.exe";
+const std::string g_convertGfxArgument = "gfx";
+const std::string g_appMutexName = "MutexSiedler3";
+const std::string g_settingsBaseKey = "Software\\BlueByte\\Siedler3\\1.0";
+const std::string g_serialValueName = "SingleNumber";
+const std::string g_playerNameValueName = "Playername";
+const std::string g_noFlipValueName = "NoFlip";
+const std::string g_noAlphaValueName = "NoAlpha";
+const std::string g_waitVBlankValueName = "WaitVBlank";
+const std::string g_systemBackBufferValueName = "SystemBackBuffer";
+const std::string g_gdiMouseValueName = "GDIMouse";
+const std::string g_resolutionValueName = "Resolution";
+const std::string g_fogSpeedValueName = "FogSpeed";
+const std::string g_scrollModeValueName = "ScrollMode";
+const std::string g_scrollSpeedValueName = "ScrollSpeed";
+const std::string g_buildHelpValueName = "BuildHelp";
+const std::string g_soundFormatValueName = "SoundFormat";
+const std::string g_cdAudioValueName = "CDAudio";
+const std::string g_videoFormatValueName = "VideoFormat";
+const std::string g_introValueName = "Intro";
+const std::string g_messageLevelValueName = "MessageLevel";
+const std::string g_gameZoneSelectionValueName = "GameZoneSelection";
+const std::string g_firstLogonValueName = "FirstLogon";
+const std::string g_fontValueName = "Font";
+const std::string g_fontSizeValueName = "FontSize";
+const std::string g_clsidKeyPath = "CLSID\\{0e9f8400-d9a5-11cf-8f4d00804880b189}";
+const std::string g_seedValueName = "Seed";
+const std::string g_bannerIdValueName = "BannerId";
+const std::string g_bannerSubIdValueName = "BannerSubId";
+const std::string g_missionValueName = "Mission";
+const std::string g_plusValueName = "Plus";
+const std::string g_goldValueName = "Gold";
+const std::string g_languageValueName = "Language";
+const std::string g_campaignsValueName = "Campaigns";
+const std::string g_campaignsPlusValueName = "CampaignsPlus";
+const std::string g_tipsAndTricksValueName = "Tips&Tricks";
+const std::string g_clanFlagValueName = "ClanFlag";
+const std::string g_newbieValueName = "Newbie";
+const std::string g_defaultIndexServer = "siedler3svr.bluebyte.de:3344";
+const std::string g_randomMapName = "Random";
+const std::string g_amazonsCdMarker = "S3Qota1.DAT";
+const std::string g_randomMapFolder = "Random";
+const std::string g_mapDirSingle = "Single";
+const std::string g_mapDirMulti = "Multi";
+const std::string g_mapDirUser = "User";
+const std::string g_mapDirSavedMulti = "Save\\Multi";
+const std::string g_tutorialMapName = "Tutorial\\t1.map";
+const std::string g_patchesKeyPath = g_patchBaseKey + "\\Patches";
+const std::string g_settingsKeyPath = g_settingsBaseKey + "\\General";
+const std::string g_indexServerKeyPath = g_settingsBaseKey + "\\Index Server";
+
+PlayerInfo g_playerInfo[20];
+
 namespace {
 
 constexpr std::size_t kStages = 4;               // the AI's population stages with a slope
 constexpr std::int32_t kFirstEnemySearch = 500;  // (AI::RunMilitary sets it again)
 
-// A global text: a registry key or value, a file name, a folder.
-struct GlobalText {
-    std::string& variable;
-    const char* text;
-};
-
-// A registry key below another one.
-struct GlobalSubkey {
-    std::string& variable;
-    const std::string& parent;
-    const char* name;
-};
-
-const GlobalText* GlobalTexts(std::size_t* count) {
-    static const GlobalText kTexts[] = {
-        {g_patchBaseKey.get(), "Software\\BlueByte\\Siedler3\\1.0"},
-        {g_patchFileValueName.get(), "FileName"},
-        {g_patchDoneValueName.get(), "Installed"},
-        {g_patchInPatchValueName.get(), "InPatch"},
-        {g_patchKeyNameValueName.get(), "KeyName"},
-        {g_patchValue7a7758Name.get(), "Version"},
-        {g_patchConvertValueName.get(), "Convert"},
-        {g_updateExeName.get(), "update.exe"},
-        {g_s3ExeName.get(), "s3.exe"},
-        {g_fileConvertExeName.get(), "fileconvert.exe"},
-        {g_convertGfxArgument.get(), "gfx"},
-        {g_appMutexName.get(), "MutexSiedler3"},
-        {g_settingsBaseKey.get(), "Software\\BlueByte\\Siedler3\\1.0"},
-        {g_serialValueName.get(), "SingleNumber"},
-        {g_playerNameValueName.get(), "Playername"},
-        {g_noFlipValueName.get(), "NoFlip"},
-        {g_noAlphaValueName.get(), "NoAlpha"},
-        {g_waitVBlankValueName.get(), "WaitVBlank"},
-        {g_systemBackBufferValueName.get(), "SystemBackBuffer"},
-        {g_gdiMouseValueName.get(), "GDIMouse"},
-        {g_resolutionValueName.get(), "Resolution"},
-        {g_fogSpeedValueName.get(), "FogSpeed"},
-        {g_scrollModeValueName.get(), "ScrollMode"},
-        {g_scrollSpeedValueName.get(), "ScrollSpeed"},
-        {g_buildHelpValueName.get(), "BuildHelp"},
-        {g_soundFormatValueName.get(), "SoundFormat"},
-        {g_cdAudioValueName.get(), "CDAudio"},
-        {g_videoFormatValueName.get(), "VideoFormat"},
-        {g_introValueName.get(), "Intro"},
-        {g_messageLevelValueName.get(), "MessageLevel"},
-        {g_gameZoneSelectionValueName.get(), "GameZoneSelection"},
-        {g_firstLogonValueName.get(), "FirstLogon"},
-        {g_fontValueName.get(), "Font"},
-        {g_fontSizeValueName.get(), "FontSize"},
-        {g_clsidKeyPath.get(), "CLSID\\{0e9f8400-d9a5-11cf-8f4d00804880b189}"},
-        {g_seedValueName.get(), "Seed"},
-        {g_bannerIdValueName.get(), "BannerId"},
-        {g_bannerSubIdValueName.get(), "BannerSubId"},
-        {g_missionValueName.get(), "Mission"},
-        {g_plusValueName.get(), "Plus"},
-        {g_goldValueName.get(), "Gold"},
-        {g_languageValueName.get(), "Language"},
-        {g_campaignsValueName.get(), "Campaigns"},
-        {g_campaignsPlusValueName.get(), "CampaignsPlus"},
-        {g_tipsAndTricksValueName.get(), "Tips&Tricks"},
-        {g_clanFlagValueName.get(), "ClanFlag"},
-        {g_newbieValueName.get(), "Newbie"},
-        {g_defaultIndexServer.get(), "siedler3svr.bluebyte.de:3344"},
-        {g_randomMapName.get(), "Random"},
-        {g_savedGameName.get(), "Saved Game"},
-        {g_ftpBaseKey.get(), "Software\\BlueByte\\Siedler3\\1.0"},
-        {g_ftpPatchIdValueName.get(), "PatchId"},
-        {g_ftpFileNameValueName.get(), "FileName"},
-        {g_ftpInstalledValueName.get(), "Installed"},
-        {g_ftpVersionValueName.get(), "Version"},
-        {g_amazonsCdMarker.get(), "S3Qota1.DAT"},
-        {g_randomMapFolder.get(), "Random"},
-        {g_mapDirSingle.get(), "Single"},
-        {g_mapDirMulti.get(), "Multi"},
-        {g_mapDirUser.get(), "User"},
-        {g_mapDirSavedMulti.get(), "Save\\Multi"},
-        {g_tutorialMapName.get(), "Tutorial\\t1.map"},
-    };
-    *count = std::size(kTexts);
+// The texts the network code uses too, and the game's folder.
+std::initializer_list<std::string*> VariableTexts() {
+    static const std::initializer_list<std::string*> kTexts = {
+        &g_savedGameName,         &g_ftpBaseKey,          &g_ftpPatchIdValueName, &g_ftpFileNameValueName,
+        &g_ftpInstalledValueName, &g_ftpVersionValueName, &g_ftpPatchesKeyPath,   &g_gameFolder};
     return kTexts;
 }
 
-const GlobalSubkey* GlobalSubkeys(std::size_t* count) {
-    static const GlobalSubkey kSubkeys[] = {
-        {g_patchesKeyPath.get(), g_patchBaseKey.get(), "\\Patches"},
-        {g_settingsKeyPath.get(), g_settingsBaseKey.get(), "\\General"},
-        {g_indexServerKeyPath.get(), g_settingsBaseKey.get(), "\\Index Server"},
-        {g_ftpPatchesKeyPath.get(), g_ftpBaseKey.get(), "\\Patches"},
-    };
-    *count = std::size(kSubkeys);
-    return kSubkeys;
-}
-
 void CreateTexts() {
-    std::size_t count = 0;
-    const GlobalText* const texts = GlobalTexts(&count);
-    for (std::size_t i = 0; i < count; ++i) {
-        ::new (&texts[i].variable) std::string(texts[i].text);
+    for (std::string* const text : VariableTexts()) {
+        ::new (text) std::string;
     }
-    const GlobalSubkey* const subkeys = GlobalSubkeys(&count);
-    for (std::size_t i = 0; i < count; ++i) {
-        ::new (&subkeys[i].variable) std::string(subkeys[i].parent + subkeys[i].name);
-    }
-    ::new (&g_gameFolder.get()) std::string;
+    g_savedGameName = "Saved Game";
+    g_ftpBaseKey = "Software\\BlueByte\\Siedler3\\1.0";
+    g_ftpPatchIdValueName = "PatchId";
+    g_ftpFileNameValueName = "FileName";
+    g_ftpInstalledValueName = "Installed";
+    g_ftpVersionValueName = "Version";
+    g_ftpPatchesKeyPath = g_ftpBaseKey.get() + "\\Patches";
 }
 
 void DestroyTexts() {
-    std::destroy_at(&g_gameFolder.get());
-    std::size_t count = 0;
-    const GlobalSubkey* const subkeys = GlobalSubkeys(&count);
-    for (std::size_t i = 0; i < count; ++i) {
-        std::destroy_at(&subkeys[i].variable);
-    }
-    const GlobalText* const texts = GlobalTexts(&count);
-    for (std::size_t i = 0; i < count; ++i) {
-        std::destroy_at(&texts[i].variable);
+    for (std::string* const text : VariableTexts()) {
+        std::destroy_at(text);
     }
 }
 
@@ -187,18 +159,12 @@ void CreateGlobalObjects() {
     CreateTexts();
     ::new (&g_config.get()) GameConfig();
     ::new (&g_gameSettings.get()) GameSettings();
-    for (PlayerInfo& player : g_playerInfo.get()) {
-        ::new (&player.name) std::string;
-    }
     CreateComputerPlayersObjects();
     g_skipListRandomBits = msvc6::Rand();
 }
 
 // Purpose: Destroys the game's global objects at the end of the program.
 void DestroyGlobalObjects() {
-    for (PlayerInfo& player : g_playerInfo.get()) {
-        std::destroy_at(&player.name);
-    }
     g_cdAudio.CloseDevice();
     g_gameSettings->~GameSettings();
     g_config->~GameConfig();

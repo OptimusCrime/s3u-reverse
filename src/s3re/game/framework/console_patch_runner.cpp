@@ -153,10 +153,10 @@ struct Runner {
 // 0x407d15..0x407e25: the first try block's body.
 void ReadPatchSettings(Runner* r) {
     r->inPatch = 0;
-    if (AlOf(r->patches.ValueExists(g_patchInPatchValueName.get().c_str()))) {
+    if (AlOf(r->patches.ValueExists(g_patchInPatchValueName.c_str()))) {
         r->inPatch = r->patches.QueryDword(ValueName(g_patchInPatchValueName));
     }
-    if (!AlOf(r->patches.ValueExists(g_patchConvertValueName.get().c_str()))) {
+    if (!AlOf(r->patches.ValueExists(g_patchConvertValueName.c_str()))) {
         return;
     }
     ReadString(&r->patches, g_patchConvertValueName, &r->convertValue);
@@ -272,11 +272,11 @@ std::string QuotedPath(const std::string* folder, const std::string* name) {
     r->folder = g_gameFolder.get();
     char number[kNumberBytes];
     InheritableProcessHandle(number, kLineConvertHandle);
-    const char* const mode = g_convertGfxArgument.get().c_str();
-    const std::string fileConvert = QuotedPath(&r->folder, &g_fileConvertExeName.get());
-    const std::string game = QuotedPath(&r->folder, &g_s3ExeName.get());
-    const std::string update = QuotedPath(&r->folder, &g_updateExeName.get());
-    std::string program = r->folder + g_updateExeName.get();
+    const char* const mode = g_convertGfxArgument.c_str();
+    const std::string fileConvert = QuotedPath(&r->folder, &g_fileConvertExeName);
+    const std::string game = QuotedPath(&r->folder, &g_s3ExeName);
+    const std::string update = QuotedPath(&r->folder, &g_updateExeName);
+    std::string program = r->folder + g_updateExeName;
     msvc6::ReplaceProgram(program.c_str(), {update.c_str(), game.c_str(), fileConvert.c_str(), mode,
                                             texts::kConvertMode565to555.c_str(), number});
     AskUser(nullptr, texts::kFileConvertError, texts::kSiedler3PatchInfo, kBoxError);
@@ -297,9 +297,9 @@ std::string QuotedPath(const std::string* folder, const std::string* name) {
     char number[kNumberBytes];
     InheritableProcessHandle(number, kLinePatchHandle);
     const std::string file = QuotedPath(&r->folder, &r->fileName);
-    const std::string game = QuotedPath(&r->folder, &g_s3ExeName.get());
-    const std::string update = QuotedPath(&r->folder, &g_updateExeName.get());
-    std::string program = r->folder + g_updateExeName.get();
+    const std::string game = QuotedPath(&r->folder, &g_s3ExeName);
+    const std::string update = QuotedPath(&r->folder, &g_updateExeName);
+    std::string program = r->folder + g_updateExeName;
     msvc6::ReplaceProgram(program.c_str(), {update.c_str(), game.c_str(), file.c_str(), number});
     AskUser(nullptr, texts::kUpdateStartError, texts::kSiedler3PatchInfo, kBoxError);
     Exit(kExitFailure);
@@ -310,7 +310,7 @@ void RunWithLocals(Runner* r) {
     if (g_optionNoPatch.get() != 0) {
         return;
     }
-    r->patches.Create(LocalMachineKey(), g_patchesKeyPath.get().c_str(), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+    r->patches.Create(LocalMachineKey(), g_patchesKeyPath.c_str(), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
     TryCHResult([r] { ReadPatchSettings(r); });
     if (r->inPatch != 0 && !TryCHResult([r] { OpenCurrentPatch(r); })) {
         r->inPatch = 0;

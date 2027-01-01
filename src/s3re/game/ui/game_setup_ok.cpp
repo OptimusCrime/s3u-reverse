@@ -115,7 +115,7 @@ void CGameSetupDialog::OnOk(ui::CScreenElement*) {
     if (draw_thread->PromptForCD(cd, 1u).empty()) {
         return;
     }
-    if (map_folder == g_mapDirSavedMulti.get()) {
+    if (map_folder == g_mapDirSavedMulti) {
         if (LoadSavedGame(*this)) {
             return;
         }

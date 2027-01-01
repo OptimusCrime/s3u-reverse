@@ -52,60 +52,9 @@ constinit const GameVariable<std::uint32_t> g_soundDuplicateCounter{0x7a0c00};  
 constinit const GameVariable<std::uint32_t> g_cpuidUsable{0x7a12ac};  // raw-ok
 constinit const GameVariable<const char*> g_cpuName{0x7a12b0};  // raw-ok
 constinit const GameVariable<std::int32_t> g_skipListRandomBitsLeft{0x7a4030};  // raw-ok
-constinit const GameVariable<std::string> g_convertGfxArgument{0x7a7708};  // raw-ok
-constinit const GameVariable<std::string> g_fileConvertExeName{0x7a7718};  // raw-ok
-constinit const GameVariable<std::string> g_s3ExeName{0x7a7728};  // raw-ok
-constinit const GameVariable<std::string> g_updateExeName{0x7a7738};  // raw-ok
-constinit const GameVariable<std::string> g_patchConvertValueName{0x7a7748};  // raw-ok
-constinit const GameVariable<std::string> g_patchValue7a7758Name{0x7a7758};  // raw-ok
-constinit const GameVariable<std::string> g_patchKeyNameValueName{0x7a7768};  // raw-ok
-constinit const GameVariable<std::string> g_patchInPatchValueName{0x7a7778};  // raw-ok
-constinit const GameVariable<std::string> g_patchDoneValueName{0x7a7788};  // raw-ok
-constinit const GameVariable<std::string> g_patchFileValueName{0x7a7798};  // raw-ok
-constinit const GameVariable<std::string> g_patchesKeyPath{0x7a7808};  // raw-ok
-constinit const GameVariable<std::string> g_patchBaseKey{0x7a7838};  // raw-ok
-constinit const GameVariable<std::string> g_appMutexName{0x7a7870};  // raw-ok
 constinit const GameVariable<GameSettings> g_gameSettings{0x7a7a18};  // raw-ok
 constinit const GameVariable<GameConfig> g_config{0x7a7af0};  // raw-ok
 constinit const GameVariable<std::string> g_gameFolder{0x7a7c80};  // raw-ok
-constinit const GameVariable<std::string> g_defaultIndexServer{0x7a7c98};  // raw-ok
-constinit const GameVariable<std::string> g_newbieValueName{0x7a7ca8};  // raw-ok
-constinit const GameVariable<std::string> g_clanFlagValueName{0x7a7cb8};  // raw-ok
-constinit const GameVariable<std::string> g_tipsAndTricksValueName{0x7a7cc8};  // raw-ok
-constinit const GameVariable<std::string> g_campaignsPlusValueName{0x7a7cd8};  // raw-ok
-constinit const GameVariable<std::string> g_campaignsValueName{0x7a7ce8};  // raw-ok
-constinit const GameVariable<std::string> g_languageValueName{0x7a7cf8};  // raw-ok
-constinit const GameVariable<std::string> g_goldValueName{0x7a7d08};  // raw-ok
-constinit const GameVariable<std::string> g_plusValueName{0x7a7d18};  // raw-ok
-constinit const GameVariable<std::string> g_missionValueName{0x7a7d28};  // raw-ok
-constinit const GameVariable<std::string> g_bannerSubIdValueName{0x7a7d38};  // raw-ok
-constinit const GameVariable<std::string> g_bannerIdValueName{0x7a7d48};  // raw-ok
-constinit const GameVariable<std::string> g_seedValueName{0x7a7d58};  // raw-ok
-constinit const GameVariable<std::string> g_clsidKeyPath{0x7a7d68};  // raw-ok
-constinit const GameVariable<std::string> g_fontSizeValueName{0x7a7d78};  // raw-ok
-constinit const GameVariable<std::string> g_fontValueName{0x7a7d88};  // raw-ok
-constinit const GameVariable<std::string> g_firstLogonValueName{0x7a7d98};  // raw-ok
-constinit const GameVariable<std::string> g_gameZoneSelectionValueName{0x7a7da8};  // raw-ok
-constinit const GameVariable<std::string> g_messageLevelValueName{0x7a7db8};  // raw-ok
-constinit const GameVariable<std::string> g_introValueName{0x7a7dc8};  // raw-ok
-constinit const GameVariable<std::string> g_videoFormatValueName{0x7a7dd8};  // raw-ok
-constinit const GameVariable<std::string> g_cdAudioValueName{0x7a7de8};  // raw-ok
-constinit const GameVariable<std::string> g_soundFormatValueName{0x7a7df8};  // raw-ok
-constinit const GameVariable<std::string> g_buildHelpValueName{0x7a7e08};  // raw-ok
-constinit const GameVariable<std::string> g_scrollSpeedValueName{0x7a7e18};  // raw-ok
-constinit const GameVariable<std::string> g_scrollModeValueName{0x7a7e28};  // raw-ok
-constinit const GameVariable<std::string> g_fogSpeedValueName{0x7a7e38};  // raw-ok
-constinit const GameVariable<std::string> g_resolutionValueName{0x7a7e48};  // raw-ok
-constinit const GameVariable<std::string> g_gdiMouseValueName{0x7a7e58};  // raw-ok
-constinit const GameVariable<std::string> g_systemBackBufferValueName{0x7a7e68};  // raw-ok
-constinit const GameVariable<std::string> g_waitVBlankValueName{0x7a7f48};  // raw-ok
-constinit const GameVariable<std::string> g_noAlphaValueName{0x7a7f58};  // raw-ok
-constinit const GameVariable<std::string> g_noFlipValueName{0x7a7f68};  // raw-ok
-constinit const GameVariable<std::string> g_playerNameValueName{0x7a7f78};  // raw-ok
-constinit const GameVariable<std::string> g_serialValueName{0x7a7f88};  // raw-ok
-constinit const GameVariable<std::string> g_indexServerKeyPath{0x7a7fa8};  // raw-ok
-constinit const GameVariable<std::string> g_settingsKeyPath{0x7a7fb8};  // raw-ok
-constinit const GameVariable<std::string> g_settingsBaseKey{0x7a7fc8};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_gfxGroupSet{0x7a7ff8};  // raw-ok
 constinit const GameVariable<std::uint32_t[2]> g_buildInfo{0x7a8000};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_drawSetupByte{0x7a8008};  // raw-ok
@@ -124,7 +73,6 @@ constinit const GameVariable<framework::CSurface*> g_dialogSurface{0x7a823c};  /
 constinit const GameVariable<void*> g_dialogPen{0x7a8240};  // raw-ok
 constinit const GameVariable<s3re::game::CDropdown*> g_openDropdown{0x7a8244};  // raw-ok
 constinit const GameVariable<const char16_t[1]> g_setupWideText{0x7a8248};  // raw-ok
-constinit const GameVariable<std::string> g_randomMapName{0x7a8680};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_windowProcDepth{0x7a8dd0};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_windowProcMessage{0x7a8dd4};  // raw-ok
 constinit const GameVariable<std::string> g_savedGameName{0x7a8f38};  // raw-ok
@@ -134,13 +82,6 @@ constinit const GameVariable<std::string> g_ftpFileNameValueName{0x7a9148};  // 
 constinit const GameVariable<std::string> g_ftpPatchIdValueName{0x7a9158};  // raw-ok
 constinit const GameVariable<std::string> g_ftpPatchesKeyPath{0x7a91b8};  // raw-ok
 constinit const GameVariable<std::string> g_ftpBaseKey{0x7a91e8};  // raw-ok
-constinit const GameVariable<std::string> g_tutorialMapName{0x7a9648};  // raw-ok
-constinit const GameVariable<std::string> g_mapDirSavedMulti{0x7a9658};  // raw-ok
-constinit const GameVariable<std::string> g_mapDirUser{0x7a9668};  // raw-ok
-constinit const GameVariable<std::string> g_mapDirMulti{0x7a9678};  // raw-ok
-constinit const GameVariable<std::string> g_mapDirSingle{0x7a9688};  // raw-ok
-constinit const GameVariable<std::string> g_randomMapFolder{0x7a96a8};  // raw-ok
-constinit const GameVariable<std::string> g_amazonsCdMarker{0x7a9808};  // raw-ok
 constinit const GameVariable<volatile std::uint32_t> g_pathPhase{0x7a9d98};  // raw-ok
 constinit const GameVariable<std::uint16_t> g_pileClaimsCursor{0x7ace60};  // raw-ok
 constinit const GameVariable<std::uint16_t> g_simulationPaused{0x7ace62};  // raw-ok
@@ -149,7 +90,6 @@ constinit const GameVariable<ColourChannels[20]> g_playerColours{0x7ace90};  // 
 constinit const GameVariable<std::int32_t> g_buildHelp{0x7acf80};  // raw-ok
 constinit const GameVariable<std::int32_t> g_scrollSpeed{0x7acf84};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_activePlayerCount{0x7acfa4};  // raw-ok
-constinit const GameVariable<PlayerInfo[20]> g_playerInfo{0x7acfa8};  // raw-ok
 constinit const GameVariable<std::int32_t[64]> g_minimapSliceDirty{0x7ad4f8};  // raw-ok
 constinit const GameVariable<std::int32_t[10]> g_settlerGroupChanged{0x7ad5f8};  // raw-ok
 constinit const GameVariable<SettlerGroups> g_settlerGroups{0x7ad620};  // raw-ok
@@ -298,60 +238,9 @@ static_assert(sizeof(void*) != 4 || 0x7a0c00 + sizeof(decltype(g_soundDuplicateC
 static_assert(sizeof(void*) != 4 || 0x7a12ac + sizeof(decltype(g_cpuidUsable.get())) <= 0x7a12b0, "g_cpuidUsable overlaps g_cpuName");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a12b0 + sizeof(decltype(g_cpuName.get())) <= 0x7a2b58, "g_cpuName overlaps g_ditherMasks");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a4030 + sizeof(decltype(g_skipListRandomBitsLeft.get())) <= 0x7a42b4, "g_skipListRandomBitsLeft overlaps g_win32Timeouts");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7708 + sizeof(decltype(g_convertGfxArgument.get())) <= 0x7a7718, "g_convertGfxArgument overlaps g_fileConvertExeName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7718 + sizeof(decltype(g_fileConvertExeName.get())) <= 0x7a7728, "g_fileConvertExeName overlaps g_s3ExeName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7728 + sizeof(decltype(g_s3ExeName.get())) <= 0x7a7738, "g_s3ExeName overlaps g_updateExeName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7738 + sizeof(decltype(g_updateExeName.get())) <= 0x7a7748, "g_updateExeName overlaps g_patchConvertValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7748 + sizeof(decltype(g_patchConvertValueName.get())) <= 0x7a7758, "g_patchConvertValueName overlaps g_patchValue7a7758Name");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7758 + sizeof(decltype(g_patchValue7a7758Name.get())) <= 0x7a7768, "g_patchValue7a7758Name overlaps g_patchKeyNameValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7768 + sizeof(decltype(g_patchKeyNameValueName.get())) <= 0x7a7778, "g_patchKeyNameValueName overlaps g_patchInPatchValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7778 + sizeof(decltype(g_patchInPatchValueName.get())) <= 0x7a7788, "g_patchInPatchValueName overlaps g_patchDoneValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7788 + sizeof(decltype(g_patchDoneValueName.get())) <= 0x7a7798, "g_patchDoneValueName overlaps g_patchFileValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7798 + sizeof(decltype(g_patchFileValueName.get())) <= 0x7a7808, "g_patchFileValueName overlaps g_patchesKeyPath");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7808 + sizeof(decltype(g_patchesKeyPath.get())) <= 0x7a7838, "g_patchesKeyPath overlaps g_patchBaseKey");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7838 + sizeof(decltype(g_patchBaseKey.get())) <= 0x7a7870, "g_patchBaseKey overlaps g_appMutexName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7870 + sizeof(decltype(g_appMutexName.get())) <= 0x7a7a18, "g_appMutexName overlaps g_gameSettings");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a7a18 + sizeof(decltype(g_gameSettings.get())) <= 0x7a7af0, "g_gameSettings overlaps g_config");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a7af0 + sizeof(decltype(g_config.get())) <= 0x7a7c80, "g_config overlaps g_gameFolder");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7c80 + sizeof(decltype(g_gameFolder.get())) <= 0x7a7c98, "g_gameFolder overlaps g_defaultIndexServer");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7c98 + sizeof(decltype(g_defaultIndexServer.get())) <= 0x7a7ca8, "g_defaultIndexServer overlaps g_newbieValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7ca8 + sizeof(decltype(g_newbieValueName.get())) <= 0x7a7cb8, "g_newbieValueName overlaps g_clanFlagValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7cb8 + sizeof(decltype(g_clanFlagValueName.get())) <= 0x7a7cc8, "g_clanFlagValueName overlaps g_tipsAndTricksValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7cc8 + sizeof(decltype(g_tipsAndTricksValueName.get())) <= 0x7a7cd8, "g_tipsAndTricksValueName overlaps g_campaignsPlusValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7cd8 + sizeof(decltype(g_campaignsPlusValueName.get())) <= 0x7a7ce8, "g_campaignsPlusValueName overlaps g_campaignsValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7ce8 + sizeof(decltype(g_campaignsValueName.get())) <= 0x7a7cf8, "g_campaignsValueName overlaps g_languageValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7cf8 + sizeof(decltype(g_languageValueName.get())) <= 0x7a7d08, "g_languageValueName overlaps g_goldValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7d08 + sizeof(decltype(g_goldValueName.get())) <= 0x7a7d18, "g_goldValueName overlaps g_plusValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7d18 + sizeof(decltype(g_plusValueName.get())) <= 0x7a7d28, "g_plusValueName overlaps g_missionValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7d28 + sizeof(decltype(g_missionValueName.get())) <= 0x7a7d38, "g_missionValueName overlaps g_bannerSubIdValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7d38 + sizeof(decltype(g_bannerSubIdValueName.get())) <= 0x7a7d48, "g_bannerSubIdValueName overlaps g_bannerIdValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7d48 + sizeof(decltype(g_bannerIdValueName.get())) <= 0x7a7d58, "g_bannerIdValueName overlaps g_seedValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7d58 + sizeof(decltype(g_seedValueName.get())) <= 0x7a7d68, "g_seedValueName overlaps g_clsidKeyPath");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7d68 + sizeof(decltype(g_clsidKeyPath.get())) <= 0x7a7d78, "g_clsidKeyPath overlaps g_fontSizeValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7d78 + sizeof(decltype(g_fontSizeValueName.get())) <= 0x7a7d88, "g_fontSizeValueName overlaps g_fontValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7d88 + sizeof(decltype(g_fontValueName.get())) <= 0x7a7d98, "g_fontValueName overlaps g_firstLogonValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7d98 + sizeof(decltype(g_firstLogonValueName.get())) <= 0x7a7da8, "g_firstLogonValueName overlaps g_gameZoneSelectionValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7da8 + sizeof(decltype(g_gameZoneSelectionValueName.get())) <= 0x7a7db8, "g_gameZoneSelectionValueName overlaps g_messageLevelValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7db8 + sizeof(decltype(g_messageLevelValueName.get())) <= 0x7a7dc8, "g_messageLevelValueName overlaps g_introValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7dc8 + sizeof(decltype(g_introValueName.get())) <= 0x7a7dd8, "g_introValueName overlaps g_videoFormatValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7dd8 + sizeof(decltype(g_videoFormatValueName.get())) <= 0x7a7de8, "g_videoFormatValueName overlaps g_cdAudioValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7de8 + sizeof(decltype(g_cdAudioValueName.get())) <= 0x7a7df8, "g_cdAudioValueName overlaps g_soundFormatValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7df8 + sizeof(decltype(g_soundFormatValueName.get())) <= 0x7a7e08, "g_soundFormatValueName overlaps g_buildHelpValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7e08 + sizeof(decltype(g_buildHelpValueName.get())) <= 0x7a7e18, "g_buildHelpValueName overlaps g_scrollSpeedValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7e18 + sizeof(decltype(g_scrollSpeedValueName.get())) <= 0x7a7e28, "g_scrollSpeedValueName overlaps g_scrollModeValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7e28 + sizeof(decltype(g_scrollModeValueName.get())) <= 0x7a7e38, "g_scrollModeValueName overlaps g_fogSpeedValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7e38 + sizeof(decltype(g_fogSpeedValueName.get())) <= 0x7a7e48, "g_fogSpeedValueName overlaps g_resolutionValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7e48 + sizeof(decltype(g_resolutionValueName.get())) <= 0x7a7e58, "g_resolutionValueName overlaps g_gdiMouseValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7e58 + sizeof(decltype(g_gdiMouseValueName.get())) <= 0x7a7e68, "g_gdiMouseValueName overlaps g_systemBackBufferValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7e68 + sizeof(decltype(g_systemBackBufferValueName.get())) <= 0x7a7f48, "g_systemBackBufferValueName overlaps g_waitVBlankValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7f48 + sizeof(decltype(g_waitVBlankValueName.get())) <= 0x7a7f58, "g_waitVBlankValueName overlaps g_noAlphaValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7f58 + sizeof(decltype(g_noAlphaValueName.get())) <= 0x7a7f68, "g_noAlphaValueName overlaps g_noFlipValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7f68 + sizeof(decltype(g_noFlipValueName.get())) <= 0x7a7f78, "g_noFlipValueName overlaps g_playerNameValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7f78 + sizeof(decltype(g_playerNameValueName.get())) <= 0x7a7f88, "g_playerNameValueName overlaps g_serialValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7f88 + sizeof(decltype(g_serialValueName.get())) <= 0x7a7fa8, "g_serialValueName overlaps g_indexServerKeyPath");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7fa8 + sizeof(decltype(g_indexServerKeyPath.get())) <= 0x7a7fb8, "g_indexServerKeyPath overlaps g_settingsKeyPath");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7fb8 + sizeof(decltype(g_settingsKeyPath.get())) <= 0x7a7fc8, "g_settingsKeyPath overlaps g_settingsBaseKey");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7fc8 + sizeof(decltype(g_settingsBaseKey.get())) <= 0x7a7ff8, "g_settingsBaseKey overlaps g_gfxGroupSet");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7c80 + sizeof(decltype(g_gameFolder.get())) <= 0x7a7ff8, "g_gameFolder overlaps g_gfxGroupSet");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a7ff8 + sizeof(decltype(g_gfxGroupSet.get())) <= 0x7a8000, "g_gfxGroupSet overlaps g_buildInfo");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8000 + sizeof(decltype(g_buildInfo.get())) <= 0x7a8008, "g_buildInfo overlaps g_drawSetupByte");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8008 + sizeof(decltype(g_drawSetupByte.get())) <= 0x7a8009, "g_drawSetupByte overlaps g_optionNetMon");  // raw-ok
@@ -369,8 +258,7 @@ static_assert(sizeof(void*) != 4 || 0x7a8238 + sizeof(decltype(g_dialogGraphicsD
 static_assert(sizeof(void*) != 4 || 0x7a823c + sizeof(decltype(g_dialogSurface.get())) <= 0x7a8240, "g_dialogSurface overlaps g_dialogPen");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8240 + sizeof(decltype(g_dialogPen.get())) <= 0x7a8244, "g_dialogPen overlaps g_openDropdown");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8244 + sizeof(decltype(g_openDropdown.get())) <= 0x7a8248, "g_openDropdown overlaps g_setupWideText");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a8248 + sizeof(decltype(g_setupWideText.get())) <= 0x7a8680, "g_setupWideText overlaps g_randomMapName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a8680 + sizeof(decltype(g_randomMapName.get())) <= 0x7a8dd0, "g_randomMapName overlaps g_windowProcDepth");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8248 + sizeof(decltype(g_setupWideText.get())) <= 0x7a8dd0, "g_setupWideText overlaps g_windowProcDepth");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8dd0 + sizeof(decltype(g_windowProcDepth.get())) <= 0x7a8dd4, "g_windowProcDepth overlaps g_windowProcMessage");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8dd4 + sizeof(decltype(g_windowProcMessage.get())) <= 0x7a8f38, "g_windowProcMessage overlaps g_savedGameName");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8f38 + sizeof(decltype(g_savedGameName.get())) <= 0x7a9108, "g_savedGameName overlaps g_ftpVersionValueName");  // raw-ok
@@ -379,14 +267,7 @@ static_assert(sizeof(void*) != 4 || 0x7a9138 + sizeof(decltype(g_ftpInstalledVal
 static_assert(sizeof(void*) != 4 || 0x7a9148 + sizeof(decltype(g_ftpFileNameValueName.get())) <= 0x7a9158, "g_ftpFileNameValueName overlaps g_ftpPatchIdValueName");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a9158 + sizeof(decltype(g_ftpPatchIdValueName.get())) <= 0x7a91b8, "g_ftpPatchIdValueName overlaps g_ftpPatchesKeyPath");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a91b8 + sizeof(decltype(g_ftpPatchesKeyPath.get())) <= 0x7a91e8, "g_ftpPatchesKeyPath overlaps g_ftpBaseKey");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a91e8 + sizeof(decltype(g_ftpBaseKey.get())) <= 0x7a9648, "g_ftpBaseKey overlaps g_tutorialMapName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a9648 + sizeof(decltype(g_tutorialMapName.get())) <= 0x7a9658, "g_tutorialMapName overlaps g_mapDirSavedMulti");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a9658 + sizeof(decltype(g_mapDirSavedMulti.get())) <= 0x7a9668, "g_mapDirSavedMulti overlaps g_mapDirUser");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a9668 + sizeof(decltype(g_mapDirUser.get())) <= 0x7a9678, "g_mapDirUser overlaps g_mapDirMulti");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a9678 + sizeof(decltype(g_mapDirMulti.get())) <= 0x7a9688, "g_mapDirMulti overlaps g_mapDirSingle");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a9688 + sizeof(decltype(g_mapDirSingle.get())) <= 0x7a96a8, "g_mapDirSingle overlaps g_randomMapFolder");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a96a8 + sizeof(decltype(g_randomMapFolder.get())) <= 0x7a9808, "g_randomMapFolder overlaps g_amazonsCdMarker");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a9808 + sizeof(decltype(g_amazonsCdMarker.get())) <= 0x7a9d98, "g_amazonsCdMarker overlaps g_pathPhase");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a91e8 + sizeof(decltype(g_ftpBaseKey.get())) <= 0x7a9d98, "g_ftpBaseKey overlaps g_pathPhase");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a9d98 + sizeof(decltype(g_pathPhase.get())) <= 0x7ace60, "g_pathPhase overlaps g_pileClaimsCursor");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7ace60 + sizeof(decltype(g_pileClaimsCursor.get())) <= 0x7ace62, "g_pileClaimsCursor overlaps g_simulationPaused");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7ace62 + sizeof(decltype(g_simulationPaused.get())) <= 0x7ace64, "g_simulationPaused overlaps g_playerColourIndex");  // raw-ok
@@ -394,8 +275,7 @@ static_assert(sizeof(void*) != 4 || 0x7ace64 + sizeof(decltype(g_playerColourInd
 static_assert(sizeof(void*) != 4 || 0x7ace90 + sizeof(decltype(g_playerColours.get())) <= 0x7acf80, "g_playerColours overlaps g_buildHelp");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7acf80 + sizeof(decltype(g_buildHelp.get())) <= 0x7acf84, "g_buildHelp overlaps g_scrollSpeed");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7acf84 + sizeof(decltype(g_scrollSpeed.get())) <= 0x7acfa4, "g_scrollSpeed overlaps g_activePlayerCount");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7acfa4 + sizeof(decltype(g_activePlayerCount.get())) <= 0x7acfa8, "g_activePlayerCount overlaps g_playerInfo");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7acfa8 + sizeof(decltype(g_playerInfo.get())) <= 0x7ad4f8, "g_playerInfo overlaps g_minimapSliceDirty");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7acfa4 + sizeof(decltype(g_activePlayerCount.get())) <= 0x7ad4f8, "g_activePlayerCount overlaps g_minimapSliceDirty");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7ad4f8 + sizeof(decltype(g_minimapSliceDirty.get())) <= 0x7ad5f8, "g_minimapSliceDirty overlaps g_settlerGroupChanged");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7ad5f8 + sizeof(decltype(g_settlerGroupChanged.get())) <= 0x7ad620, "g_settlerGroupChanged overlaps g_settlerGroups");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7ad620 + sizeof(decltype(g_settlerGroups.get())) <= 0x7ade08, "g_settlerGroups overlaps g_hitAreas");  // raw-ok
@@ -512,60 +392,9 @@ static_assert(sizeof(void*) != 4 || (0x655554 >= 0x65545c && 0x655554 + sizeof(c
 static_assert(sizeof(void*) != 4 || (0x6555ec >= 0x65545c && 0x6555ec + sizeof(const std::int32_t) <= 0x65545c + sizeof(decltype(g_serialTables.get()))), "g_serialInverse is not inside g_serialTables");  // raw-ok
 static_assert(sizeof(void*) != 4 || (0x6557f4 >= 0x65545c && 0x6557f4 + sizeof(const std::int32_t) <= 0x65545c + sizeof(decltype(g_serialTables.get()))), "g_serialFinal is not inside g_serialTables");  // raw-ok
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_cpuName.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_convertGfxArgument.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_fileConvertExeName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_s3ExeName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_updateExeName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_patchConvertValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_patchValue7a7758Name.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_patchKeyNameValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_patchInPatchValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_patchDoneValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_patchFileValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_patchesKeyPath.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_patchBaseKey.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_appMutexName.get())) == 16);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gameSettings.get())) == 212);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_config.get())) == 394);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gameFolder.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_defaultIndexServer.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_newbieValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_clanFlagValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_tipsAndTricksValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_campaignsPlusValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_campaignsValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_languageValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_goldValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_plusValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_missionValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_bannerSubIdValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_bannerIdValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_seedValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_clsidKeyPath.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_fontSizeValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_fontValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_firstLogonValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gameZoneSelectionValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_messageLevelValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_introValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_videoFormatValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_cdAudioValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_soundFormatValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_buildHelpValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_scrollSpeedValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_scrollModeValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_fogSpeedValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_resolutionValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gdiMouseValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_systemBackBufferValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_waitVBlankValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_noAlphaValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_noFlipValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_playerNameValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_serialValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_indexServerKeyPath.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_settingsKeyPath.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_settingsBaseKey.get())) == 16);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gfxData.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_soundData.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dialogFonts.get())) == 56);
@@ -573,7 +402,6 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dialogGraphicsData.get()))
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dialogSurface.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dialogPen.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_openDropdown.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_randomMapName.get())) == 16);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_savedGameName.get())) == 16);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_ftpVersionValueName.get())) == 16);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_ftpInstalledValueName.get())) == 16);
@@ -581,14 +409,6 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_ftpFileNameValueName.get()
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_ftpPatchIdValueName.get())) == 16);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_ftpPatchesKeyPath.get())) == 16);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_ftpBaseKey.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_tutorialMapName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_mapDirSavedMulti.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_mapDirUser.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_mapDirMulti.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_mapDirSingle.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_randomMapFolder.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_amazonsCdMarker.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_playerInfo.get())) == 1360);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiPlayerData.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiPlayerSetup.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiPlayer.get())) == 4);
@@ -651,60 +471,9 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_cpuidUsable", g_cpuidUsable.original(), reinterpret_cast<std::uint8_t*>(g_cpuidUsable.address()), sizeof(decltype(g_cpuidUsable.get())), sizeof(decltype(g_cpuidUsable.get())), nullptr},
         {"g_cpuName", g_cpuName.original(), reinterpret_cast<std::uint8_t*>(g_cpuName.address()), sizeof(decltype(g_cpuName.get())), 4, WidenOf<decltype(g_cpuName.get())>()},
         {"g_skipListRandomBitsLeft", g_skipListRandomBitsLeft.original(), reinterpret_cast<std::uint8_t*>(g_skipListRandomBitsLeft.address()), sizeof(decltype(g_skipListRandomBitsLeft.get())), sizeof(decltype(g_skipListRandomBitsLeft.get())), nullptr},
-        {"g_convertGfxArgument", g_convertGfxArgument.original(), reinterpret_cast<std::uint8_t*>(g_convertGfxArgument.address()), sizeof(decltype(g_convertGfxArgument.get())), 16, WidenOf<decltype(g_convertGfxArgument.get())>()},
-        {"g_fileConvertExeName", g_fileConvertExeName.original(), reinterpret_cast<std::uint8_t*>(g_fileConvertExeName.address()), sizeof(decltype(g_fileConvertExeName.get())), 16, WidenOf<decltype(g_fileConvertExeName.get())>()},
-        {"g_s3ExeName", g_s3ExeName.original(), reinterpret_cast<std::uint8_t*>(g_s3ExeName.address()), sizeof(decltype(g_s3ExeName.get())), 16, WidenOf<decltype(g_s3ExeName.get())>()},
-        {"g_updateExeName", g_updateExeName.original(), reinterpret_cast<std::uint8_t*>(g_updateExeName.address()), sizeof(decltype(g_updateExeName.get())), 16, WidenOf<decltype(g_updateExeName.get())>()},
-        {"g_patchConvertValueName", g_patchConvertValueName.original(), reinterpret_cast<std::uint8_t*>(g_patchConvertValueName.address()), sizeof(decltype(g_patchConvertValueName.get())), 16, WidenOf<decltype(g_patchConvertValueName.get())>()},
-        {"g_patchValue7a7758Name", g_patchValue7a7758Name.original(), reinterpret_cast<std::uint8_t*>(g_patchValue7a7758Name.address()), sizeof(decltype(g_patchValue7a7758Name.get())), 16, WidenOf<decltype(g_patchValue7a7758Name.get())>()},
-        {"g_patchKeyNameValueName", g_patchKeyNameValueName.original(), reinterpret_cast<std::uint8_t*>(g_patchKeyNameValueName.address()), sizeof(decltype(g_patchKeyNameValueName.get())), 16, WidenOf<decltype(g_patchKeyNameValueName.get())>()},
-        {"g_patchInPatchValueName", g_patchInPatchValueName.original(), reinterpret_cast<std::uint8_t*>(g_patchInPatchValueName.address()), sizeof(decltype(g_patchInPatchValueName.get())), 16, WidenOf<decltype(g_patchInPatchValueName.get())>()},
-        {"g_patchDoneValueName", g_patchDoneValueName.original(), reinterpret_cast<std::uint8_t*>(g_patchDoneValueName.address()), sizeof(decltype(g_patchDoneValueName.get())), 16, WidenOf<decltype(g_patchDoneValueName.get())>()},
-        {"g_patchFileValueName", g_patchFileValueName.original(), reinterpret_cast<std::uint8_t*>(g_patchFileValueName.address()), sizeof(decltype(g_patchFileValueName.get())), 16, WidenOf<decltype(g_patchFileValueName.get())>()},
-        {"g_patchesKeyPath", g_patchesKeyPath.original(), reinterpret_cast<std::uint8_t*>(g_patchesKeyPath.address()), sizeof(decltype(g_patchesKeyPath.get())), 16, WidenOf<decltype(g_patchesKeyPath.get())>()},
-        {"g_patchBaseKey", g_patchBaseKey.original(), reinterpret_cast<std::uint8_t*>(g_patchBaseKey.address()), sizeof(decltype(g_patchBaseKey.get())), 16, WidenOf<decltype(g_patchBaseKey.get())>()},
-        {"g_appMutexName", g_appMutexName.original(), reinterpret_cast<std::uint8_t*>(g_appMutexName.address()), sizeof(decltype(g_appMutexName.get())), 16, WidenOf<decltype(g_appMutexName.get())>()},
         {"g_gameSettings", g_gameSettings.original(), reinterpret_cast<std::uint8_t*>(g_gameSettings.address()), sizeof(decltype(g_gameSettings.get())), 212, WidenOf<decltype(g_gameSettings.get())>()},
         {"g_config", g_config.original(), reinterpret_cast<std::uint8_t*>(g_config.address()), sizeof(decltype(g_config.get())), 394, WidenOf<decltype(g_config.get())>()},
         {"g_gameFolder", g_gameFolder.original(), reinterpret_cast<std::uint8_t*>(g_gameFolder.address()), sizeof(decltype(g_gameFolder.get())), 16, WidenOf<decltype(g_gameFolder.get())>()},
-        {"g_defaultIndexServer", g_defaultIndexServer.original(), reinterpret_cast<std::uint8_t*>(g_defaultIndexServer.address()), sizeof(decltype(g_defaultIndexServer.get())), 16, WidenOf<decltype(g_defaultIndexServer.get())>()},
-        {"g_newbieValueName", g_newbieValueName.original(), reinterpret_cast<std::uint8_t*>(g_newbieValueName.address()), sizeof(decltype(g_newbieValueName.get())), 16, WidenOf<decltype(g_newbieValueName.get())>()},
-        {"g_clanFlagValueName", g_clanFlagValueName.original(), reinterpret_cast<std::uint8_t*>(g_clanFlagValueName.address()), sizeof(decltype(g_clanFlagValueName.get())), 16, WidenOf<decltype(g_clanFlagValueName.get())>()},
-        {"g_tipsAndTricksValueName", g_tipsAndTricksValueName.original(), reinterpret_cast<std::uint8_t*>(g_tipsAndTricksValueName.address()), sizeof(decltype(g_tipsAndTricksValueName.get())), 16, WidenOf<decltype(g_tipsAndTricksValueName.get())>()},
-        {"g_campaignsPlusValueName", g_campaignsPlusValueName.original(), reinterpret_cast<std::uint8_t*>(g_campaignsPlusValueName.address()), sizeof(decltype(g_campaignsPlusValueName.get())), 16, WidenOf<decltype(g_campaignsPlusValueName.get())>()},
-        {"g_campaignsValueName", g_campaignsValueName.original(), reinterpret_cast<std::uint8_t*>(g_campaignsValueName.address()), sizeof(decltype(g_campaignsValueName.get())), 16, WidenOf<decltype(g_campaignsValueName.get())>()},
-        {"g_languageValueName", g_languageValueName.original(), reinterpret_cast<std::uint8_t*>(g_languageValueName.address()), sizeof(decltype(g_languageValueName.get())), 16, WidenOf<decltype(g_languageValueName.get())>()},
-        {"g_goldValueName", g_goldValueName.original(), reinterpret_cast<std::uint8_t*>(g_goldValueName.address()), sizeof(decltype(g_goldValueName.get())), 16, WidenOf<decltype(g_goldValueName.get())>()},
-        {"g_plusValueName", g_plusValueName.original(), reinterpret_cast<std::uint8_t*>(g_plusValueName.address()), sizeof(decltype(g_plusValueName.get())), 16, WidenOf<decltype(g_plusValueName.get())>()},
-        {"g_missionValueName", g_missionValueName.original(), reinterpret_cast<std::uint8_t*>(g_missionValueName.address()), sizeof(decltype(g_missionValueName.get())), 16, WidenOf<decltype(g_missionValueName.get())>()},
-        {"g_bannerSubIdValueName", g_bannerSubIdValueName.original(), reinterpret_cast<std::uint8_t*>(g_bannerSubIdValueName.address()), sizeof(decltype(g_bannerSubIdValueName.get())), 16, WidenOf<decltype(g_bannerSubIdValueName.get())>()},
-        {"g_bannerIdValueName", g_bannerIdValueName.original(), reinterpret_cast<std::uint8_t*>(g_bannerIdValueName.address()), sizeof(decltype(g_bannerIdValueName.get())), 16, WidenOf<decltype(g_bannerIdValueName.get())>()},
-        {"g_seedValueName", g_seedValueName.original(), reinterpret_cast<std::uint8_t*>(g_seedValueName.address()), sizeof(decltype(g_seedValueName.get())), 16, WidenOf<decltype(g_seedValueName.get())>()},
-        {"g_clsidKeyPath", g_clsidKeyPath.original(), reinterpret_cast<std::uint8_t*>(g_clsidKeyPath.address()), sizeof(decltype(g_clsidKeyPath.get())), 16, WidenOf<decltype(g_clsidKeyPath.get())>()},
-        {"g_fontSizeValueName", g_fontSizeValueName.original(), reinterpret_cast<std::uint8_t*>(g_fontSizeValueName.address()), sizeof(decltype(g_fontSizeValueName.get())), 16, WidenOf<decltype(g_fontSizeValueName.get())>()},
-        {"g_fontValueName", g_fontValueName.original(), reinterpret_cast<std::uint8_t*>(g_fontValueName.address()), sizeof(decltype(g_fontValueName.get())), 16, WidenOf<decltype(g_fontValueName.get())>()},
-        {"g_firstLogonValueName", g_firstLogonValueName.original(), reinterpret_cast<std::uint8_t*>(g_firstLogonValueName.address()), sizeof(decltype(g_firstLogonValueName.get())), 16, WidenOf<decltype(g_firstLogonValueName.get())>()},
-        {"g_gameZoneSelectionValueName", g_gameZoneSelectionValueName.original(), reinterpret_cast<std::uint8_t*>(g_gameZoneSelectionValueName.address()), sizeof(decltype(g_gameZoneSelectionValueName.get())), 16, WidenOf<decltype(g_gameZoneSelectionValueName.get())>()},
-        {"g_messageLevelValueName", g_messageLevelValueName.original(), reinterpret_cast<std::uint8_t*>(g_messageLevelValueName.address()), sizeof(decltype(g_messageLevelValueName.get())), 16, WidenOf<decltype(g_messageLevelValueName.get())>()},
-        {"g_introValueName", g_introValueName.original(), reinterpret_cast<std::uint8_t*>(g_introValueName.address()), sizeof(decltype(g_introValueName.get())), 16, WidenOf<decltype(g_introValueName.get())>()},
-        {"g_videoFormatValueName", g_videoFormatValueName.original(), reinterpret_cast<std::uint8_t*>(g_videoFormatValueName.address()), sizeof(decltype(g_videoFormatValueName.get())), 16, WidenOf<decltype(g_videoFormatValueName.get())>()},
-        {"g_cdAudioValueName", g_cdAudioValueName.original(), reinterpret_cast<std::uint8_t*>(g_cdAudioValueName.address()), sizeof(decltype(g_cdAudioValueName.get())), 16, WidenOf<decltype(g_cdAudioValueName.get())>()},
-        {"g_soundFormatValueName", g_soundFormatValueName.original(), reinterpret_cast<std::uint8_t*>(g_soundFormatValueName.address()), sizeof(decltype(g_soundFormatValueName.get())), 16, WidenOf<decltype(g_soundFormatValueName.get())>()},
-        {"g_buildHelpValueName", g_buildHelpValueName.original(), reinterpret_cast<std::uint8_t*>(g_buildHelpValueName.address()), sizeof(decltype(g_buildHelpValueName.get())), 16, WidenOf<decltype(g_buildHelpValueName.get())>()},
-        {"g_scrollSpeedValueName", g_scrollSpeedValueName.original(), reinterpret_cast<std::uint8_t*>(g_scrollSpeedValueName.address()), sizeof(decltype(g_scrollSpeedValueName.get())), 16, WidenOf<decltype(g_scrollSpeedValueName.get())>()},
-        {"g_scrollModeValueName", g_scrollModeValueName.original(), reinterpret_cast<std::uint8_t*>(g_scrollModeValueName.address()), sizeof(decltype(g_scrollModeValueName.get())), 16, WidenOf<decltype(g_scrollModeValueName.get())>()},
-        {"g_fogSpeedValueName", g_fogSpeedValueName.original(), reinterpret_cast<std::uint8_t*>(g_fogSpeedValueName.address()), sizeof(decltype(g_fogSpeedValueName.get())), 16, WidenOf<decltype(g_fogSpeedValueName.get())>()},
-        {"g_resolutionValueName", g_resolutionValueName.original(), reinterpret_cast<std::uint8_t*>(g_resolutionValueName.address()), sizeof(decltype(g_resolutionValueName.get())), 16, WidenOf<decltype(g_resolutionValueName.get())>()},
-        {"g_gdiMouseValueName", g_gdiMouseValueName.original(), reinterpret_cast<std::uint8_t*>(g_gdiMouseValueName.address()), sizeof(decltype(g_gdiMouseValueName.get())), 16, WidenOf<decltype(g_gdiMouseValueName.get())>()},
-        {"g_systemBackBufferValueName", g_systemBackBufferValueName.original(), reinterpret_cast<std::uint8_t*>(g_systemBackBufferValueName.address()), sizeof(decltype(g_systemBackBufferValueName.get())), 16, WidenOf<decltype(g_systemBackBufferValueName.get())>()},
-        {"g_waitVBlankValueName", g_waitVBlankValueName.original(), reinterpret_cast<std::uint8_t*>(g_waitVBlankValueName.address()), sizeof(decltype(g_waitVBlankValueName.get())), 16, WidenOf<decltype(g_waitVBlankValueName.get())>()},
-        {"g_noAlphaValueName", g_noAlphaValueName.original(), reinterpret_cast<std::uint8_t*>(g_noAlphaValueName.address()), sizeof(decltype(g_noAlphaValueName.get())), 16, WidenOf<decltype(g_noAlphaValueName.get())>()},
-        {"g_noFlipValueName", g_noFlipValueName.original(), reinterpret_cast<std::uint8_t*>(g_noFlipValueName.address()), sizeof(decltype(g_noFlipValueName.get())), 16, WidenOf<decltype(g_noFlipValueName.get())>()},
-        {"g_playerNameValueName", g_playerNameValueName.original(), reinterpret_cast<std::uint8_t*>(g_playerNameValueName.address()), sizeof(decltype(g_playerNameValueName.get())), 16, WidenOf<decltype(g_playerNameValueName.get())>()},
-        {"g_serialValueName", g_serialValueName.original(), reinterpret_cast<std::uint8_t*>(g_serialValueName.address()), sizeof(decltype(g_serialValueName.get())), 16, WidenOf<decltype(g_serialValueName.get())>()},
-        {"g_indexServerKeyPath", g_indexServerKeyPath.original(), reinterpret_cast<std::uint8_t*>(g_indexServerKeyPath.address()), sizeof(decltype(g_indexServerKeyPath.get())), 16, WidenOf<decltype(g_indexServerKeyPath.get())>()},
-        {"g_settingsKeyPath", g_settingsKeyPath.original(), reinterpret_cast<std::uint8_t*>(g_settingsKeyPath.address()), sizeof(decltype(g_settingsKeyPath.get())), 16, WidenOf<decltype(g_settingsKeyPath.get())>()},
-        {"g_settingsBaseKey", g_settingsBaseKey.original(), reinterpret_cast<std::uint8_t*>(g_settingsBaseKey.address()), sizeof(decltype(g_settingsBaseKey.get())), 16, WidenOf<decltype(g_settingsBaseKey.get())>()},
         {"g_gfxGroupSet", g_gfxGroupSet.original(), reinterpret_cast<std::uint8_t*>(g_gfxGroupSet.address()), sizeof(decltype(g_gfxGroupSet.get())), sizeof(decltype(g_gfxGroupSet.get())), nullptr},
         {"g_buildInfo", g_buildInfo.original(), reinterpret_cast<std::uint8_t*>(g_buildInfo.address()), sizeof(decltype(g_buildInfo.get())), sizeof(decltype(g_buildInfo.get())), nullptr},
         {"g_drawSetupByte", g_drawSetupByte.original(), reinterpret_cast<std::uint8_t*>(g_drawSetupByte.address()), sizeof(decltype(g_drawSetupByte.get())), sizeof(decltype(g_drawSetupByte.get())), nullptr},
@@ -723,7 +492,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_dialogPen", g_dialogPen.original(), reinterpret_cast<std::uint8_t*>(g_dialogPen.address()), sizeof(decltype(g_dialogPen.get())), 4, WidenOf<decltype(g_dialogPen.get())>()},
         {"g_openDropdown", g_openDropdown.original(), reinterpret_cast<std::uint8_t*>(g_openDropdown.address()), sizeof(decltype(g_openDropdown.get())), 4, WidenOf<decltype(g_openDropdown.get())>()},
         {"g_setupWideText", g_setupWideText.original(), reinterpret_cast<std::uint8_t*>(g_setupWideText.address()), sizeof(decltype(g_setupWideText.get())), sizeof(decltype(g_setupWideText.get())), nullptr},
-        {"g_randomMapName", g_randomMapName.original(), reinterpret_cast<std::uint8_t*>(g_randomMapName.address()), sizeof(decltype(g_randomMapName.get())), 16, WidenOf<decltype(g_randomMapName.get())>()},
         {"g_windowProcDepth", g_windowProcDepth.original(), reinterpret_cast<std::uint8_t*>(g_windowProcDepth.address()), sizeof(decltype(g_windowProcDepth.get())), sizeof(decltype(g_windowProcDepth.get())), nullptr},
         {"g_windowProcMessage", g_windowProcMessage.original(), reinterpret_cast<std::uint8_t*>(g_windowProcMessage.address()), sizeof(decltype(g_windowProcMessage.get())), sizeof(decltype(g_windowProcMessage.get())), nullptr},
         {"g_savedGameName", g_savedGameName.original(), reinterpret_cast<std::uint8_t*>(g_savedGameName.address()), sizeof(decltype(g_savedGameName.get())), 16, WidenOf<decltype(g_savedGameName.get())>()},
@@ -733,13 +501,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_ftpPatchIdValueName", g_ftpPatchIdValueName.original(), reinterpret_cast<std::uint8_t*>(g_ftpPatchIdValueName.address()), sizeof(decltype(g_ftpPatchIdValueName.get())), 16, WidenOf<decltype(g_ftpPatchIdValueName.get())>()},
         {"g_ftpPatchesKeyPath", g_ftpPatchesKeyPath.original(), reinterpret_cast<std::uint8_t*>(g_ftpPatchesKeyPath.address()), sizeof(decltype(g_ftpPatchesKeyPath.get())), 16, WidenOf<decltype(g_ftpPatchesKeyPath.get())>()},
         {"g_ftpBaseKey", g_ftpBaseKey.original(), reinterpret_cast<std::uint8_t*>(g_ftpBaseKey.address()), sizeof(decltype(g_ftpBaseKey.get())), 16, WidenOf<decltype(g_ftpBaseKey.get())>()},
-        {"g_tutorialMapName", g_tutorialMapName.original(), reinterpret_cast<std::uint8_t*>(g_tutorialMapName.address()), sizeof(decltype(g_tutorialMapName.get())), 16, WidenOf<decltype(g_tutorialMapName.get())>()},
-        {"g_mapDirSavedMulti", g_mapDirSavedMulti.original(), reinterpret_cast<std::uint8_t*>(g_mapDirSavedMulti.address()), sizeof(decltype(g_mapDirSavedMulti.get())), 16, WidenOf<decltype(g_mapDirSavedMulti.get())>()},
-        {"g_mapDirUser", g_mapDirUser.original(), reinterpret_cast<std::uint8_t*>(g_mapDirUser.address()), sizeof(decltype(g_mapDirUser.get())), 16, WidenOf<decltype(g_mapDirUser.get())>()},
-        {"g_mapDirMulti", g_mapDirMulti.original(), reinterpret_cast<std::uint8_t*>(g_mapDirMulti.address()), sizeof(decltype(g_mapDirMulti.get())), 16, WidenOf<decltype(g_mapDirMulti.get())>()},
-        {"g_mapDirSingle", g_mapDirSingle.original(), reinterpret_cast<std::uint8_t*>(g_mapDirSingle.address()), sizeof(decltype(g_mapDirSingle.get())), 16, WidenOf<decltype(g_mapDirSingle.get())>()},
-        {"g_randomMapFolder", g_randomMapFolder.original(), reinterpret_cast<std::uint8_t*>(g_randomMapFolder.address()), sizeof(decltype(g_randomMapFolder.get())), 16, WidenOf<decltype(g_randomMapFolder.get())>()},
-        {"g_amazonsCdMarker", g_amazonsCdMarker.original(), reinterpret_cast<std::uint8_t*>(g_amazonsCdMarker.address()), sizeof(decltype(g_amazonsCdMarker.get())), 16, WidenOf<decltype(g_amazonsCdMarker.get())>()},
         {"g_pathPhase", g_pathPhase.original(), reinterpret_cast<std::uint8_t*>(g_pathPhase.address()), sizeof(decltype(g_pathPhase.get())), sizeof(decltype(g_pathPhase.get())), nullptr},
         {"g_pileClaimsCursor", g_pileClaimsCursor.original(), reinterpret_cast<std::uint8_t*>(g_pileClaimsCursor.address()), sizeof(decltype(g_pileClaimsCursor.get())), sizeof(decltype(g_pileClaimsCursor.get())), nullptr},
         {"g_simulationPaused", g_simulationPaused.original(), reinterpret_cast<std::uint8_t*>(g_simulationPaused.address()), sizeof(decltype(g_simulationPaused.get())), sizeof(decltype(g_simulationPaused.get())), nullptr},
@@ -748,7 +509,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_buildHelp", g_buildHelp.original(), reinterpret_cast<std::uint8_t*>(g_buildHelp.address()), sizeof(decltype(g_buildHelp.get())), sizeof(decltype(g_buildHelp.get())), nullptr},
         {"g_scrollSpeed", g_scrollSpeed.original(), reinterpret_cast<std::uint8_t*>(g_scrollSpeed.address()), sizeof(decltype(g_scrollSpeed.get())), sizeof(decltype(g_scrollSpeed.get())), nullptr},
         {"g_activePlayerCount", g_activePlayerCount.original(), reinterpret_cast<std::uint8_t*>(g_activePlayerCount.address()), sizeof(decltype(g_activePlayerCount.get())), sizeof(decltype(g_activePlayerCount.get())), nullptr},
-        {"g_playerInfo", g_playerInfo.original(), reinterpret_cast<std::uint8_t*>(g_playerInfo.address()), sizeof(decltype(g_playerInfo.get())), 1360, WidenOf<decltype(g_playerInfo.get())>()},
         {"g_minimapSliceDirty", g_minimapSliceDirty.original(), reinterpret_cast<std::uint8_t*>(g_minimapSliceDirty.address()), sizeof(decltype(g_minimapSliceDirty.get())), sizeof(decltype(g_minimapSliceDirty.get())), nullptr},
         {"g_settlerGroupChanged", g_settlerGroupChanged.original(), reinterpret_cast<std::uint8_t*>(g_settlerGroupChanged.address()), sizeof(decltype(g_settlerGroupChanged.get())), sizeof(decltype(g_settlerGroupChanged.get())), nullptr},
         {"g_settlerGroups", g_settlerGroups.original(), reinterpret_cast<std::uint8_t*>(g_settlerGroups.address()), sizeof(decltype(g_settlerGroups.get())), sizeof(decltype(g_settlerGroups.get())), nullptr},

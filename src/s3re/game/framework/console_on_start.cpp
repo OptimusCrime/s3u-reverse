@@ -87,7 +87,7 @@ void CreateSynchronization(CConsoleThread* thread) {
     const std::uint64_t checksum = Win32_CApplication_ChecksumCode(thread);
     g_buildInfo[0] = static_cast<std::uint32_t>(checksum);
     g_buildInfo[1] = static_cast<std::uint32_t>(checksum >> 32);
-    Win32_CMutex_Create(&thread->mutex_c0, nullptr, 1u, g_appMutexName.get().c_str());
+    Win32_CMutex_Create(&thread->mutex_c0, nullptr, 1u, g_appMutexName.c_str());
 
     g_mouseTypeChanged = std::make_unique<framework::CEvent>();
     g_mouseTypeChanged->Create(nullptr, 0u, 0u, nullptr);

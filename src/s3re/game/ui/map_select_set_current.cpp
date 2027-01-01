@@ -56,8 +56,7 @@ std::uint32_t MapType(const std::string& directory) {
     if (directory.empty()) {
         return 0;
     }
-    const std::string* const types[] = {&g_mapDirSingle.get(), &g_mapDirMulti.get(), &g_mapDirUser.get(),
-                                        &g_mapDirSavedMulti.get()};
+    const std::string* const types[] = {&g_mapDirSingle, &g_mapDirMulti, &g_mapDirUser, &g_mapDirSavedMulti};
     for (std::uint32_t i = 0; i < 4; ++i) {
         if (directory == *types[i]) {
             return i + 1;

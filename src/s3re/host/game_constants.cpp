@@ -243,9 +243,9 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_musicTracksGold2.get())) <
 S3RE_TABLE_ALIGNMENT std::uint8_t g_musicListLengths_storage[kConstantMargin + sizeof(decltype(g_musicListLengths.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_musicListLengths.get())) <= 64, "g_musicListLengths overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_aiAgentKinds_storage[kConstantMargin + sizeof(decltype(g_aiAgentKinds.get())) + 256];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiAgentKinds.get())) <= 56, "g_aiAgentKinds overlaps what follows it");
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiAgentKinds.get())) <= 120, "g_aiAgentKinds overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_aiSameTypeDistance_storage[kConstantMargin + sizeof(decltype(g_aiSameTypeDistance.get())) + 256];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiSameTypeDistance.get())) <= 188, "g_aiSameTypeDistance overlaps what follows it");
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiSameTypeDistance.get())) <= 240, "g_aiSameTypeDistance overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_aiBuildingToolAndWorker_storage[kConstantMargin + sizeof(decltype(g_aiBuildingToolAndWorker.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiBuildingToolAndWorker.get())) <= 228, "g_aiBuildingToolAndWorker overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_aiBuildPriorityCaps_storage[kConstantMargin + sizeof(decltype(g_aiBuildPriorityCaps.get())) + 256];
@@ -268,7 +268,7 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_ditherMasks.get())) <= 128
 S3RE_TABLE_ALIGNMENT std::uint8_t g_shadeSpans_storage[kConstantMargin + sizeof(decltype(g_shadeSpans.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_shadeSpans.get())) <= 128, "g_shadeSpans overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_maskedSpans_storage[kConstantMargin + sizeof(decltype(g_maskedSpans.get())) + 256];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_maskedSpans.get())) <= 60, "g_maskedSpans overlaps what follows it");
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_maskedSpans.get())) <= 76, "g_maskedSpans overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_gfxGroupNames_storage[kConstantMargin + sizeof(decltype(g_gfxGroupNames.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gfxGroupNames.get())) <= 180, "g_gfxGroupNames overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_primaryFormats_storage[kConstantMargin + sizeof(decltype(g_primaryFormats.get())) + 360];

@@ -53,9 +53,9 @@ namespace s3re::game {
 namespace {
 
 // The value names (std::string globals built at startup; by address).
-const std::string* const kPatchDoneValue = &g_patchDoneValueName.get();
-const std::string* const kPatchFileValue = &g_patchFileValueName.get();
-const std::string* const kPatchValue7a7758 = &g_patchValue7a7758Name.get();
+const std::string* const kPatchDoneValue = &g_patchDoneValueName;
+const std::string* const kPatchFileValue = &g_patchFileValueName;
+const std::string* const kPatchValue7a7758 = &g_patchValue7a7758Name;
 
 constexpr std::uint32_t kKeyNameBytes = 0x400;
 

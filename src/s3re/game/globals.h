@@ -391,7 +391,7 @@ S3RE_GLOBAL(g_selectedBuilding, 0x7dfd6c, std::int32_t);
 // The player info table (names, ranks and the statistics shown after a game;
 // the savegame's chunk 1). Was also declared as g_playerTallies 0x7acfd4 (+0x2c
 // into it, now PlayerStatistics::meals on).
-S3RE_GLOBAL(g_playerInfo, 0x7acfa8, PlayerInfo[20]);
+extern PlayerInfo g_playerInfo[20];  // 0x7acfa8 (framework/global_objects.cpp)
 // The game tick at the last update of the draw data (0x5230e0 stores
 // g_gameTick before calling 0x51f0e0); saved in chunk 1.
 S3RE_GLOBAL(g_lastDrawnTick, 0x7dfd4c, std::uint32_t);
@@ -812,11 +812,11 @@ S3RE_GLOBAL(g_stoppingThreads, 0x7e8c08, std::uint8_t);
 // console-r12: the registry names of the configuration (std::strings built
 // by static initializers; Dirk\ConsoleInit.cpp).
 // The settings key: the base key 0x7a7fc8 + "\General" (initializer 0x40bb40).
-S3RE_GLOBAL(g_settingsKeyPath, 0x7a7fb8, std::string);
+extern const std::string g_settingsKeyPath;  // 0x7a7fb8
 // The game's registry key, "Software\\BlueByte\\Siedler3\\1.0", in the three
 // source files that build key paths from it (static initializers only).
-S3RE_GLOBAL(g_settingsBaseKey, 0x7a7fc8, std::string);
-S3RE_GLOBAL(g_patchBaseKey, 0x7a7838, std::string);
+extern const std::string g_settingsBaseKey;  // 0x7a7fc8
+extern const std::string g_patchBaseKey;     // 0x7a7838
 S3RE_GLOBAL(g_ftpBaseKey, 0x7a91e8, std::string);
 // An empty 16-bit text: Dirk::CPlayer::SetType 0x49f360 and AttachNetPlayer
 // 0x49f190 reset the setup's 16-bit string +0x28 to it, chat inputs are
@@ -824,58 +824,58 @@ S3RE_GLOBAL(g_ftpBaseKey, 0x7a91e8, std::string);
 S3RE_GLOBAL(g_setupWideText, 0x7a8248, const char16_t[1]);
 // The value the serial number is stored in (initializer 0x40bf60; S3.EXE's
 // GOG patch renamed it, so that it is never found there).
-S3RE_GLOBAL(g_serialValueName, 0x7a7f88, std::string);
+extern const std::string g_serialValueName;  // 0x7a7f88
 // A CLSID key under HKEY_CLASSES_ROOT that keeps the serial's seed and the
 // campaign progress (initializer 0x40ca00).
-S3RE_GLOBAL(g_clsidKeyPath, 0x7a7d68, std::string);
+extern const std::string g_clsidKeyPath;  // 0x7a7d68
 // "Seed": the serial's keystream seed in that key (initializer 0x40ca50).
-S3RE_GLOBAL(g_seedValueName, 0x7a7d58, std::string);
+extern const std::string g_seedValueName;  // 0x7a7d58
 // r20-part4: "S3Qota1.DAT" (static initializer 0x473390, Dirk\Net.cpp), the
 // marker file handed to ProtectCD_RunEmbeddedCheck by PromptForCD 0x497040.
-S3RE_GLOBAL(g_amazonsCdMarker, 0x7a9808, std::string);
+extern const std::string g_amazonsCdMarker;  // 0x7a9808
 // The random maps' folder name "Random" (static std::string of Dirk/Net.cpp,
 // initialized by 0x473da0); CMapSelectDialog::UpdateMapTypeTabs 0x482d00
 // copies it into the dialog's folder on the random-map tab (r20-part4).
-S3RE_GLOBAL(g_randomMapFolder, 0x7a96a8, std::string);
+extern const std::string g_randomMapFolder;  // 0x7a96a8
 // The registry value names of the settings (GameConfig::ReadCampaigns
 // 0x410370, GameConfig::WriteSettings 0x40f4a0).
-S3RE_GLOBAL(g_campaignsValueName, 0x7a7ce8, std::string);          // "Campaigns"
-S3RE_GLOBAL(g_campaignsPlusValueName, 0x7a7cd8, std::string);      // "CampaignsPlus"
-S3RE_GLOBAL(g_playerNameValueName, 0x7a7f78, std::string);         // "Playername"
-S3RE_GLOBAL(g_clanFlagValueName, 0x7a7cb8, std::string);           // "ClanFlag"
-S3RE_GLOBAL(g_waitVBlankValueName, 0x7a7f48, std::string);         // "WaitVBlank"
-S3RE_GLOBAL(g_resolutionValueName, 0x7a7e48, std::string);         // "Resolution"
-S3RE_GLOBAL(g_introValueName, 0x7a7dc8, std::string);              // "Intro"
-S3RE_GLOBAL(g_gdiMouseValueName, 0x7a7e58, std::string);           // "GDIMouse"
-S3RE_GLOBAL(g_gameZoneSelectionValueName, 0x7a7da8, std::string);  // "GameZoneSelection"
-S3RE_GLOBAL(g_firstLogonValueName, 0x7a7d98, std::string);         // "FirstLogon"
-S3RE_GLOBAL(g_fontValueName, 0x7a7d88, std::string);               // "Font"
-S3RE_GLOBAL(g_fontSizeValueName, 0x7a7d78, std::string);           // "FontSize"
-S3RE_GLOBAL(g_bannerIdValueName, 0x7a7d48, std::string);           // "BannerId"
-S3RE_GLOBAL(g_bannerSubIdValueName, 0x7a7d38, std::string);        // "BannerSubId"
-S3RE_GLOBAL(g_newbieValueName, 0x7a7ca8, std::string);             // "Newbie"
+extern const std::string g_campaignsValueName;          // 0x7a7ce8 "Campaigns"
+extern const std::string g_campaignsPlusValueName;      // 0x7a7cd8 "CampaignsPlus"
+extern const std::string g_playerNameValueName;         // 0x7a7f78 "Playername"
+extern const std::string g_clanFlagValueName;           // 0x7a7cb8 "ClanFlag"
+extern const std::string g_waitVBlankValueName;         // 0x7a7f48 "WaitVBlank"
+extern const std::string g_resolutionValueName;         // 0x7a7e48 "Resolution"
+extern const std::string g_introValueName;              // 0x7a7dc8 "Intro"
+extern const std::string g_gdiMouseValueName;           // 0x7a7e58 "GDIMouse"
+extern const std::string g_gameZoneSelectionValueName;  // 0x7a7da8 "GameZoneSelection"
+extern const std::string g_firstLogonValueName;         // 0x7a7d98 "FirstLogon"
+extern const std::string g_fontValueName;               // 0x7a7d88 "Font"
+extern const std::string g_fontSizeValueName;           // 0x7a7d78 "FontSize"
+extern const std::string g_bannerIdValueName;           // 0x7a7d48 "BannerId"
+extern const std::string g_bannerSubIdValueName;        // 0x7a7d38 "BannerSubId"
+extern const std::string g_newbieValueName;             // 0x7a7ca8 "Newbie"
 // r20-part1: the other value names GameConfig::ReadSettings 0x40d700 reads.
-S3RE_GLOBAL(g_noAlphaValueName, 0x7a7f58, std::string);           // "NoAlpha"
-S3RE_GLOBAL(g_noFlipValueName, 0x7a7f68, std::string);            // "NoFlip"
-S3RE_GLOBAL(g_systemBackBufferValueName, 0x7a7e68, std::string);  // "SystemBackBuffer"
-S3RE_GLOBAL(g_fogSpeedValueName, 0x7a7e38, std::string);          // "FogSpeed"
-S3RE_GLOBAL(g_scrollModeValueName, 0x7a7e28, std::string);        // "ScrollMode"
-S3RE_GLOBAL(g_scrollSpeedValueName, 0x7a7e18, std::string);       // "ScrollSpeed"
-S3RE_GLOBAL(g_buildHelpValueName, 0x7a7e08, std::string);         // "BuildHelp"
-S3RE_GLOBAL(g_soundFormatValueName, 0x7a7df8, std::string);       // "SoundFormat"
-S3RE_GLOBAL(g_cdAudioValueName, 0x7a7de8, std::string);           // "CDAudio"
-S3RE_GLOBAL(g_videoFormatValueName, 0x7a7dd8, std::string);       // "VideoFormat"
-S3RE_GLOBAL(g_messageLevelValueName, 0x7a7db8, std::string);      // "MessageLevel"
-S3RE_GLOBAL(g_missionValueName, 0x7a7d28, std::string);           // "Mission"
-S3RE_GLOBAL(g_plusValueName, 0x7a7d18, std::string);              // "Plus"
-S3RE_GLOBAL(g_goldValueName, 0x7a7d08, std::string);              // "Gold"
-S3RE_GLOBAL(g_tipsAndTricksValueName, 0x7a7cc8, std::string);     // "Tips&Tricks"
-S3RE_GLOBAL(g_languageValueName, 0x7a7cf8, std::string);          // "Language"
+extern const std::string g_noAlphaValueName;           // 0x7a7f58 "NoAlpha"
+extern const std::string g_noFlipValueName;            // 0x7a7f68 "NoFlip"
+extern const std::string g_systemBackBufferValueName;  // 0x7a7e68 "SystemBackBuffer"
+extern const std::string g_fogSpeedValueName;          // 0x7a7e38 "FogSpeed"
+extern const std::string g_scrollModeValueName;        // 0x7a7e28 "ScrollMode"
+extern const std::string g_scrollSpeedValueName;       // 0x7a7e18 "ScrollSpeed"
+extern const std::string g_buildHelpValueName;         // 0x7a7e08 "BuildHelp"
+extern const std::string g_soundFormatValueName;       // 0x7a7df8 "SoundFormat"
+extern const std::string g_cdAudioValueName;           // 0x7a7de8 "CDAudio"
+extern const std::string g_videoFormatValueName;       // 0x7a7dd8 "VideoFormat"
+extern const std::string g_messageLevelValueName;      // 0x7a7db8 "MessageLevel"
+extern const std::string g_missionValueName;           // 0x7a7d28 "Mission"
+extern const std::string g_plusValueName;              // 0x7a7d18 "Plus"
+extern const std::string g_goldValueName;              // 0x7a7d08 "Gold"
+extern const std::string g_tipsAndTricksValueName;     // 0x7a7cc8 "Tips&Tricks"
+extern const std::string g_languageValueName;          // 0x7a7cf8 "Language"
 // The lobby's index server list key: the base key 0x7a7fc8 + "\Index Server"
 // (initializer 0x40bca0); its values' names are "host:port" entries.
-S3RE_GLOBAL(g_indexServerKeyPath, 0x7a7fa8, std::string);
+extern const std::string g_indexServerKeyPath;  // 0x7a7fa8
 // The index server used when that key lists none.
-S3RE_GLOBAL(g_defaultIndexServer, 0x7a7c98, std::string);  // "siedler3svr.bluebyte.de:3344"
+extern const std::string g_defaultIndexServer;  // 0x7a7c98 "siedler3svr.bluebyte.de:3344"
 // (end of console-r12)
 // s5: ProtectCD_RunEmbeddedCheck 0x5b2f70 (framework/protect_cd.cpp).
 // Set by ProtectCD_RunEmbeddedCheck: 1 on Windows NT (platform id 2).
@@ -891,7 +891,7 @@ S3RE_GLOBAL(g_protectCdExportOffset, 0x79db68, std::uint32_t);
 // (end of framework-r12)
 // r20-part1: the name of the application mutex CConsoleThread::OnStart
 // 0x40b3f0 creates (a static std::string "MutexSiedler3", initializer 0x40b3b0).
-S3RE_GLOBAL(g_appMutexName, 0x7a7870, std::string);
+extern const std::string g_appMutexName;  // 0x7a7870
 // --- netdialogs-r17 ---
 // Menus::PlayBriefingAudio / StopBriefingAudio's MCI command strings.
 // Menus::priv::CDrawer::StopVideo's wait for the window thread.
@@ -900,34 +900,34 @@ S3RE_GLOBAL(g_appMutexName, 0x7a7870, std::string);
 // The command line options of CConsoleThread::ParseCommandLine 0x405e50 (r18-part1).
 S3RE_GLOBAL(g_optionNoPatch, 0x7a8019, std::uint8_t);  // "-nopatch": registry patches not run
 // The map type directories of CMapSelectDialog (static strings; r19-part5).
-S3RE_GLOBAL(g_mapDirSingle, 0x7a9688, std::string);      // "Single" (map type 1)
-S3RE_GLOBAL(g_mapDirMulti, 0x7a9678, std::string);       // "Multi" (2)
-S3RE_GLOBAL(g_mapDirUser, 0x7a9668, std::string);        // "User" (3)
-S3RE_GLOBAL(g_mapDirSavedMulti, 0x7a9658, std::string);  // "Save\Multi" (4)
+extern const std::string g_mapDirSingle;      // 0x7a9688 "Single" (map type 1)
+extern const std::string g_mapDirMulti;       // 0x7a9678 "Multi" (2)
+extern const std::string g_mapDirUser;        // 0x7a9668 "User" (3)
+extern const std::string g_mapDirSavedMulti;  // 0x7a9658 "Save\Multi" (4)
 
 // The static string "Tutorial\t1.map" (initialized by 0x473f80; r19-part4).
-S3RE_GLOBAL(g_tutorialMapName, 0x7a9648, std::string);
+extern const std::string g_tutorialMapName;  // 0x7a9648
 // r19-part1: the value names of the patch entries (std::string globals built
 // at startup; CConsoleThread::DeleteDonePatchKeys 0x408f10).
-S3RE_GLOBAL(g_patchDoneValueName, 0x7a7788, std::string);    // a dword: 0 until handled
-S3RE_GLOBAL(g_patchFileValueName, 0x7a7798, std::string);    // a string: the patch's file
-S3RE_GLOBAL(g_patchValue7a7758Name, 0x7a7758, std::string);  // a dword (read and dropped)
+extern const std::string g_patchDoneValueName;    // 0x7a7788 a dword: 0 until handled
+extern const std::string g_patchFileValueName;    // 0x7a7798 a string: the patch's file
+extern const std::string g_patchValue7a7758Name;  // 0x7a7758 a dword (read and dropped)
 
 // r20-part1: GameSettings::RemoteSetup 0x4322e0 compares the map name with "\\" + it.
-S3RE_GLOBAL(g_randomMapName, 0x7a8680, std::string);  // "Random" (StaticInit_7a8680 0x4316f0)
+extern const std::string g_randomMapName;  // 0x7a8680 "Random" (StaticInit_7a8680 0x4316f0)
 
 // r20-part1: the patch runner 0x407c30 and InstallMissionCDGraphics 0x409270
 // (console_patch_runner.cpp, console_mission_cd.cpp). More std::string
 // globals built at startup next to the patch value names (StaticInit stubs
 // 0x4040c0..0x4042f0).
-S3RE_GLOBAL(g_convertGfxArgument, 0x7a7708, std::string);     // "gfx" (FileConvert's mode argument)
-S3RE_GLOBAL(g_fileConvertExeName, 0x7a7718, std::string);     // "fileconvert.exe"
-S3RE_GLOBAL(g_s3ExeName, 0x7a7728, std::string);              // "s3.exe"
-S3RE_GLOBAL(g_updateExeName, 0x7a7738, std::string);          // "update.exe"
-S3RE_GLOBAL(g_patchConvertValueName, 0x7a7748, std::string);  // "Convert" (a string value of the patch key)
-S3RE_GLOBAL(g_patchKeyNameValueName, 0x7a7768, std::string);  // "KeyName" (a string value)
-S3RE_GLOBAL(g_patchInPatchValueName, 0x7a7778, std::string);  // "InPatch" (a dword value)
-S3RE_GLOBAL(g_patchesKeyPath, 0x7a7808, std::string);         // the registry path of the patch key (+ "\Patches")
+extern const std::string g_convertGfxArgument;     // 0x7a7708 "gfx" (FileConvert's mode argument)
+extern const std::string g_fileConvertExeName;     // 0x7a7718 "fileconvert.exe"
+extern const std::string g_s3ExeName;              // 0x7a7728 "s3.exe"
+extern const std::string g_updateExeName;          // 0x7a7738 "update.exe"
+extern const std::string g_patchConvertValueName;  // 0x7a7748 "Convert" (a string value of the patch key)
+extern const std::string g_patchKeyNameValueName;  // 0x7a7768 "KeyName" (a string value)
+extern const std::string g_patchInPatchValueName;  // 0x7a7778 "InPatch" (a dword value)
+extern const std::string g_patchesKeyPath;         // 0x7a7808 the registry path of the patch key (+ "\Patches")
 // r21-part1: Dirk\MenuNetThread.cpp's own copies (CFTPThread::Main 0x465520
 // records a downloaded patch in the registry).
 S3RE_GLOBAL(g_ftpPatchesKeyPath, 0x7a91b8, std::string);      // the registry path + "\Patches"
