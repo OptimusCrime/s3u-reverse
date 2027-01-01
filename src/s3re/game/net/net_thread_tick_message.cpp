@@ -46,7 +46,7 @@ void net::NetThread::OnLogicCurrentStep(const TickMessage* message) {
             // pass each stored message on
             for (const net::CExecuteType& type : *types) {
                 const std::uint32_t dwords = static_cast<std::uint32_t>(type.command[kBlockSize]) >> 2;
-                Push(from_net_queue, type.command.get(), dwords, 0);
+                Push(from_net_queue, type.command.get(), dwords, false);
             }
             execute_types.Remove(tick + 1);
         }
@@ -55,10 +55,10 @@ void net::NetThread::OnLogicCurrentStep(const TickMessage* message) {
         ++late_ticks;
     }
     if (playing != 0 && tick + 1 == play_last_step) {
-        Push(from_net_queue, &ack, 1, 0);
+        Push(from_net_queue, &ack, 1, false);
     }
     done.value = last_step;
-    Push(from_net_queue, &done, done.size >> 2, 1);
+    Push(from_net_queue, &done, done.size >> 2, true);
 }
 
 }  // namespace s3re::game

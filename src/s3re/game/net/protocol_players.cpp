@@ -43,7 +43,7 @@ std::int32_t State(lobby_protocol::PlayerProtocol* self) { return Player(self)->
 S3RE_METHOD(0x006045a0, framework::CLMGeneric::CLMGeneric);
 
 // Copy constructor of a protocol message.
-framework::CLMGeneric::CLMGeneric(const CLMGeneric& other) : block(other.block) {}
+framework::CLMGeneric::CLMGeneric(const CLMGeneric& other) = default;
 
 // --- CPlayerProtocol ----------------------------------------------------------
 

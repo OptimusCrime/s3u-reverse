@@ -102,7 +102,7 @@ std::uint32_t gfx::CDrawThread::Draw(std::uint32_t fullRedraw) {
 // refilling.
 void gfx::CDrawThread::FetchDrawData() {
     try {
-        producer->Wait(App_WaitTime(kDrawDataWaitKind), 1);
+        producer->Wait(App_WaitTime(kDrawDataWaitKind), true);
         draw_data = shared_slot->Exchange(std::move(draw_data));
     } catch (const framework::CTimeout&) {
         LogNoDrawData();

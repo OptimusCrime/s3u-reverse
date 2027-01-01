@@ -154,7 +154,7 @@ int RunSimulation(void* instance, char* commandLine) {
     auto* const toNet = new MessageQueue(kNetQueueDwords);
     auto* const fromNet = new MessageQueue(kNetQueueDwords);
     g_graphicsDataLock = std::make_unique<framework::CSemaphore>();
-    g_graphicsDataLock.get()->Create(nullptr, 1, 1, nullptr);
+    g_graphicsDataLock->Create(nullptr, 1, 1, nullptr);
     DrawDataSlot drawData;
 
     auto* const echo = new net::BounceThread();

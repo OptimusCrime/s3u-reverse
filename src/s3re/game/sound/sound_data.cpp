@@ -393,10 +393,10 @@ void sound::CSoundData::Open(WindowHandle window, const std::string& basePath, s
     for (std::size_t index = 0; index < sound::kFiles; ++index) {
         auto fileObject = std::make_unique<framework::CFile>();
         const std::string path = sound->folder + SndFileName(groups[index]);
-        fileObject.get()->Open(path.c_str(), static_cast<std::uint32_t>(kFileReadAccess),
-                               static_cast<std::uint32_t>(kFileShareRead), nullptr,
-                               static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
-        sound->fileSizes[index] = fileObject.get()->GetSize(nullptr);
+        fileObject->Open(path.c_str(), static_cast<std::uint32_t>(kFileReadAccess),
+                         static_cast<std::uint32_t>(kFileShareRead), nullptr,
+                         static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
+        sound->fileSizes[index] = fileObject->GetSize(nullptr);
         framework::CFileMapping* const mapping = &sound->mappings[index];
         mapping->Create(std::move(fileObject), nullptr, detach ? kPagePrivateCopy : kPageReadOnly, 0, 0, nullptr);
         std::uint8_t* const view = mapping->MapView(detach ? kViewPrivateCopy : kViewRead, 0, 0, 0);

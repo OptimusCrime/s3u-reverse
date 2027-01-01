@@ -17,8 +17,6 @@ namespace s3re::game {
 
 namespace {
 
-namespace build = ui::build;
-
 constexpr std::uint32_t kBackgroundImage = 0x20008;
 constexpr std::uint32_t kButtonStyle = 0x20001;
 constexpr std::uint32_t kStartText = 0x900d1;  // raw-ok: a text id
@@ -80,11 +78,11 @@ void AddCampaignMissions(const CCampaignDialog* dialog) {
     GameConfig& config = g_config.get();
     if (dialog->mission < 2 * kGroupSize) {
         for (std::int32_t i = 0; i <= dialog->mission % 8; ++i) {
-            config.SetCampaignId(dialog->mission / 8 * 8 + i, 1);
+            config.SetCampaignId(dialog->mission / 8 * 8 + i, true);
         }
     } else {
         for (std::int32_t i = 0; i <= dialog->mission % 12; ++i) {
-            config.SetCampaignId(12 * ((dialog->mission - 48) / 12 + 4) + i, 1);
+            config.SetCampaignId(12 * ((dialog->mission - 48) / 12 + 4) + i, true);
         }
     }
 }

@@ -16,7 +16,7 @@ namespace {
 TEST(ThreadData, MessageQueue_SignalsItsEventWhenAsked) {
     MessageQueue queue(4);
     const std::uint32_t message = 7;
-    queue.Push(&message, 1, 1);
+    queue.Push(&message, 1, true);
     queue.WaitForMessage(0, true);
     EXPECT_TRUE(queue.Wait(0, false));   // signalled
     EXPECT_FALSE(queue.Wait(0, false));  // once: the event resets itself

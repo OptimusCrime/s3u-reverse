@@ -162,7 +162,7 @@ void ChatEnter(Run& run) {
         message.length = static_cast<std::uint8_t>(chat->size());
         const char16_t* const text = chat->c_str();
         std::copy_n(text, std::char_traits<char16_t>::length(text) + 1, message.text);
-        replay::Hooked_MessageQueue_Push(thread->toNet, &message, message.size >> 2, 1);
+        replay::Hooked_MessageQueue_Push(thread->toNet, &message, message.size >> 2, true);
         // 0x5256bd: show it here too.
         std::u16string copy = *chat;
         ShowWideMessage(run, copy);
@@ -179,7 +179,7 @@ void SwitchDisplayMode(std::int32_t mode) {
         return;
     }
     g_config.get().SetScreenLayout(static_cast<std::uint32_t>(mode - 1));
-    const auto handle = g_graphicsDataLock.get()->handle;
+    const auto handle = g_graphicsDataLock->handle;
     if (AddToSemaphore(handle, 1, nullptr) == 0) {
         std::string message(texts::kEmpty.c_str());
         const std::uint32_t error = LastSystemError();

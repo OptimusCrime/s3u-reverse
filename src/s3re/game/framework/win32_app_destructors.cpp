@@ -16,7 +16,7 @@ namespace s3re::game {
 
 namespace framework {
 
-CMessagedThread::~CMessagedThread() noexcept(false) {}
+CMessagedThread::~CMessagedThread() noexcept(false) = default;
 
 CWindowedApp::~CWindowedApp() noexcept(false) = default;
 

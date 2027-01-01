@@ -21,8 +21,7 @@
 
 namespace s3re::game {
 // game/map/map_directions.cpp
-std::uint32_t NeighbourX(std::uint32_t x, std::uint32_t direction);
-std::uint32_t NeighbourY(std::uint32_t y, std::uint32_t direction);
+
 std::uint32_t PreviousDirection(std::uint32_t direction);
 std::uint32_t NextDirection(std::uint32_t direction);
 std::uint32_t DirectionFromDelta(std::int32_t dx, std::int32_t dy);

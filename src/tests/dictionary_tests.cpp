@@ -194,7 +194,7 @@ struct Teller {
     std::string* told;
     int id;
     Teller(std::string* told_, int id_) : told(told_), id(id_) {}
-    Teller(const Teller& other) : told(other.told), id(other.id) {}
+    Teller(const Teller& other) = default;
     Teller& operator=(const Teller&) = delete;
     ~Teller() { *told += std::to_string(id) + ' '; }
 };

@@ -188,7 +188,7 @@ void PushClearPlayerFlag(CLogicThread* self) {
     message[1] = kClearPlayerFlag;
     message[2] = static_cast<std::uint8_t>(kCommandBytes);
     message[4] = static_cast<std::uint8_t>(self->world->local_player);  // the payload's first byte
-    replay::Hooked_MessageQueue_Push(self->toNet, message, static_cast<std::int32_t>(kCommandBytes / 4), 1);
+    replay::Hooked_MessageQueue_Push(self->toNet, message, static_cast<std::int32_t>(kCommandBytes / 4), true);
 }
 
 void PollStatus(CLogicThread* self) {

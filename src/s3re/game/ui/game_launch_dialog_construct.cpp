@@ -18,8 +18,6 @@ namespace s3re::game {
 
 namespace {
 
-namespace build = ui::build;
-
 constexpr std::uint32_t kBackgroundImage = 0x2000e;
 constexpr std::uint32_t kImagePictures[] = {0x2001c, 0x2001d, 0x2001e, 0x2001f, 0x300001};  // raw-ok: picture ids
 constexpr std::uint32_t kImageTooltips[] = {0x900fd, 0x900fe, 0x900ff, 0x90100, 0x90154};   // raw-ok: text ids

@@ -32,7 +32,7 @@ void CloseTransfer(CLobbyDialog* dialog) {
         return;
     }
     dialog->download->CloseConnection();
-    dialog->download->Stop(kStopTimeout, 1);
+    dialog->download->Stop(kStopTimeout, true);
     if (dialog->download != nullptr) {
         dialog->download->Delete();
     }

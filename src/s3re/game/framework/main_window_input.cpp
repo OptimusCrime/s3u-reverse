@@ -235,7 +235,7 @@ void CSiedlerMainWindow::SetSoftwareCursor(SystemWindow* hwnd, s3re::game::gfx::
         ShowWindowsCursor(this);
         SetGameCursor(hwnd, game_cursor);
     }
-    g_mouseTypeChanged.get()->Set();
+    g_mouseTypeChanged->Set();
 }
 
 // The mouse moved in the window: moves the software cursor and posts a mouse-move message (in screen coordinates).

@@ -148,7 +148,7 @@ bool CreateMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
     return true;
 }
 
-void WaitForMouseType() { g_mouseTypeChanged->Wait(kLockTimeout, 1); }
+void WaitForMouseType() { g_mouseTypeChanged->Wait(kLockTimeout, true); }
 
 }  // namespace
 

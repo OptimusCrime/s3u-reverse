@@ -11,8 +11,6 @@ namespace s3re::game {
 
 namespace {
 
-namespace build = ui::build;
-
 constexpr std::uint32_t kBackgroundImage = 0x20012;
 constexpr std::uint32_t kButtonStyle = 0x20001;
 constexpr std::uint32_t kLoadText = 0x900d6;          // raw-ok: a text id

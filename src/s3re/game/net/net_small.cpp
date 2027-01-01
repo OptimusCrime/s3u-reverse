@@ -83,7 +83,7 @@ void net::NetThread::MarkPlayerAndUpdate(const std::uint8_t* packet) {
 void net::NetThread::PassToLogic(const std::uint8_t* packet, std::uint32_t) {
     const std::uint32_t dwords = packet[2] >> 2;
     // The queue takes the message as dwords.
-    replay::Hooked_MessageQueue_Push(from_net_queue, packet, static_cast<int>(dwords), 1);
+    replay::Hooked_MessageQueue_Push(from_net_queue, packet, static_cast<int>(dwords), true);
 }
 
 // Builds the CRC-32 lookup table the thread checks packets with.
@@ -248,7 +248,7 @@ void net::NetThread::PostStatus(const net::PingInfoMessage* message) {
         copy.host.average_ping = static_cast<std::uint16_t>(average_ping[player]);
         copy.host.silence = static_cast<std::uint16_t>(now - player_times[player]);
     }
-    replay::Hooked_MessageQueue_Push(from_net_queue, &copy, kStatusDwords, 0);
+    replay::Hooked_MessageQueue_Push(from_net_queue, &copy, kStatusDwords, false);
     last_status = now;
 }
 

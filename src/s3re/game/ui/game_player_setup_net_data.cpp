@@ -7,7 +7,6 @@
 #include <cstdint>
 #include <vector>
 #include <string>
-#include <vector>
 
 namespace s3re::game {
 

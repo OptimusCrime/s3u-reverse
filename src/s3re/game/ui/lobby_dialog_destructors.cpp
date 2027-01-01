@@ -41,7 +41,7 @@ CLogonStatusDialog::~CLogonStatusDialog() noexcept(false) = default;
 
 // 0x43d090
 CDownloadDialog::~CDownloadDialog() noexcept(false) {
-    thread->Stop(kStopTimeout, 1);
+    thread->Stop(kStopTimeout, true);
     if (thread != nullptr) {
         thread->Delete();
     }

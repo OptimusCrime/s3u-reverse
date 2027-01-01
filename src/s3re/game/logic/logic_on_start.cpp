@@ -142,7 +142,7 @@ void ResetGameState(CLogicThread* self) {
     self->panel_value_count = 0;
     self->published_panel_values = 0;
     const std::uint32_t timeout = App_WaitTime(kWaitGraphicsLock);
-    g_graphicsDataLock.get()->Wait(timeout, kThrowOnTimeout);
+    g_graphicsDataLock->Wait(timeout, kThrowOnTimeout);
 }
 
 void CreateWorld(CLogicThread* self) { self->world = std::make_unique<CGameData>(); }

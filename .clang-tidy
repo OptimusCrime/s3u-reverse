@@ -7,6 +7,7 @@
 #   parent-virtual-call, forward-declaration-namespace, misplaced-const, multi-level-implicit-pointer-conversion,
 #     misplaced-widening-cast, pointer-arithmetic-on-polymorphic-object, branch-clone: looked through on 2027-01-01,
 #     every finding was meant so
+#   empty-catch: what the original lets pass; the comment of the function says why
 Checks: >
   -*,
   bugprone-*,
@@ -15,6 +16,7 @@ Checks: >
   -bugprone-signed-char-misuse,
   -bugprone-implicit-widening-of-multiplication-result,
   -bugprone-integer-division,
+  -bugprone-empty-catch,
   -bugprone-switch-missing-default-case,
   -bugprone-reserved-identifier,
   -bugprone-exception-escape,

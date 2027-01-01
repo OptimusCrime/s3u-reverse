@@ -19,7 +19,7 @@ namespace s3re::game {
 using namespace ui;
 
 // 0x492c50
-CMessageBox::~CMessageBox() noexcept(false) {}
+CMessageBox::~CMessageBox() noexcept(false) = default;
 
 // 0x492620
 CCreditsDialog::~CCreditsDialog() noexcept(false) { g_cdAudio.Stop(); }

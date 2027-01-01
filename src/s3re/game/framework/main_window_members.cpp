@@ -55,7 +55,7 @@ CSiedlerMainWindow::CSiedlerMainWindow(CConsoleThread* consoleThread, MessageQue
 // Gives the window the DirectInput mouse, which it acquires while the game is active.
 void CSiedlerMainWindow::SetMouse(framework::CDIMouse* mouse) { this->mouse = mouse; }
 
-CSiedlerMainWindow::~CSiedlerMainWindow() noexcept(false) {}
+CSiedlerMainWindow::~CSiedlerMainWindow() noexcept(false) = default;
 
 // Creates the game's window: a topmost popup over the whole screen with the given title.
 void CSiedlerMainWindow::Create(const std::string* title) {

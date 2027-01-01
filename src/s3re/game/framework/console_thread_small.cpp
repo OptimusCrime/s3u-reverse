@@ -188,7 +188,7 @@ void CConsoleThread::EnterGame() {
     draw_data_event.Create(nullptr, 0, 0, nullptr);
     const std::uint32_t localPlayer = g_gameSettings.get().LocalPlayerId() & 0xff;
     g_graphicsDataLock = std::make_unique<framework::CSemaphore>();
-    g_graphicsDataLock.get()->Create(nullptr, 0, 1, nullptr);
+    g_graphicsDataLock->Create(nullptr, 0, 1, nullptr);
     const bool multiplayer = g_gameSettings.get().IsMultiplayer();
     net::NetThreadBase* netThread = nullptr;
     if (multiplayer) {

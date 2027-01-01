@@ -75,7 +75,7 @@ constexpr std::uint32_t kPromoteFree = 0x80;
 }  // namespace
 
 void PushToNet(CLogicThread* thread, const void* message, std::uint32_t dwordCount) {
-    replay::Hooked_MessageQueue_Push(thread->toNet, message, static_cast<std::int32_t>(dwordCount), 1);
+    replay::Hooked_MessageQueue_Push(thread->toNet, message, static_cast<std::int32_t>(dwordCount), true);
 }
 
 void RefreshIfBuildingShown(Run& run, std::uint32_t building) {
@@ -591,7 +591,7 @@ void ReceiveMessage(CLogicThread* thread, FrameLocals& frame) {
     constexpr std::uint32_t kWaitKind = 5;
     const std::uint32_t timeout = App_WaitTime(kWaitKind);
     MessageQueue* queue = thread->fromNet;
-    queue->WaitForMessage(timeout, 1);
+    queue->WaitForMessage(timeout, true);
 
     const auto pop = [&] { return *thread->fromNet->Pop(); };
     frame.message.dwords[0] = pop();

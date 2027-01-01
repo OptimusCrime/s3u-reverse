@@ -43,7 +43,7 @@ struct S3RE_NO_VTABLE GameThreadPart : framework::CGameThread {
 // while inactive and the critical section that guards the requests.
 framework::CGameThread::CGameThread()
     : CThread(0, 0), active(0), wait_inactive(0), requests(0), stop_result(0), com_count(0) {
-    event.Create(0, 1, 1, 0);
+    event.Create(nullptr, 1, 1, nullptr);
 }
 
 // Starts a thread that has a message queue and waits until the new thread has created it (so that messages can be

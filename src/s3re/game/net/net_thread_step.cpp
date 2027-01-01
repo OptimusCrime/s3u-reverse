@@ -210,7 +210,7 @@ void net::NetThread::ReportBadPacket(std::uint32_t index) {
         return;
     }
     bad_packet_times[index] = now;
-    replay::Hooked_MessageQueue_Push(from_net_queue, message, sizeof(message) / 4, 0);
+    replay::Hooked_MessageQueue_Push(from_net_queue, message, sizeof(message) / 4, false);
 }
 
 // Fills the ping-information message (each player's step and the time since its last packet) for the other players.

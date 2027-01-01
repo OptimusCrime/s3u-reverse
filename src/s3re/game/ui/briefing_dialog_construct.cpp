@@ -20,8 +20,6 @@ constexpr std::uint32_t kBackText = 0x900d2;  // raw-ok: a text id
 constexpr std::uint32_t kButtonStyle = 0x20001;
 constexpr PixelRect kScreen{0, 0, 800, 600};
 
-namespace build = ui::build;
-
 // A text view's text, scrolled to the top, transparent.
 void FillView(ui::CTextView& view, const std::string& text) {
     view.SetText(text);

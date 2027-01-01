@@ -35,8 +35,6 @@ enum : std::uint32_t {
     kFlagPassword = 32,
 };
 
-namespace build = ui::build;
-
 // Reports that there was no memory for an object.
 void CheckMemory(bool allocated, const GameText& expression, std::uint32_t line) {
     if (!allocated) {

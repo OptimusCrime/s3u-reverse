@@ -86,7 +86,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
         LogPendingPackets(thread);
     }
     NetMessage left{{kMessagePlayerLeft, static_cast<std::uint8_t>(p), kMessageBytes, 0}, 0};
-    replay::Hooked_MessageQueue_Push(thread->from_net_queue, &left, 2, 0);
+    replay::Hooked_MessageQueue_Push(thread->from_net_queue, &left, 2, false);
     if (thread->is_host != 0 && g_gameSettings->HasPlayerId(p)) {
         if (RemotePlayerOf(thread, p) != nullptr) {
             RemotePlayerOf(thread, p)->DestroyPlayer();
@@ -111,7 +111,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
     }
     thread->playing = 0;
     const std::uint8_t stop[4] = {kMessageStopPlayback, 1, 4, 1};
-    replay::Hooked_MessageQueue_Push(thread->from_net_queue, stop, 1, 0);
+    replay::Hooked_MessageQueue_Push(thread->from_net_queue, stop, 1, false);
     if (thread->debug_log != 0) {
         DebugLog(texts::kNetEventPlaybackStopped);
     }

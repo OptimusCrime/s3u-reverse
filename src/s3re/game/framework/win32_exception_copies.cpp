@@ -17,8 +17,8 @@ using framework::CException;
 
 }  // namespace
 
-framework::CException::CException(const CException& other) : CObject(other), message(other.message) {}
+framework::CException::CException(const CException& other) = default;
 
-framework::CRunTimeError::CRunTimeError(const CRunTimeError& other) : CException(other) {}
+framework::CRunTimeError::CRunTimeError(const CRunTimeError& other) = default;
 
 }  // namespace s3re::game

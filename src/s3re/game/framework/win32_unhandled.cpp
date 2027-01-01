@@ -91,7 +91,7 @@ void framework::CThread::HandleUnhandledException(const std::exception_ptr& exce
         target->Post(kMessageUnhandledException, 0, static_cast<std::uintptr_t>(framework::MessageParameterOf(sent)));
         return;
     }
-    std::cerr << DescribeForReport(exception) << std::endl;
+    std::cerr << DescribeForReport(exception) << '\n';
 }
 
 // The application's last resort for an exception nobody caught: shows its description in an error box and ends the

@@ -20,7 +20,6 @@ void CMainMenu::OnQuitButton(ui::CScreenElement* /*sender*/) {}
 namespace {
 
 using ui::CTextButton;
-namespace build = ui::build;
 
 constexpr std::uint32_t kBackgroundImage = 0x20005;
 constexpr std::uint32_t kPlainBackground = 0x20006;

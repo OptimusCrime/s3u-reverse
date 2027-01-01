@@ -13,4 +13,4 @@ What is left of steps 6 to 8 of `docs/cleanup_plan.md`, by place (2027-01-01).
   parameter is a `std::` type (it takes them for the standard library's).
 - **Casts** (`python tools/cleanup.py --list casts`): 40 are left, where memory is read as something else on purpose. **Fields without a name:** 104, their
   meaning unknown.
-- **clang-tidy:** run it again over the state after the readability pass (the last full run was before it).
+- **clang-tidy:** 209 findings on 2027-01-01 after the readability pass, no fault among them; about 100 are left (checked accesses to `std::optional` mostly).

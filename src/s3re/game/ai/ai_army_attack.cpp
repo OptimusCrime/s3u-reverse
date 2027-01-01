@@ -250,8 +250,7 @@ void LaunchAttack(std::uint32_t player, std::uint32_t enemy, float strength, boo
     const std::uint32_t region = AI_StartPositionWalkRegion(player);
     std::uint32_t target = AI_WeakestFrontierMilitaryBuilding(enemy, region);
     const layout::Building& weakest = BuildingAt(g_aiMapWorld, target);
-    const auto defenders =
-        static_cast<std::int32_t>(AI_CountEnemySoldiersNear(weakest.x, weakest.y, kAttackDistance, player));
+    const auto defenders = AI_CountEnemySoldiersNear(weakest.x, weakest.y, kAttackDistance, player);
     // (written so that an unordered comparison would count as below)
     if (!(static_cast<double>(strength) * static_cast<double>(kDefenderShare) >= static_cast<double>(defenders))) {
         target = 0;

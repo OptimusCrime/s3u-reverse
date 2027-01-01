@@ -61,7 +61,7 @@ void PutWord(std::uint8_t* at, std::uint32_t value) {
 bool IsHost() { return Low(g_gameSettings->IsHost()) != 0; }
 
 void Push(MessageQueue* queue, const std::uint8_t* message) {
-    replay::Hooked_MessageQueue_Push(queue, message, message[kSizeByte] >> 2, 1);
+    replay::Hooked_MessageQueue_Push(queue, message, message[kSizeByte] >> 2, true);
 }
 
 // Sends a finished message on the current computer player's queue (if this

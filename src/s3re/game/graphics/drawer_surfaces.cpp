@@ -120,7 +120,7 @@ void CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
     if (static_cast<std::uint8_t>(keepGraphics) != 0) {
         return;
     }
-    g_graphicsDataLock.get()->Wait(kGraphicsLockTimeout, 1);
+    g_graphicsDataLock->Wait(kGraphicsLockTimeout, true);
     graphics->Close();
     g_gfxData = nullptr;
 }

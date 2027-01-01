@@ -122,7 +122,7 @@ void CreateMouse(CConsoleThread* self) {
     self->mouse->DISetCooperativeLevel(window, framework::kShareDevice | framework::kOnlyInForeground);
     self->mouse->DISetProperty(framework::BufferSizeProperty(), &bufferSize.header);
     TryAcquire(self);
-    self->main_window.get()->SetMouse(self->mouse.get());
+    self->main_window->SetMouse(self->mouse.get());
 }
 
 }  // namespace

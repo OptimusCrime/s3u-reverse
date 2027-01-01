@@ -68,7 +68,7 @@ void net::NetThread::ReportSilentPlayers() {
         message[1] = static_cast<std::uint8_t>(silent);
         const std::uint32_t elapsed = now - player_times[silent];
         std::memcpy(message + 4, &elapsed, 4);
-        replay::Hooked_MessageQueue_Push(from_net_queue, message, kMessageDwords, 0);
+        replay::Hooked_MessageQueue_Push(from_net_queue, message, kMessageDwords, false);
         player_misses[silent] = now;
     }
 }

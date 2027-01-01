@@ -52,7 +52,7 @@ void CLogicThread::OnExit() {
     wait_set.Clear();
     this->StopMusic();
     timer.Stop();
-    g_graphicsDataLock.get()->Release(kReleaseOne);
+    g_graphicsDataLock->Release(kReleaseOne);
     framework::CGameThread::OnExit();
     draw_data.reset();
     for (std::unique_ptr<ai::ComputerPlayer>& player : computer_players) {

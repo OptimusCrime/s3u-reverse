@@ -23,8 +23,6 @@ namespace s3re::game {
 
 namespace {
 
-namespace build = ui::build;
-
 constexpr std::uint32_t kBackgroundImage = 0x2000d;
 constexpr std::uint32_t kChooseMapPicture = 0x20015;
 constexpr std::uint32_t kButtonStyle = 0x20001;

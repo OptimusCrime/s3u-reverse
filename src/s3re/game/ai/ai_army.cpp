@@ -83,7 +83,7 @@ bool ai::AiGroupOrders::GroupFightingShareAbove(std::uint32_t player, std::uint3
         }
     }
     const double share = fighting / static_cast<double>(length) * kPercent;
-    return static_cast<double>(percent) < share ? 1 : 0;
+    return static_cast<double>(percent) < share;
 }
 
 // 0x5934a0: Drops the hunters of a computer player whose prey is gone or has left the player's land, so that they can
