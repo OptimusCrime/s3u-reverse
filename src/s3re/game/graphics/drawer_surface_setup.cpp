@@ -332,7 +332,7 @@ void OpenSound(Setup& s) {
 // (0x42eeb1..0x42eef2): e deleted, the surface hidden, deleted, forgotten.
 void DropMouseSurface(framework::CException* caught, Setup& s) {
     CDrawer* const self = s.self;
-    delete caught;
+    const std::unique_ptr<framework::CException> owned(caught);
     self->mouse_surface->Hide();
     s.mouse.reset();
     self->mouse_surface = nullptr;

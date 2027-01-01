@@ -19,6 +19,7 @@
 #include <iostream>
 #include <string>
 #include <type_traits>
+#include <memory>
 
 namespace s3re::host {
 void HostExit(int code);  // ../host/game_start.cpp
@@ -64,9 +65,8 @@ framework::CMessagedThread* FindMessagedThread(const framework::CThread* thread)
 void DescribeForReport(std::string* message, std::uint32_t kind, void* exception) {
     switch (kind) {
     case framework::kUnhandledException: {
-        auto* const thrown = static_cast<framework::CException*>(exception);
+        const std::unique_ptr<framework::CException> thrown(static_cast<framework::CException*>(exception));
         *message = thrown->Describe();
-        delete thrown;
         break;
     }
     case framework::kUnhandledOutOfMemory:

@@ -48,7 +48,7 @@ void WaitForVerticalBlank(CDrawer* self) {
     try {
         self->DDWaitForVerticalBlank(kWaitBlankBegin, nullptr);
     } catch (framework::CDirectDrawException* caught) {
-        delete caught;
+        const std::unique_ptr<framework::CDirectDrawException> owned(caught);
         g_config->bytes58[kVsyncEnabled] = 0;
     }
 }

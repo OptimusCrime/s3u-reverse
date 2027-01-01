@@ -66,6 +66,7 @@
 #include <type_traits>
 #include <vector>
 #include <utility>
+#include <memory>
 
 namespace s3re::game {
 // Types of the declarations below.
@@ -159,7 +160,7 @@ void gfx::CDrawThread::FetchDrawData() {
         draw_data = shared_slot->Exchange(std::move(draw_data));
     } catch (framework::CTimeout* timeout) {
         LogNoDrawData();
-        delete timeout;
+        const std::unique_ptr<framework::CTimeout> owned(timeout);
     }
 }
 

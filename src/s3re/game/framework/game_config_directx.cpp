@@ -36,6 +36,7 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#include <memory>
 
 namespace s3re::game {
 
@@ -47,7 +48,7 @@ void TryInput(GameConfig* self, framework::CDirectInputDevice* input) {
         input->Release();
         self->has_direct_input = 1;
     } catch (framework::CDirectInputException* exception) {
-        delete exception;
+        const std::unique_ptr<framework::CDirectInputException> owned(exception);
     }
 }
 
@@ -57,7 +58,7 @@ void TryDraw(GameConfig* self, framework::CDirectDraw* draw) {
         draw->framework::CDirectDraw::Disconnect();
         self->has_direct_draw = 1;
     } catch (framework::CDirectDrawException* exception) {
-        delete exception;
+        const std::unique_ptr<framework::CDirectDrawException> owned(exception);
     }
 }
 
@@ -68,7 +69,7 @@ void TryPlay(GameConfig* self, framework::CDirectPlay* play) {
         play->Disconnect();
         self->directplay = version;
     } catch (framework::CDirectPlayException* exception) {
-        delete exception;
+        const std::unique_ptr<framework::CDirectPlayException> owned(exception);
     }
 }
 
@@ -78,7 +79,7 @@ void TrySound(GameConfig* self, framework::CDirectSound* sound) {
         sound->Disconnect();
         self->has_direct_sound = 1;
     } catch (framework::CDirectSoundException* exception) {
-        delete exception;
+        const std::unique_ptr<framework::CDirectSoundException> owned(exception);
     }
 }
 

@@ -136,8 +136,6 @@ namespace s3re::game {
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const std::string* location);  // framework/win32_throwers.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t IsPathOnRemovableDrive(void* /*self*/, const std::string* path,
                                      std::uint32_t otherwise);      // graphics/gfx_files.cpp
 std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
@@ -228,7 +226,7 @@ bool TryConnect(CSoundData* sound) {
         if (code != kDSErrAllocated && code != kDSErrNoDriver && code != kEFail) {
             throw;
         }
-        delete exception;
+        const std::unique_ptr<framework::CDirectSoundException> owned(exception);
     }
     DebugLog(texts::kDSCannotCreate);
     return false;
@@ -250,7 +248,7 @@ bool TryPriorityLevel(CSoundData* sound, WindowHandle window) {
         if (code != kDSErrAllocated) {
             throw;
         }
-        delete exception;
+        const std::unique_ptr<framework::CDirectSoundException> owned(exception);
     }
     DebugLog(texts::kDSNoPriorityLevel);
     SetCooperativeLevel(sound, window, kCoopNormal);
@@ -279,7 +277,7 @@ void TrySetPrimaryFormat(CSoundData* sound) {
         if (code != kDSErrBadFormat) {
             throw;
         }
-        delete exception;
+        const std::unique_ptr<framework::CDirectSoundException> owned(exception);
     }
     DebugLog(texts::kDSFormatNotCapable);
 }
@@ -398,7 +396,7 @@ std::uint32_t sound::CSoundData::Restore() {
         RestoreEffects(sound);
         return 0;
     } catch (framework::CDirectSoundException* exception) {
-        delete exception;
+        const std::unique_ptr<framework::CDirectSoundException> owned(exception);
     }
     DebugLog(texts::kDSCannotRestore);
     sound->enabled = 0;

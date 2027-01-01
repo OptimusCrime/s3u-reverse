@@ -37,6 +37,7 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#include <memory>
 
 namespace s3re::game {
 
@@ -70,14 +71,14 @@ void gfx::CDrawThread::OnStart() {
         StartDrawing(this);
     } catch (framework::CAppNotActiveException* exception) {
         LogDescription(exception);
-        delete exception;
+        const std::unique_ptr<framework::CAppNotActiveException> owned(exception);
     } catch (framework::CDirectDrawException* exception) {
         LogDescription(exception);
         if (exception->GetCode() != kDDErrNoExclusiveMode) {
             throw;
         }
         DebugLog(texts::kDrawNoExclusiveMode);
-        delete exception;
+        const std::unique_ptr<framework::CDirectDrawException> owned(exception);
     } catch (framework::CException* exception) {
         LogDescription(exception);
         throw;

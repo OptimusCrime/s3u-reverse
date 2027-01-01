@@ -65,6 +65,7 @@
 #include <cstring>
 #include <functional>
 #include <vector>
+#include <memory>
 
 namespace s3re::game {
 
@@ -96,7 +97,7 @@ void RestoreDisplayMode(framework::CDirectDraw* directDraw) {
     try {
         directDraw->DDRestoreDisplayMode();
     } catch (framework::CDirectDrawException* caught) {
-        delete caught;
+        const std::unique_ptr<framework::CDirectDrawException> owned(caught);
     }
 }
 

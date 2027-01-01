@@ -76,6 +76,7 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <memory>
 
 namespace s3re::game {
 
@@ -185,20 +186,14 @@ void SetUpMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
     self->SetCursor(static_cast<std::uint32_t>(kCursorWait));
 }
 
-void DeleteMouseSurface(CDrawer* self) {
-    delete self->mouse_surface;
-    self->mouse_surface = nullptr;
-}
-
 // try { SetUpMouseSurface } catch (CDirectDrawException* e) { delete e; Hide;
 // delete the surface } (0x498557). True when the surface stays.
 bool TryMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
     try {
         SetUpMouseSurface(self, desc);
     } catch (framework::CDirectDrawException* caught) {
-        delete caught;
+        const std::unique_ptr<framework::CDirectDrawException> owned(caught);
         self->mouse_surface->Hide();
-        DeleteMouseSurface(self);
         return false;
     }
     return true;
@@ -206,14 +201,15 @@ bool TryMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
 
 // 0x498169..0x4984fb: the software cursor's surface; false without one.
 bool CreateMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
-    auto* const mouse = new gfx::CMouseSurface();
-    self->mouse_surface = mouse;
+    auto mouse = std::make_unique<gfx::CMouseSurface>();
+    self->mouse_surface = mouse.get();
     mouse->SetDirectDraw(self);
-    if ((mouse->IsOverlaySupported() & 0xff) == 0) {
-        DeleteMouseSurface(self);
+    if ((mouse->IsOverlaySupported() & 0xff) == 0 || !TryMouseSurface(self, desc)) {
+        self->mouse_surface = nullptr;
         return false;
     }
-    return TryMouseSurface(self, desc);
+    self->AddSurface(mouse.release());  // 0x4985e9: the drawer's list of surfaces frees it
+    return true;
 }
 
 void WaitForMouseType() { g_mouseTypeChanged->Wait(kLockTimeout, 1); }
@@ -230,8 +226,7 @@ std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) {
     CreateMainSurfaces(this, &desc);
     OpenData(this, &desc);
     if (!noSoftwareCursor && CreateMouseSurface(this, &desc)) {
-        // 0x4985e9..: the mouse surface announced to the window.
-        AddSurface(mouse_surface);
+        // The mouse surface announced to the window.
         PostToWindow(window, kMessageSurfacesChanged, 0,
                      static_cast<std::uintptr_t>(framework::MessageParameterOf(mouse_surface)));
     } else {

@@ -152,7 +152,6 @@ void CopyMissionFile() {
 void HandleCopyError(framework::CHResult* exception) {
     if (exception->GetCode() == kPathNotFound) {
         AskUser(nullptr, texts::kInstallationCorrupt, texts::kTheSettlers3, kBoxOk);
-        delete exception;
         Exit(kExitFailure);
     }
     throw;

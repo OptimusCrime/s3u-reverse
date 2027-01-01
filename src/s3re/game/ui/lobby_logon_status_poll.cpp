@@ -73,6 +73,7 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <memory>
 
 namespace s3re::game {
 // framework/wait_times.cpp
@@ -222,7 +223,7 @@ void TryLogOn(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
         if (!IsLogonCode(code)) {
             throw;
         }
-        delete error;
+        const std::unique_ptr<lobby::CLobbyClientError> owned(error);
         LogOnFailed(self, code);
     }
 }
@@ -244,7 +245,7 @@ void TryListServers(CLogonStatusDialog* self) {
     } catch (lobby::CLobbyClientError* error) {
         // 0x43b600..0x43b6e8: only this code says something, the others are swallowed.
         const bool timedOut = ErrorCode(error) == poll::kErrorCodeServerList;
-        delete error;  // (the original deletes only the first kind)
+        const std::unique_ptr<lobby::CLobbyClientError> owned(error);  // (the original frees only the first kind)
         if (timedOut) {
             ShowMessage(self, poll::kTextTimeout, poll::kBoxOk);
             Close(self);

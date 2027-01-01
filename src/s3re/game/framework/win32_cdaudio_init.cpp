@@ -37,6 +37,7 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#include <memory>
 
 namespace s3re::game {
 
@@ -52,7 +53,7 @@ void CreateAndOpen(CCDAudio* self) {
         self->CreateCallbackWindow();
         self->Open();
     } catch (framework::CMCIException* caught) {
-        delete caught;
+        const std::unique_ptr<framework::CMCIException> owned(caught);
     }
 }
 

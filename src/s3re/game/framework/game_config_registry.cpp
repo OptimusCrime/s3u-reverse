@@ -132,6 +132,7 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <memory>
 
 namespace s3re::game {
 using namespace config_registry;
@@ -164,7 +165,7 @@ void TryReadText(framework::CRegistryKey* key, std::string* raw) {
             *raw = key->QueryString(&g_serialValueName.get());
         }
     } catch (framework::CHResult* caught) {
-        delete caught;
+        const std::unique_ptr<framework::CHResult> owned(caught);
     }
 }
 
@@ -182,7 +183,7 @@ bool TryReadSeed(framework::CRegistryKey* key, std::uint32_t* seed, bool* exists
             return true;
         }
     } catch (framework::CHResult* caught) {
-        delete caught;
+        const std::unique_ptr<framework::CHResult> owned(caught);
     }
     return false;
 }
@@ -273,7 +274,7 @@ void TryReadCampaignValues(framework::CRegistryKey* key, CampaignValue* campaign
             *found = true;
         }
     } catch (framework::CHResult* caught) {
-        delete caught;
+        const std::unique_ptr<framework::CHResult> owned(caught);
     }
 }
 
@@ -368,7 +369,7 @@ void TryWriteCampaignValues(framework::CRegistryKey* key, CampaignValue* campaig
         key->SetValue(g_campaignsValueName.get().c_str(), kRegBinary, campaigns->bytes, kCampaignBufferBytes);
         key->SetValue(g_campaignsPlusValueName.get().c_str(), kRegBinary, plus->bytes, kCampaignBufferBytes);
     } catch (framework::CHResult* caught) {
-        delete caught;
+        const std::unique_ptr<framework::CHResult> owned(caught);
     }
 }
 

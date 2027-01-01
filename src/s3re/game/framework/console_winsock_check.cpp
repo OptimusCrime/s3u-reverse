@@ -35,6 +35,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 
 namespace s3re::game {
 
@@ -93,7 +94,7 @@ void TryOpenTestSocket(GameConfig* config, SocketAddress* local) {
     try {
         OpenTestSocket(config, local);
     } catch (lobby::CSocketError* caught) {
-        delete caught;
+        const std::unique_ptr<lobby::CSocketError> owned(caught);
         config->winsock_works = 0;
     }
 }

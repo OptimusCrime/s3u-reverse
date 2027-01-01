@@ -47,6 +47,7 @@
 #include "tooling/wrapped.h"
 
 #include <cstring>
+#include <memory>
 
 namespace s3re::replay {
 // MessageQueue::Push, recorder and replay)
@@ -760,7 +761,7 @@ std::uint32_t CLogicThread::ExecuteCommands() {
     try {
         commands::ExecuteMessages(this, frame, stepped);
     } catch (framework::CTimeout* timeout) {  // 0x53b823: no message in time
-        delete timeout;
+        const std::unique_ptr<framework::CTimeout> owned(timeout);
     }
     return stepped;
 }

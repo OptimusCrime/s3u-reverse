@@ -58,6 +58,7 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#include <memory>
 
 namespace s3re::game {
 
@@ -160,7 +161,7 @@ void framework::CGameDrawThread::Step() {
         Draw(full_redraw);
         full_redraw = 0;
     } catch (framework::CAppNotActiveException* exception) {
-        delete exception;
+        const std::unique_ptr<framework::CAppNotActiveException> owned(exception);
     }
 }
 

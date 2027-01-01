@@ -46,6 +46,7 @@
 
 #include <cstring>
 #include <string>
+#include <memory>
 
 namespace s3re::game {
 
@@ -79,7 +80,7 @@ void KeepError(CMapFileStream* stream, Call call) {
         if (stream->rethrow != 0) {
             throw;
         }
-        delete exception;
+        const std::unique_ptr<framework::CHResult> owned(exception);
     }
 }
 
@@ -137,7 +138,7 @@ std::uint32_t fileformats::CMapFileStream::Open(const std::string* path, std::ui
                 if (rethrow != 0) {
                     throw;
                 }
-                delete exception;
+                const std::unique_ptr<framework::CFileNotFound> owned(exception);
             }
         });
     }

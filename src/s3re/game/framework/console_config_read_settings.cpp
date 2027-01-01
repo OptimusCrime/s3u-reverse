@@ -71,6 +71,7 @@
 #include <cstdint>
 #include <initializer_list>
 #include <string>
+#include <memory>
 
 namespace s3re::game::config_registry {
 
@@ -275,7 +276,7 @@ void ReadIndexServers(GameConfig* self, framework::CRegistryKey* key) {
         ReadIndexServerValues(key, self->index_servers);
     } catch (framework::CHResult* caught) {
         self->index_servers.Clear();
-        delete caught;
+        const std::unique_ptr<framework::CHResult> owned(caught);
     }
 }
 
@@ -292,7 +293,7 @@ void GameConfig_ReadSettings(GameConfig* self) {
     try {
         ReadValues(self, &key);
     } catch (framework::CHResult* caught) {
-        delete caught;
+        const std::unique_ptr<framework::CHResult> owned(caught);
     }
     key.Close();
 

@@ -111,7 +111,6 @@ namespace s3re::game {
 // framework/win32_throwers.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const std::string* location);
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 // graphics/gfx_files.cpp
 std::uint32_t IsPathOnRemovableDrive(void*, const std::string* path, std::uint32_t otherwise);
 std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
@@ -195,7 +194,7 @@ void RestoreSavedDirectoryGuarded(const char* saved) {
     try {
         RestoreSavedDirectory(saved);
     } catch (framework::CHResult* exception) {
-        delete exception;
+        const std::unique_ptr<framework::CHResult> owned(exception);
     }
 }
 

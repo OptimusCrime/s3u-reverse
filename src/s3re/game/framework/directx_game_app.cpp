@@ -90,6 +90,7 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include <memory>
 
 // Our replacements called here.
 namespace s3re::watcom {
@@ -228,7 +229,7 @@ std::uint32_t framework::CGameApp::StopThreads() {
                 iterator.Current()->Wait(DirectX_GetTimeout(kStopTimeoutKind), 1);
             } catch (framework::CTimeout* timeout) {
                 DebugLog(texts::kSuppressingTimeout);
-                delete timeout;
+                const std::unique_ptr<framework::CTimeout> owned(timeout);
             }
         }
         while (threads.last != nullptr) {

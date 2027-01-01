@@ -57,6 +57,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 
 namespace s3re::game {
 
@@ -89,19 +90,19 @@ void TryAcquire(CConsoleThread* thread) {
     try {
         thread->mouse->DIAcquire();
     } catch (framework::CDirectInputException* exception) {
-        delete exception;
+        const std::unique_ptr<framework::CDirectInputException> owned(exception);
     }
 }
 
 // The catch blocks 0x404909 / 0x404a4e (called from them: other errors go on).
 void HandleInputError(CConsoleThread* thread, framework::CDirectInputException* exception) {
     if (exception->GetCode() == kInputLost) {
-        delete exception;
+        const std::unique_ptr<framework::CDirectInputException> owned(exception);
         thread->main_window->ReleaseCursorClip();
         return;
     }
     if (exception->GetCode() == kNotAcquired) {
-        delete exception;
+        const std::unique_ptr<framework::CDirectInputException> owned(exception);
         TryAcquire(thread);
         return;
     }

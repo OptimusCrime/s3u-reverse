@@ -82,6 +82,7 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <memory>
 
 namespace s3re::host {
 void HostExit(int code);  // ../host/game_start.cpp
@@ -214,7 +215,7 @@ bool TryCHResult(Body body) {
     try {
         body();
     } catch (framework::CHResult* caught) {
-        delete caught;
+        const std::unique_ptr<framework::CHResult> owned(caught);
         return false;
     }
     return true;

@@ -103,6 +103,7 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include <memory>
 
 namespace s3re::game {
 
@@ -183,7 +184,7 @@ void MoveSoftwareCursor(CSiedlerMainWindow* self, SystemWindow* hwnd, std::uint3
     try {
         self->mouse_surface->SetPosition(x, y);
     } catch (framework::CDirectDrawException* caught) {
-        delete caught;
+        const std::unique_ptr<framework::CDirectDrawException> owned(caught);
         self->SetSoftwareCursor(hwnd, nullptr);
     }
 }
