@@ -245,6 +245,9 @@ def run(launcher, bin_dir, work, name, mode, label, args):
     for line in crash_lines.crashes(log):
         print("    CRASH:", line)
         done = False
+    if mode != "original" and result.returncode != 0:  # (a crash while it closes is in no log)
+        print("    FAIL: the program ended with an error")
+        done = False
     return {"log": log, "log_path": log_path, "trace": trace, "done": done, "calls": calls}
 
 

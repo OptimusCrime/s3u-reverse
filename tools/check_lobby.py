@@ -358,6 +358,7 @@ def run_mode(mode, args, out, index_port, lobby_port):
     roles["dumps"] = dll_dumps(os.path.join(out, f"s3re-{mode}.log"))
     roles["files"] = ([f"{k} {v}" for k, v in sorted(ftp_files(ftp_dir).items())] if args.ftp else [])
     roles["registry"] = ["unchanged" if registry_same else "changed"]
+    roles["exit"] = result.returncode
     return roles
 
 
@@ -399,6 +400,8 @@ def check_expected(mode, roles, args):
     for line in roles["index"] + roles["lobby"] + roles["ftp"]:
         if " !! error" in line:
             problems.append(f"{mode}: server error: {line}")
+    if mode == "ours" and roles["exit"] != 0:  # (a crash while it closes is in no log)
+        problems.append(f"{mode}: the program ended with exit code {roles['exit']}")
     if roles["registry"] != ["unchanged"]:
         problems.append(f"{mode}: the game's registry keys changed during the run")
     return problems

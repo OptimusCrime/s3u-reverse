@@ -34,8 +34,6 @@ const GameText* const kStatTexts[kStatCounters] = {
 }  // namespace
 
 net::NetThread::~NetThread() noexcept(false) {
-    // The bag would delete what is in it, but the local player is the session's and the queue the console thread's.
-    waits.Clear();
     // (the counters follow each other in the order of the texts)
     DebugLog(texts::kNetStatistics);
     for (std::uint32_t i = 0; i < kStatCounters; ++i) {

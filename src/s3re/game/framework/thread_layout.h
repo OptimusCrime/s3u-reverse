@@ -93,18 +93,17 @@ Object* ObjectOfHandle(CWin32Handle* handle) {
     return &static_cast<Object&>(*handle);
 }
 
-// The objects a thread waits for (CWaitableBag) or the application's threads (CGameThreadBag), in the order they came.
-// The bag owns them: its destructor deletes those still in it.
-template <typename T>
-struct CWin32WaitableBag : containers::Vector<T*> {
-    CWin32WaitableBag() = default;
-    CWin32WaitableBag(const CWin32WaitableBag&) = delete;
-    CWin32WaitableBag& operator=(const CWin32WaitableBag&) = delete;
-    ~CWin32WaitableBag() noexcept(false) { containers::DeleteAll(*this); }
+// The application's threads, in the order they came. The bag owns them: its destructor deletes those still in it.
+struct CGameThreadBag : containers::Vector<CGameThread*> {
+    CGameThreadBag() = default;
+    CGameThreadBag(const CGameThreadBag&) = delete;
+    CGameThreadBag& operator=(const CGameThreadBag&) = delete;
+    ~CGameThreadBag() noexcept(false) { containers::DeleteAll(*this); }
 };
-using CGameThreadBag = CWin32WaitableBag<CGameThread>;
 
-struct CWaitableBag : CWin32WaitableBag<CWin32Waitable> {
+// The objects a thread waits for, in the order they came. They belong to others. (The original's bag deletes what is in
+// it, so each of its users empties it first.)
+struct CWaitableBag : containers::Vector<CWin32Waitable*> {
     // Each waits until one of the waitables is signalled and returns it (win32_waitable_bag.cpp).
     //
     // At the time-out: null, or an exception when asked to.

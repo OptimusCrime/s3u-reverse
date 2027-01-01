@@ -32,11 +32,7 @@ Object* ObjectOf(framework::CWin32Handle* self) {
 
 framework::CWin32Handle::~CWin32Handle() noexcept(false) { framework::CWin32Handle::Close(); }
 
-framework::CWin32Waitable::~CWin32Waitable() noexcept(false) {
-    if (bag != nullptr) {
-        bag->Clear();  // (the waitable itself is in it)
-    }
-}
+framework::CWin32Waitable::~CWin32Waitable() noexcept(false) = default;
 
 framework::CThread::~CThread() noexcept(false) {
     if ((state & kThreadRunning) != 0) {

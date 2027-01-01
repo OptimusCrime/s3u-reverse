@@ -124,8 +124,6 @@ struct CSurface;
 struct CThread;
 struct CTimer;
 struct CWin32Waitable;
-template <typename T>
-struct CWin32WaitableBag;
 struct CWaitableBag;
 struct CWin32Handle;
 struct CWindowBase;
