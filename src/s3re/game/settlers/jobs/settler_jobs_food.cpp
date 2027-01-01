@@ -24,12 +24,15 @@ namespace s3re::game::settler_jobs {
 
 namespace {
 
+using layout::TimerType;
+constexpr std::uint32_t kMillRunning = 2;  // Building::request_flags of a mill
+
 constexpr std::uint8_t kTileNotFree = layout::kTileBlocked | layout::kTileBuildingFootprint;
 constexpr std::uint32_t kSearchSteps = 50;  // offset table entries tried per search
 constexpr std::uint32_t kMaxSlope = 7;      // TileSlope below this: flat enough for a field
 
-// The weapon smith's output: per weapon an area setting triple (settings1:
-// ordered units, settings2: share, settings3: made so far), indexed by the
+// The weapon smith's output: per weapon an area setting triple (goods_ordered:
+// ordered units, goods_share: share, goods_made: made so far), indexed by the
 // goods number.
 constexpr std::uint32_t kWeapons[3] = {Value(Good::Sword), Value(Good::Bow), Value(Good::Spear)};
 
@@ -76,13 +79,13 @@ bool WeaponPilesHaveRoom(CGameData* world, const Building& building) {
     return units <= kPileFull;
 }
 
-// The door's area has a weapon ordered (settings1) or a share set
-// (settings2).
+// The door's area has a weapon ordered (goods_ordered) or a share set
+// (goods_share).
 bool AreaWantsWeapons(CGameData* world, const Building& building) {
     const Area& area = AreaAt(world, TileAt(world, building.door_x, building.door_y).area);
     bool wanted = false;
     for (const std::uint32_t weapon : kWeapons) {
-        wanted = wanted || area.settings1[weapon] != 0 || area.settings2[weapon] != 0;
+        wanted = wanted || area.goods_ordered[weapon] != 0 || area.goods_share[weapon] != 0;
     }
     return wanted;
 }
@@ -105,8 +108,8 @@ JobResult WeaponSmithTakeInputs(SettlerContext& ctx) {
     return NextStep(ctx, Job::WeaponSmithTakeCoal, 131);
 }
 
-// Job 0x86: a weapon is done. Ordered weapons first (sword, bow, spear: area settings1, counted down); otherwise the
-// weapon whose made count (settings3) is lowest relative to its share (settings2). The weapon goes on its pile at the
+// Job 0x86: a weapon is done. Ordered weapons first (sword, bow, spear: area goods_ordered, counted down); otherwise the
+// weapon whose made count (goods_made) is lowest relative to its share (goods_share). The weapon goes on its pile at the
 // door (sword at the door, bow left of it, spear right of it). Then the next inputs, as job 0x75.
 JobResult WeaponSmithFinish(SettlerContext& ctx) {
     CGameData* world = ctx.world;
@@ -117,8 +120,8 @@ JobResult WeaponSmithFinish(SettlerContext& ctx) {
     Area& area = AreaAt(world, areaNumber);
     std::uint32_t choice = 3;
     for (std::uint32_t k = 0; k < 3 && choice == 3; ++k) {
-        if (area.settings1[kWeapons[k]] != 0) {
-            --area.settings1[kWeapons[k]];
+        if (area.goods_ordered[kWeapons[k]] != 0) {
+            --area.goods_ordered[kWeapons[k]];
             choice = k;
         }
     }
@@ -127,16 +130,16 @@ JobResult WeaponSmithFinish(SettlerContext& ctx) {
         // compared unsigned, ties go to the earlier weapon.
         std::uint32_t ratio[3];
         for (std::uint32_t k = 0; k < 3; ++k) {
-            const std::int32_t share = area.settings2[kWeapons[k]];
+            const std::int32_t share = area.goods_share[kWeapons[k]];
             ratio[k] = share == 0 ? 0xffffffffu
                                   : static_cast<std::uint32_t>(
-                                        (static_cast<std::int32_t>(area.settings3[kWeapons[k]]) * 256 + 128) / share);
+                                        (static_cast<std::int32_t>(area.goods_made[kWeapons[k]]) * 256 + 128) / share);
         }
         choice = ratio[0] <= ratio[1] && ratio[0] <= ratio[2] ? 0 : ratio[1] <= ratio[2] ? 1 : 2;
-        if (area.settings3[kWeapons[choice]] == 0xff) {
-            world->ClearAreaGoodsSettings1D2(areaNumber);
+        if (area.goods_made[kWeapons[choice]] == 0xff) {
+            world->ClearAreaGoodsMade(areaNumber);
         }
-        ++area.settings3[kWeapons[choice]];
+        ++area.goods_made[kWeapons[choice]];
     }
     // Sword: the door tile; bow: x - 1; spear: x + 1 (0x4f0b88, 0x4f0c32,
     // 0x4f0cdc). The pile is read again after PileIncAmountComing.
@@ -293,9 +296,7 @@ JobResult ProduceAndContinue(SettlerContext& ctx, Good good, std::uint32_t input
 }
 
 // Jobs 0x9e / 0xa2 (0x4f23a9, 0x4f261f, identical): the miller grinds:
-// grain, the mill's sails (MapEffectTable::SpawnMillSails) and two sound / effect
-// records (AddTimer) whose values come per race from the
-// table 0x658adc.
+// grain and the mill's sails.
 JobResult MillerGrind(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     const std::uint32_t number = ctx.settler.building;
@@ -303,13 +304,11 @@ JobResult MillerGrind(SettlerContext& ctx) {
     TakeInput(ctx, 0, Good::Grain);
     NextStep(ctx, Job::MillerWork, 162);
     world->map_effects.SpawnMillSails(g_gameTick, building.race, number, EffectPlaceOf(world, building.x, building.y));
-    const std::int32_t* const table = g_table658adc.get();
-    const std::uint32_t first = static_cast<std::uint32_t>(table[Value(building.race)]);
-    world->AddTimer(4, first, number, 2, 0xff, 0, 0, 0, 0, 0);
-    // (Reads past the first four entries into the second table, race + 4.)
-    const std::uint32_t second =
-        static_cast<std::uint32_t>(table[Value(building.race) + 4] + table[Value(building.race)] - 1);
-    world->AddTimer(4, second, number, 0, 0xfffffffdu, 0, 0, 0, 0, 0);
+    // While the sails turn, a bit of the mill is set that only construction sites need; nothing reads it here.
+    const std::uint32_t start = static_cast<std::uint32_t>(g_millRunningTicks[Value(building.race)]);
+    const std::uint32_t duration = static_cast<std::uint32_t>(g_millRunningTicks[Value(building.race) + 4]);
+    world->AddTimer(TimerType::BuildingRequests, start, {number, kMillRunning, 0xff});
+    world->AddTimer(TimerType::BuildingRequests, start + duration - 1, {number, 0, ~kMillRunning});
     return JobResult::Next;
 }
 

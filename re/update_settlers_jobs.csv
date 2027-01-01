@@ -55,7 +55,7 @@ job,handler,instructions,shared_with_jobs,next_jobs,start_of_chain,chain_started
 0x16d,0x4ead27,5,0x2 0x3 0x6 0xa 0xc 0xf 0x11 0x1c 0x1d 0x2a 0x2b 0x2d 0x30 0x4c 0x4e 0x68 0x90 0x93 0x98 0x9c 0xab 0xb2 0xb5 0xbb 0xbc 0xe5 0xe8 0xed 0xf1 0xf6 0xf9 0xfe 0x102 0x133 0x135 0x140 0x141 0x147 0x148 0x149 0x14a 0x165 0x168 0x16a,,,,0x500860,,,0
 0x4,0x4ead38,4,,,,,,,,0
 0x170,0x4eb3d2,9,,0x161,,,,CGameData::MoveSettlerToBuildingTileA CGameData::SetSettlerAnimation,,0
-0x5,0x4eb43b,330,,0x6,0x5,0x1,,CGameData::ClearBuildingFlag10 CGameData::Random CGameData::SetSettlerTarget CGameData::ClearSettlerJob,,0
+0x5,0x4eb43b,330,,0x6,0x5,0x1,,CGameData::EndDiggersPriority CGameData::Random CGameData::SetSettlerTarget CGameData::ClearSettlerJob,,0
 0x7,0x4eb8ae,132,,0x5 0x8 0x9,,,0x519670,CGameData::SetSettlerAnimation CGameData::WearPath,,0
 0x8,0x4ebab8,2,0x9,0x7,,,,,,0
 0x9,0x4ebab8,2,0x8,0x7,,,,,,0
@@ -66,11 +66,11 @@ job,handler,instructions,shared_with_jobs,next_jobs,start_of_chain,chain_started
 0xaa,0x4ec086,101,,0xc,,,,CGameData::SetSettlerTarget,,0
 0x4d,0x4ec1f6,33,,0x4e,,,0x505820,CGameData::SetSettlerTarget,,0
 0xd,0x4ec27e,10,,0x50,,,0x50e320,CGameData::SetSettlerAnimation,,0
-0x50,0x4ec2a0,83,,0x51,,,,CGameData::ClearBuildingFlag02 CGameData::ClearBuildingFlag04 CGameData::AddGoodsToPile CGameData::RestoreSettlerAnimation,,0
+0x50,0x4ec2a0,83,,0x51,,,,CGameData::EndBoardsPriority CGameData::EndStonesPriority CGameData::AddGoodsToPile CGameData::RestoreSettlerAnimation,,0
 0x4f,0x4ec3fb,105,,,,,0x5046b0,CGameData::SubtractPlayerCounter CGameData::AddGoodsToPile CGameData::ClearSettlerJob,,0
 0xe,0x4ec58d,75,,,0xe,0x2,,,,0
 0x51,0x4ec67f,209,,0xf 0x11,,,,CGameData::SetSettlerTarget NeighbourX NeighbourY CGameData::CanSettlerEnterTile CGameData::RandomBelow6 NextDirection CGameData::ClearSettlerJob,,0
-0x12,0x4ec960,234,,,,,0x4dbc50 0x505820,CGameData::ClearBuildingFlag08 CGameData::Random CGameData::SubtractPlayerCounter CGameData::PileIncAmountLeaving CGameData::SetSettlerAnimation CGameData::ClearSettlerJob,,0
+0x12,0x4ec960,234,,,,,0x4dbc50 0x505820,CGameData::EndBuildersPriority CGameData::Random CGameData::SubtractPlayerCounter CGameData::PileIncAmountLeaving CGameData::SetSettlerAnimation CGameData::ClearSettlerJob,,0
 0x10,0x4ecc6a,8,,0x17,0x10,0x5 0x20 0x23,,,,0
 0x6a,0x4ecc94,43,,0x8c,0x6a,0x8 0x1e 0x21,0x50ccb0 0x519a90,,,0
 0x8b,0x4ecd51,44,,0x8d,0x8b,0xf 0x1f 0x22,0x519a90,,,0
@@ -172,7 +172,7 @@ job,handler,instructions,shared_with_jobs,next_jobs,start_of_chain,chain_started
 0x82,0x4ef41b,23,0x7d,0x7e,0x6b,0xb,0x505820,CGameData::SubtractPlayerCounter CGameData::SetSettlerAnimation,,0
 0x7e,0x4ef46e,6,,0x7f,0x6b,0xb,,CGameData::SetSettlerAnimation,,0
 0x7f,0x4ef486,55,,0x80,0x6b,0xb,0x505820 0x5449f0,CGameData::SubtractPlayerCounter CGameData::SetSettlerAnimation CGameData::TileScreenX CGameData::TileScreenY,,0
-0x80,0x4ef53d,723,,0x81 0x82,0x6b,0xb,,CGameData::BuildingPileHasGoods CGameData::ClearAreaGoodsSettings1D2 CGameData::AddStatistic CGameData::AddPlayerCounter CGameData::AddGoodsToPile CGameData::PileIncAmountLeaving CGameData::PileIncAmountComing CGameData::SetSettlerAnimation,,0
+0x80,0x4ef53d,723,,0x81 0x82,0x6b,0xb,,CGameData::BuildingPileHasGoods CGameData::ClearAreaGoodsMade CGameData::AddStatistic CGameData::AddPlayerCounter CGameData::AddGoodsToPile CGameData::PileIncAmountLeaving CGameData::PileIncAmountComing CGameData::SetSettlerAnimation,,0
 0x81,0x4f0036,11,,0x74,0x6b,0xb,,,,0
 0x128,0x4f0069,2,,0x129,0x128,0xb,,,,0
 0x129,0x4f0077,121,,0x137,0x128,0xb,0x505820,CGameData::BuildingPileHasGoods CGameData::SubtractPlayerCounter CGameData::PileIncAmountLeaving CGameData::SetSettlerAnimation,,0
@@ -188,7 +188,7 @@ job,handler,instructions,shared_with_jobs,next_jobs,start_of_chain,chain_started
 0x88,0x4f09f7,23,0x83,0x84,0x6c,0xb,0x505820,CGameData::SubtractPlayerCounter CGameData::SetSettlerAnimation,,0
 0x84,0x4f0a4d,6,,0x85,0x6c,0xb,,CGameData::SetSettlerAnimation,,0
 0x85,0x4f0a68,55,,0x86,0x6c,0xb,0x505820 0x5449f0,CGameData::SubtractPlayerCounter CGameData::SetSettlerAnimation CGameData::TileScreenX CGameData::TileScreenY,,0
-0x86,0x4f0b1f,356,,0x87 0x88,0x6c,0xb,,CGameData::BuildingPileHasGoods CGameData::ClearAreaGoodsSettings1D2 CGameData::AddStatistic CGameData::AddPlayerCounter CGameData::AddGoodsToPile CGameData::PileIncAmountLeaving CGameData::PileIncAmountComing CGameData::SetSettlerAnimation,,0
+0x86,0x4f0b1f,356,,0x87 0x88,0x6c,0xb,,CGameData::BuildingPileHasGoods CGameData::ClearAreaGoodsMade CGameData::AddStatistic CGameData::AddPlayerCounter CGameData::AddGoodsToPile CGameData::PileIncAmountLeaving CGameData::PileIncAmountComing CGameData::SetSettlerAnimation,,0
 0x87,0x4f108b,11,,0x75,0x6c,0xb,,,,0
 0x6c,0x4f10be,2,,0x75,0x6c,0xb,,,,0
 0x6d,0x4f10cc,2,,0x76,0x6d,0x11,,,,0

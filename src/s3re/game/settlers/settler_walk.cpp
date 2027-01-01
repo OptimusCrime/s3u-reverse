@@ -33,6 +33,7 @@ namespace s3re::game {
 namespace {
 
 using layout::Tile;
+using layout::TimerType;
 using Job = SettlerJob;
 
 // UpdateSettlers' walking jobs (IsWalkingJob's list, CGameData::IsWalkingJob).
@@ -155,19 +156,14 @@ constexpr std::uint8_t kWalkStateThiefStole = 4;    // probably: going back with
 constexpr std::uint8_t kWalkStateThiefBack = 5;
 
 // Tile flags used here beyond layout.h's (re/structs.md "Tile" +0x0a).
-constexpr std::uint8_t kTileClaimed = layout::kTileFlag02;  // probably "a settler will work here"
-constexpr std::uint8_t kTileLevelling = 0x04;               // a building site changes its height
+using layout::kTileClaimed;
+constexpr std::uint8_t kTileLevelling = 0x04;  // a building site changes its height
 constexpr std::uint8_t kTileNotForPioneers =
     layout::kTileBlocked | kTileLevelling | layout::kTileBuildingFootprint | layout::kTileOwned;  // 0x4d
 constexpr std::uint8_t kTileNotForGeologists =
     layout::kTileBlocked | kTileLevelling | layout::kTileBuildingFootprint;  // 0x0d
 constexpr std::uint8_t kNoOwner = 0xff;
 constexpr std::uint32_t kNoSavedAnimation = 0xffff;  // Settler::saved_animation of a unit sent without work
-
-// Effect records (AddTimer) of a shot, by what it hits.
-constexpr std::uint32_t kShotAtBuilding = 5;
-constexpr std::uint32_t kShotAtCatapult = 6;
-constexpr std::uint32_t kShotAtShip = 7;
 
 // Animations started on arrival (SetSettlerAnimation ids).
 constexpr std::uint32_t kPioneerWorkAnimation = 271;    // 0x10f
@@ -618,14 +614,14 @@ bool SoldierShoot(Walk& w) {
     Settler& s = w.s;
     const std::uint32_t cx = s.path_cache[2], cy = s.path_cache[3];
     DebugLog(texts::kSearchTarget, cx, cy);
-    std::uint32_t kind = 0;    // kShotAt*, 0 = nothing found
-    std::uint32_t target = 0;  // its record number
+    TimerType hit = TimerType::Free;  // Free: nothing found
+    std::uint32_t target = 0;         // its record number
     std::uint32_t tx = 0, ty = 0;
     // The building tile looked at last (see the known difference above).
     std::uint32_t lastBuilding = 0;
     const layout::Player& me = world->players[s.owner];
     const bool amazon = me.race == Race::Amazon;
-    for (std::uint32_t i = 0; world->offsets[i].distance < 5 && kind == 0; ++i) {
+    for (std::uint32_t i = 0; world->offsets[i].distance < 5 && hit == TimerType::Free; ++i) {
         const std::uint32_t px = static_cast<std::uint32_t>(world->offsets[i].dx) + cx;
         const std::uint32_t py = static_cast<std::uint32_t>(world->offsets[i].dy) + cy;
         if (world->IsOnMap(px, py) == 0) {
@@ -649,7 +645,7 @@ bool SoldierShoot(Walk& w) {
             tx = b.x;
             ty = b.y;
             DebugLog(texts::kAttackBuilding);
-            kind = kShotAtBuilding;
+            hit = TimerType::BuildingHit;
             target = number;
         } else if (t.settler != 0) {
             const std::uint32_t number = t.settler;
@@ -661,17 +657,17 @@ bool SoldierShoot(Walk& w) {
                 tx = o.x;
                 ty = o.y;
                 DebugLog(texts::kAttackCatapult);
-                kind = kShotAtCatapult;
+                hit = TimerType::CatapultHit;
                 target = number;
             } else if (IsShip(o.art) && o.job != Job::ShipBeingBuilt) {
-                kind = kShotAtShip;
+                hit = TimerType::ShipHit;
                 target = number;
                 tx = o.x;
                 ty = o.y;
             }
         }
     }
-    if (kind == 0) {
+    if (hit == TimerType::Free) {
         return false;
     }
     // Shoot only at targets out of reach on foot.
@@ -682,18 +678,18 @@ bool SoldierShoot(Walk& w) {
     if (!amazon) {
         --s.ammunition;
     }
-    // The delay before the shot lands, a random share of shots per race
-    // (rolls are 0..65535; the order of the Random calls matters).
-    std::uint32_t delay = 0;
+    // The damage: a random share of the shots per race hits at all (rolls are 0..65535; the order of the Random calls
+    // matters).
+    std::uint32_t damage = 0;
     auto roll = [&]() { return static_cast<std::uint32_t>(world->Random() & 0xffff); };
     switch (me.race) {
-    case Race::Roman: delay = roll() > 32000 ? Scale(roll(), 60) + 60 : 0; break;
-    case Race::Egyptian: delay = roll() > 20000 ? Scale(roll(), 80) + 80 : 0; break;
-    case Race::Asian: delay = roll() > 15000 ? Scale(roll(), 100) + 100 : 0; break;
-    case Race::Amazon: delay = roll() > 20000 ? world->buildings[lastBuilding].hit_points + 1u : 0; break;
+    case Race::Roman: damage = roll() > 32000 ? Scale(roll(), 60) + 60 : 0; break;
+    case Race::Egyptian: damage = roll() > 20000 ? Scale(roll(), 80) + 80 : 0; break;
+    case Race::Asian: damage = roll() > 15000 ? Scale(roll(), 100) + 100 : 0; break;
+    case Race::Amazon: damage = roll() > 20000 ? world->buildings[lastBuilding].hit_points + 1u : 0; break;
     default: break;
     }
-    if (delay == 0) {
+    if (damage == 0) {
         // Aim a little off: one of the offsets 36..98 (rings 3..5).
         const std::uint32_t k = Scale(roll(), 63) + 36;
         const layout::MapOffset& off = world->offsets[k];
@@ -711,7 +707,7 @@ bool SoldierShoot(Walk& w) {
     }
     const std::uint32_t shotTicks =
         world->map_effects.SpawnShot(g_gameTick, me.race, EffectPlaceOf(world, s.x, s.y), EffectPlaceOf(world, tx, ty));
-    world->AddTimer(kind, shotTicks, target, delay, 0u, 0u, 0u, 0u, 0u, 0u);
+    world->AddTimer(hit, shotTicks, {target, damage});
     return true;
 }
 

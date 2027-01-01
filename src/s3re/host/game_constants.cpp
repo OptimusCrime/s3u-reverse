@@ -62,8 +62,8 @@ S3RE_TABLE_ALIGNMENT std::uint8_t g_messageHeaderCells_storage[kConstantMargin +
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_messageHeaderCells.get())) <= 16, "g_messageHeaderCells overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_messageLineCells_storage[kConstantMargin + sizeof(decltype(g_messageLineCells.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_messageLineCells.get())) <= 20, "g_messageLineCells overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_table658adc_storage[kConstantMargin + sizeof(decltype(g_table658adc.get())) + 256];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_table658adc.get())) <= 32, "g_table658adc overlaps what follows it");
+S3RE_TABLE_ALIGNMENT std::uint8_t g_millRunningTicks_storage[kConstantMargin + sizeof(decltype(g_millRunningTicks.get())) + 256];
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_millRunningTicks.get())) <= 32, "g_millRunningTicks overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_chartAxisScales_storage[kConstantMargin + sizeof(decltype(g_chartAxisScales.get())) + 288];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_chartAxisScales.get())) <= 288, "g_chartAxisScales overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_terrainSpeed_storage[kConstantMargin + sizeof(decltype(g_terrainSpeed.get())) + 256];
@@ -73,7 +73,7 @@ S3RE_TABLE_ALIGNMENT std::uint8_t g_panelGoodsPosition_storage[kConstantMargin +
 S3RE_TABLE_ALIGNMENT std::uint8_t g_raceSpells_storage[kConstantMargin + 128 + 256];
 S3RE_TABLE_ALIGNMENT std::uint8_t g_spellCastRange_storage[kConstantMargin + 128 + 256];
 S3RE_TABLE_ALIGNMENT std::uint8_t g_spellInitialMana_storage[kConstantMargin + 128 + 256];
-S3RE_TABLE_ALIGNMENT std::uint8_t g_table658ee4_storage[kConstantMargin + 128 + 256];
+S3RE_TABLE_ALIGNMENT std::uint8_t g_spellTicks_storage[kConstantMargin + 128 + 256];
 S3RE_TABLE_ALIGNMENT std::uint8_t g_settlerTypeClass_storage[kConstantMargin + sizeof(decltype(g_settlerTypeClass.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_settlerTypeClass.get())) <= 192, "g_settlerTypeClass overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_settlerTypeTurnCost_storage[kConstantMargin + sizeof(decltype(g_settlerTypeTurnCost.get())) + 256];
@@ -93,8 +93,8 @@ S3RE_TABLE_ALIGNMENT std::uint8_t g_extraTilesCentre_storage[kConstantMargin + s
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_extraTilesCentre.get())) <= 32, "g_extraTilesCentre overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_raceShipCapacity_storage[kConstantMargin + sizeof(decltype(g_raceShipCapacity.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_raceShipCapacity.get())) <= 16, "g_raceShipCapacity overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_table659654_storage[kConstantMargin + sizeof(decltype(g_table659654.get())) + 256];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_table659654.get())) <= 16, "g_table659654 overlaps what follows it");
+S3RE_TABLE_ALIGNMENT std::uint8_t g_tradeShipPlaces_storage[kConstantMargin + sizeof(decltype(g_tradeShipPlaces.get())) + 256];
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_tradeShipPlaces.get())) <= 16, "g_tradeShipPlaces overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_militaryHitPoints_storage[kConstantMargin + sizeof(decltype(g_militaryHitPoints.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_militaryHitPoints.get())) <= 12, "g_militaryHitPoints overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_shipyardInputs_storage[kConstantMargin + sizeof(decltype(g_shipyardInputs.get())) + 256];
@@ -301,7 +301,7 @@ const GameConstantRow* GameConstants(std::size_t* count) {
         {g_goodsGridSlot.original(), g_goodsGridSlot_storage, 36, sizeof(g_goodsGridSlot_storage), 36, nullptr},
         {g_messageHeaderCells.original(), g_messageHeaderCells_storage, sizeof(decltype(g_messageHeaderCells.get())), sizeof(g_messageHeaderCells_storage), sizeof(decltype(g_messageHeaderCells.get())), nullptr},
         {g_messageLineCells.original(), g_messageLineCells_storage, sizeof(decltype(g_messageLineCells.get())), sizeof(g_messageLineCells_storage), sizeof(decltype(g_messageLineCells.get())), nullptr},
-        {g_table658adc.original(), g_table658adc_storage, sizeof(decltype(g_table658adc.get())), sizeof(g_table658adc_storage), sizeof(decltype(g_table658adc.get())), nullptr},
+        {g_millRunningTicks.original(), g_millRunningTicks_storage, sizeof(decltype(g_millRunningTicks.get())), sizeof(g_millRunningTicks_storage), sizeof(decltype(g_millRunningTicks.get())), nullptr},
         {g_chartAxisScales.original(), g_chartAxisScales_storage, sizeof(decltype(g_chartAxisScales.get())), sizeof(g_chartAxisScales_storage), sizeof(decltype(g_chartAxisScales.get())), nullptr},
         {g_terrainSpeed.original(), g_terrainSpeed_storage, sizeof(decltype(g_terrainSpeed.get())), sizeof(g_terrainSpeed_storage), sizeof(decltype(g_terrainSpeed.get())), nullptr},
         {g_panelGoods.original(), g_panelGoods_storage, 35, sizeof(g_panelGoods_storage), 35, nullptr},
@@ -309,7 +309,7 @@ const GameConstantRow* GameConstants(std::size_t* count) {
         {g_raceSpells.original(), g_raceSpells_storage, 128, sizeof(g_raceSpells_storage), 128, nullptr},
         {g_spellCastRange.original(), g_spellCastRange_storage, 128, sizeof(g_spellCastRange_storage), 128, nullptr},
         {g_spellInitialMana.original(), g_spellInitialMana_storage, 128, sizeof(g_spellInitialMana_storage), 128, nullptr},
-        {g_table658ee4.original(), g_table658ee4_storage, 128, sizeof(g_table658ee4_storage), 128, nullptr},
+        {g_spellTicks.original(), g_spellTicks_storage, 128, sizeof(g_spellTicks_storage), 128, nullptr},
         {g_settlerTypeClass.original(), g_settlerTypeClass_storage, sizeof(decltype(g_settlerTypeClass.get())), sizeof(g_settlerTypeClass_storage), sizeof(decltype(g_settlerTypeClass.get())), nullptr},
         {g_settlerTypeTurnCost.original(), g_settlerTypeTurnCost_storage, sizeof(decltype(g_settlerTypeTurnCost.get())), sizeof(g_settlerTypeTurnCost_storage), sizeof(decltype(g_settlerTypeTurnCost.get())), nullptr},
         {g_settlerTypeStartHealth.original(), g_settlerTypeStartHealth_storage, sizeof(decltype(g_settlerTypeStartHealth.get())), sizeof(g_settlerTypeStartHealth_storage), sizeof(decltype(g_settlerTypeStartHealth.get())), nullptr},
@@ -321,7 +321,7 @@ const GameConstantRow* GameConstants(std::size_t* count) {
         {g_storePileOffsets21.original(), g_storePileOffsets21_storage, sizeof(decltype(g_storePileOffsets21.get())), sizeof(g_storePileOffsets21_storage), sizeof(decltype(g_storePileOffsets21.get())), nullptr},
         {g_extraTilesCentre.original(), g_extraTilesCentre_storage, sizeof(decltype(g_extraTilesCentre.get())), sizeof(g_extraTilesCentre_storage), sizeof(decltype(g_extraTilesCentre.get())), nullptr},
         {g_raceShipCapacity.original(), g_raceShipCapacity_storage, sizeof(decltype(g_raceShipCapacity.get())), sizeof(g_raceShipCapacity_storage), sizeof(decltype(g_raceShipCapacity.get())), nullptr},
-        {g_table659654.original(), g_table659654_storage, sizeof(decltype(g_table659654.get())), sizeof(g_table659654_storage), sizeof(decltype(g_table659654.get())), nullptr},
+        {g_tradeShipPlaces.original(), g_tradeShipPlaces_storage, sizeof(decltype(g_tradeShipPlaces.get())), sizeof(g_tradeShipPlaces_storage), sizeof(decltype(g_tradeShipPlaces.get())), nullptr},
         {g_militaryHitPoints.original(), g_militaryHitPoints_storage, sizeof(decltype(g_militaryHitPoints.get())), sizeof(g_militaryHitPoints_storage), sizeof(decltype(g_militaryHitPoints.get())), nullptr},
         {g_shipyardInputs.original(), g_shipyardInputs_storage, sizeof(decltype(g_shipyardInputs.get())), sizeof(g_shipyardInputs_storage), sizeof(decltype(g_shipyardInputs.get())), nullptr},
         {g_buildingWorkerSprites.original(), g_buildingWorkerSprites_storage, 72, sizeof(g_buildingWorkerSprites_storage), 72, nullptr},

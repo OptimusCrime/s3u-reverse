@@ -826,9 +826,9 @@ void Mission51(Check& m) {
                 }
             }
             if (created) {
-                m.World()->AddTimer(1, 1, 1, 207, 358, mage, 1, 0, 0, 0);
-                const auto kind = static_cast<std::uint32_t>(g_table658ee4[0] + 1);
-                m.World()->AddTimer(2, kind, 1, 207, 358, mage, 1, 0, 0, 0);
+                m.World()->AddTimer(layout::TimerType::SpellEffects, 1, {1, 207, 358, mage, 1});
+                const auto steps = static_cast<std::uint32_t>(g_spellTicks[0] + 1);
+                m.World()->AddTimer(layout::TimerType::Spell, steps, {1, 207, 358, mage, 1});
             }
         }
     }

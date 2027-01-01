@@ -43,9 +43,7 @@ std::uint32_t Terrain(CGameData* world, std::uint32_t tile) { return TileAtOffse
 }  // namespace
 
 // 0x51a400: Map generation: turns the placeholder terrain 0xf3 into a real terrain type.
-std::uint32_t CGameData::ReplaceTerrainF3(std::uint32_t newType) {
-    return ReplaceTerrainType(kPlaceholderTerrain, newType);
-}
+void CGameData::ReplacePlaceholderTerrain(std::uint32_t newType) { ReplaceTerrainType(kPlaceholderTerrain, newType); }
 
 // 0x519330: Map generation: tiles of one terrain next to another terrain randomly change, so terrain edges look natural
 // instead of straight.
@@ -103,15 +101,15 @@ void CGameData::UpdateBorderFlagsAround(std::uint32_t x, std::uint32_t y) {
     }
 }
 
-S3RE_METHOD(0x0051a400, CGameData::ReplaceTerrainF3);
+S3RE_METHOD(0x0051a400, CGameData::ReplacePlaceholderTerrain);
 S3RE_METHOD(0x00519330, CGameData::SpreadTerrainRandomly);
 S3RE_METHOD(0x0051a460, CGameData::UpdateBorderFlagsAround);
 
 // 0x519470: Map generation: lets one terrain grow randomly into its neighbour terrain by one step (via a temporary
 // marker, so new tiles don't keep growing in the same pass).
-std::uint32_t CGameData::GrowTerrain(std::uint32_t from, std::uint32_t into, std::uint32_t percent) {
+void CGameData::GrowTerrain(std::uint32_t from, std::uint32_t into, std::uint32_t percent) {
     SpreadTerrainRandomly(from, into, kGrowMarkerTerrain, percent);
-    return ReplaceTerrainType(kGrowMarkerTerrain, into);
+    ReplaceTerrainType(kGrowMarkerTerrain, into);
 }
 
 // 0x51a420: Recomputes the territory border marks of the whole map (e.g. at game start or after big territory changes).

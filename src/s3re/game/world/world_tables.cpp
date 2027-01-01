@@ -7,6 +7,7 @@
 #include "game/world.h"
 #include "registration.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 
@@ -16,6 +17,7 @@ using layout::NotificationTimer;
 using layout::PendingEvent;
 using layout::Tile;
 using layout::Timer;
+using layout::TimerType;
 using layout::Trade;
 
 namespace {
@@ -71,26 +73,24 @@ std::uint32_t CGameData::AllocBuildingExtra(std::uint32_t value) {
     return record;
 }
 
-// 0x4fefd0: Finds a free record in a table of small 20-byte records (purpose unknown) and stores ten values in it.
-void CGameData::AddTimer(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
-                         std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9) {
-    std::uint32_t record = 1;
-    while (timers[record].type != 0 && record != kTimerLimit) {
-        ++record;
+// 0x4fefd0: Something happens in `steps` steps; nothing if all timers are in use. (Parameters left out are 0.)
+void CGameData::AddTimer(layout::TimerType type, std::uint32_t steps, std::initializer_list<std::uint32_t> params) {
+    std::uint32_t number = 1;
+    while (timers[number].type != TimerType::Free && number != kTimerLimit) {
+        ++number;
     }
-    if (record == kTimerLimit) {
+    if (number == kTimerLimit) {
         return;
     }
-    if (record > timer_high_water) {
-        timer_high_water = record;
+    if (number > timer_high_water) {
+        timer_high_water = number;
     }
-    Timer& effect = timers[record];
-    effect.type = static_cast<std::uint16_t>(a0);
-    effect.countdown = static_cast<std::uint16_t>(a1);
-    const std::uint32_t params[] = {a2, a3, a4, a5, a6, a7, a8, a9};
-    for (std::uint32_t i = 0; i < 8; ++i) {
-        effect.params[i] = static_cast<std::uint16_t>(params[i]);
-    }
+    Timer timer{};
+    timer.type = type;
+    timer.countdown = static_cast<std::uint16_t>(steps);
+    std::transform(params.begin(), params.end(), timer.params,
+                   [](std::uint32_t p) { return static_cast<std::uint16_t>(p); });
+    timers[number] = timer;
 }
 
 // 0x4e8ad0: Adds an event to the world's event queue (e.g. 'settler changed', 'building finished'), from which other
@@ -148,7 +148,7 @@ void CGameData::QueueMarkedTile(std::uint32_t x, std::uint32_t y, std::uint32_t 
 
 // 0x51ce50: Like QueueMarkedTile, for marked tiles of three particular terrain types (probably water or other non-land
 // terrain).
-void CGameData::QueueMarkedTileTerrain5To7(std::uint32_t x, std::uint32_t y) {
+void CGameData::QueueMarkedWaterTile(std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAt(this, x, y);
     const std::uint8_t flags = tile.flags;
     const std::uint8_t terrain = tile.terrain;
@@ -228,7 +228,7 @@ void PushTile(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 // 0x51c560: One step of a flood fill: if a tile still has the old region number, give it the new one and remember it so
 // its neighbours get checked next.
-void CGameData::ReplaceTileWord16AndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t expected,
+void CGameData::ReplaceWideRegionAndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t expected,
                                           std::uint32_t value) {
     std::uint16_t& field = TileAt(this, x, y).wide_region;
     if (field == expected) {
@@ -237,8 +237,8 @@ void CGameData::ReplaceTileWord16AndQueue(std::uint32_t x, std::uint32_t y, std:
     }
 }
 
-// 0x51c820: Like ReplaceTileWord16AndQueue, for the other kind of region number stored in each tile.
-void CGameData::ReplaceTileByte10AndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t expected,
+// 0x51c820: Like ReplaceWideRegionAndQueue, for the other kind of region number stored in each tile.
+void CGameData::ReplaceWalkRegionAndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t expected,
                                           std::uint32_t value) {
     std::uint8_t& field = TileAt(this, x, y).walk_region;
     if (field == expected) {
@@ -284,10 +284,10 @@ S3RE_METHOD(0x004fefd0, CGameData::AddTimer);
 S3RE_METHOD(0x004e8ad0, CGameData::QueueEvent);
 S3RE_METHOD(0x004e8ba0, CGameData::QueuePendingEvent);
 S3RE_METHOD(0x004e6c40, CGameData::QueueMarkedTile);
-S3RE_METHOD(0x0051ce50, CGameData::QueueMarkedTileTerrain5To7);
+S3RE_METHOD(0x0051ce50, CGameData::QueueMarkedWaterTile);
 S3RE_METHOD(0x0051d3d0, CGameData::QueueMarkedTileNoOwner);
-S3RE_METHOD(0x0051c560, CGameData::ReplaceTileWord16AndQueue);
-S3RE_METHOD(0x0051c820, CGameData::ReplaceTileByte10AndQueue);
+S3RE_METHOD(0x0051c560, CGameData::ReplaceWideRegionAndQueue);
+S3RE_METHOD(0x0051c820, CGameData::ReplaceWalkRegionAndQueue);
 S3RE_METHOD(0x004fee00, CGameData::CountDownTimers);
 S3RE_METHOD(0x00510770, CGameData::AddPileClaim);
 

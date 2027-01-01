@@ -96,7 +96,7 @@ struct SaveGeneralChunk : ChunkHeader {  // chunk 1
     std::uint32_t map_size;              // +0x18
     std::uint16_t random_state[3];       // +0x1c
     std::uint8_t pad22[2];               // not written by SaveGame (heap leftovers)
-    std::uint32_t counter_110a57c;       // +0x24
+    std::uint32_t economy_phase;         // +0x24
     std::uint32_t fog_cycle;             // +0x28
     std::uint32_t minimap_cycle;         // +0x2c not read on load (forced to 63)
     std::uint32_t last_drawn_tick;       // +0x30 g_lastDrawnTick
@@ -112,7 +112,7 @@ struct SaveGeneralChunk : ChunkHeader {  // chunk 1
 static_assert(offsetof(SaveGeneralChunk, camera_x) == 0x10);
 static_assert(offsetof(SaveGeneralChunk, map_size) == 0x18);
 static_assert(offsetof(SaveGeneralChunk, random_state) == 0x1c);
-static_assert(offsetof(SaveGeneralChunk, counter_110a57c) == 0x24);
+static_assert(offsetof(SaveGeneralChunk, economy_phase) == 0x24);
 static_assert(offsetof(SaveGeneralChunk, last_drawn_tick) == 0x30);
 static_assert(offsetof(SaveGeneralChunk, players) == 0x38);
 static_assert(offsetof(SaveGeneralChunk, active_players) == 0x1848);
@@ -147,16 +147,16 @@ static_assert(offsetof(SaveDataChunk, data) == 0x08);
 struct SaveSectorsChunk : ChunkHeader {    // chunk 4
     std::uint32_t walk_region_high_water;  // +0x08
     std::uint32_t area_high_water;         // +0x0c
-    std::uint32_t ids4096_high_water;      // +0x10
+    std::uint32_t water_body_high_water;   // +0x10
     std::uint32_t wide_region_high_water;  // +0x14
     std::uint8_t walk_region_used[256];    // +0x18
-    std::uint8_t ids4096_used[4096];       // +0x118
+    std::uint8_t water_body_used[4096];    // +0x118
     std::uint8_t wide_region_used[8192];   // +0x1118
     std::uint8_t areas[1];                 // +0x3118 (area_high_water + 1) area records
 };
 #pragma pack(pop)
 static_assert(offsetof(SaveSectorsChunk, walk_region_used) == 0x18);
-static_assert(offsetof(SaveSectorsChunk, ids4096_used) == 0x118);
+static_assert(offsetof(SaveSectorsChunk, water_body_used) == 0x118);
 static_assert(offsetof(SaveSectorsChunk, wide_region_used) == 0x1118);
 static_assert(offsetof(SaveSectorsChunk, areas) == 0x3118);
 

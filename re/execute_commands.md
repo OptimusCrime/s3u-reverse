@@ -132,13 +132,13 @@ id occurs in `recordings/*.s3rec` (fun8 / random768 / scripted).
 | 0x01 | PlaceBuilding | 0x535aa4 | unless campaign mission 0x42: the player needs a finished tower/castle (0x0f/0x10/0x12) with a garrison; CheckBuildingSite(x, y, type, player, 1); if local and selection mode 1 with params: NextSearchGeneration | CheckBuildingSite, NextSearchGeneration (verified) | 94 / 18 / 14 |
 | 0x02 | ScrollCamera | 0x535bea | camera_x/y += two signed 32-bit values, ClampCamera, redraw = 0 (UI state in the world) | ClampCamera (verified) | - |
 | 0x03 | SetSettlerGroup | 0x535cb0 | active_settlers[player][group] = up to n settler words, length (0 clears) | - | 18 / - / - |
-| 0x04 | SetBuildingWorking | 0x536fbf | owner check; request_flags bit 0 = value; off: site -> ClearBuildingFlag02/04/10/08 + RecallSiteCarriers, finished -> RecallBuildingCarriers; UI refresh | **RecallSiteCarriers, RecallBuildingCarriers (new)**, ClearBuildingFlag* (verified) | 126 / - / - |
+| 0x04 | SetBuildingWorking | 0x536fbf | owner check; request_flags bit 0 = value; off: site -> End{Boards,Stones,Diggers,Builders}Priority + RecallSiteCarriers, finished -> RecallBuildingCarriers; UI refresh | **RecallSiteCarriers, RecallBuildingCarriers (new)**, ClearBuildingFlag* (verified) | 126 / - / - |
 | 0x05 | SetWorkArea | 0x5370b4 | for building types 2, 0x1e, 0x0e, 0x19, 0x24, 0x18, 5, 3, 0x33 within distance 60 and the same tile area: work tile (+0x30/+0x32, or +0x0e/+0x14 of a site); clears the worker's +0x10; overlay (DrawWorkAreaOverlay) when selected | TileDistance, DrawWorkAreaOverlay (verified) | 34 / - / - |
 | 0x06 | DestroyBuilding | 0x53729c | owner check; a finished big temple (0x29, 0x2b, 0x2d, 0x37) sets bit 0 of Player +0x8; CrushBuilding; if it failed for the local player: a text (CGraphicsData::TextAddress 0x8018e, sprintf, std::string, 0x60b840, ShowMessage 0x51e440); clears the selection | CrushBuilding (verified), UI text helpers (not ours) | - |
-| 0x07 | ChangeGoodsPriority | 0x5375c7 | area settings1[good] +-1 (0..20) | - | - |
-| 0x08 | SetGoodsSetting | 0x53767d | area settings2[good] = value; ClearAreaGoodsSettings1D2 | verified | - |
+| 0x07 | ChangeGoodsPriority | 0x5375c7 | area goods_ordered[good] +-1 (0..20) | - | - |
+| 0x08 | SetGoodsSetting | 0x53767d | area goods_share[good] = value; ClearAreaGoodsMade | verified | - |
 | 0x09, 0x0d..0x0f | MoveUnits (modes 0..3) | 0x536045 | the selected units of a group: attack target search (tiles with flag 0x20 / enemy military buildings, "GongAttack"), then formation targets per settler (SetSettlerTarget) around the tile; the longest handler (~0x536045..0x536f98) | TileDistance, SetSettlerTarget, NeighbourX/Y (verified) | 18 + 990 (0x0f) / 92 / 78 |
-| 0x0a | ChangeTransportOrder | 0x53919d | area settings5 (+0x21a) flags and settings4 (+0x1f6) order list: up/down/top/bottom/reset by race | - | - |
+| 0x0a | ChangeTransportOrder | 0x53919d | area goods_stored (+0x21a) flags and transport_rank (+0x1f6) order list: up/down/top/bottom/reset by race | - | - |
 | 0x0b | ChangeToolSettings | 0x5395b5 | area bytes +0x23e..+0x244: three shares (steps of 5, sum <= 95), two percentages (<= 100), +0x241 | - | 524 / 4 / 20 |
 | 0x0c | ChangeGarrison | 0x539a7f | tower 0x0f / 0x10 / castle 0x12: counts its garrison by class, changes the wanted soldiers per class (+0x1a/+0x1c/+0x20) | - | 4 / - / 4 |
 | 0x10 | ConvertCarriers | 0x539f30 | up to n idle carriers (jobs 1, 2, 0x37, 0x35) near a tile become type 0x16/0x17/0x28 (or back to 0): ResetSettlerToIdle, type, flags, job 0; local player: new settler group 0, UpdateGroupMenu / RemoveSettlerFromGroups | ResetSettlerToIdle, UpdateGroupMenu, RemoveSettlerFromGroups (verified) | 9 / - / - |
@@ -156,8 +156,8 @@ id occurs in `recordings/*.s3rec` (fun8 / random768 / scripted).
 | 0xf1 | RevealMap | 0x53b34e | global 0x7dfd84 = 1 | - | - |
 | 0xf2 | ClearPlayerFlag | 0x53a1af | this+0x235[player] = 0; 0x5411b0 (UI) | 0x5411b0 (not ours) | - |
 | 0xf4 | SyncCheck | 0x53a1ce | per player checksum words vs the local buffer 0x7deb58; on a mismatch "Desync ..." messages (World, Economy, Trade, Pile, Settler, Buildings) and dumps (0x4ff6d0) | UI/debug only | - |
-| 0xf5 | PrioritizeSite | 0x53a608 | owner check; SetBuildingFlag02/04/10/08, RecallCarriersOfOtherSites; UI refresh | **RecallCarriersOfOtherSites (new)**, SetBuildingFlag* (verified) | - |
-| 0xf6 | UnprioritizeSite | 0x53a690 | owner check; ClearBuildingFlag02/04/10/08; if the player's request count (+0x24) != 0: RecallSiteCarriers | **RecallSiteCarriers (new)** | - |
+| 0xf5 | PrioritizeSite | 0x53a608 | owner check; Prioritize{Boards,Stones,Diggers,Builders}, RecallCarriersOfOtherSites; UI refresh | **RecallCarriersOfOtherSites (new)**, SetBuildingFlag* (verified) | - |
+| 0xf6 | UnprioritizeSite | 0x53a690 | owner check; End{Boards,Stones,Diggers,Builders}Priority; if the player's request count (+0x24) != 0: RecallSiteCarriers | **RecallSiteCarriers (new)** | - |
 | 0xf7 | SaveRequest | 0x53a735 | multiplayer save (0x50ac40), answers with 0x21 0xf9 on failure, texts | savegame code (not ours) | - |
 | 0xf8 | SaveDone | 0x53a97e | counts acks; all: SaveGameCommit (0x50af70) | not ours | - |
 | 0xf9 | SaveFailed | 0x53aaa1 | SaveGameRollBack (0x50b3c0), text | not ours | - |
@@ -174,11 +174,11 @@ and do nothing.
 ## Callees and their status
 
 Verified before this session: CheckBuildingSite, NextSearchGeneration,
-ClampCamera, ClearBuildingFlag02/04/08/10, SetBuildingFlag02/04/08/10,
+ClampCamera, End{Boards,Stones,Builders,Diggers}Priority, Prioritize{Boards,Stones,Builders,Diggers},
 CrushBuilding, BlockBuildingLine, ReleaseBuildingExtraTiles,
 TileDistance, NeighbourX/Y, SetSettlerTarget, PlaceSettlerNear,
 ResetSettlerToIdle, IsOnMap, AddTimer,
-ClearAreaGoodsSettings1D2, DrawBuildingRouteOverlay, DrawWorkAreaOverlay,
+ClearAreaGoodsMade, DrawBuildingRouteOverlay, DrawWorkAreaOverlay,
 RemoveSettlerFromGroups, UpdateGroupMenu, CGraphicsData::TextAddress, the
 std::string functions, Win32::ThrowOutOfMemory, MessageQueue::Push/Pop
 (identified, passthrough/none).

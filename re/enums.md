@@ -392,7 +392,7 @@ up to kResourceMaxAmount = 15). Kinds: 0x00 fish (FisherCast lowers it,
 UpdateEnvironment moves fish between water tiles), 0x10 coal, 0x20 iron,
 0x30 gold, 0x40 gems, 0x50 sulfur (MinerJobDig per mine type, the
 geologist's signs, LogLand, IsGoodStartPosition, the map generator's
-ScatterTileByte11 calls). High confidence. Session 51: the copies in
+ScatterResources calls). High confidence. Session 51: the copies in
 building_sites, player_queries and miner_jobs moved here.
 
 ## Settler jobs (`SettlerJob`, uint16; Settler::job)
@@ -851,10 +851,10 @@ id: `re/execute_commands.md`.
 | 0x04 | SetBuildingWorking | medium | request flag 0x01; off recalls the carriers |
 | 0x05 | SetWorkArea | medium | work tile of production buildings (woodcutter, forester, ...) within distance 60 |
 | 0x06 | DestroyBuilding | high | CrushBuilding |
-| 0x07 | ChangeGoodsPriority | medium | area settings1[good] +-1, 0..20 |
-| 0x08 | SetGoodsSetting | low | area settings2[good] = value |
+| 0x07 | ChangeGoodsPriority | medium | area goods_ordered[good] +-1, 0..20 |
+| 0x08 | SetGoodsSetting | low | area goods_share[good] = value |
 | 0x09 | MoveUnits | high | soldier targets (SetSettlerTarget), "GongAttack" |
-| 0x0a | ChangeTransportOrder | low | area settings4/5 order list |
+| 0x0a | ChangeTransportOrder | low | area transport_rank and goods_stored order list |
 | 0x0b | ChangeToolSettings | low | area bytes +0x23e..+0x244, shares in steps of 5 |
 | 0x0c | ChangeGarrison | medium | towers/castle: wanted soldiers per class |
 | 0x0d..0x0f | MoveUnitsMode1..3 | high | the same handler as 0x09 with a mode |

@@ -252,7 +252,7 @@ JobResult ShipLoadAtHarbour(SettlerContext& ctx) {
     std::uint32_t loads = 0;
     for (;; ++loads) {
         const std::int32_t race = Value(PlayerAt(world, s.owner).race);
-        if (loads == static_cast<std::uint32_t>((&g_table659654[0])[race])) {
+        if (loads == static_cast<std::uint32_t>(g_tradeShipPlaces[race])) {
             break;
         }
         std::uint32_t best = 0;
@@ -717,7 +717,7 @@ JobResult BeekeeperSearch(SettlerContext& ctx) {
                        t.object <= kObjectLastCuttableTree && TileSteps(world, x, y, 1).object == 0 &&
                        (TileSteps(world, x, y, 1).flags & kTileBlocking) == 0 &&
                        (TileSteps(world, x, y, 3).flags & kTileBlocking) == 0 &&
-                       world->IsFreeOfCatapultsNearby(x, y + 1) != 0) {
+                       world->IsFreeOfCatapultsNearby(x, y + 1)) {
                 state = 1;
                 ++y;
                 for (std::uint32_t i = 0; i < 61; ++i) {
@@ -793,7 +793,7 @@ JobResult BeekeeperPlaceHive(SettlerContext& ctx) {
     const Tile& here = TileAt(world, x, y);
     if (hive.area == TileAt(world, b.door_x, b.door_y).area && hive.object == 0 && here.object_number == 0 &&
         (here.flags & kTileBlocking) == 0 && (hive.flags & kTileBlocking) == 0 &&
-        world->IsFreeOfCatapultsNearby(x, y - 2) != 0) {
+        world->IsFreeOfCatapultsNearby(x, y - 2)) {
         world->BlockTile(static_cast<std::uint32_t>(s.x), static_cast<std::uint32_t>(s.y) - 2);
         s.job = Job::BeekeeperHivePlaced;
         ctx.Animate(0x202);

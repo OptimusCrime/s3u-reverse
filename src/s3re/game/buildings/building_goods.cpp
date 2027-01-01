@@ -32,8 +32,8 @@ constexpr std::uint32_t kStones = Value(Good::Stone);
 // One of the two per-slot word arrays: "word 24" (input_amount) or "word 2A"
 // (input_next).
 using InputWords = std::uint16_t (Building::*)[3];
-constexpr InputWords kWord24 = &Building::input_amount;
-constexpr InputWords kWord2A = &Building::input_next;
+constexpr InputWords kWanted = &Building::input_amount;
+constexpr InputWords kNextWanting = &Building::input_next;
 
 // The input slot of `goods`: a construction site takes boards in slot 0 and stones in slot 1; a finished building the goods of
 // its type's table, first match.
@@ -76,29 +76,29 @@ void SetWord(CGameData* world, std::uint32_t building, std::uint32_t goods, std:
 
 // 0x4df150: Every building takes in up to three kinds of goods (a construction site takes building materials). For one
 // kind of goods, this reads the link to the next building in the area's 'wants these goods' list.
-std::uint32_t CGameData::BuildingInputWord2A(std::uint32_t building, std::uint32_t goods) {
-    return GetWord(this, building, goods, kWord2A, texts::kIllegalGoodCheck1);
+std::uint32_t CGameData::NextBuildingWanting(std::uint32_t building, std::uint32_t goods) {
+    return GetWord(this, building, goods, kNextWanting, texts::kIllegalGoodCheck1);
 }
 
 // 0x4df220: For one kind of goods a building takes in, reads how many it has asked for.
-std::uint32_t CGameData::BuildingInputWord24(std::uint32_t building, std::uint32_t goods) {
-    return GetWord(this, building, goods, kWord24, texts::kIllegalGoodCheck2);
+std::uint32_t CGameData::WantedGoods(std::uint32_t building, std::uint32_t goods) {
+    return GetWord(this, building, goods, kWanted, texts::kIllegalGoodCheck2);
 }
 
-// 0x4df2f0: Sets the 'next building wanting these goods' link of one of a building's inputs (see BuildingInputWord2A).
-void CGameData::SetBuildingInputWord2A(std::uint32_t building, std::uint32_t goods, std::uint32_t value) {
-    SetWord(this, building, goods, value, kWord2A, texts::kIllegalGoodCheck3);
+// 0x4df2f0: Sets the 'next building wanting these goods' link of one of a building's inputs (see NextBuildingWanting).
+void CGameData::SetNextBuildingWanting(std::uint32_t building, std::uint32_t goods, std::uint32_t value) {
+    SetWord(this, building, goods, value, kNextWanting, texts::kIllegalGoodCheck3);
 }
 
 // 0x4df3c0: Sets how many of one kind of goods a building has asked for.
-void CGameData::SetBuildingInputWord24(std::uint32_t building, std::uint32_t goods, std::uint32_t value) {
-    SetWord(this, building, goods, value, kWord24, texts::kIllegalGoodCheck4);
+void CGameData::SetWantedGoods(std::uint32_t building, std::uint32_t goods, std::uint32_t value) {
+    SetWord(this, building, goods, value, kWanted, texts::kIllegalGoodCheck4);
 }
 
-S3RE_METHOD(0x004df150, CGameData::BuildingInputWord2A);
-S3RE_METHOD(0x004df220, CGameData::BuildingInputWord24);
-S3RE_METHOD(0x004df2f0, CGameData::SetBuildingInputWord2A);
-S3RE_METHOD(0x004df3c0, CGameData::SetBuildingInputWord24);
+S3RE_METHOD(0x004df150, CGameData::NextBuildingWanting);
+S3RE_METHOD(0x004df220, CGameData::WantedGoods);
+S3RE_METHOD(0x004df2f0, CGameData::SetNextBuildingWanting);
+S3RE_METHOD(0x004df3c0, CGameData::SetWantedGoods);
 
 namespace {
 
@@ -131,9 +131,9 @@ void CGameData::AddBuildingGoodsRequest(std::uint32_t building, std::uint32_t go
         return;
     }
     std::uint16_t& head = RequestHead(this, area, goods);
-    SetBuildingInputWord2A(building, goods, head);
+    SetNextBuildingWanting(building, goods, head);
     head = static_cast<std::uint16_t>(building);
-    SetBuildingInputWord24(building, goods, amount);
+    SetWantedGoods(building, goods, amount);
 }
 
 // 0x4def80: Takes a building off all of its area's 'wants goods' lists (a finished harbour or marketplace off the
@@ -145,7 +145,7 @@ void CGameData::RemoveBuildingFromAreaRequests(std::uint32_t building) {
     if ((type == BuildingType::Marketplace || type == BuildingType::Harbour) && record.buildup == 0) {
         Area& areaRecord = areas[area];
         for (std::uint32_t k = 0; k < kGoodsTypes; ++k) {
-            for (std::uint16_t* words : {areaRecord.buildings_a, areaRecord.buildings_b}) {
+            for (std::uint16_t* words : {areaRecord.trade_last, areaRecord.trade_first}) {
                 std::uint16_t& word = words[k];
                 if (word == building) {
                     word = 0;
@@ -158,13 +158,13 @@ void CGameData::RemoveBuildingFromAreaRequests(std::uint32_t building) {
         std::uint16_t& head = RequestHead(this, area, goods);
         std::uint32_t other = head;
         if (other == building) {
-            head = static_cast<std::uint16_t>(BuildingInputWord2A(building, goods));
+            head = static_cast<std::uint16_t>(NextBuildingWanting(building, goods));
         } else if (other != 0) {
             do {
-                if (BuildingInputWord2A(other, goods) == building) {
-                    SetBuildingInputWord2A(other, goods, BuildingInputWord2A(building, goods));
+                if (NextBuildingWanting(other, goods) == building) {
+                    SetNextBuildingWanting(other, goods, NextBuildingWanting(building, goods));
                 }
-                other = BuildingInputWord2A(other, goods);
+                other = NextBuildingWanting(other, goods);
             } while (other != 0);
         }
     }

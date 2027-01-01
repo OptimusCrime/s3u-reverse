@@ -56,26 +56,26 @@ constexpr std::uint32_t kDirections = kDirectionCount;
 constexpr std::uint32_t kPendingAreaEvent = 4;
 constexpr std::uint32_t kAreaEvent = 6;
 
-// The byte arrays of an area record: Area::settings1..5 (36 bytes each, at
-// +0x18a, +0x1ae, +0x1d2, +0x1f6, +0x21a) and Area::condition_enabled (51
-// bytes at +0x245).
-enum AreaByteArray : std::uint8_t { kSettings1, kSettings2, kSettings3, kSettings4, kSettings5, kConditions };
+// The byte arrays of an area record: five with a byte per kind of goods, and Area::condition_enabled.
+enum AreaByteArray : std::uint8_t { kGoodsOrdered, kGoodsShare, kGoodsMade, kTransportRank, kGoodsStored, kConditions };
 
 std::uint8_t* AreaBytes(Area& area, AreaByteArray array) {
     switch (array) {
-    case kSettings1: return area.settings1;
-    case kSettings2: return area.settings2;
-    case kSettings3: return area.settings3;
-    case kSettings4: return area.settings4;
-    case kSettings5: return area.settings5;
+    case kGoodsOrdered: return area.goods_ordered;
+    case kGoodsShare: return area.goods_share;
+    case kGoodsMade: return area.goods_made;
+    case kTransportRank: return area.transport_rank;
+    case kGoodsStored: return area.goods_stored;
     default: return area.condition_enabled;
     }
 }
 
 // Byte arrays per goods type, in the order InitArea clears them.
-constexpr AreaByteArray kGoodsArraysInitOrder[] = {kSettings1, kSettings4, kSettings2, kSettings5, kSettings3};
+constexpr AreaByteArray kGoodsArraysInitOrder[] = {kGoodsOrdered, kTransportRank, kGoodsShare, kGoodsStored,
+                                                   kGoodsMade};
 // ... and in the order MoveAreaContents copies them.
-constexpr AreaByteArray kGoodsArraysCopyOrder[] = {kSettings1, kSettings2, kSettings3, kSettings4, kSettings5};
+constexpr AreaByteArray kGoodsArraysCopyOrder[] = {kGoodsOrdered, kGoodsShare, kGoodsMade, kTransportRank,
+                                                   kGoodsStored};
 
 // InitArea's fixed defaults (Area::settings_extra, +0x23e..+0x240).
 constexpr std::uint8_t kSettingsExtraDefaults[3] = {20, 25, 25};
@@ -96,61 +96,71 @@ constexpr ByteStore kAreaDefaults[] = {
     {kConditions, 27, 16}, {kConditions, 28, 8},  {kConditions, 30, 16}, {kConditions, 31, 0},  {kConditions, 32, 0},
     {kConditions, 35, 16}, {kConditions, 36, 0},  {kConditions, 37, 0},  {kConditions, 39, 16}, {kConditions, 40, 0},
     {kConditions, 41, 0},  {kConditions, 46, 0},  {kConditions, 47, 0},  {kConditions, 48, 0},  {kConditions, 49, 0},
-    {kConditions, 50, 0},  {kSettings2, 18, 16},  {kSettings2, 19, 12},  {kSettings2, 20, 8},   {kSettings5, 13, 1},
-    {kSettings5, 12, 1},   {kSettings5, 14, 1},   {kSettings5, 15, 1},   {kSettings5, 16, 1},   {kSettings5, 32, 1},
-    {kSettings5, 17, 1},   {kSettings5, 18, 1},   {kSettings5, 19, 1},   {kSettings5, 20, 1},   {kSettings5, 10, 1},
+    {kConditions, 50, 0},  {kGoodsShare, 18, 16}, {kGoodsShare, 19, 12}, {kGoodsShare, 20, 8},  {kGoodsStored, 13, 1},
+    {kGoodsStored, 12, 1}, {kGoodsStored, 14, 1}, {kGoodsStored, 15, 1}, {kGoodsStored, 16, 1}, {kGoodsStored, 32, 1},
+    {kGoodsStored, 17, 1}, {kGoodsStored, 18, 1}, {kGoodsStored, 19, 1}, {kGoodsStored, 20, 1}, {kGoodsStored, 10, 1},
 };
 
 constexpr ByteStore kRace0Defaults[] = {
-    {kConditions, 5, 0},  {kConditions, 6, 0},  {kConditions, 10, 8}, {kConditions, 11, 0}, {kConditions, 12, 0},
-    {kConditions, 43, 8}, {kConditions, 44, 0}, {kConditions, 45, 0}, {kConditions, 15, 4}, {kConditions, 17, 8},
-    {kConditions, 19, 0}, {kConditions, 20, 0}, {kConditions, 21, 0}, {kConditions, 25, 0}, {kConditions, 29, 0},
-    {kConditions, 33, 0}, {kConditions, 34, 0}, {kConditions, 38, 0}, {kConditions, 42, 0}, {kSettings4, 1, 1},
-    {kSettings4, 2, 2},   {kSettings4, 3, 3},   {kSettings4, 4, 7},   {kSettings4, 5, 6},   {kSettings4, 6, 24},
-    {kSettings4, 7, 5},   {kSettings4, 8, 8},   {kSettings4, 9, 11},  {kSettings4, 10, 25}, {kSettings4, 11, 4},
-    {kSettings4, 12, 17}, {kSettings4, 13, 18}, {kSettings4, 14, 19}, {kSettings4, 15, 20}, {kSettings4, 16, 21},
-    {kSettings4, 17, 22}, {kSettings4, 18, 14}, {kSettings4, 19, 15}, {kSettings4, 20, 16}, {kSettings4, 22, 10},
-    {kSettings4, 23, 12}, {kSettings4, 24, 9},  {kSettings4, 26, 13}, {kSettings4, 32, 23}, {kSettings4, 21, 26},
+    {kConditions, 5, 0},      {kConditions, 6, 0},      {kConditions, 10, 8},     {kConditions, 11, 0},
+    {kConditions, 12, 0},     {kConditions, 43, 8},     {kConditions, 44, 0},     {kConditions, 45, 0},
+    {kConditions, 15, 4},     {kConditions, 17, 8},     {kConditions, 19, 0},     {kConditions, 20, 0},
+    {kConditions, 21, 0},     {kConditions, 25, 0},     {kConditions, 29, 0},     {kConditions, 33, 0},
+    {kConditions, 34, 0},     {kConditions, 38, 0},     {kConditions, 42, 0},     {kTransportRank, 1, 1},
+    {kTransportRank, 2, 2},   {kTransportRank, 3, 3},   {kTransportRank, 4, 7},   {kTransportRank, 5, 6},
+    {kTransportRank, 6, 24},  {kTransportRank, 7, 5},   {kTransportRank, 8, 8},   {kTransportRank, 9, 11},
+    {kTransportRank, 10, 25}, {kTransportRank, 11, 4},  {kTransportRank, 12, 17}, {kTransportRank, 13, 18},
+    {kTransportRank, 14, 19}, {kTransportRank, 15, 20}, {kTransportRank, 16, 21}, {kTransportRank, 17, 22},
+    {kTransportRank, 18, 14}, {kTransportRank, 19, 15}, {kTransportRank, 20, 16}, {kTransportRank, 22, 10},
+    {kTransportRank, 23, 12}, {kTransportRank, 24, 9},  {kTransportRank, 26, 13}, {kTransportRank, 32, 23},
+    {kTransportRank, 21, 26},
 };
 
 constexpr ByteStore kRace1Defaults[] = {
-    {kConditions, 5, 0},  {kConditions, 6, 0},  {kConditions, 10, 0}, {kConditions, 11, 8},  {kConditions, 12, 0},
-    {kConditions, 43, 0}, {kConditions, 44, 8}, {kConditions, 45, 0}, {kConditions, 15, 0},  {kConditions, 17, 0},
-    {kConditions, 19, 4}, {kConditions, 20, 0}, {kConditions, 21, 0}, {kConditions, 25, 8},  {kConditions, 29, 8},
-    {kConditions, 33, 0}, {kConditions, 34, 0}, {kConditions, 38, 0}, {kConditions, 42, 16}, {kSettings4, 1, 1},
-    {kSettings4, 2, 2},   {kSettings4, 3, 3},   {kSettings4, 4, 7},   {kSettings4, 5, 6},    {kSettings4, 6, 24},
-    {kSettings4, 7, 5},   {kSettings4, 8, 8},   {kSettings4, 9, 11},  {kSettings4, 10, 25},  {kSettings4, 11, 4},
-    {kSettings4, 12, 17}, {kSettings4, 13, 18}, {kSettings4, 14, 19}, {kSettings4, 15, 20},  {kSettings4, 16, 21},
-    {kSettings4, 17, 22}, {kSettings4, 18, 14}, {kSettings4, 19, 15}, {kSettings4, 20, 16},  {kSettings4, 22, 10},
-    {kSettings4, 23, 12}, {kSettings4, 24, 9},  {kSettings4, 26, 13}, {kSettings4, 32, 23},  {kSettings4, 29, 26},
-    {kSettings4, 28, 27}, {kSettings5, 28, 1},
+    {kConditions, 5, 0},      {kConditions, 6, 0},      {kConditions, 10, 0},     {kConditions, 11, 8},
+    {kConditions, 12, 0},     {kConditions, 43, 0},     {kConditions, 44, 8},     {kConditions, 45, 0},
+    {kConditions, 15, 0},     {kConditions, 17, 0},     {kConditions, 19, 4},     {kConditions, 20, 0},
+    {kConditions, 21, 0},     {kConditions, 25, 8},     {kConditions, 29, 8},     {kConditions, 33, 0},
+    {kConditions, 34, 0},     {kConditions, 38, 0},     {kConditions, 42, 16},    {kTransportRank, 1, 1},
+    {kTransportRank, 2, 2},   {kTransportRank, 3, 3},   {kTransportRank, 4, 7},   {kTransportRank, 5, 6},
+    {kTransportRank, 6, 24},  {kTransportRank, 7, 5},   {kTransportRank, 8, 8},   {kTransportRank, 9, 11},
+    {kTransportRank, 10, 25}, {kTransportRank, 11, 4},  {kTransportRank, 12, 17}, {kTransportRank, 13, 18},
+    {kTransportRank, 14, 19}, {kTransportRank, 15, 20}, {kTransportRank, 16, 21}, {kTransportRank, 17, 22},
+    {kTransportRank, 18, 14}, {kTransportRank, 19, 15}, {kTransportRank, 20, 16}, {kTransportRank, 22, 10},
+    {kTransportRank, 23, 12}, {kTransportRank, 24, 9},  {kTransportRank, 26, 13}, {kTransportRank, 32, 23},
+    {kTransportRank, 29, 26}, {kTransportRank, 28, 27}, {kGoodsStored, 28, 1},
 };
 
 constexpr ByteStore kRace2Defaults[] = {
-    {kConditions, 5, 8},  {kConditions, 6, 4},   {kConditions, 10, 0},  {kConditions, 11, 0}, {kConditions, 12, 8},
-    {kConditions, 43, 0}, {kConditions, 44, 0},  {kConditions, 45, 8},  {kConditions, 15, 0}, {kConditions, 17, 0},
-    {kConditions, 19, 0}, {kConditions, 20, 16}, {kConditions, 21, 16}, {kConditions, 25, 0}, {kConditions, 29, 0},
-    {kConditions, 33, 0}, {kConditions, 34, 0},  {kConditions, 38, 0},  {kConditions, 42, 0}, {kSettings4, 1, 1},
-    {kSettings4, 2, 2},   {kSettings4, 3, 3},    {kSettings4, 4, 7},    {kSettings4, 5, 6},   {kSettings4, 6, 24},
-    {kSettings4, 7, 5},   {kSettings4, 8, 8},    {kSettings4, 9, 11},   {kSettings4, 10, 25}, {kSettings4, 11, 4},
-    {kSettings4, 12, 17}, {kSettings4, 13, 18},  {kSettings4, 14, 19},  {kSettings4, 15, 20}, {kSettings4, 16, 21},
-    {kSettings4, 17, 22}, {kSettings4, 18, 14},  {kSettings4, 19, 15},  {kSettings4, 20, 16}, {kSettings4, 22, 10},
-    {kSettings4, 23, 12}, {kSettings4, 24, 9},   {kSettings4, 26, 13},  {kSettings4, 32, 23}, {kSettings4, 33, 26},
-    {kSettings4, 30, 28}, {kSettings4, 27, 27},  {kSettings4, 25, 29},
+    {kConditions, 5, 8},      {kConditions, 6, 4},      {kConditions, 10, 0},     {kConditions, 11, 0},
+    {kConditions, 12, 8},     {kConditions, 43, 0},     {kConditions, 44, 0},     {kConditions, 45, 8},
+    {kConditions, 15, 0},     {kConditions, 17, 0},     {kConditions, 19, 0},     {kConditions, 20, 16},
+    {kConditions, 21, 16},    {kConditions, 25, 0},     {kConditions, 29, 0},     {kConditions, 33, 0},
+    {kConditions, 34, 0},     {kConditions, 38, 0},     {kConditions, 42, 0},     {kTransportRank, 1, 1},
+    {kTransportRank, 2, 2},   {kTransportRank, 3, 3},   {kTransportRank, 4, 7},   {kTransportRank, 5, 6},
+    {kTransportRank, 6, 24},  {kTransportRank, 7, 5},   {kTransportRank, 8, 8},   {kTransportRank, 9, 11},
+    {kTransportRank, 10, 25}, {kTransportRank, 11, 4},  {kTransportRank, 12, 17}, {kTransportRank, 13, 18},
+    {kTransportRank, 14, 19}, {kTransportRank, 15, 20}, {kTransportRank, 16, 21}, {kTransportRank, 17, 22},
+    {kTransportRank, 18, 14}, {kTransportRank, 19, 15}, {kTransportRank, 20, 16}, {kTransportRank, 22, 10},
+    {kTransportRank, 23, 12}, {kTransportRank, 24, 9},  {kTransportRank, 26, 13}, {kTransportRank, 32, 23},
+    {kTransportRank, 33, 26}, {kTransportRank, 30, 28}, {kTransportRank, 27, 27}, {kTransportRank, 25, 29},
 };
 
 constexpr ByteStore kRace3Defaults[] = {
-    {kConditions, 5, 0},  {kConditions, 6, 0},  {kConditions, 10, 0}, {kConditions, 11, 0}, {kConditions, 12, 0},
-    {kConditions, 43, 0}, {kConditions, 44, 0}, {kConditions, 45, 0}, {kConditions, 15, 0}, {kConditions, 17, 0},
-    {kConditions, 19, 0}, {kConditions, 20, 0}, {kConditions, 21, 0}, {kConditions, 25, 0}, {kConditions, 29, 0},
-    {kConditions, 33, 0}, {kConditions, 34, 0}, {kConditions, 38, 0}, {kConditions, 42, 8}, {kConditions, 46, 8},
-    {kConditions, 47, 8}, {kConditions, 48, 8}, {kConditions, 49, 8}, {kConditions, 50, 8}, {kSettings4, 1, 1},
-    {kSettings4, 2, 2},   {kSettings4, 3, 3},   {kSettings4, 4, 7},   {kSettings4, 5, 6},   {kSettings4, 6, 24},
-    {kSettings4, 7, 5},   {kSettings4, 8, 8},   {kSettings4, 9, 11},  {kSettings4, 10, 25}, {kSettings4, 11, 4},
-    {kSettings4, 12, 17}, {kSettings4, 13, 18}, {kSettings4, 14, 19}, {kSettings4, 15, 20}, {kSettings4, 16, 21},
-    {kSettings4, 17, 22}, {kSettings4, 18, 14}, {kSettings4, 19, 15}, {kSettings4, 20, 16}, {kSettings4, 22, 10},
-    {kSettings4, 23, 12}, {kSettings4, 24, 9},  {kSettings4, 26, 13}, {kSettings4, 32, 23}, {kSettings4, 34, 26},
-    {kSettings4, 35, 27}, {kSettings4, 28, 28}, {kSettings4, 25, 29},
+    {kConditions, 5, 0},      {kConditions, 6, 0},      {kConditions, 10, 0},     {kConditions, 11, 0},
+    {kConditions, 12, 0},     {kConditions, 43, 0},     {kConditions, 44, 0},     {kConditions, 45, 0},
+    {kConditions, 15, 0},     {kConditions, 17, 0},     {kConditions, 19, 0},     {kConditions, 20, 0},
+    {kConditions, 21, 0},     {kConditions, 25, 0},     {kConditions, 29, 0},     {kConditions, 33, 0},
+    {kConditions, 34, 0},     {kConditions, 38, 0},     {kConditions, 42, 8},     {kConditions, 46, 8},
+    {kConditions, 47, 8},     {kConditions, 48, 8},     {kConditions, 49, 8},     {kConditions, 50, 8},
+    {kTransportRank, 1, 1},   {kTransportRank, 2, 2},   {kTransportRank, 3, 3},   {kTransportRank, 4, 7},
+    {kTransportRank, 5, 6},   {kTransportRank, 6, 24},  {kTransportRank, 7, 5},   {kTransportRank, 8, 8},
+    {kTransportRank, 9, 11},  {kTransportRank, 10, 25}, {kTransportRank, 11, 4},  {kTransportRank, 12, 17},
+    {kTransportRank, 13, 18}, {kTransportRank, 14, 19}, {kTransportRank, 15, 20}, {kTransportRank, 16, 21},
+    {kTransportRank, 17, 22}, {kTransportRank, 18, 14}, {kTransportRank, 19, 15}, {kTransportRank, 20, 16},
+    {kTransportRank, 22, 10}, {kTransportRank, 23, 12}, {kTransportRank, 24, 9},  {kTransportRank, 26, 13},
+    {kTransportRank, 32, 23}, {kTransportRank, 34, 26}, {kTransportRank, 35, 27}, {kTransportRank, 28, 28},
+    {kTransportRank, 25, 29},
 };
 
 // Tile (x, y), wrapping (x and y may be off the map: neighbours are looked up without a map check).
@@ -259,8 +269,8 @@ void CGameData::InitArea(std::uint32_t area, std::uint32_t player) {
     for (std::uint32_t i = 0; i < kGoodsTypes; ++i) {
         r.piles_by_goods[i] = 0;
         r.requests_by_goods[i] = 0;
-        r.buildings_a[i] = 0;
-        r.buildings_b[i] = 0;
+        r.trade_last[i] = 0;
+        r.trade_first[i] = 0;
         for (const AreaByteArray array : kGoodsArraysInitOrder) {
             AreaBytes(r, array)[i] = 0;
         }
@@ -322,8 +332,8 @@ void CGameData::MoveAreaContents(std::uint32_t oldArea, std::uint32_t newArea) {
         MovePiles(this, from.piles_by_goods[i], to.piles_by_goods[i], newArea);
         for (Area* list : {&from, &to}) {
             list->requests_by_goods[i] = 0;
-            list->buildings_a[i] = 0;
-            list->buildings_b[i] = 0;
+            list->trade_last[i] = 0;
+            list->trade_first[i] = 0;
         }
         for (const AreaByteArray array : kGoodsArraysCopyOrder) {
             AreaBytes(to, array)[i] = AreaBytes(from, array)[i];
@@ -356,8 +366,8 @@ void CGameData::MergeAreaContents(std::uint32_t into, std::uint32_t from) {
     for (std::uint32_t i = 0; i < kGoodsTypes; ++i) {
         PrependAll(b.piles_by_goods[i], a.piles_by_goods[i], piles, kPileLinks);
         a.requests_by_goods[i] = 0;
-        a.buildings_a[i] = 0;
-        a.buildings_b[i] = 0;
+        a.trade_last[i] = 0;
+        a.trade_first[i] = 0;
     }
     for (std::uint32_t i = 0; i < kAreaSettlerListCount; ++i) {
         PrependAll(b.settlers_by_type[i], a.settlers_by_type[i], settlers, kSettlerLinks);
@@ -531,13 +541,13 @@ void CGameData::BlockTile(std::uint32_t x, std::uint32_t y) {
     }
     tile.flags = static_cast<std::uint8_t>(flags | kTileBlocked);
     if (tile.walk_region != 0) {
-        SplitTileByte10Region(x, y);
+        SplitWalkRegionAt(x, y);
     }
     const std::uint16_t area = tile.area;
     if (area != 0 && area < layout::kTileAreaWater) {
         SplitAreaAtTile(x, y);
     }
-    SplitWord16RegionsAround(x, y);
+    SplitWideRegionsAround(x, y);
 }
 
 // 0x51b770: Makes a blocked tile passable again (the opposite of BlockTile) and joins it to the regions and areas
@@ -550,12 +560,12 @@ void CGameData::UnblockTile(std::uint32_t x, std::uint32_t y) {
     }
     tile.flags = static_cast<std::uint8_t>(flags & ~kTileBlocked);
     if (tile.walk_region == 0) {
-        MergeTileByte10Regions(x, y);
+        MergeWalkRegions(x, y);
     }
     if (tile.area == 0 && tile.owner != kNoOwner) {
         JoinAreasAtTile(x, y);
     }
-    AssignWord16RegionsAround(x, y);
+    AssignWideRegionsAround(x, y);
 }
 
 // 0x51b5d0: Gives a tile that has no owner yet to a player (e.g. when territory grows), and puts it and the goods pile
@@ -574,10 +584,10 @@ void CGameData::SetOwnerOfFreeTile(std::uint32_t x, std::uint32_t y, std::uint32
     AddTilePileToArea(x, y);
 }
 
-// 0x4ff3c0: Resets one of an area's per-goods settings arrays (+0x1d2, 36 bytes) to 0.
-void CGameData::ClearAreaGoodsSettings1D2(std::uint32_t area) {
+// 0x4ff3c0: The area's workshops start to count anew how many of each kind of tool and weapon they made.
+void CGameData::ClearAreaGoodsMade(std::uint32_t area) {
     for (std::uint32_t i = 0; i < kGoodsTypes; ++i) {
-        areas[area].settings3[i] = 0;
+        areas[area].goods_made[i] = 0;
     }
 }
 
@@ -650,7 +660,7 @@ void CGameData::TakeBuildingExtraTiles(std::uint32_t building) {
             DebugLog(texts::kCentreXY, cx, cy);
         }
         for (const auto& step : kExtraTiles) {
-            if (IsFreeOfCatapultsNearby(cx + step[0], cy + step[1]) == 0) {
+            if (!IsFreeOfCatapultsNearby(cx + step[0], cy + step[1])) {
                 return;
             }
         }
@@ -750,7 +760,7 @@ void CGameData::UnblockCastleTiles() {
     }
 }
 
-S3RE_METHOD(0x004ff3c0, CGameData::ClearAreaGoodsSettings1D2);
+S3RE_METHOD(0x004ff3c0, CGameData::ClearAreaGoodsMade);
 S3RE_METHOD(0x004dd6f0, CGameData::TakeBuildingExtraTiles);
 S3RE_METHOD(0x004dda10, CGameData::ReleaseBuildingExtraTiles);
 S3RE_METHOD(0x004dfa60, CGameData::UnblockCastleTiles);

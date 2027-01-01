@@ -22,15 +22,14 @@ std::uint16_t& TileArea(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 std::uint32_t& AreaTileCount(CGameData* world, std::uint32_t area) { return world->areas[area].tile_count; }
 
-// Area::buildings_a or Area::buildings_b.
-using AreaBuildingList = std::uint16_t (Area::*)[layout::kGoodsTypes];
+// Area::trade_last or Area::trade_first.
+using TradeList = std::uint16_t (Area::*)[layout::kGoodsTypes];
 
-std::uint32_t SetAreaBuildingSlot(CGameData* world, std::uint32_t building, std::uint32_t slot, AreaBuildingList list) {
+void SetAreaTrade(CGameData* world, std::uint32_t building, std::uint32_t good, TradeList list) {
     const layout::Building& record = world->buildings[building];
     const std::uint32_t area = TileArea(world, record.door_x, record.door_y);
-    // (Slots past 36 run into the following fields.)
-    (world->areas[area].*list)[slot] = static_cast<std::uint16_t>(building);
-    return slot;
+    // (A good past 36 runs into the following fields.)
+    (world->areas[area].*list)[good] = static_cast<std::uint16_t>(building);
 }
 
 }  // namespace
@@ -57,21 +56,20 @@ void CGameData::SetTileAreaMarked(std::uint32_t x, std::uint32_t y, std::uint32_
     TileArea(this, x, y) = static_cast<std::uint16_t>(value + layout::kTileAreaWater);
 }
 
-// 0x4ddfe0: Registers a building in one of its area's building lists (list A). Areas keep track of their buildings,
-// probably so carriers and builders can find work nearby.
-void CGameData::SetAreaBuildingSlotA(std::uint32_t building, std::uint32_t slot) {
-    SetAreaBuildingSlot(this, building, slot, &Area::buildings_a);
+// 0x4ddfe0: The marketplace or harbour of the area that gets this kind of goods after all other buildings (Trade::mode 1).
+void CGameData::SetAreaTradeLast(std::uint32_t building, std::uint32_t good) {
+    SetAreaTrade(this, building, good, &Area::trade_last);
 }
 
-// 0x4de040: Like SetAreaBuildingSlotA, for the area's second building list.
-void CGameData::SetAreaBuildingSlotB(std::uint32_t building, std::uint32_t slot) {
-    SetAreaBuildingSlot(this, building, slot, &Area::buildings_b);
+// 0x4de040: ... and the one that gets it before them (mode 2).
+void CGameData::SetAreaTradeFirst(std::uint32_t building, std::uint32_t good) {
+    SetAreaTrade(this, building, good, &Area::trade_first);
 }
 
 S3RE_METHOD(0x004e5450, CGameData::AssignTileToArea);
 S3RE_METHOD(0x004e54a0, CGameData::RemoveTileFromArea);
 S3RE_METHOD(0x005194b0, CGameData::SetTileAreaMarked);
-S3RE_METHOD(0x004ddfe0, CGameData::SetAreaBuildingSlotA);
-S3RE_METHOD(0x004de040, CGameData::SetAreaBuildingSlotB);
+S3RE_METHOD(0x004ddfe0, CGameData::SetAreaTradeLast);
+S3RE_METHOD(0x004de040, CGameData::SetAreaTradeFirst);
 
 }  // namespace s3re::game

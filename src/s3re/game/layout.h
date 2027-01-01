@@ -29,6 +29,7 @@
 #include "game/framework/object.h"
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 
 #include "game/enums/buildings.h"
 #include "game/enums/goods.h"
@@ -83,7 +84,7 @@ static_assert(offsetof(Tile, area) == 0x14);
 static_assert(offsetof(Tile, wide_region) == 0x16);
 
 constexpr std::uint8_t kTileBlocked = 0x01;
-constexpr std::uint8_t kTileFlag02 = 0x02;
+constexpr std::uint8_t kTileClaimed = 0x02;  // a settler is on the way to work here
 constexpr std::uint8_t kTileBuildingFootprint = 0x08;
 constexpr std::uint8_t kTileFloodMark = 0x10;
 constexpr std::uint8_t kTileHasBuilding = 0x20;
@@ -101,14 +102,14 @@ struct Area {             // "Econ" (economy sector)
     std::uint16_t pile_list;                        // 0x008
     std::uint16_t piles_by_goods[kGoodsTypes];      // 0x00a
     std::uint16_t requests_by_goods[kGoodsTypes];   // 0x052
-    std::uint16_t buildings_a[kGoodsTypes];         // 0x09a
-    std::uint16_t buildings_b[kGoodsTypes];         // 0x0e2
+    std::uint16_t trade_last[kGoodsTypes];          // 0x09a marketplace or harbour that wants the good after the others
+    std::uint16_t trade_first[kGoodsTypes];         // 0x0e2 ... and before them
     std::uint16_t settlers_by_type[kSettlerTypes];  // 0x12a
-    std::uint8_t settings1[kGoodsTypes];            // 0x18a
-    std::uint8_t settings2[kGoodsTypes];            // 0x1ae
-    std::uint8_t settings3[kGoodsTypes];            // 0x1d2
-    std::uint8_t settings4[kGoodsTypes];            // 0x1f6
-    std::uint8_t settings5[kGoodsTypes];            // 0x21a
+    std::uint8_t goods_ordered[kGoodsTypes];        // 0x18a tools and weapons still to be made
+    std::uint8_t goods_share[kGoodsTypes];          // 0x1ae ... and made in this proportion without an order
+    std::uint8_t goods_made[kGoodsTypes];           // 0x1d2 ... of which so many were made
+    std::uint8_t transport_rank[kGoodsTypes];       // 0x1f6 place in the transport order, 1 first
+    std::uint8_t goods_stored[kGoodsTypes];         // 0x21a 1 = piles are carried to a storehouse
     std::uint8_t settings_extra[3];                 // 0x23e
     std::uint8_t setting_241;                       // 0x241
     std::uint8_t counters_242[3];                   // 0x242 summed on merge
@@ -119,12 +120,12 @@ struct Area {             // "Econ" (economy sector)
 static_assert(sizeof(Area) == 0x2e0);
 static_assert(offsetof(Area, piles_by_goods) == 0x0a);
 static_assert(offsetof(Area, requests_by_goods) == 0x52);
-static_assert(offsetof(Area, buildings_a) == 0x9a);
-static_assert(offsetof(Area, buildings_b) == 0xe2);
+static_assert(offsetof(Area, trade_last) == 0x9a);
+static_assert(offsetof(Area, trade_first) == 0xe2);
 static_assert(offsetof(Area, settlers_by_type) == 0x12a);
-static_assert(offsetof(Area, settings1) == 0x18a);
-static_assert(offsetof(Area, settings3) == 0x1d2);
-static_assert(offsetof(Area, settings5) == 0x21a);
+static_assert(offsetof(Area, goods_ordered) == 0x18a);
+static_assert(offsetof(Area, goods_made) == 0x1d2);
+static_assert(offsetof(Area, goods_stored) == 0x21a);
 static_assert(offsetof(Area, condition_enabled) == 0x245);
 static_assert(offsetof(Area, counters_278) == 0x278);
 
@@ -412,7 +413,7 @@ struct Player {
     std::int32_t team;     // 0x00c team / alliance: fog of war, enemies and the presence maps compare it
     std::int32_t start_x;  // 0x010
     std::int32_t start_y;  // 0x014
-    // 0x018 1 once PlaceTown gave the player its start town (AddPlayerTowns skips it; FindPlayerByField0C wants 0; was unk018)
+    // 0x018 1 once PlaceTown gave the player its start town (AddPlayerTowns skips it; FindTownlessPlayerOfTeam wants 0; was unk018)
     std::int32_t town_placed;
     // 0x01c -1 in the constructor; the network id (ExecuteCommands 0xfe/0xff set it; the chat sends to bit net_slot)
     std::int32_t net_slot;
@@ -489,9 +490,20 @@ static_assert(offsetof(Trade, coming) == 0x36);
 // shots, spells and other delayed effects that UpdateEnvironment fires
 // when the countdown runs out. Added by CGameData::AddTimer 0x4fefd0.
 #pragma pack(push, 1)
-struct Timer {           // table at world+0x36700
-    std::uint16_t type;  // 0 = free
-    std::uint16_t countdown;
+// What happens when a timer runs out (UpdateEnvironment), and its parameters.
+enum class TimerType : std::uint16_t {
+    Free = 0,
+    SpellEffects = 1,      // player, x, y, priest, spell: shows and plays them
+    Spell = 2,             // player, x, y, priest, spell: what it does
+    SettlerFlags = 3,      // settler, mask of the flags that stay
+    BuildingRequests = 4,  // building, request_flags to set, mask of those that stay
+    BuildingHit = 5,       // building, damage
+    CatapultHit = 6,       // settler, damage
+    ShipHit = 7,           // settler, damage
+};
+struct Timer {  // table at world+0x36700
+    TimerType type;
+    std::uint16_t countdown;  // in steps
     std::uint16_t params[8];
 };
 #pragma pack(pop)
@@ -811,14 +823,14 @@ struct CGameDataFields : framework::CObject {
     std::uint32_t walk_region_high_water;              // 0x0e114d8
     std::uint8_t walk_region_used[256];                // 0x0e114dc
     std::uint32_t area_high_water;                     // 0x0e115dc
-    std::uint32_t ids4096_high_water;                  // 0x0e115e0
-    std::uint8_t ids4096_used[4096];                   // 0x0e115e4
+    std::uint32_t water_body_high_water;               // 0x0e115e0
+    std::uint8_t water_body_used[4096];                // 0x0e115e4
     std::uint32_t wide_region_high_water;              // 0x0e125e4
     std::uint8_t wide_region_used[8192];               // 0x0e125e8
     Area areas[4096];                                  // 0x0e145e8
     Trade trades[1000];                                // 0x10f45e8
     std::uint32_t trade_high_water;                    // 0x110a578
-    std::uint32_t counter_110a57c;                     // 0x110a57c
+    std::uint32_t economy_phase;                       // 0x110a57c
     std::uint32_t fog_cycle;                           // 0x110a580 0..55 (fog_of_war.cpp)
     std::uint32_t minimap_cycle;                       // 0x110a584 0..63
     MapOffset offsets[20000];                          // 0x110a588
@@ -826,7 +838,7 @@ struct CGameDataFields : framework::CObject {
     std::uint16_t active_settlers[kPlayers][10][100];  // 0x118a47c "activesettlers" (chunk 12; was player_lists)
     std::int32_t active_settler_counts[kPlayers][10];  // 0x11940bc (was player_list_lengths)
     Player players[kPlayers];                          // 0x11943dc
-    std::int32_t per_player_1195d7c[kPlayers];         // 0x1195d7c
+    std::int32_t lobby_ids[kPlayers];                  // 0x1195d7c
     std::uint8_t objectives_enabled;                   // 0x1195dcc new game objectives ("NGO") on
     std::uint8_t objectives[7];                        // 0x1195dcd the chosen objective ids (0x4ffbc0)
     PileClaim pile_claims[128];                        // 0x1195dd4 ring, cursor g_pileClaimsCursor
@@ -879,20 +891,20 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t AllocBuildingExtra(std::uint32_t value);
     bool AreOffsetTilesClear(std::uint32_t x, std::uint32_t y, std::uint32_t count);
     std::uint32_t AssignTileToArea(std::uint32_t x, std::uint32_t y, std::uint32_t area);
-    void AssignWord16RegionsAround(std::uint32_t x, std::uint32_t y);
+    void AssignWideRegionsAround(std::uint32_t x, std::uint32_t y);
     void BlockTile(std::uint32_t x, std::uint32_t y);
     void BlockTileAndMoveSettler(std::uint32_t x, std::uint32_t y);
     void BuildOffsetTable();
     void BuildRegionsAndAreas();
     std::uint32_t BuildStatisticsChart(std::uint32_t player, std::uint32_t category);
-    std::uint32_t BuildingInputWord24(std::uint32_t building, std::uint32_t goods);
-    std::uint32_t BuildingInputWord2A(std::uint32_t building, std::uint32_t goods);
+    std::uint32_t WantedGoods(std::uint32_t building, std::uint32_t goods);
+    std::uint32_t NextBuildingWanting(std::uint32_t building, std::uint32_t goods);
     bool BuildingPileHasGoods(std::uint32_t building, std::uint32_t slot);
     bool CanSettlerEnterTile(std::uint32_t x, std::uint32_t y, std::uint32_t player, std::uint32_t settlerType);
     static bool CanTerrainsBorder(std::uint32_t a, std::uint32_t b);
     void ChooseNewGameObjectives();
     void ClearBuildingFootprint(std::uint32_t number);
-    void ClearDiagonalTileByteB(std::uint32_t flags);
+    void ClearDiagonalMarks(std::uint32_t flags);
     void ClearPlayerListLengths();
     void ClearSettlerJob(std::uint32_t settler);
     void ClearSightSlice(std::uint32_t first);
@@ -900,8 +912,8 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t CountAreaSettlersOfClass0(std::uint32_t area);
     std::uint32_t CountAreaSettlersOfType(std::uint32_t area, std::uint32_t type);
     std::uint32_t CountBuildings(std::uint32_t player, std::uint32_t type);
-    std::uint32_t CountBuildingsWithFlag21Clear(std::uint32_t player, std::uint32_t type);
-    std::uint32_t CountBuildingsWithWord8(std::uint32_t player, std::uint32_t type);
+    std::uint32_t CountFinishedBuildings(std::uint32_t player, std::uint32_t type);
+    std::uint32_t CountOccupiedBuildings(std::uint32_t player, std::uint32_t type);
     std::uint32_t CountDownTimers();
     std::uint32_t CountListSettlersNear(std::uint32_t first, std::uint32_t maxDistance, std::uint32_t x,
                                         std::uint32_t y, std::uint32_t value);
@@ -924,23 +936,23 @@ struct CGameData : layout::CGameDataFields {
     void ExecuteSpell(std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t a4, std::uint32_t spell);
     void ExpandTerrain(std::uint32_t terrain, std::uint32_t into);
     void FetchGoodsToTradeBuilding(std::uint32_t area, std::uint32_t building, std::uint32_t goods);
-    std::uint32_t FindFreeId256();
-    std::uint32_t FindFreeId4096();
-    std::uint32_t FindFreeId8192();
+    std::uint32_t NewWalkRegionId();
+    std::uint32_t NewWaterBodyId();
+    std::uint32_t NewWideRegionId();
     std::uint32_t FindNearbyOwnCatapult(std::uint32_t settler, std::uint32_t x, std::uint32_t y);
-    std::uint32_t FindPlayerByField0C(std::uint32_t value);
+    std::uint32_t FindTownlessPlayerOfTeam(std::uint32_t value);
     std::uint32_t FinishInitialising();
     void FloodAssignMarkedTiles(std::uint32_t x, std::uint32_t y, std::uint32_t area, std::uint32_t player);
-    void FloodFillTileByte10(std::uint32_t x, std::uint32_t y, std::uint32_t value);
-    void FloodFillTileWord16(std::uint32_t x, std::uint32_t y, std::uint32_t value);
-    void FloodMarkAreaTerrain5To7(std::uint32_t x, std::uint32_t y, std::uint32_t value);
+    void FloodFillWalkRegion(std::uint32_t x, std::uint32_t y, std::uint32_t value);
+    void FloodFillWideRegion(std::uint32_t x, std::uint32_t y, std::uint32_t value);
+    void FloodNewWaterBody(std::uint32_t x, std::uint32_t y, std::uint32_t value);
     void FloodMoveArea(std::uint32_t x, std::uint32_t y, std::uint32_t newArea);
-    void FloodSetByte10MarkedTiles(std::uint32_t x, std::uint32_t y, std::uint32_t value);
-    void FloodSetWord16RoomyTiles(std::uint32_t x, std::uint32_t y, std::uint32_t value);
+    void FloodNewWalkRegion(std::uint32_t x, std::uint32_t y, std::uint32_t value);
+    void FloodNewWideRegion(std::uint32_t x, std::uint32_t y, std::uint32_t value);
     void GenerateRandomMap(std::uint32_t seed, std::int32_t mapSize, std::uint32_t symmetry);
     std::uint32_t GoodsRequestPriority(std::uint32_t amount, std::uint32_t coming);
-    std::uint32_t GrowTerrain(std::uint32_t from, std::uint32_t into, std::uint32_t percent);
-    bool HasAtMostTwoType70Neighbours(std::uint32_t x, std::uint32_t y);
+    void GrowTerrain(std::uint32_t from, std::uint32_t into, std::uint32_t percent);
+    bool HasAtMostTwoRidgeNeighbours(std::uint32_t x, std::uint32_t y);
     bool HasManaForSpell(std::uint32_t player, std::uint32_t spell);
     void InitAfterMapLoad();
     void InitArea(std::uint32_t area, std::uint32_t player);
@@ -948,13 +960,13 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t InitReciprocals();
     void InitStatisticsKernel();
     std::uint32_t InitTileShadesAndMapEdge();
-    bool IsClearOfType70Nearby(std::uint32_t x, std::uint32_t y);
-    std::uint32_t IsFreeOfCatapultsNearby(std::uint32_t x, std::uint32_t y);
+    bool IsClearOfRidgesNearby(std::uint32_t x, std::uint32_t y);
+    bool IsFreeOfCatapultsNearby(std::uint32_t x, std::uint32_t y);
     bool IsFreeSmallTowerSite(std::uint32_t player, std::uint32_t x, std::uint32_t y);
     std::uint32_t IsGameOutcome1(std::uint32_t arg1);
     bool IsGoodStartPosition(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t attempts);
     bool IsInsideMapBorder(std::uint32_t x, std::uint32_t y);
-    bool IsNeighbourhoodByte9Clear(std::uint32_t x, std::uint32_t y);
+    bool IsUnshadedAround(std::uint32_t x, std::uint32_t y);
     bool IsNeighbourhoodTerrain(std::uint32_t x, std::uint32_t y, std::uint32_t terrain);
     bool IsNgoObjectiveChosen(std::uint32_t id);
     bool IsOtherPlayerNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t player);
@@ -981,8 +993,8 @@ struct CGameData : layout::CGameDataFields {
     void MarkSettlerSight(std::uint32_t first);
     void MarkTerrainEdge(std::uint32_t terrain);
     void MergeAreaContents(std::uint32_t into, std::uint32_t from);
-    void MergeTileByte10Regions(std::uint32_t x, std::uint32_t y);
-    void MergeTileWord16Regions(std::uint32_t x, std::uint32_t y);
+    void MergeWalkRegions(std::uint32_t x, std::uint32_t y);
+    void MergeWideRegions(std::uint32_t x, std::uint32_t y);
     void MinerJobDig(std::uint32_t settler);
     void MinerJobEnter(std::uint32_t settler);
     void MinerJobFood(std::uint32_t settler);
@@ -1008,7 +1020,7 @@ struct CGameData : layout::CGameDataFields {
     void QueueEvent(std::uint32_t type, std::uint32_t a, std::uint32_t b, std::uint32_t c);
     void QueueMarkedTile(std::uint32_t x, std::uint32_t y, std::uint32_t player);
     void QueueMarkedTileNoOwner(std::uint32_t x, std::uint32_t y);
-    void QueueMarkedTileTerrain5To7(std::uint32_t x, std::uint32_t y);
+    void QueueMarkedWaterTile(std::uint32_t x, std::uint32_t y);
     void QueueMarkedTileWithRoom(std::uint32_t x, std::uint32_t y);
     void QueuePendingEvent(std::uint32_t type, std::uint32_t a, std::uint32_t b);
     std::uint32_t RandomBelow6();
@@ -1024,11 +1036,11 @@ struct CGameData : layout::CGameDataFields {
     void RemovePileFromTile(std::uint32_t pile);
     void RemoveSettlerFromLists(std::uint32_t settler);
     void RemoveTileFromArea(std::uint32_t x, std::uint32_t y);
-    std::uint32_t ReplaceTerrainF3(std::uint32_t newType);
+    void ReplacePlaceholderTerrain(std::uint32_t newType);
     void ReplaceTerrainNextTo(std::uint32_t terrain, std::uint32_t neighbour, std::uint32_t replacement);
-    std::uint32_t ReplaceTerrainType(std::uint32_t oldType, std::uint32_t newType);
-    void ReplaceTileByte10AndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t expected, std::uint32_t value);
-    void ReplaceTileWord16AndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t expected, std::uint32_t value);
+    void ReplaceTerrainType(std::uint32_t oldType, std::uint32_t newType);
+    void ReplaceWalkRegionAndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t expected, std::uint32_t value);
+    void ReplaceWideRegionAndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t expected, std::uint32_t value);
     std::uint32_t RequestSettlerForBuilding(std::uint32_t number, std::uint32_t type);
     void ResetCivilianOnTile(std::uint32_t x, std::uint32_t y);
     void ResetSettlerToIdle(std::uint32_t settlerNumber);
@@ -1038,17 +1050,17 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t ScatterObjects(std::uint32_t required, std::uint32_t object, std::uint32_t density,
                                  std::uint32_t blockMode, std::uint32_t extra);
     void ScatterTerrainNear(std::uint32_t required, std::uint32_t terrain, std::uint32_t density);
-    void ScatterTileByte11(std::uint32_t base, std::uint32_t density);
+    void ScatterResources(std::uint32_t base, std::uint32_t density);
     std::uint32_t ScreenCenterTileX();
     std::uint32_t ScreenCenterTileY();
     void SendNearestSettlerToBuilding(std::uint32_t building);
     void SendNearestSettlerToPile(std::uint32_t pile, std::uint32_t player, std::uint32_t building);
     std::uint32_t SendNearestWorkerToBuilding(std::uint32_t building, std::uint32_t list, std::uint32_t maxDistance);
-    void SetAreaBuildingSlotA(std::uint32_t building, std::uint32_t slot);
-    void SetAreaBuildingSlotB(std::uint32_t building, std::uint32_t slot);
-    void SetBuildingInputWord24(std::uint32_t building, std::uint32_t goods, std::uint32_t value);
-    void SetBuildingInputWord2A(std::uint32_t building, std::uint32_t goods, std::uint32_t value);
-    void SetDiagonalTileByteB(std::uint32_t flags);
+    void SetAreaTradeLast(std::uint32_t building, std::uint32_t good);
+    void SetAreaTradeFirst(std::uint32_t building, std::uint32_t good);
+    void SetWantedGoods(std::uint32_t building, std::uint32_t goods, std::uint32_t value);
+    void SetNextBuildingWanting(std::uint32_t building, std::uint32_t goods, std::uint32_t value);
+    void MarkDiagonals(std::uint32_t flags);
     void SetOwnerOfFreeTile(std::uint32_t x, std::uint32_t y, std::uint32_t owner);
     void SetPileGood(std::uint32_t pile, std::uint32_t good);
     void SetSettlerAnimation(std::uint32_t settler, std::uint32_t kind);
@@ -1083,9 +1095,9 @@ struct CGameData : layout::CGameDataFields {
     void SpellTransformLand(std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t spell);
     void SpellTreeCurse(std::uint32_t player, std::int32_t x, std::int32_t y);
     void SplitAreaAtTile(std::uint32_t x, std::uint32_t y);
-    void SplitTileByte10Region(std::uint32_t x, std::uint32_t y);
-    void SplitTileWord16Region(std::uint32_t x, std::uint32_t y);
-    std::uint32_t SplitWord16RegionsAround(std::uint32_t x, std::uint32_t y);
+    void SplitWalkRegionAt(std::uint32_t x, std::uint32_t y);
+    void SplitWideRegionAt(std::uint32_t x, std::uint32_t y);
+    void SplitWideRegionsAround(std::uint32_t x, std::uint32_t y);
     std::uint32_t SpreadTerrainRandomly(std::uint32_t from, std::uint32_t neighbour, std::uint32_t to,
                                         std::uint32_t percent);
     void SpreadTerrainTransform(TerrainGrid* grid, std::uint32_t gx, std::uint32_t gy);
@@ -1112,8 +1124,7 @@ struct CGameData : layout::CGameDataFields {
     void WearPath(std::uint32_t x, std::uint32_t y);
 
     std::uint32_t AddBuildingSite(std::uint32_t x, std::uint32_t y, std::uint32_t player, std::uint32_t type);
-    void AddTimer(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
-                  std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
+    void AddTimer(layout::TimerType type, std::uint32_t steps, std::initializer_list<std::uint32_t> params);
     void BlockBuildingLine(std::uint32_t number);
     std::uint32_t BuildMinimap();
     void BuildingDone(std::uint32_t buildingId);
@@ -1123,11 +1134,11 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t CheckBuildingSite(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player,
                                     std::uint32_t mode);
     std::uint32_t ClampCamera();
-    void ClearAreaGoodsSettings1D2(std::uint32_t area);
-    void ClearBuildingFlag02(std::uint32_t b);
-    void ClearBuildingFlag04(std::uint32_t b);
-    void ClearBuildingFlag08(std::uint32_t b);
-    void ClearBuildingFlag10(std::uint32_t b);
+    void ClearAreaGoodsMade(std::uint32_t area);
+    void EndBoardsPriority(std::uint32_t b);
+    void EndStonesPriority(std::uint32_t b);
+    void EndBuildersPriority(std::uint32_t b);
+    void EndDiggersPriority(std::uint32_t b);
     std::uint32_t CreateSettler(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player);
     void CreateSevenTileUnit(std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y);
     std::uint32_t GoToNotification(std::uint32_t list);
@@ -1144,10 +1155,10 @@ struct CGameData : layout::CGameDataFields {
     void RecallSiteCarriers(std::uint32_t building);
     void ResetAreaConditionCounters(std::uint32_t area, std::uint32_t kind);
     std::uint32_t SeenObjectAt(std::uint32_t x, std::uint32_t y);
-    void SetBuildingFlag02(std::uint32_t b);
-    void SetBuildingFlag04(std::uint32_t b);
-    void SetBuildingFlag08(std::uint32_t b);
-    void SetBuildingFlag10(std::uint32_t b);
+    void PrioritizeBoards(std::uint32_t b);
+    void PrioritizeStones(std::uint32_t b);
+    void PrioritizeBuilders(std::uint32_t b);
+    void PrioritizeDiggers(std::uint32_t b);
     void SetPromotionCost(std::uint32_t player);
     std::uint16_t SettlerStartHealth(std::uint32_t settler);
     void SubtractPlayerCounter(std::uint32_t player, std::uint32_t index, std::uint32_t amount);

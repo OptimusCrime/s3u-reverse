@@ -78,6 +78,7 @@ using layout::Pile;
 using layout::Player;
 using layout::Settler;
 using layout::Timer;
+using layout::TimerType;
 using U = std::uint32_t;
 
 using S = SettlerType;
@@ -85,13 +86,6 @@ using S = SettlerType;
 constexpr std::uint8_t kNobody = 0xff;  // Settler::owner of a free record, Area::player of a free area
 
 // The timed events (Timer::type).
-constexpr std::uint8_t kEventSpellEffects = 1;
-constexpr std::uint8_t kEventSpell = 2;
-constexpr std::uint8_t kEventSettlerFlags = 3;
-constexpr std::uint8_t kEventBuildingRequestFlags = 4;
-constexpr std::uint8_t kEventBuildingHit = 5;
-constexpr std::uint8_t kEventCatapultHit = 6;
-constexpr std::uint8_t kEventShipHit = 7;
 
 // QueuePendingEvent type 8: a tile (or a spell's area) changed and must be redrawn (probably).
 constexpr U kPendingTileChanged = 8;
@@ -227,7 +221,7 @@ void ShipHit(CGameData* world, const Timer& e) {
 void RunTimedEvents(CGameData* world) {
     for (U i = 1; i <= world->timer_high_water; ++i) {
         Timer& e = world->timers[i];
-        if (e.type == 0) {
+        if (e.type == TimerType::Free) {
             continue;
         }
         if (e.countdown != 0) {
@@ -237,25 +231,27 @@ void RunTimedEvents(CGameData* world) {
             continue;
         }
         switch (e.type) {
-        case kEventSpellEffects:
+        case TimerType::SpellEffects:
             world->SpawnSpellEffects(e.params[0], e.params[1], e.params[2], e.params[3], e.params[4]);
             break;
-        case kEventSpell:
+        case TimerType::Spell:
             world->ExecuteSpell(e.params[0], e.params[1], e.params[2], e.params[3], e.params[4]);
             world->QueuePendingEvent(kPendingTileChanged, e.params[1], e.params[2]);
             break;
-        case kEventSettlerFlags: world->settlers[e.params[0]].flags &= static_cast<std::uint8_t>(e.params[1]); break;
-        case kEventBuildingRequestFlags: {
+        case TimerType::SettlerFlags:
+            world->settlers[e.params[0]].flags &= static_cast<std::uint8_t>(e.params[1]);
+            break;
+        case TimerType::BuildingRequests: {
             std::uint8_t& flags = world->buildings[e.params[0]].request_flags;
             flags = static_cast<std::uint8_t>((e.params[2] & flags) | e.params[1]);
             break;
         }
-        case kEventBuildingHit: BuildingHit(world, e); break;
-        case kEventCatapultHit: CatapultHit(world, e); break;
-        case kEventShipHit: ShipHit(world, e); break;
+        case TimerType::BuildingHit: BuildingHit(world, e); break;
+        case TimerType::CatapultHit: CatapultHit(world, e); break;
+        case TimerType::ShipHit: ShipHit(world, e); break;
         default: break;
         }
-        e.type = 0;
+        e.type = TimerType::Free;
     }
 }
 
@@ -470,7 +466,7 @@ void CGameData::UpdateEnvironment() {
             continue;
         }
         const Area& area = areas[TileAt(this, pile.x, pile.y).area];
-        if ((&area.settings5[0])[Value(pile.good)] == 1 && pile.amount > pile.leaving) {
+        if (area.goods_stored[Value(pile.good)] == 1 && pile.amount > pile.leaving) {
             DispatchPileCarrier(n);
         }
     }

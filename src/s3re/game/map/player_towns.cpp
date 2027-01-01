@@ -222,12 +222,12 @@ namespace {
 
 constexpr std::uint32_t kPlayers = 20;
 constexpr std::int32_t kNoStartPosition = -1;
-constexpr std::uint32_t kNoPlayer = 0xffffffff;  // FindPlayerByField0C: none
+constexpr std::uint32_t kNoPlayer = 0xffffffff;  // FindTownlessPlayerOfTeam: none
 constexpr std::uint32_t kRandomAttempts = 1000000;
 constexpr std::uint32_t kCircleEntries = 10000;  // offset entries tried around a given start position
 constexpr std::uint32_t kMirrorDistance = 60;    // a town and its mirror image must be further apart
 
-// The mirror teams (Player::team): FindPlayerByField0C(1..3) finds the
+// The mirror teams (Player::team): FindTownlessPlayerOfTeam(1..3) finds the
 // player that gets the first, second and third mirror image.
 constexpr std::uint32_t kMirrorTeam1 = 1;
 constexpr std::uint32_t kMirrorTeam2 = 2;
@@ -324,7 +324,7 @@ bool PlaceAtRandomPosition(CGameData* world, std::uint32_t player, std::int32_t 
         std::uint32_t players[4] = {player};
         Position positions[4] = {at};
         int count = 1;
-        const std::uint32_t team1 = world->FindPlayerByField0C(kMirrorTeam1);
+        const std::uint32_t team1 = world->FindTownlessPlayerOfTeam(kMirrorTeam1);
         if (team1 == kNoPlayer) {
             DebugLog(texts::kPositionFound, attempt);
             PlaceRandomTowns(world, attempt, players, positions, count);
@@ -340,7 +340,7 @@ bool PlaceAtRandomPosition(CGameData* world, std::uint32_t player, std::int32_t 
             PlaceRandomTowns(world, attempt, players, positions, count);
             return true;
         }
-        const std::uint32_t team2 = world->FindPlayerByField0C(kMirrorTeam2);
+        const std::uint32_t team2 = world->FindTownlessPlayerOfTeam(kMirrorTeam2);
         if (team2 == kNoPlayer) {
             DebugLog(texts::kMirrorPositionFound, attempt);
             PlaceRandomTowns(world, attempt, players, positions, count);
@@ -351,7 +351,7 @@ bool PlaceAtRandomPosition(CGameData* world, std::uint32_t player, std::int32_t 
         }
         players[count] = team2;
         positions[count++] = third;
-        const std::uint32_t team3 = world->FindPlayerByField0C(kMirrorTeam3);
+        const std::uint32_t team3 = world->FindTownlessPlayerOfTeam(kMirrorTeam3);
         if (team3 == kNoPlayer) {
             DebugLog(texts::kTripleMirrorPositionFound, attempt);
             PlaceRandomTowns(world, attempt, players, positions, count);
@@ -403,18 +403,18 @@ bool PlaceNearStartPosition(CGameData* world, std::uint32_t player, std::int32_t
             continue;
         }
         PlaceCheckedTown(world, player, at);
-        const std::uint32_t team1 = world->FindPlayerByField0C(kMirrorTeam1);
+        const std::uint32_t team1 = world->FindTownlessPlayerOfTeam(kMirrorTeam1);
         if (team1 != kNoPlayer) {
             PlaceCheckedTown(world, team1, swapped);
         }
         if (symmetry == kSymmetryFour) {
             // The teams 2 and 3 are placed whenever team 1's player exists (0x507e71, 0x507e97: the
             // original checks team 1's result, not their own).
-            const std::uint32_t team2 = world->FindPlayerByField0C(kMirrorTeam2);
+            const std::uint32_t team2 = world->FindTownlessPlayerOfTeam(kMirrorTeam2);
             if (team1 != kNoPlayer) {
                 PlaceCheckedTown(world, team2, third);
             }
-            const std::uint32_t team3 = world->FindPlayerByField0C(kMirrorTeam3);
+            const std::uint32_t team3 = world->FindTownlessPlayerOfTeam(kMirrorTeam3);
             if (team1 != kNoPlayer) {
                 PlaceCheckedTown(world, team3, Swapped(third));
             }

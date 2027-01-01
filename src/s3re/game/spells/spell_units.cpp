@@ -37,7 +37,6 @@ using layout::Tile;
 using U = std::uint32_t;
 
 // Timed event type 3: settler flags &= mask when due.
-constexpr U kTimedEventSettlerFlags = 3;
 // Map effects (kind, graphics) of the spells.
 constexpr U kEffectSettlerTicks = 9;
 constexpr U kEffectChangeTicks = 12;
@@ -49,7 +48,7 @@ constexpr std::int32_t kCampaignConvertMission = 67;  // counts converted Amazon
 constexpr U kConvertCountMask = 0xfff;
 
 // Tile::flags bit 2: a geologist's or pioneer's claimed tile.
-constexpr std::uint8_t kTileClaimed = layout::kTileFlag02;
+using layout::kTileClaimed;
 // Settler::saved_animation of geologists and pioneers: no work target.
 constexpr std::uint32_t kNoWorkTarget = 0xffff;
 
@@ -207,7 +206,7 @@ void CGameData::SpellMarkSoldiers(U player, std::int32_t x, std::int32_t y, U sp
         s.flags |= mark.bit;
         done = true;
         const auto ticks = static_cast<U>(g_soldierSpellTicks[mark.ticksIndex]);
-        AddTimer(kTimedEventSettlerFlags, ticks, number, ~U{mark.bit}, 0, 0, 0, 0, 0, 0);
+        AddTimer(layout::TimerType::SettlerFlags, ticks, {number, ~U{mark.bit}});
         ++count;
     }
     if (done) {

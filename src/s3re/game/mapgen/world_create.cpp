@@ -249,8 +249,8 @@ struct RidgeWalker {
     std::int32_t H(std::int32_t dx, std::int32_t dy) const { return Height(world, x + dx, y + dy); }
     std::uint8_t& T(std::int32_t dx, std::int32_t dy) const { return Terrain(world, x + dx, y + dy); }
     bool Room(std::int32_t dx, std::int32_t dy) const {
-        return world->HasAtMostTwoType70Neighbours(static_cast<std::uint32_t>(x + dx),
-                                                   static_cast<std::uint32_t>(y + dy));
+        return world->HasAtMostTwoRidgeNeighbours(static_cast<std::uint32_t>(x + dx),
+                                                  static_cast<std::uint32_t>(y + dy));
     }
 
     enum class Next { kEnd, kChain };
@@ -389,7 +389,7 @@ void RaiseRidges(CGameData* world) {
             static_cast<std::int32_t>(world->Random() * static_cast<std::uint32_t>(MapSize(world) - 3)) / 65536 + 1;
         const std::uint8_t height = Height(world, x, y);
         if (height - 10 <= Height(world, x, y + 1) || height <= 30 || height >= 100 ||
-            !world->IsClearOfType70Nearby(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y))) {
+            !world->IsClearOfRidgesNearby(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y))) {
             continue;
         }
         Terrain(world, x, y) = kRidge;
@@ -511,7 +511,7 @@ void ClearObjectsAndScratch(CGameData* world) {
 
 bool StreamCanEnter(CGameData* world, std::int32_t x, std::int32_t y) {
     return Terrain(world, x, y) == 0x10 &&  // noqa-style: terrain values
-           world->IsNeighbourhoodByte9Clear(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
+           world->IsUnshadedAround(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
 }
 
 std::int32_t NextHexDirection(std::int32_t direction) { return direction + 1 > 6 ? direction - 5 : direction + 1; }
@@ -801,7 +801,7 @@ void ShapeTerrain(CGameData* world) {
     Expand(world, 0x40, 0x10, 5);
     world->ScatterTerrainNear(0x10, 0x40, 1);
     Expand(world, 0x40, 0x10, 6);
-    world->ReplaceTerrainF3(0x10);
+    world->ReplacePlaceholderTerrain(0x10);
     Grow(world, 0x40, 0x10);
     world->ReplaceTerrainNextTo(0x40, 0x10, 0x14);
     world->ReplaceTerrainNextTo(0x40, 0x14, 0x41);
@@ -813,7 +813,7 @@ void ShapeTerrain(CGameData* world) {
     Expand(world, 0x50, 0x10, 2);
     world->ScatterTerrainNear(0x10, 0x50, 1);
     Expand(world, 0x50, 0x10, 1);
-    world->ReplaceTerrainF3(0x10);
+    world->ReplacePlaceholderTerrain(0x10);
     Grow(world, 0x50, 0x10);
     world->ReplaceTerrainNextTo(0x50, 0x10, 0x15);
     world->ReplaceTerrainNextTo(0x50, 0x15, 0x51);
@@ -823,7 +823,7 @@ void ShapeTerrain(CGameData* world) {
     Expand(world, 0x90, 0x10, 3);
     world->ScatterTerrainNear(0x10, 0x90, 1);
     Expand(world, 0x90, 0x10, 3);
-    world->ReplaceTerrainF3(0x10);
+    world->ReplacePlaceholderTerrain(0x10);
     Grow(world, 0x90, 0x10);
     world->ReplaceTerrainNextTo(0x90, 0x10, 0x17);
     world->ReplaceTerrainNextTo(0x90, 0x17, 0x91);
@@ -835,12 +835,12 @@ void ShapeTerrain(CGameData* world) {
     Expand(world, 0x18, 0x10, 2);
     world->ScatterTerrainNear(0x10, 0x18, 1);
     Expand(world, 0x18, 0x10, 3);
-    world->ReplaceTerrainF3(0x10);
+    world->ReplacePlaceholderTerrain(0x10);
     Grow(world, 0x18, 0x10);
 
     const std::uint32_t symmetry = Symmetry(world);
     if (symmetry != 0) {
-        world->SetDiagonalTileByteB(symmetry);
+        world->MarkDiagonals(symmetry);
     }
     world->ScatterTerrainNear(0x10, 0x12, 2);
     world->ScatterTerrainNear(0x10, 0x13, 2);
@@ -952,7 +952,7 @@ constexpr ObjectRule kObjectsAfterGroups[] = {
     {0x10, 0x7e, 1, 2, 1}, {0x10, 0x7f, 1, 0, 0},
 };
 
-// ScatterTileByte11 calls (resource kind, density).
+// ScatterResources calls (resource kind, density).
 constexpr std::uint16_t kResources[][2] = {
     {kResourceSulfur, 30}, {kResourceGems, 20}, {kResourceGold, 60}, {kResourceIron, 100}, {kResourceCoal, 300}};
 
@@ -967,7 +967,7 @@ void PlaceObjects(CGameData* world) {
         world->ScatterObjects(rule.required, rule.object, rule.density, rule.blockMode, rule.extra);
     }
     for (const auto& resource : kResources) {
-        world->ScatterTileByte11(resource[0], resource[1]);
+        world->ScatterResources(resource[0], resource[1]);
     }
 }
 
@@ -1069,7 +1069,7 @@ void CGameData::GenerateRandomMap(std::uint32_t seed, std::int32_t mapSize, std:
     ScatterFish(this);
     const std::uint32_t symmetryAfter = Symmetry(this);
     if (symmetryAfter != 0) {
-        ClearDiagonalTileByteB(symmetryAfter);
+        ClearDiagonalMarks(symmetryAfter);
     }
     ApplySymmetry(this);
     FinishTiles(this);

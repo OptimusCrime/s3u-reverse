@@ -12,7 +12,7 @@ Ghidra pseudocode.
 1. Returns at once if `g_worldUpdateDisabled` (0x7DEB55) is set.
 2. **Piles**: every 64th pile (start `g_gameTick & 0x3F`, up to the pile
    high-water mark): a building pile (+4 == 0xFE) of an area whose
-   settings5 for its good is 1 and whose amount < its limit byte gets
+   goods_stored for its good is 1 and whose amount < its limit byte gets
    DispatchPileCarrier (0x5052C0, verified).
 3. **Timed events**: the Effect table (world+0x36700, 0x14-byte records,
    high-water +0x67440): countdown -1; at 0 by type:

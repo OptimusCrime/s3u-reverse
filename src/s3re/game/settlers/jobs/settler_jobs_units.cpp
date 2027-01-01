@@ -36,7 +36,6 @@ constexpr std::uint8_t kNoPlayer = 0xff;
 constexpr std::uint8_t kSettlerFlagMarked = 0x80;  // Settler::flags: a surplus carrier (job Nothing)
 constexpr std::uint16_t kNoSpot = 0xffff;          // saved_animation / saved_counter: no work spot
 constexpr std::uint32_t kDirections = 6;
-constexpr std::uint8_t kTileTargeted = 0x02;      // Tile::flags bit set on a chosen work spot
 constexpr std::uint8_t kTileOccupiedMask = 0x0f;  // Tile::flags bits that keep a settler off a tile
 
 // ------------------------------------------------------------------ helpers
@@ -232,7 +231,7 @@ bool GeologistSearch(SettlerContext& ctx) {
     }
     if (found) {
         ctx.SetTarget(bestX, bestY);
-        TileAt(world, bestX, bestY).flags |= kTileTargeted;
+        TileAt(world, bestX, bestY).flags |= layout::kTileClaimed;
         StartUnitWalk(settler);
         return true;
     }
@@ -283,7 +282,7 @@ bool PioneerSearch(SettlerContext& ctx) {
     }
     if (found) {
         ctx.SetTarget(bestX, bestY);
-        TileAt(world, bestX, bestY).flags |= kTileTargeted;
+        TileAt(world, bestX, bestY).flags |= layout::kTileClaimed;
         StartUnitWalk(settler);
         return true;
     }

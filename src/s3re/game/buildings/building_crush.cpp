@@ -672,10 +672,10 @@ bool CGameData::CrushBuilding(std::uint32_t number) {
         return false;
     }
     if (b.buildup != 0) {
-        this->ClearBuildingFlag02(number);
-        this->ClearBuildingFlag04(number);
-        this->ClearBuildingFlag10(number);
-        this->ClearBuildingFlag08(number);
+        this->EndBoardsPriority(number);
+        this->EndStonesPriority(number);
+        this->EndDiggersPriority(number);
+        this->EndBuildersPriority(number);
     }
     if (b.buildup == 0 && IsMilitary(b.art)) {
         // The guard settler (BuildingDone) disappears with the building.

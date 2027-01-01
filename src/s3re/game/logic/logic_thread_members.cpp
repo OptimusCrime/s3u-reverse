@@ -28,7 +28,7 @@
 //   it). Neither group number is range-checked.
 // CLogicThread::GoodsPriorityPosition (0x00542d40): (area, good) thiscall,
 //   ret 8: the position (0..35) of `good` in the transport order list of
-//   area `area` (Area::settings4, compared as zero-extended bytes with the
+//   area `area` (Area::transport_rank, compared as zero-extended bytes with the
 //   whole dword), or 0 when the area number is 0x1000 or more (unsigned),
 //   the area is free (player 0xff) or the good isn't in the list.
 // DrawExtraSprite::DrawExtraSprite (0x005437e0, was LogicRecord24_args): (a1..a9)
@@ -152,7 +152,7 @@ std::uint32_t CLogicThread::GoodsPriorityPosition(std::uint32_t area, std::uint3
         return 0;
     }
     for (std::uint32_t position = 0; position < layout::kGoodsTypes; ++position) {
-        if (record.settings4[position] == good) {
+        if (record.transport_rank[position] == good) {
             return position;
         }
     }

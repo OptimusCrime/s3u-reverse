@@ -607,7 +607,7 @@ void TradeValues(const Frame& f) {
 // Menu 4, special 18 (the storehouse's goods choice, 0x52063e; only while
 // redrawn): v[0] = 1, v[1] race, v[2] the chosen good's panel position
 // (pile ring word; 0xff: none), v[3..38] the panel goods allowed for the
-// race; with no choice also v[39..74] the area's settings5 per panel good.
+// race; with no choice also v[39..74] the area's goods_stored per panel good.
 void StorehouseValues(const Frame& f) {
     CGameData* world = f.world;
     std::int32_t* v = f.values();
@@ -651,7 +651,7 @@ void StorehouseValues(const Frame& f) {
     f.thread->panel_value_count = 39;
     if (v[2] == 0xff) {
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(kPanelGoods); ++i) {
-            v[39 + i] = world->areas[area].settings5[PanelGood(i)];
+            v[39 + i] = world->areas[area].goods_stored[PanelGood(i)];
         }
         f.thread->panel_value_count += 36;
     }
@@ -872,12 +872,12 @@ constexpr std::uint8_t kSettingsGoods[10] = {13, 12, 15, 14, 16, 32, 17, 18, 19,
 
 // Menu 2 (goods), by its page (draw +0x6c):
 //  1: v[0..35] the local player's goods in panel order, v[36..71] allowed;
-//  2: v[3..12] / v[13..22] the area's settings1 / settings2 bytes of
+//  2: v[3..12] / v[13..22] the area's goods_ordered / goods_share bytes of
 //     kSettingsGoods;
 //  3 (an area): v[3] world ui_2d2a4[2]; for the six consumers chosen in
 //     ui_2d2a4[3..8]: v[4 + k] the area's condition_enabled byte (-1 for
 //     none), v[10 + k] the consumer building's icon;
-//  4: v[3..38] / v[39..74] the area's settings4 / settings5.
+//  4: v[3..38] / v[39..74] the area's transport_rank / goods_stored.
 void GoodsMenuValues(const Frame& f, std::uint32_t area) {
     CGameData* world = f.world;
     CLogicThread* self = f.thread;
@@ -895,10 +895,10 @@ void GoodsMenuValues(const Frame& f, std::uint32_t area) {
     }
     if (f.draw->unk06c == 2) {
         for (std::int32_t k = 0; k < 10; ++k) {
-            v[3 + k] = a.settings1[kSettingsGoods[k]];
+            v[3 + k] = a.goods_ordered[kSettingsGoods[k]];
         }
         for (std::int32_t k = 0; k < 10; ++k) {
-            v[13 + k] = a.settings2[kSettingsGoods[k]];
+            v[13 + k] = a.goods_share[kSettingsGoods[k]];
         }
         self->panel_value_count = 23;
     }
@@ -917,8 +917,8 @@ void GoodsMenuValues(const Frame& f, std::uint32_t area) {
     }
     if (f.draw->unk06c == 4) {
         for (std::uint32_t i = 0; i < layout::kGoodsTypes; ++i) {
-            v[3 + i] = a.settings4[i];
-            v[39 + i] = a.settings5[i];
+            v[3 + i] = a.transport_rank[i];
+            v[39 + i] = a.goods_stored[i];
         }
         self->panel_value_count = 75;
     }

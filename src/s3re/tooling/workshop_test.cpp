@@ -65,7 +65,6 @@ constexpr std::uint8_t kNoExtraTiles = 0xff;
 
 constexpr U kShipsWatched = 4;
 constexpr U kLoadDelay = 100, kFirstHitDelay = 300, kHitInterval = 50, kHits = 3;
-constexpr U kEventShipHit = 7;
 constexpr U kHitTime = 20;     // ticks the shot flies
 constexpr U kHitDamage = 100;  // a ship's health is 250
 
@@ -317,7 +316,7 @@ void UpdateShip(game::CLogicThread* self, U player, const Ship& ship) {
         (age - kFirstHitDelay) % kHitInterval == 0) {
         S3RE_LOG("workshop-test: tick %u: a shot at ship %u (health %u, passengers %u)", game::g_gameTick.get(),
                  ship.settler, U{settler.health}, U{settler.passengers});
-        self->world->AddTimer(kEventShipHit, kHitTime, ship.settler, kHitDamage, 0, 0, 0, 0, 0, 0);
+        self->world->AddTimer(game::layout::TimerType::ShipHit, kHitTime, {ship.settler, kHitDamage});
     }
 }
 

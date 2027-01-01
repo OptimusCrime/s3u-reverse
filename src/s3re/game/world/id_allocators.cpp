@@ -18,16 +18,17 @@ struct IdTable {
     std::size_t inUseOffset;  // for sizing test buffers
 };
 
-constexpr IdTable kIds256{[](CGameData* w) -> std::uint32_t& { return w->walk_region_high_water; },
-                          [](CGameData* w) { return w->walk_region_used; }, 0x100,
-                          offsetof(CGameData, walk_region_used)};
-constexpr IdTable kIds4096{[](CGameData* w) -> std::uint32_t& { return w->ids4096_high_water; },
-                           [](CGameData* w) { return w->ids4096_used; }, 0x1000, offsetof(CGameData, ids4096_used)};
-constexpr IdTable kIds8192{[](CGameData* w) -> std::uint32_t& { return w->wide_region_high_water; },
-                           [](CGameData* w) { return w->wide_region_used; }, 0x2000,
-                           offsetof(CGameData, wide_region_used)};
+constexpr IdTable kWalkRegionIds{[](CGameData* w) -> std::uint32_t& { return w->walk_region_high_water; },
+                                 [](CGameData* w) { return w->walk_region_used; }, 0x100,
+                                 offsetof(CGameData, walk_region_used)};
+constexpr IdTable kWaterBodyIds{[](CGameData* w) -> std::uint32_t& { return w->water_body_high_water; },
+                                [](CGameData* w) { return w->water_body_used; }, 0x1000,
+                                offsetof(CGameData, water_body_used)};
+constexpr IdTable kWideRegionIds{[](CGameData* w) -> std::uint32_t& { return w->wide_region_high_water; },
+                                 [](CGameData* w) { return w->wide_region_used; }, 0x2000,
+                                 offsetof(CGameData, wide_region_used)};
 static_assert(sizeof(CGameData::walk_region_used) == 0x100);
-static_assert(sizeof(CGameData::ids4096_used) == 0x1000);
+static_assert(sizeof(CGameData::water_body_used) == 0x1000);
 static_assert(sizeof(CGameData::wide_region_used) == 0x2000);
 
 std::uint32_t FindFreeId(CGameData* world, const IdTable& table) {
@@ -48,16 +49,16 @@ std::uint32_t FindFreeId(CGameData* world, const IdTable& table) {
 
 // 0x51d5b0: Finds an unused number (1..254) for a new area/region and marks it as the highest in use. Used when regions
 // are created.
-std::uint32_t CGameData::FindFreeId256() { return FindFreeId(this, kIds256); }
+std::uint32_t CGameData::NewWalkRegionId() { return FindFreeId(this, kWalkRegionIds); }
 
 // 0x51d570: Finds an unused number for a water body (table of 4,096 ids).
-std::uint32_t CGameData::FindFreeId4096() { return FindFreeId(this, kIds4096); }
+std::uint32_t CGameData::NewWaterBodyId() { return FindFreeId(this, kWaterBodyIds); }
 
 // 0x51c040: Finds an unused number for a wide region (table of 8,192 ids).
-std::uint32_t CGameData::FindFreeId8192() { return FindFreeId(this, kIds8192); }
+std::uint32_t CGameData::NewWideRegionId() { return FindFreeId(this, kWideRegionIds); }
 
-S3RE_METHOD(0x0051d5b0, CGameData::FindFreeId256);
-S3RE_METHOD(0x0051d570, CGameData::FindFreeId4096);
-S3RE_METHOD(0x0051c040, CGameData::FindFreeId8192);
+S3RE_METHOD(0x0051d5b0, CGameData::NewWalkRegionId);
+S3RE_METHOD(0x0051d570, CGameData::NewWaterBodyId);
+S3RE_METHOD(0x0051c040, CGameData::NewWideRegionId);
 
 }  // namespace s3re::game

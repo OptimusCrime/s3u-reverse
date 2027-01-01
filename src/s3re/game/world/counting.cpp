@@ -53,14 +53,13 @@ std::uint32_t CGameData::CountBuildings(std::uint32_t player, std::uint32_t type
 }
 
 // 0x5158a0: Counts a player's finished (not under construction) buildings of one type.
-std::uint32_t CGameData::CountBuildingsWithFlag21Clear(std::uint32_t player, std::uint32_t type) {
+std::uint32_t CGameData::CountFinishedBuildings(std::uint32_t player, std::uint32_t type) {
     return CountBuildingsWhere(
         this, [&](const Building& b) { return b.owner == player && Value(b.art) == type && b.buildup == 0; });
 }
 
-// 0x5159d0: Counts a player's finished buildings of one type that have a certain field set (meaning unknown; probably
-// 'occupied/working').
-std::uint32_t CGameData::CountBuildingsWithWord8(std::uint32_t player, std::uint32_t type) {
+// 0x5159d0: Counts a player's finished buildings of one type that have their worker (a tower: a soldier).
+std::uint32_t CGameData::CountOccupiedBuildings(std::uint32_t player, std::uint32_t type) {
     return CountBuildingsWhere(this, [&](const Building& b) {
         return b.owner == player && Value(b.art) == type && b.buildup == 0 && b.worker != 0;
     });
@@ -77,8 +76,8 @@ std::uint32_t CGameData::CountSettlersWithJob(std::uint32_t player, std::uint32_
 }
 
 S3RE_METHOD(0x00515850, CGameData::CountBuildings);
-S3RE_METHOD(0x005158a0, CGameData::CountBuildingsWithFlag21Clear);
-S3RE_METHOD(0x005159d0, CGameData::CountBuildingsWithWord8);
+S3RE_METHOD(0x005158a0, CGameData::CountFinishedBuildings);
+S3RE_METHOD(0x005159d0, CGameData::CountOccupiedBuildings);
 S3RE_METHOD(0x00515a30, CGameData::CountSettlers);
 S3RE_METHOD(0x00515a80, CGameData::CountSettlersWithJob);
 

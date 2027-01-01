@@ -81,7 +81,7 @@ std::uint32_t Buildings(CGameData* world, BuildingType type) {
     return world->CountBuildings(kTutorialPlayer, static_cast<std::uint32_t>(type));
 }
 std::uint32_t BuildingsFlag21Clear(CGameData* world, BuildingType type) {
-    return world->CountBuildingsWithFlag21Clear(kTutorialPlayer, static_cast<std::uint32_t>(type));
+    return world->CountFinishedBuildings(kTutorialPlayer, static_cast<std::uint32_t>(type));
 }
 // Medium, small and large residences (in that order, as the original).
 std::uint32_t Residences(CGameData* world) {
@@ -142,7 +142,7 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
     case 120: return Residences(world) >= 1;
     case 130: return Buildings(world, BuildingType::Forester) != 0;
     case 135:
-        return world->CountBuildingsWithWord8(kTutorialPlayer, static_cast<std::uint32_t>(BuildingType::SmallTower)) >=
+        return world->CountOccupiedBuildings(kTutorialPlayer, static_cast<std::uint32_t>(BuildingType::SmallTower)) >=
                4;
     case 140: return Buildings(world, BuildingType::Woodcutter) >= 2;
     case 160: return world->CountSettlers(kTutorialPlayer, static_cast<std::uint32_t>(SettlerType::Geologist)) >= 3;

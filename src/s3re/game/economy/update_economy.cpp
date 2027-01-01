@@ -266,7 +266,7 @@ void FinishLevelling(CGameData* world, Building& site) {
     const auto tileY = [&](const std::uint32_t* p) { return std::uint32_t{site.y} + p[1]; };
     bool blocked = false;
     for (const std::uint32_t* p = SiteTileList(site); *p != kEndBlockList; p += 2) {
-        if (world->IsFreeOfCatapultsNearby(tileX(p), tileY(p)) == 0) {
+        if (!world->IsFreeOfCatapultsNearby(tileX(p), tileY(p))) {
             blocked = true;
         }
     }
@@ -683,9 +683,9 @@ void UpdateTradeBuilding(CGameData* world, std::uint32_t n, bool isMarketplace) 
         const std::uint8_t ordered = trade.ordered[good];
         if (wanted[good] != 0 && ordered != 0 && ordered != trade.coming[good]) {
             if (trade.mode == 1) {
-                world->SetAreaBuildingSlotA(n, good);
+                world->SetAreaTradeLast(n, good);
             } else if (trade.mode == 2) {
-                world->SetAreaBuildingSlotB(n, good);
+                world->SetAreaTradeFirst(n, good);
             }
         }
     }
@@ -922,8 +922,8 @@ void StartEconomyCycle(CGameData* world) {
         Area& area = AreaAt(world, a);
         for (std::uint32_t good = 0; good < layout::kGoodsTypes; ++good) {
             area.requests_by_goods[good] = 0;
-            area.buildings_a[good] = 0;
-            area.buildings_b[good] = 0;
+            area.trade_last[good] = 0;
+            area.trade_first[good] = 0;
         }
     }
     // map_size / 16 as a signed division (re-read every time, as the
@@ -1058,7 +1058,7 @@ std::uint32_t ChooseConsumer(CGameData* world, Area& area, std::uint32_t good, s
             if (IsConsumerBuilding(world, q, wantedType)) {
                 found = true;
             }
-            q = world->BuildingInputWord2A(q, good);
+            q = world->NextBuildingWanting(q, good);
         }
         if (found) {
             best = share;
@@ -1157,7 +1157,7 @@ void DistributeGoods(CGameData* world, std::uint32_t areaNumber, std::uint32_t g
     const std::uint32_t requirement = ChooseConsumer(world, area, good, chosenSlot);
     std::uint32_t candidates[kMaxCandidates];
     std::uint32_t count = 0;
-    for (std::uint32_t q = area.requests_by_goods[good]; q != 0; q = world->BuildingInputWord2A(q, good)) {
+    for (std::uint32_t q = area.requests_by_goods[good]; q != 0; q = world->NextBuildingWanting(q, good)) {
         if (count == kMaxCandidates) {
             break;
         }
@@ -1182,7 +1182,7 @@ void DistributeGoods(CGameData* world, std::uint32_t areaNumber, std::uint32_t g
                 scores[k] = 0;
                 continue;
             }
-            const std::uint32_t requested = world->BuildingInputWord24(q, good) << 16;
+            const std::uint32_t requested = world->WantedGoods(q, good) << 16;
             // Construction sites are not weighted by distance.
             scores[k] = building.buildup == 0 ? requested / nearest : requested;
             sources[k] = source;
@@ -1240,7 +1240,7 @@ void DistributeAreaGoods(CGameData* world) {
             continue;
         }
         for (std::uint32_t good = 1; good < kGoodCount; ++good) {
-            const std::uint32_t building = area.buildings_b[good];
+            const std::uint32_t building = area.trade_first[good];
             if (building != 0) {
                 world->FetchGoodsToTradeBuilding(a, building, good);
             }
@@ -1248,13 +1248,13 @@ void DistributeAreaGoods(CGameData* world) {
         ranks = PriorityRanks(PlayerAt(world, area.player).race, ranks);
         for (std::uint32_t rank = 1; rank <= ranks; ++rank) {
             std::uint32_t good = 1;
-            while (area.settings4[good] != rank) {
+            while (area.transport_rank[good] != rank) {
                 ++good;
             }
             DistributeGoods(world, a, good);
         }
         for (std::uint32_t good = 1; good < kGoodCount; ++good) {
-            const std::uint32_t building = area.buildings_a[good];
+            const std::uint32_t building = area.trade_last[good];
             if (building != 0) {
                 world->FetchGoodsToTradeBuilding(a, building, good);
             }
@@ -1270,15 +1270,15 @@ void DistributeAreaGoods(CGameData* world) {
 // and of the buildings (workers, goods requests, output), phase 17
 // distributes goods in every area.
 std::uint32_t CGameData::UpdateEconomy() {
-    if (counter_110a57c == 0) {
+    if (economy_phase == 0) {
         StartEconomyCycle(this);
     }
-    const std::uint32_t phase = counter_110a57c;
+    const std::uint32_t phase = economy_phase;
     if (phase >= 1 && phase <= kLastBuildingPhase) {
         if (phase <= settler_high_water) {
             MarkMilitaryPresence(this, phase);
         }
-        for (std::uint32_t n = counter_110a57c; n <= building_high_water; n += 16) {
+        for (std::uint32_t n = economy_phase; n <= building_high_water; n += 16) {
             const Building& building = BuildingAt(this, n);
             if (building.owner == kFree) {
                 continue;
@@ -1290,13 +1290,13 @@ std::uint32_t CGameData::UpdateEconomy() {
             }
         }
     }
-    if (counter_110a57c == kDistributionPhase) {
+    if (economy_phase == kDistributionPhase) {
         DistributeAreaGoods(this);
     }
-    const std::uint32_t next = counter_110a57c + 1;
-    counter_110a57c = next;
+    const std::uint32_t next = economy_phase + 1;
+    economy_phase = next;
     if (next == kPhases) {
-        counter_110a57c = 0;
+        economy_phase = 0;
     }
     return next;
 }

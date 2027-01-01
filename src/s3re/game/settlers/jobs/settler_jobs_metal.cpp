@@ -248,18 +248,18 @@ std::uint32_t ToolPileUnits(SettlerContext& ctx) {
     return units;
 }
 
-// Area of the door tile: settings1[good] = tools ordered, settings2[good] =
-// the share wanted, settings3[good] = tools made (per share round).
+// Area of the door tile: goods_ordered[good] = tools ordered, goods_share[good] =
+// the share wanted, goods_made[good] = tools made (per share round).
 Area& DoorArea(SettlerContext& ctx) { return AreaAt(ctx.world, DoorTileOffsetBy(ctx, 0, 0).area); }
 
 bool AnyToolWanted(const Area& area) {
     for (const ToolSlot& tool : kTools) {
-        if (area.settings1[Value(tool.good)] != 0) {
+        if (area.goods_ordered[Value(tool.good)] != 0) {
             return true;
         }
     }
     for (const ToolSlot& tool : kTools) {
-        if (area.settings2[Value(tool.good)] != 0) {
+        if (area.goods_share[Value(tool.good)] != 0) {
             return true;
         }
     }
@@ -307,10 +307,11 @@ std::uint32_t ToolByShare(const Area& area) {
     std::uint32_t value[7];
     for (std::uint32_t i = 0; i < 7; ++i) {
         const std::uint32_t good = Value(kTools[i].good);
-        const std::uint8_t share = area.settings2[good];
-        value[i] = share == 0 ? 0xffffffffu
-                              : static_cast<std::uint32_t>(static_cast<std::int32_t>(area.settings3[good] * 256 + 128) /
-                                                           static_cast<std::int32_t>(share));
+        const std::uint8_t share = area.goods_share[good];
+        value[i] = share == 0
+                       ? 0xffffffffu
+                       : static_cast<std::uint32_t>(static_cast<std::int32_t>(area.goods_made[good] * 256 + 128) /
+                                                    static_cast<std::int32_t>(share));
     }
     for (std::uint32_t i = 0; i < 6; ++i) {
         bool lowest = true;
@@ -324,7 +325,7 @@ std::uint32_t ToolByShare(const Area& area) {
     return 6;
 }
 
-// 0x4ef53d (job 0x80): the tool is done. An ordered tool (settings1) first,
+// 0x4ef53d (job 0x80): the tool is done. An ordered tool (goods_ordered) first,
 // else by the shares; it goes to its own pile next to the door. Then the
 // next tool at once (job 0x82) if possible, else job 0x81.
 JobResult ToolsmithToolDone(SettlerContext& ctx) {
@@ -332,7 +333,7 @@ JobResult ToolsmithToolDone(SettlerContext& ctx) {
     Area& area = AreaAt(ctx.world, areaNumber);
     std::uint32_t pick = 7;
     for (std::uint32_t i = 0; i < 7; ++i) {
-        std::uint8_t& ordered = area.settings1[Value(kTools[i].good)];
+        std::uint8_t& ordered = area.goods_ordered[Value(kTools[i].good)];
         if (ordered != 0) {
             --ordered;
             pick = i;
@@ -341,9 +342,9 @@ JobResult ToolsmithToolDone(SettlerContext& ctx) {
     }
     if (pick == 7) {
         pick = ToolByShare(area);
-        std::uint8_t& made = area.settings3[Value(kTools[pick].good)];
+        std::uint8_t& made = area.goods_made[Value(kTools[pick].good)];
         if (made == 0xff) {
-            ctx.world->ClearAreaGoodsSettings1D2(areaNumber);
+            ctx.world->ClearAreaGoodsMade(areaNumber);
         }
         ++made;
     }

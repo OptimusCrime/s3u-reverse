@@ -249,7 +249,7 @@ bool AI_EnsureGoodsSupply(std::uint8_t goods, std::uint8_t player, std::uint16_t
         return false;
     }
     const CGameData* world = g_aiWorld;
-    if (world->areas[area].settings1[goods] != 0) {  // (neither index range-checked)
+    if (world->areas[area].goods_ordered[goods] != 0) {  // (neither index range-checked)
         return true;
     }
     COMP_ForceProduction(player, area, true);
@@ -281,7 +281,7 @@ void AI_OrderMissingTools(std::uint16_t player, std::uint16_t area) {
             !HasToolsmith(static_cast<std::uint8_t>(player), area)) {
             continue;
         }
-        if (world->areas[area].settings1[tool] == 0) {
+        if (world->areas[area].goods_ordered[tool] == 0) {
             const auto goods = static_cast<std::uint8_t>(tool);
             const auto playerByte = static_cast<std::uint8_t>(player);
             AI_SendRaiseGoodsPriority(goods, playerByte, area);

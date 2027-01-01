@@ -21,17 +21,15 @@ namespace {
 using layout::Player;
 
 constexpr std::uint32_t kPlayers = layout::kPlayers;
-constexpr std::uint32_t kNoPlayer = 0xffffffffu;  // FindPlayerByField0C: -1
+constexpr std::uint32_t kNoPlayer = 0xffffffffu;  // FindTownlessPlayerOfTeam: -1
 
 }  // namespace
 
-// 0x507f10: Finds the active player whose index/team field matches a value. Probably used to map between a player's
-// slot and their in-game number.
-std::uint32_t CGameData::FindPlayerByField0C(std::uint32_t value) {
-    // Field +0xc is Player::team, +0x18 Player::town_placed.
+// 0x507f10: The first player of a team who takes part and has no place to start yet; kNoPlayer if there is none.
+std::uint32_t CGameData::FindTownlessPlayerOfTeam(std::uint32_t team) {
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         const Player& record = players[player];
-        if (record.active != 0 && record.town_placed == 0 && static_cast<std::uint32_t>(record.team) == value) {
+        if (record.active != 0 && record.town_placed == 0 && static_cast<std::uint32_t>(record.team) == team) {
             return player;
         }
     }
@@ -119,7 +117,7 @@ void CGameData::LogPlayerLandResources(std::uint32_t player) {
 }
 
 S3RE_METHOD(0x00507f60, CGameData::LogPlayerLandResources);
-S3RE_METHOD(0x00507f10, CGameData::FindPlayerByField0C);
+S3RE_METHOD(0x00507f10, CGameData::FindTownlessPlayerOfTeam);
 S3RE_FUNCTION(0x004ffd60, GoodAllowedForRace);
 
 }  // namespace s3re::game

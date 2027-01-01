@@ -135,8 +135,8 @@ TEST(Counting, BuildingsByOwnerTypeAndState) {
     put(5, 2, BuildingType::Sawmill, 0, 0);  // above the highest number in use
     const std::uint32_t sawmill = Value(BuildingType::Sawmill);
     EXPECT_EQ(3u, world->CountBuildings(2, sawmill));
-    EXPECT_EQ(2u, world->CountBuildingsWithFlag21Clear(2, sawmill));
-    EXPECT_EQ(1u, world->CountBuildingsWithWord8(2, sawmill));
+    EXPECT_EQ(2u, world->CountFinishedBuildings(2, sawmill));
+    EXPECT_EQ(1u, world->CountOccupiedBuildings(2, sawmill));
     EXPECT_EQ(0u, world->CountBuildings(4, sawmill));
 }
 

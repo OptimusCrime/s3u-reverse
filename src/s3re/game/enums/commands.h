@@ -42,10 +42,10 @@ enum class CommandId : std::uint8_t {
     SetBuildingWorking = 4,      // request flag 0x01 on/off; off recalls the carriers
     SetWorkArea = 5,             // work tile of a production building / site
     DestroyBuilding = 6,         // CrushBuilding
-    ChangeGoodsPriority = 7,     // area settings1[good] +/- 1 (0..20)
-    SetGoodsSetting = 8,         // area settings2[good]
+    ChangeGoodsPriority = 7,     // area goods_ordered[good] +/- 1 (0..20)
+    SetGoodsSetting = 8,         // area goods_share[good]
     MoveUnits = 9,               // send the selected units to a tile
-    ChangeTransportOrder = 10,   // area settings4/5: transport order list
+    ChangeTransportOrder = 10,   // area transport_rank/5: transport order list
     ChangeToolSettings = 11,     // area settings_extra/setting_241/counters_242 (percentages, menu 3)
     ChangeGarrison = 12,         // soldiers wanted per class in a tower or castle
     MoveUnitsMode1 = 13,         // MoveUnits with mode 1

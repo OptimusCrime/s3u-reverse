@@ -440,7 +440,7 @@ void CGameData::DispatchPileCarrier(std::uint32_t number) {
     Pile& pile = piles[number];
     const std::uint32_t areaNumber = TileAt(this, pile.x, pile.y).area;
     Area& area = areas[areaNumber];
-    if (*(area.settings5 + Value(pile.good)) == 0) {
+    if (area.goods_stored[Value(pile.good)] == 0) {
         return;
     }
     std::uint16_t& carrierList = area.settlers_by_type[Value(SettlerType::Carrier)];

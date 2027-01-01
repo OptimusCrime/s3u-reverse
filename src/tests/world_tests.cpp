@@ -54,17 +54,17 @@ TEST(Random, Below6StaysBelow6) {
 
 TEST(Ids, LowestFreeOneAndTheMark) {
     const World world = EmptyWorld();
-    EXPECT_EQ(1u, world->FindFreeId256());
+    EXPECT_EQ(1u, world->NewWalkRegionId());
     world->walk_region_used[1] = 1;
     world->walk_region_used[2] = 1;
     world->walk_region_used[4] = 1;
-    EXPECT_EQ(3u, world->FindFreeId256());
+    EXPECT_EQ(3u, world->NewWalkRegionId());
     EXPECT_EQ(3u, world->walk_region_high_water);
     for (auto& used : world->walk_region_used) {
         used = 1;
     }
     world->walk_region_used[0xff] = 0;  // the last id is never handed out
-    EXPECT_EQ(0u, world->FindFreeId256());
+    EXPECT_EQ(0u, world->NewWalkRegionId());
 }
 
 TEST(Map, ThreeStepsBackUndoThreeStepsForward) {

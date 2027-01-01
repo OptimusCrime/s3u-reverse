@@ -128,10 +128,10 @@ void CGameData::BuildRegionsAndAreas() {
         if (!IsMarkedAndFree(flags)) {
             return;
         }
-        const std::uint32_t id = FindFreeId256();
+        const std::uint32_t id = NewWalkRegionId();
         walk_region_used[id] = 1;
         flags &= static_cast<std::uint8_t>(~kFlagMark);
-        FloodSetByte10MarkedTiles(x, y, id);
+        FloodNewWalkRegion(x, y, id);
     });
 
     MarkSurroundingsOfWaterObjects(this);
@@ -147,10 +147,10 @@ void CGameData::BuildRegionsAndAreas() {
         }
         const std::uint8_t terrain = tile.terrain;
         if ((flags & kFlagMark) != 0 && terrain >= 5 && terrain <= 7 && (flags & kFlagNearHarbourWater) == 0) {
-            const std::uint32_t id = FindFreeId4096();
-            ids4096_used[id] = 1;
+            const std::uint32_t id = NewWaterBodyId();
+            water_body_used[id] = 1;
             flags &= static_cast<std::uint8_t>(~kFlagMark);
-            FloodMarkAreaTerrain5To7(x, y, id);
+            FloodNewWaterBody(x, y, id);
         }
     });
 
@@ -161,10 +161,10 @@ void CGameData::BuildRegionsAndAreas() {
         if (!IsMarkedAndFree(flags) || !HasRoomAround(this, tile)) {
             return;
         }
-        const std::uint32_t id = FindFreeId8192();
+        const std::uint32_t id = NewWideRegionId();
         wide_region_used[id] = 1;
         flags &= static_cast<std::uint8_t>(~kFlagMark);
-        FloodSetWord16RoomyTiles(x, y, id);
+        FloodNewWideRegion(x, y, id);
     });
     MapSize(this);
 }

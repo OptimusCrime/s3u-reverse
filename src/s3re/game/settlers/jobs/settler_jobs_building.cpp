@@ -37,7 +37,7 @@ constexpr std::uint32_t kSearchSteps = 50;          // offset-table entries a wo
 constexpr std::uint32_t kLayoutStart = 0x80000005;  // building layout list: start of the builder spots
 
 // Tile flags used here (layout::kTile*).
-constexpr std::uint8_t kTileTargeted = layout::kTileFlag02;  // a digger / builder goes there
+using layout::kTileClaimed;
 
 // ------------------------------------------------------------------- helpers
 
@@ -122,7 +122,7 @@ JobResult DiggerDig(SettlerContext& ctx) {
             ty = building.y + column - kSiteGridCentre;
             const std::uint32_t offset = TileOffset(tx, ty);
             const Tile& tile = TileAtOffset(world, offset);
-            if (wanted != tile.height && (tile.flags & kTileTargeted) == 0 &&
+            if (wanted != tile.height && (tile.flags & kTileClaimed) == 0 &&
                 LevelStepAllowed(world, offset, tile.height, wanted)) {
                 found = true;
             }
@@ -139,7 +139,7 @@ JobResult DiggerDig(SettlerContext& ctx) {
     if (found) {
         // 0x4eb79c: walk there.
         Tile& tile = TileAt(world, tx, ty);
-        tile.flags |= kTileTargeted;
+        tile.flags |= kTileClaimed;
         if ((tile.flags & layout::kTileBlocked) != 0) {
             // "Digger trouble": the original hangs here on purpose.
             const std::uint32_t site = SettlerAt(world, ctx.number).building;
@@ -164,7 +164,7 @@ JobResult DiggerDig(SettlerContext& ctx) {
     }
     if (!any && BuildingAt(world, b).buildup == 1) {
         BuildingAt(world, b).buildup = 2;
-        world->ClearBuildingFlag10(settler.building);
+        world->EndDiggersPriority(settler.building);
         SiteEntry(world, BuildingAt(world, settler.building).levelling_slot, settler.owner)->valid = 0;
     }
     const std::uint32_t site = settler.building;
@@ -199,7 +199,7 @@ JobResult DiggerLevel(SettlerContext& ctx) {
         return JobResult::Next;
     }
     if (!LevelStepAllowed(world, offset, height, wanted)) {
-        tile.flags &= static_cast<std::uint8_t>(~kTileTargeted);  // 0x4eba11
+        tile.flags &= static_cast<std::uint8_t>(~kTileClaimed);  // 0x4eba11
         settler.job = J::DiggerDig;
         settler.counter = 0;
         return JobResult::Next;
@@ -412,7 +412,7 @@ JobResult CarrierDeliver(SettlerContext& ctx) {
             ctx.lastPile = pile;
             world->AddGoodsToPile(pile);
             if (PileAt(world, pile).amount == building.site.boards_missing) {
-                world->ClearBuildingFlag02(b);
+                world->EndBoardsPriority(b);
                 cleared = true;
             }
         } else if (settler.slot == 2) {
@@ -420,7 +420,7 @@ JobResult CarrierDeliver(SettlerContext& ctx) {
             ctx.lastPile = pile;
             world->AddGoodsToPile(pile);
             if (PileAt(world, pile).amount == building.site.stones_missing) {
-                world->ClearBuildingFlag04(b);
+                world->EndStonesPriority(b);
                 cleared = true;
             }
         }
@@ -530,11 +530,11 @@ JobResult BuilderStart(SettlerContext& ctx) {
             y = by + spot[1];
             value = spot[2];
             spot += 3;
-            if ((TileAt(world, x, y).flags & kTileTargeted) == 0) {
+            if ((TileAt(world, x, y).flags & kTileClaimed) == 0) {
                 break;
             }
         }
-        TileAt(world, x, y).flags |= kTileTargeted;
+        TileAt(world, x, y).flags |= kTileClaimed;
         ctx.SetTarget(x, y);
         settler.job = J::BuilderWalkToSpot;
         settler.counter = 0;
@@ -588,7 +588,7 @@ JobResult BuilderBuild(SettlerContext& ctx) {
     const std::uint32_t b = settler.building;
     Building& building = BuildingAt(world, b);
     if (building.buildup == 0) {
-        ctx.OwnTile().flags &= static_cast<std::uint8_t>(~kTileTargeted);
+        ctx.OwnTile().flags &= static_cast<std::uint8_t>(~kTileClaimed);
         ReleaseBuilderSlot(building);
         world->ClearSettlerJob(ctx.number);
         return JobResult::Next;
@@ -617,10 +617,10 @@ JobResult BuilderBuild(SettlerContext& ctx) {
         if (!took) {
             // 0x4ecb45: nothing to build in.
             if (building.site.stones_missing + building.site.boards_missing == 0) {
-                world->ClearBuildingFlag08(b);
+                world->EndBuildersPriority(b);
                 world->BuildingDone(b);
             }
-            ctx.OwnTile().flags &= static_cast<std::uint8_t>(~kTileTargeted);
+            ctx.OwnTile().flags &= static_cast<std::uint8_t>(~kTileClaimed);
             ReleaseBuilderSlot(building);
             world->ClearSettlerJob(ctx.number);
         }
@@ -992,7 +992,7 @@ JobResult ForesterAtSpot(SettlerContext& ctx) {
     for (const auto& d : kRing) {
         ok = ok && (TileNear(world, here, d[0], d[1]).flags & 0x09) == 0;
     }
-    if (ok && world->IsFreeOfCatapultsNearby(x, y + 1) != 0) {
+    if (ok && world->IsFreeOfCatapultsNearby(x, y + 1)) {
         const std::uint8_t terrain = TileNear(world, TileOffset(settler.x, settler.y), 0, 1).terrain;
         if ((terrain & kTerrainClassMask) == kTerrainClassGrass && terrain != kTerrainWornPath) {
             world->BlockTile(settler.x, settler.y + 1u);

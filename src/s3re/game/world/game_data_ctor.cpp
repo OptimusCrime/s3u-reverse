@@ -47,16 +47,13 @@ constexpr std::uint8_t kFreeRecord = 0xff;
 void ResetRecordTables(CGameData* world) {
     world->timer_high_water = 0;
     Zero(world->timers);
-    for (layout::Timer& timer : world->timers) {
-        timer.type = 0;
-    }
     ResetTable(world->settler_high_water, world->settlers, &layout::Settler::owner, kFreeRecord);
     ResetTable(world->building_high_water, world->buildings, &layout::Building::owner, kFreeRecord);
     Zero(world->walk_region_used);
     ResetTable(world->walk_region_high_water, world->areas, &layout::Area::player, kFreeRecord);
     world->area_high_water = 0;
-    Zero(world->ids4096_used);
-    world->ids4096_high_water = 0;
+    Zero(world->water_body_used);
+    world->water_body_high_water = 0;
     Zero(world->wide_region_used);
     ResetTable(world->wide_region_high_water, world->trades, &layout::Trade::kind, kFreeRecord);
     world->trade_high_water = 0;
@@ -82,7 +79,7 @@ void ClearMapAndRings(CGameData* world) {
 
 void ResetPlayer(CGameData* world, std::uint32_t p) {
     layout::Player& player = world->players[p];
-    world->per_player_1195d7c[p] = 0;
+    world->lobby_ids[p] = 0;
     player.active = 0;
     player.town_placed = 0;
     player.net_slot = -1;

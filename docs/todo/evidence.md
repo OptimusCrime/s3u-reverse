@@ -13,7 +13,7 @@ so the older list of missing emulator specs and tests is gone (git history has i
 - **Player input in a network game** is in no comparison of traces: the recorder knows only single player. Each program's own
   commands would have to be recorded by step and replayed there, with `--net-fixed-delay`.
 - **Reachable, but called by no whole-game check** (915 functions have tests only, most of them unreachable: `python
-  tools/whole_game.py summary`): ShadeSpan16_Level01..08 (very low brightness), CGameData::FloodFillTileByte10,
+  tools/whole_game.py summary`): ShadeSpan16_Level01..08 (very low brightness), CGameData::FloodFillWalkRegion,
   AI::FieldMap::erase, CDownloadDialog's cancel button, CDirectSound::RestoreIfActive (a lost sound buffer), host
   migration in DirectPlay.
 - **A live game and its replay** give other header and rest hashes from the player's first commands on, while the random numbers and the map

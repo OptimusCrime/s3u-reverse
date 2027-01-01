@@ -318,7 +318,7 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
     std::string name = Settings()->PlayerSetup(static_cast<std::int32_t>(i))->Name();
     for (const lobby::Player& member : group.players) {
         if (member.name == name) {
-            self->world->per_player_1195d7c[i] = static_cast<std::int32_t>(member.id);
+            self->world->lobby_ids[i] = static_cast<std::int32_t>(member.id);
             break;
         }
     }
@@ -332,7 +332,7 @@ void SetUpMapPlayerSlots(CLogicThread* self) {
         std::string name;
         DirkPlayer* setup = Settings()->PlayerSetup(static_cast<std::int32_t>(i));
         name = setup->Name();
-        DebugLog(texts::kSlotLobbyId, i, self->world->per_player_1195d7c[i], name.c_str());
+        DebugLog(texts::kSlotLobbyId, i, self->world->lobby_ids[i], name.c_str());
         if (PlayerOf(self->world.get(), i).active != kActiveComputer) {
             self->computer_players[i] = nullptr;
             continue;

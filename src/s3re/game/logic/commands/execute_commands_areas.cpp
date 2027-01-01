@@ -2,8 +2,8 @@
 // the commands that change area settings, a tower's garrison and carriers.
 //
 // 0x0a ChangeTransportOrder (0x53919d): payload good, operation, player,
-//   area (word). Area +0x21a (settings5) is a per-good flag (operations 1 on,
-//   2 off), Area +0x1f6 (settings4) the good's place in the transport order
+//   area (word). Area +0x21a (goods_stored) is a per-good flag (operations 1 on,
+//   2 off), Area +0x1f6 (transport_rank) the good's place in the transport order
 //   (1 = first): 3 to the top, 4 one up, 5 one down, 6 to the race's last
 //   place (26 Roman, 27 Egyptian, 29 Asian and Amazon). Good 0 is ignored.
 // 0x0b ChangeToolSettings (0x5395b5): payload kind, value, player, area
@@ -65,7 +65,7 @@ Settler& SettlerAt(CGameData* world, std::uint32_t n) { return *(world->settlers
 // ------------------------------------------------------------ 0x0a ChangeTransportOrder (0x53919d)
 
 std::uint8_t& OrderOf(Run& run, std::uint32_t area, std::uint32_t good) {
-    return *(AreaAt(run.world(), area).settings4 + good);
+    return AreaAt(run.world(), area).transport_rank[good];
 }
 
 void RefreshTransportPage(Run& run, std::uint32_t player) {
@@ -100,7 +100,7 @@ void ChangeTransportOrder(Run& run) {
     if (settings.player != player || good == 0) {
         return;
     }
-    std::uint8_t& flag = *(settings.settings5 + good);
+    std::uint8_t& flag = settings.goods_stored[good];
     switch (operation) {
     case kOn:
         if (flag == 0) {

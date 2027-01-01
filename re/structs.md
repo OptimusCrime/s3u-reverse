@@ -115,7 +115,7 @@ reimplementations) unless marked.
 | 0x12A | u16[48] | heads of settler lists per settler type (settlers linked +0x10/+0x12); list 0 is used for carriers by FetchGoodsToTradeBuilding | Move/MergeAreaContents | V (layout), S (carriers) |
 | 0x18A | u8[36] | setting array 1 per goods type (race defaults) | InitArea, ExecuteCommands | V (layout), G (meaning: distribution/priority settings) |
 | 0x1AE | u8[36] | setting array 2 | same | same |
-| 0x1D2 | u8[36] | setting array 3 (cleared by ClearAreaGoodsSettings1D2) | same | same |
+| 0x1D2 | u8[36] | setting array 3 (cleared by ClearAreaGoodsMade) | same | same |
 | 0x1F6 | u8[36] | setting array 4 | same | same |
 | 0x21A | u8[36] | setting array 5 | same | same |
 | 0x23E | u8[3] | settings copied with the arrays | Move/MergeAreaContents | V (layout) |
@@ -473,8 +473,8 @@ AddTimer (0x4FEFD0) stores ten words; UpdateEnvironment
   `path_cache` holds up to three waypoints (MoveUnits 0x0d), 0xFFFE in [4]
   and [5] marks a patrol, 0xFFFD in [4] an attack target with a race value
   in [5]; Settler +0x3C of non-ships: 0 (command 0x0f) or 40 (attack-move);
-  walk_state 3: a thief's patrol. Area +0x1F6 (settings4) = transport place
-  per good, +0x21A (settings5) = transport flag per good, +0x23E..+0x240
+  walk_state 3: a thief's patrol. Area +0x1F6 (transport_rank) = transport place
+  per good, +0x21A (goods_stored) = transport flag per good, +0x23E..+0x240
   tool shares (steps of 5, sum <= 95), +0x242..+0x244 percentages, +0x241 a
   setting (command 0x0b). Building +0x1A / +0x1C / +0x20 of towers and the
   castle: wanted swordsmen / bowmen / pikemen (command 0x0c). A storehouse's

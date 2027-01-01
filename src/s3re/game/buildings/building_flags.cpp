@@ -1,18 +1,12 @@
-// The four requests a building can make (Building::request_flags bits 0x2, 0x4, 0x8 and 0x10) and their counters per player.
-// Bit 0x1 (the building works) enables them.
-//
-// Player::settler_lists[2] counts the buildings with at least one request (capped at 10 by the setters); each request has a
-// counter whose bit 7 is set the first time; a clearer that brings it down to exactly 0x80 resets it to 0.
-//
-// Setting a request does nothing unless the player's count is below 10, bit 0x1 is set, and: for 0x2 and 0x4, materials are
-// missing on the site's first or second pile; for 0x10, the site is still being levelled.
+// The priority of construction sites: a site can be served before the player's others with boards, stones, builders and
+// diggers, each on its own (bits of Building::request_flags). UpdateEconomy holds back the sites without a bit while the
+// player's counter for it says that some site has it.
 
 #include "game/world.h"
 #include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <initializer_list>
 
 namespace s3re::game {
 
@@ -21,137 +15,107 @@ namespace {
 using layout::Building;
 using layout::Player;
 
-// Building::request_flags (+0x18): bit 0x01 enables the four request bits; their meaning is unknown, so
-// they are named after their bit.
-constexpr std::uint8_t kFlagEnabled = 0x01;
-constexpr std::uint8_t kRequest02 = 0x02;
-constexpr std::uint8_t kRequest04 = 0x04;
-constexpr std::uint8_t kRequest08 = 0x08;
-constexpr std::uint8_t kRequest10 = 0x10;
-constexpr std::uint8_t kRequestBits = kRequest02 | kRequest04 | kRequest08 | kRequest10;  // 0x1e
+// Building::request_flags.
+constexpr std::uint8_t kWantsWork = 0x01;  // without it no priority is given
+constexpr std::uint8_t kBoardsFirst = 0x02;
+constexpr std::uint8_t kStonesFirst = 0x04;
+constexpr std::uint8_t kBuildersFirst = 0x08;
+constexpr std::uint8_t kDiggersFirst = 0x10;
+constexpr std::uint8_t kAnyFirst = kBoardsFirst | kStonesFirst | kBuildersFirst | kDiggersFirst;
 
-constexpr std::uint16_t kMaxRequestCount = 10;
+// The player's counters stand in the first words of Player::settler_lists.
+constexpr std::size_t kBoardsCounter = 0;
+constexpr std::size_t kStonesCounter = 1;
+constexpr std::size_t kSitesCounter = 2;  // sites with any priority
+constexpr std::size_t kBuildersCounter = 3;
+constexpr std::size_t kDiggersCounter = 4;
 
-// The player's building request counters live in Player::settler_lists:
-// [2] (+0x24) the number of buildings with requests, [0], [1], [3], [4]
-// (+0x20, +0x22, +0x26, +0x28) one per request bit.
-constexpr std::size_t kRequestCount = 2;
-constexpr std::size_t kCounter02 = 0;  // +0x20
-constexpr std::size_t kCounter04 = 1;  // +0x22
-constexpr std::size_t kCounter08 = 3;  // +0x26
-constexpr std::size_t kCounter10 = 4;  // +0x28
+constexpr std::uint16_t kMostPrioritySites = 10;
+constexpr std::uint8_t kSiteLevelling = 1;  // Building::buildup
 
-// A per-bit counter gets bit 7 the first time it is set ((n | 0x80) + 1); a clear that brings it down to
-// exactly the marker resets it to 0.
-constexpr std::uint16_t kCounterFirstTimeMarker = 0x80;
+// The counter of one kind has this bit while it is not 0, next to the number of sites.
+constexpr std::uint16_t kCounterInUse = 0x80;
 
-Player& PlayerOf(CGameData* world, const Building& building) { return world->players[building.owner]; }
-
-void ClearRequest(CGameData* world, std::uint32_t buildingId, std::uint8_t bit, std::size_t counter) {
-    Building& building = world->buildings[buildingId];
-    std::uint8_t flags = building.request_flags;
-    if ((flags & bit) == 0) {
+void EndPriority(CGameData* world, std::uint32_t number, std::uint8_t bit, std::size_t counter) {
+    Building& building = world->buildings[number];
+    if ((building.request_flags & bit) == 0) {
         return;
     }
-    Player& player = PlayerOf(world, building);
-    flags = static_cast<std::uint8_t>(flags & ~bit);
-    building.request_flags = flags;
-    if ((flags & kRequestBits) == 0) {
-        player.settler_lists[kRequestCount] = static_cast<std::uint16_t>(player.settler_lists[kRequestCount] - 1);
+    Player& player = world->players[building.owner];
+    building.request_flags = static_cast<std::uint8_t>(building.request_flags & ~bit);
+    if ((building.request_flags & kAnyFirst) == 0) {
+        --player.settler_lists[kSitesCounter];
     }
     const auto value = static_cast<std::uint16_t>(player.settler_lists[counter] - 1);
-    player.settler_lists[counter] = value == kCounterFirstTimeMarker ? 0 : value;
+    player.settler_lists[counter] = value == kCounterInUse ? 0 : value;
 }
 
-// What a setter checks before it sets its bit.
-enum class Condition {
-    BoardsMissingDiffer,  // byte +0x19 differs from the amount of pile +0x10 (bit 0x02)
-    StonesMissingDiffer,  // byte +0x1a differs from the amount of pile +0x12 (bit 0x04)
-    None,                 // bit 0x08
-    BuildupIsOne,         // byte +0x21 is 1 (bit 0x10)
-};
-
-void SetRequest(CGameData* world, std::uint32_t buildingId, std::uint8_t bit, std::size_t counter,
-                Condition condition) {
-    Building& building = world->buildings[buildingId];
-    switch (condition) {
-    case Condition::BoardsMissingDiffer:
-        if (building.site.boards_missing == world->piles[building.piles[0]].amount) {
-            return;
-        }
-        break;
-    case Condition::StonesMissingDiffer:
-        if (building.site.stones_missing == world->piles[building.piles[1]].amount) {
-            return;
-        }
-        break;
-    case Condition::BuildupIsOne:
-        if (building.buildup != 1) {
-            return;
-        }
-        break;
-    case Condition::None: break;
-    }
-    Player& player = PlayerOf(world, building);
-    const std::uint16_t requests = player.settler_lists[kRequestCount];
-    if (requests >= kMaxRequestCount || (building.request_flags & kFlagEnabled) == 0) {
+void Prioritize(CGameData* world, std::uint32_t number, std::uint8_t bit, std::size_t counter) {
+    Building& building = world->buildings[number];
+    Player& player = world->players[building.owner];
+    const std::uint16_t sites = player.settler_lists[kSitesCounter];
+    if (sites >= kMostPrioritySites || (building.request_flags & kWantsWork) == 0) {
         return;
     }
-    if ((building.request_flags & kRequestBits) == 0) {
-        player.settler_lists[kRequestCount] = static_cast<std::uint16_t>(requests + 1);
+    if ((building.request_flags & kAnyFirst) == 0) {
+        player.settler_lists[kSitesCounter] = static_cast<std::uint16_t>(sites + 1);
     }
     if ((building.request_flags & bit) != 0) {
         return;
     }
     building.request_flags = static_cast<std::uint8_t>(building.request_flags | bit);
-    player.settler_lists[counter] =
-        static_cast<std::uint16_t>((player.settler_lists[counter] | kCounterFirstTimeMarker) + 1);
+    player.settler_lists[counter] = static_cast<std::uint16_t>((player.settler_lists[counter] | kCounterInUse) + 1);
 }
 
 }  // namespace
 
-// 0x4df490: Withdraws one kind of request a building has made (one of four request bits), keeping the player's request
-// counters right. Names are provisional.
-void CGameData::ClearBuildingFlag02(std::uint32_t b) {
-    ClearRequest(this, b, kRequest02, kCounter02);  // 0x4df490
-}
-// 0x4df510: Withdraws another kind of building request (see ClearBuildingFlag02).
-void CGameData::ClearBuildingFlag04(std::uint32_t b) {
-    ClearRequest(this, b, kRequest04, kCounter04);  // 0x4df510
-}
-// 0x4df590: Withdraws another kind of building request (see ClearBuildingFlag02).
-void CGameData::ClearBuildingFlag08(std::uint32_t b) {
-    ClearRequest(this, b, kRequest08, kCounter08);  // 0x4df590
-}
-// 0x4df610: Withdraws another kind of building request (see ClearBuildingFlag02).
-void CGameData::ClearBuildingFlag10(std::uint32_t b) {
-    ClearRequest(this, b, kRequest10, kCounter10);  // 0x4df610
-}
-// 0x4df690: Makes one kind of request for a building (e.g. 'needs a worker'), if the player doesn't have too many open
-// already, and counts it. Names are provisional.
-void CGameData::SetBuildingFlag02(std::uint32_t b) {
-    SetRequest(this, b, kRequest02, kCounter02, Condition::BoardsMissingDiffer);  // 0x4df690
-}
-// 0x4df730: Makes another kind of building request (see SetBuildingFlag02).
-void CGameData::SetBuildingFlag04(std::uint32_t b) {
-    SetRequest(this, b, kRequest04, kCounter04, Condition::StonesMissingDiffer);  // 0x4df730
-}
-// 0x4df7d0: Makes another kind of building request (see SetBuildingFlag02).
-void CGameData::SetBuildingFlag08(std::uint32_t b) {
-    SetRequest(this, b, kRequest08, kCounter08, Condition::None);  // 0x4df7d0
-}
-// 0x4df850: Makes another kind of building request (see SetBuildingFlag02).
-void CGameData::SetBuildingFlag10(std::uint32_t b) {
-    SetRequest(this, b, kRequest10, kCounter10, Condition::BuildupIsOne);  // 0x4df850
+// 0x4df490
+void CGameData::EndBoardsPriority(std::uint32_t number) { EndPriority(this, number, kBoardsFirst, kBoardsCounter); }
+
+// 0x4df510
+void CGameData::EndStonesPriority(std::uint32_t number) { EndPriority(this, number, kStonesFirst, kStonesCounter); }
+
+// 0x4df590
+void CGameData::EndBuildersPriority(std::uint32_t number) {
+    EndPriority(this, number, kBuildersFirst, kBuildersCounter);
 }
 
-S3RE_METHOD(0x004df490, CGameData::ClearBuildingFlag02);
-S3RE_METHOD(0x004df510, CGameData::ClearBuildingFlag04);
-S3RE_METHOD(0x004df590, CGameData::ClearBuildingFlag08);
-S3RE_METHOD(0x004df610, CGameData::ClearBuildingFlag10);
-S3RE_METHOD(0x004df690, CGameData::SetBuildingFlag02);
-S3RE_METHOD(0x004df730, CGameData::SetBuildingFlag04);
-S3RE_METHOD(0x004df7d0, CGameData::SetBuildingFlag08);
-S3RE_METHOD(0x004df850, CGameData::SetBuildingFlag10);
+// 0x4df610
+void CGameData::EndDiggersPriority(std::uint32_t number) { EndPriority(this, number, kDiggersFirst, kDiggersCounter); }
+
+// 0x4df690: Nothing if the boards still missing all lie at the site already.
+void CGameData::PrioritizeBoards(std::uint32_t number) {
+    const Building& building = buildings[number];
+    if (building.site.boards_missing != piles[building.piles[0]].amount) {
+        Prioritize(this, number, kBoardsFirst, kBoardsCounter);
+    }
+}
+
+// 0x4df730: Nothing if the stones still missing all lie at the site already.
+void CGameData::PrioritizeStones(std::uint32_t number) {
+    const Building& building = buildings[number];
+    if (building.site.stones_missing != piles[building.piles[1]].amount) {
+        Prioritize(this, number, kStonesFirst, kStonesCounter);
+    }
+}
+
+// 0x4df7d0
+void CGameData::PrioritizeBuilders(std::uint32_t number) { Prioritize(this, number, kBuildersFirst, kBuildersCounter); }
+
+// 0x4df850: Only while the ground is being levelled.
+void CGameData::PrioritizeDiggers(std::uint32_t number) {
+    if (buildings[number].buildup == kSiteLevelling) {
+        Prioritize(this, number, kDiggersFirst, kDiggersCounter);
+    }
+}
+
+S3RE_METHOD(0x004df490, CGameData::EndBoardsPriority);
+S3RE_METHOD(0x004df510, CGameData::EndStonesPriority);
+S3RE_METHOD(0x004df590, CGameData::EndBuildersPriority);
+S3RE_METHOD(0x004df610, CGameData::EndDiggersPriority);
+S3RE_METHOD(0x004df690, CGameData::PrioritizeBoards);
+S3RE_METHOD(0x004df730, CGameData::PrioritizeStones);
+S3RE_METHOD(0x004df7d0, CGameData::PrioritizeBuilders);
+S3RE_METHOD(0x004df850, CGameData::PrioritizeDiggers);
 
 }  // namespace s3re::game

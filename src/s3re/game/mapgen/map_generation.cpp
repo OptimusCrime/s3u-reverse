@@ -22,7 +22,7 @@ using layout::Tile;
 constexpr std::int32_t kRow = static_cast<std::int32_t>(kTileRowBytes);  // x + 1
 constexpr std::int32_t kColumn = static_cast<std::int32_t>(kTileBytes);  // y + 1
 
-// ScatterTileByte11: resources go into mountains and terrain class 0x80
+// ScatterResources: resources go into mountains and terrain class 0x80
 // (unknown); each cluster covers 32..95 offset entries and fills a tile with
 // a chance of (32768..65535) / 65536.
 constexpr std::uint32_t kMinClusterEntries = 32;
@@ -77,9 +77,9 @@ void BlockTiles(CGameData* world, std::uint32_t tile, std::uint32_t blockMode) {
 
 }  // namespace
 
-// 0x51ad40: Map generation: scatters clusters of a resource value over suitable land (probably the hidden resources a
-// geologist finds: coal, iron, gold, stone).
-void CGameData::ScatterTileByte11(std::uint32_t base, std::uint32_t density) {
+// 0x51ad40: Map generation: scatters clusters of a resource over suitable land, which a geologist can find (coal,
+// iron, gold, stone...).
+void CGameData::ScatterResources(std::uint32_t base, std::uint32_t density) {
     for (std::uint32_t round = 0; round < BlockArea(this, density) >> 3; ++round) {
         const std::int32_t x = RandomCoordinate(this, MapSize(this));
         const std::int32_t y = RandomCoordinate(this, MapSize(this));
@@ -175,7 +175,7 @@ void CGameData::ScatterObjectGroups(std::uint32_t required, std::uint32_t low, s
     }
 }
 
-S3RE_METHOD(0x0051ad40, CGameData::ScatterTileByte11);
+S3RE_METHOD(0x0051ad40, CGameData::ScatterResources);
 S3RE_METHOD(0x0051aed0, CGameData::ScatterTerrainNear);
 S3RE_METHOD(0x0051b010, CGameData::ScatterObjects);
 S3RE_METHOD(0x0051b1a0, CGameData::ScatterObjectGroups);
@@ -211,7 +211,7 @@ S3RE_METHOD(0x00519270, CGameData::ReplaceTerrainNextTo);
 // further in the same step.
 //
 // MarkTerrainEdge: a tile of `terrain` with a neighbour that is neither `terrain` nor 0xf3 gets terrain 0xf3; in place, so a
-// marked tile no longer counts as a foreign neighbour. ReplaceTerrainF3 later turns the marks into a border terrain.
+// marked tile no longer counts as a foreign neighbour. ReplacePlaceholderTerrain later turns the marks into a border terrain.
 
 namespace {
 constexpr std::uint32_t kGrowthMark = 0xf0;

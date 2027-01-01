@@ -148,7 +148,7 @@ void WriteGeneral(CGameData* world, CMapFile* file) {
     general->random_state[0] = world->random_state[0];
     general->random_state[1] = world->random_state[1];
     general->random_state[2] = world->random_state[2];
-    general->counter_110a57c = world->counter_110a57c;
+    general->economy_phase = world->economy_phase;
     general->fog_cycle = world->fog_cycle;
     general->minimap_cycle = world->minimap_cycle;
     general->last_drawn_tick = g_lastDrawnTick;
@@ -202,10 +202,10 @@ void WriteSectors(CGameData* world, CMapFile* file) {
     SetHeader(*sectors, SaveChunk::Sectors, 0, kSectorsHeaderBytes + areaBytes);
     sectors->walk_region_high_water = world->walk_region_high_water;
     sectors->area_high_water = world->area_high_water;
-    sectors->ids4096_high_water = world->ids4096_high_water;
+    sectors->water_body_high_water = world->water_body_high_water;
     sectors->wide_region_high_water = world->wide_region_high_water;
     std::memcpy(sectors->walk_region_used, world->walk_region_used, sizeof(sectors->walk_region_used));
-    std::memcpy(sectors->ids4096_used, world->ids4096_used, sizeof(sectors->ids4096_used));
+    std::memcpy(sectors->water_body_used, world->water_body_used, sizeof(sectors->water_body_used));
     std::memcpy(sectors->wide_region_used, world->wide_region_used, sizeof(sectors->wide_region_used));
     // The size is computed again from the world (the same value).
     WriteChunkWithTail(file, SaveChunk::Sectors, 0, sectors.get(), (world->area_high_water + 1) * sizeof(layout::Area),

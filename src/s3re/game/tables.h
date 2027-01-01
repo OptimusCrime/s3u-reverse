@@ -161,18 +161,12 @@ S3RE_CONSTANT(g_consumerBuildingType, 0x659264, const std::uint32_t[]);
 // the 20 bytes after the table (the CGameData vtable's RTTI pointer and
 // first slots), as the original does.
 S3RE_CONSTANT(g_chartAxisScales, 0x658afc, const std::int32_t[14][5]);
-// UpdateSettlers: two int32 tables of four values each (0x46, 0x46, 0x46,
-// 0x46 and 0x54, 0x54, 0x60, 0x54 in the image), read per race; meaning
-// still to be named (settler_jobs_food.cpp).
-S3RE_CONSTANT(g_table658adc, 0x658adc, const std::int32_t[8]);
-// UpdateSettlers: per race (3, 4, 2, 3 in the image), compared in the ship
-// jobs (settler_jobs_special.cpp); meaning still to be named.
-S3RE_CONSTANT(g_table659654, 0x659654, const std::int32_t[4]);
-// int32 per index (20 in every entry of the image); ExecuteCommands
-// (0x5389f4) and campaign mission 51 of CheckGameEnd (entry 0) pass entry + 1
-// as the second value of the second effect record (AddTimer);
-// meaning still to be named.
-S3RE_CONSTANT(g_table658ee4, 0x658ee4, const std::int32_t[]);
+// Per race the steps until a mill's sails start to turn after the miller took the grain, then per race for how long.
+S3RE_CONSTANT(g_millRunningTicks, 0x658adc, const std::int32_t[8]);
+// Per race how many kinds of goods a trade ship takes (3, 4, 2, 3).
+S3RE_CONSTANT(g_tradeShipPlaces, 0x659654, const std::int32_t[4]);
+// Per spell the steps between its effects and what it does (20 for all of them).
+S3RE_CONSTANT(g_spellTicks, 0x658ee4, const std::int32_t[]);
 
 // ------------------------------------------------------------ effects and spells
 // Per race: when the sails of a mill start to turn and for how long (ticks).
@@ -284,7 +278,7 @@ S3RE_CONSTANT(g_raceAnimations, 0x6a3b38, const std::uint32_t[][4]);
 // passengers (per race, ship direction, seat from the last of
 // g_raceShipCapacity's seats; `order` 1..10 the ones behind the hull,
 // 0x81.. the ones in front) and of a trade ship's cargo piles (per race and
-// direction, 4 places, g_table659654 of them used).
+// direction, 4 places, g_tradeShipPlaces of them used).
 S3RE_CONSTANT(g_ferrySeats, 0x6a0a5c, const ShipPlace[]);
 S3RE_CONSTANT(g_cargoPlaces, 0x6a05dc, const ShipPlace[]);
 // The g_raceAnimations slot of a ferry passenger per settler type (0: not

@@ -215,7 +215,7 @@ bool CollectPlayers(CLogicThread* self, lobby::GameStatuses& players) {
         }
         lobby::GamePlayerStatus record{};
         record.player = p;
-        record.lobbyId = self->world->per_player_1195d7c[p];
+        record.lobbyId = self->world->lobby_ids[p];
         if (IsLadderGame() && record.lobbyId == 0) {
             invalid = true;
         }

@@ -61,7 +61,7 @@ constexpr std::uint8_t kFlagSpotted = layout::kSettlerSpotted;
 constexpr std::uint8_t kFlagNoFight = layout::kSettlerNoFight;
 
 // Tile flag 0x02: probably "a settler is on its way to work here" (as in settler_idle.cpp).
-constexpr std::uint8_t kTileClaimed = layout::kTileFlag02;
+using layout::kTileClaimed;
 
 constexpr std::uint8_t kNoOwner = 0xff;   // tile owner, and a free settler record's owner
 constexpr std::int32_t kHumanPlayer = 1;  // Player::active

@@ -76,7 +76,7 @@ void LoadGeneral(CGameData* world, CMapFile* file) {
     world->random_state[0] = general->random_state[0];
     world->random_state[1] = general->random_state[1];
     world->random_state[2] = general->random_state[2];
-    world->counter_110a57c = general->counter_110a57c;
+    world->economy_phase = general->economy_phase;
     world->fog_cycle = general->fog_cycle;
     world->minimap_cycle = kMinimapCycleAfterLoad;
     g_lastDrawnTick = general->last_drawn_tick;
@@ -130,10 +130,10 @@ void LoadSectors(CGameData* world, CMapFile* file) {
     const auto* sectors = GetChunk<fileformats::SaveSectorsChunk>(file, SaveChunk::Sectors);
     world->walk_region_high_water = sectors->walk_region_high_water;
     world->area_high_water = sectors->area_high_water;
-    world->ids4096_high_water = sectors->ids4096_high_water;
+    world->water_body_high_water = sectors->water_body_high_water;
     world->wide_region_high_water = sectors->wide_region_high_water;
     CopyFrom(world->walk_region_used, sectors->walk_region_used, sizeof(sectors->walk_region_used));
-    CopyFrom(world->ids4096_used, sectors->ids4096_used, sizeof(sectors->ids4096_used));
+    CopyFrom(world->water_body_used, sectors->water_body_used, sizeof(sectors->water_body_used));
     CopyFrom(world->wide_region_used, sectors->wide_region_used, sizeof(sectors->wide_region_used));
     CopyFrom(world->areas, sectors->areas, TableBytes(world->area_high_water, sizeof(layout::Area)));
     ReleaseChunk(file, SaveChunk::Sectors);

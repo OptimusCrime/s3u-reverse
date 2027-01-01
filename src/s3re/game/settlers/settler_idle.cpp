@@ -47,7 +47,7 @@ using Job = SettlerJob;
 // Tile flag 0x02: probably "a settler is on its way to work here": set by
 // UpdateSettlers, cleared here for diggers, builders, pioneers and
 // geologists that give up their target.
-constexpr std::uint8_t kTileClaimed = layout::kTileFlag02;
+using layout::kTileClaimed;
 
 // A trade building's ring pile (PileKind::TradeRing) counts the units
 // coming in the high nibble of its `leaving` byte (as UpdateEconomy reads it).

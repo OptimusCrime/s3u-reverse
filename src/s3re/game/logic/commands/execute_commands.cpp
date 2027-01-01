@@ -91,8 +91,6 @@ constexpr std::uint32_t kSpellDistanceAllowance = 2;
 // PromoteSoldiers: kinds above this first set the mana to the cost.
 constexpr std::uint32_t kPromoteFree = 0x80;
 // Godly event records (AddTimer): the spell, then its follow-up.
-constexpr std::uint32_t kEffectSpellCast = 1;
-constexpr std::uint32_t kEffectSpellFollowUp = 2;
 
 // ------------------------------------------------------------ helpers
 
@@ -211,10 +209,10 @@ void SetBuildingWorking(Run& run) {
         building.request_flags = static_cast<std::uint8_t>((building.request_flags & 0xfe) + working);
         if (working == 0) {
             if (BuildingAt(world, number).buildup != 0) {
-                world->ClearBuildingFlag02(number);
-                run.world()->ClearBuildingFlag04(number);
-                run.world()->ClearBuildingFlag10(number);
-                run.world()->ClearBuildingFlag08(number);
+                world->EndBoardsPriority(number);
+                run.world()->EndStonesPriority(number);
+                run.world()->EndDiggersPriority(number);
+                run.world()->EndBuildersPriority(number);
                 run.world()->RecallSiteCarriers(number);
             } else {
                 world->RecallBuildingCarriers(number);
@@ -290,7 +288,7 @@ void ChangeGoodsPriority(Run& run) {
     if (area.player != player) {
         return;
     }
-    std::uint8_t& priority = *(area.settings1 + good);
+    std::uint8_t& priority = area.goods_ordered[good];
     if (up) {
         if (priority == kHighest) {  // only exactly 20 stops it
             return;
@@ -315,8 +313,8 @@ void SetGoodsSetting(Run& run) {
     if (area.player != player) {
         return;
     }
-    *(area.settings2 + good) = value;
-    run.world()->ClearAreaGoodsSettings1D2(number);
+    area.goods_share[good] = value;
+    run.world()->ClearAreaGoodsMade(number);
     RefreshIfMenuShows(run, player, kMenuAreas, run.world()->ui_2d290[0], kPageGoodsSettings);
 }
 
@@ -383,9 +381,9 @@ void CastSpell(Run& run) {
     if (distance - kSpellDistanceAllowance >= g_spellCastRange[spell]) {
         return;
     }
-    run.world()->AddTimer(kEffectSpellCast, 1, player, x, y, priest, spell, 0, 0, 0);
-    run.world()->AddTimer(kEffectSpellFollowUp, static_cast<std::uint32_t>(g_table658ee4[spell]) + 1, player, x, y,
-                          priest, spell, 0, 0, 0);
+    run.world()->AddTimer(layout::TimerType::SpellEffects, 1, {player, x, y, priest, spell});
+    run.world()->AddTimer(layout::TimerType::Spell, static_cast<std::uint32_t>(g_spellTicks[spell]) + 1,
+                          {player, x, y, priest, spell});
     const Settler& after = SettlerAt(run.world(), priest);
     DebugLog(texts::kGodlyEventHappened, spell, x, y, static_cast<std::uint32_t>(after.x),
              static_cast<std::uint32_t>(after.y), g_spellCastRange[spell]);
@@ -606,10 +604,10 @@ void PrioritizeSite(Run& run) {
     if (BuildingAt(run.world(), number).owner != player) {
         return;
     }
-    run.world()->SetBuildingFlag02(number);
-    run.world()->SetBuildingFlag04(number);
-    run.world()->SetBuildingFlag10(number);
-    run.world()->SetBuildingFlag08(number);
+    run.world()->PrioritizeBoards(number);
+    run.world()->PrioritizeStones(number);
+    run.world()->PrioritizeDiggers(number);
+    run.world()->PrioritizeBuilders(number);
     run.world()->RecallCarriersOfOtherSites(number);
     RefreshIfBuildingShown(run, number);
 }
@@ -620,10 +618,10 @@ void UnprioritizeSite(Run& run) {
     if (BuildingAt(run.world(), number).owner != player) {
         return;
     }
-    run.world()->ClearBuildingFlag02(number);
-    run.world()->ClearBuildingFlag04(number);
-    run.world()->ClearBuildingFlag10(number);
-    run.world()->ClearBuildingFlag08(number);
+    run.world()->EndBoardsPriority(number);
+    run.world()->EndStonesPriority(number);
+    run.world()->EndDiggersPriority(number);
+    run.world()->EndBuildersPriority(number);
     CGameData* world = run.world();
     // The owner's open building requests (Player +0x24, settler_lists[2]).
     if (PlayerAt(world, BuildingAt(world, number).owner).settler_lists[2] != 0) {

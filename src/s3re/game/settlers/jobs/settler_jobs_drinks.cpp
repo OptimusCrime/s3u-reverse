@@ -29,7 +29,6 @@ using G = Good;
 
 constexpr std::uint8_t kTileBlockedOrFootprint = 0x09;  // layout::kTileBlocked | kTileBuildingFootprint
 constexpr std::uint8_t kTileNotFree = 0x4d;             // 0x12e: blocked, footprint, has building, owned
-constexpr std::uint8_t kTileFlag02Clear = 0xfd;
 constexpr std::uint8_t kFree = 0xff;
 constexpr std::uint32_t kSearchTries = 50;  // offset-table entries tried per search step
 constexpr std::uint32_t kRingSize = 10000;  // tile_ring2
@@ -156,7 +155,7 @@ JobResult BackToIdle(SettlerContext& ctx) {
     ctx.settler.counter = 0;
     ctx.settler.direction = 0;
     ctx.settler.frame = 0;
-    ctx.OwnTile().flags &= kTileFlag02Clear;
+    ctx.OwnTile().flags &= static_cast<std::uint8_t>(~layout::kTileClaimed);
     return JobResult::Next;
 }
 

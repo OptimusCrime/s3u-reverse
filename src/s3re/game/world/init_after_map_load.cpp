@@ -32,7 +32,7 @@ void CGameData::InitAfterMapLoad() {
     BuildMinimap();
     ClearPlayerListLengths();
     InitPlayerInfo();
-    counter_110a57c = 0;
+    economy_phase = 0;
     camera_drawn_x = kCameraNotDrawn;
     camera_drawn_y = kCameraNotDrawn;
     CenterCameraOnLocalPlayer();

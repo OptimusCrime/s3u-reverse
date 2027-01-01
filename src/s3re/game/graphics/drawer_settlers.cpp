@@ -496,7 +496,7 @@ void QueuePassengers(const Drawing& d, std::uint32_t firstOrder, std::uint32_t q
 void QueueCargo(const Drawing& d, std::uint32_t firstOrder, std::uint32_t queueRow) {
     const std::uint32_t frame = static_cast<std::uint32_t>(d.frame);
     for (std::uint32_t order = firstOrder; order < firstOrder + kCargoPlacesPerDirection; ++order) {
-        const std::uint32_t places = static_cast<std::uint32_t>(g_table659654[d.Race()]);
+        const std::uint32_t places = static_cast<std::uint32_t>(g_tradeShipPlaces[d.Race()]);
         const std::uint32_t base = (frame + d.Race() * kDirections) * kCargoPlacesPerDirection;
         const Place place = FindPlace(g_cargoPlaces, base, places, order, false);
         if (!place.found) {
