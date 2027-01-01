@@ -153,8 +153,8 @@ S3RE_METHOD(0x004febe0, CGameData::PushUiFeedback);
 S3RE_METHOD(0x00542990, CLogicThread::UpdateGroupMenu);
 
 // Chooses which special command menu the game shows for a group of settlers: 1 for a single mage of the local player;
-// for a group of one type 2 ferries, 3 trade ships, 4 war machines, 5 type 0x28, 6 and 7 pioneers (types 0x16, 0x17);
-// else 0. Probably after the group changed or was selected.
+// for a group of one type 2 ferries, 3 trade ships, 4 catapults, 5 pioneers, 6 geologists, 7 thieves; else 0. Called
+// after the group changed or was selected.
 void CLogicThread::UpdateGroupMenu(std::uint32_t group) {
     CGameData* world = this->world.get();
     const std::uint32_t count = SettlersInGroup(static_cast<std::int32_t>(group));  // (-1: no group)
