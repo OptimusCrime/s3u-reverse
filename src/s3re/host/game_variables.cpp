@@ -217,7 +217,6 @@ constinit const GameVariable<std::uint32_t> g_aiUnk7e340c{0x7e340c};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_aiMilitaryResetRequest{0x7e3410};  // raw-ok
 constinit const GameVariable<std::uint16_t> g_aiMapSizeY{0x7e3412};  // raw-ok
 constinit const GameVariable<std::uint16_t> g_aiMapSizeX{0x7e3414};  // raw-ok
-constinit const GameVariable<ai::AiHunterVector[20]> g_aiHunterVectors{0x7e3688};  // raw-ok
 constinit const GameVariable<MessageQueue*> g_aiMilitaryQueue{0x7e37c8};  // raw-ok
 constinit const GameVariable<ai::AiGroupOrders> g_aiGroupOrders{0x7e37d0};  // raw-ok
 constinit const GameVariable<ai::AiArmyState> g_aiArmyState{0x7e58c8};  // raw-ok
@@ -225,7 +224,6 @@ constinit const GameVariable<std::int32_t> g_aiEnemySearch{0x7e5de4};  // raw-ok
 constinit const GameVariable<ai::AiCommandSender> g_aiCommandSender{0x7e5de8};  // raw-ok
 constinit const GameVariable<ai::AiAgentData> g_aiCensus{0x7e5ef8};  // raw-ok
 constinit const GameVariable<std::uint32_t[20]> g_aiCatapultHuntSteps{0x7e79d0};  // raw-ok
-constinit const GameVariable<ai::AiCatapultVector[20]> g_aiCatapultVectors{0x7e7a20};  // raw-ok
 constinit const GameVariable<CGameData*> g_aiMapWorld{0x7e7b60};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_aiRebuildSettlersPending{0x7e7cc8};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_aiSkipMilitaryReset{0x7e7cc9};  // raw-ok
@@ -472,16 +470,14 @@ static_assert(sizeof(void*) != 4 || 0x7e3408 + sizeof(decltype(g_aiWorld.get()))
 static_assert(sizeof(void*) != 4 || 0x7e340c + sizeof(decltype(g_aiUnk7e340c.get())) <= 0x7e3410, "g_aiUnk7e340c overlaps g_aiMilitaryResetRequest");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e3410 + sizeof(decltype(g_aiMilitaryResetRequest.get())) <= 0x7e3412, "g_aiMilitaryResetRequest overlaps g_aiMapSizeY");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e3412 + sizeof(decltype(g_aiMapSizeY.get())) <= 0x7e3414, "g_aiMapSizeY overlaps g_aiMapSizeX");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e3414 + sizeof(decltype(g_aiMapSizeX.get())) <= 0x7e3688, "g_aiMapSizeX overlaps g_aiHunterVectors");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e3688 + sizeof(decltype(g_aiHunterVectors.get())) <= 0x7e37c8, "g_aiHunterVectors overlaps g_aiMilitaryQueue");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e3414 + sizeof(decltype(g_aiMapSizeX.get())) <= 0x7e37c8, "g_aiMapSizeX overlaps g_aiMilitaryQueue");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e37c8 + sizeof(decltype(g_aiMilitaryQueue.get())) <= 0x7e37d0, "g_aiMilitaryQueue overlaps g_aiGroupOrders");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e37d0 + sizeof(decltype(g_aiGroupOrders.get())) <= 0x7e58c8, "g_aiGroupOrders overlaps g_aiArmyState");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e58c8 + sizeof(decltype(g_aiArmyState.get())) <= 0x7e5de4, "g_aiArmyState overlaps g_aiEnemySearch");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e5de4 + sizeof(decltype(g_aiEnemySearch.get())) <= 0x7e5de8, "g_aiEnemySearch overlaps g_aiCommandSender");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e5de8 + sizeof(decltype(g_aiCommandSender.get())) <= 0x7e5ef8, "g_aiCommandSender overlaps g_aiCensus");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e5ef8 + sizeof(decltype(g_aiCensus.get())) <= 0x7e79d0, "g_aiCensus overlaps g_aiCatapultHuntSteps");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e79d0 + sizeof(decltype(g_aiCatapultHuntSteps.get())) <= 0x7e7a20, "g_aiCatapultHuntSteps overlaps g_aiCatapultVectors");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e7a20 + sizeof(decltype(g_aiCatapultVectors.get())) <= 0x7e7b60, "g_aiCatapultVectors overlaps g_aiMapWorld");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e79d0 + sizeof(decltype(g_aiCatapultHuntSteps.get())) <= 0x7e7b60, "g_aiCatapultHuntSteps overlaps g_aiMapWorld");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e7b60 + sizeof(decltype(g_aiMapWorld.get())) <= 0x7e7cc8, "g_aiMapWorld overlaps g_aiRebuildSettlersPending");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e7cc8 + sizeof(decltype(g_aiRebuildSettlersPending.get())) <= 0x7e7cc9, "g_aiRebuildSettlersPending overlaps g_aiSkipMilitaryReset");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e7cc9 + sizeof(decltype(g_aiSkipMilitaryReset.get())) <= 0x7e7ccc, "g_aiSkipMilitaryReset overlaps g_aiUnk7e7ccc");  // raw-ok
@@ -619,9 +615,7 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiPlayerSetup.get())) == 4
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiPlayer.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiLandEvaluation.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiWorld.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiHunterVectors.get())) == 320);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiMilitaryQueue.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiCatapultVectors.get())) == 320);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiMapWorld.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiFieldMapNil.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gameMainWindow.get())) == 4);
@@ -843,7 +837,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_aiMilitaryResetRequest", g_aiMilitaryResetRequest.original(), reinterpret_cast<std::uint8_t*>(g_aiMilitaryResetRequest.address()), sizeof(decltype(g_aiMilitaryResetRequest.get())), sizeof(decltype(g_aiMilitaryResetRequest.get())), nullptr},
         {"g_aiMapSizeY", g_aiMapSizeY.original(), reinterpret_cast<std::uint8_t*>(g_aiMapSizeY.address()), sizeof(decltype(g_aiMapSizeY.get())), sizeof(decltype(g_aiMapSizeY.get())), nullptr},
         {"g_aiMapSizeX", g_aiMapSizeX.original(), reinterpret_cast<std::uint8_t*>(g_aiMapSizeX.address()), sizeof(decltype(g_aiMapSizeX.get())), sizeof(decltype(g_aiMapSizeX.get())), nullptr},
-        {"g_aiHunterVectors", g_aiHunterVectors.original(), reinterpret_cast<std::uint8_t*>(g_aiHunterVectors.address()), sizeof(decltype(g_aiHunterVectors.get())), 320, WidenOf<decltype(g_aiHunterVectors.get())>()},
         {"g_aiMilitaryQueue", g_aiMilitaryQueue.original(), reinterpret_cast<std::uint8_t*>(g_aiMilitaryQueue.address()), sizeof(decltype(g_aiMilitaryQueue.get())), 4, WidenOf<decltype(g_aiMilitaryQueue.get())>()},
         {"g_aiGroupOrders", g_aiGroupOrders.original(), reinterpret_cast<std::uint8_t*>(g_aiGroupOrders.address()), sizeof(decltype(g_aiGroupOrders.get())), sizeof(decltype(g_aiGroupOrders.get())), nullptr},
         {"g_aiArmyState", g_aiArmyState.original(), reinterpret_cast<std::uint8_t*>(g_aiArmyState.address()), sizeof(decltype(g_aiArmyState.get())), sizeof(decltype(g_aiArmyState.get())), nullptr},
@@ -851,7 +844,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_aiCommandSender", g_aiCommandSender.original(), reinterpret_cast<std::uint8_t*>(g_aiCommandSender.address()), sizeof(decltype(g_aiCommandSender.get())), sizeof(decltype(g_aiCommandSender.get())), nullptr},
         {"g_aiCensus", g_aiCensus.original(), reinterpret_cast<std::uint8_t*>(g_aiCensus.address()), sizeof(decltype(g_aiCensus.get())), sizeof(decltype(g_aiCensus.get())), nullptr},
         {"g_aiCatapultHuntSteps", g_aiCatapultHuntSteps.original(), reinterpret_cast<std::uint8_t*>(g_aiCatapultHuntSteps.address()), sizeof(decltype(g_aiCatapultHuntSteps.get())), sizeof(decltype(g_aiCatapultHuntSteps.get())), nullptr},
-        {"g_aiCatapultVectors", g_aiCatapultVectors.original(), reinterpret_cast<std::uint8_t*>(g_aiCatapultVectors.address()), sizeof(decltype(g_aiCatapultVectors.get())), 320, WidenOf<decltype(g_aiCatapultVectors.get())>()},
         {"g_aiMapWorld", g_aiMapWorld.original(), reinterpret_cast<std::uint8_t*>(g_aiMapWorld.address()), sizeof(decltype(g_aiMapWorld.get())), 4, WidenOf<decltype(g_aiMapWorld.get())>()},
         {"g_aiRebuildSettlersPending", g_aiRebuildSettlersPending.original(), reinterpret_cast<std::uint8_t*>(g_aiRebuildSettlersPending.address()), sizeof(decltype(g_aiRebuildSettlersPending.get())), sizeof(decltype(g_aiRebuildSettlersPending.get())), nullptr},
         {"g_aiSkipMilitaryReset", g_aiSkipMilitaryReset.original(), reinterpret_cast<std::uint8_t*>(g_aiSkipMilitaryReset.address()), sizeof(decltype(g_aiSkipMilitaryReset.get())), sizeof(decltype(g_aiSkipMilitaryReset.get())), nullptr},

@@ -26,7 +26,6 @@ namespace s3re::game::ai {
 // The AI code reaches the game through globals set before each player's
 // turn (AI_SetCurrentPlayer and 0x551b80): g_aiWorld, g_aiPlayer,
 // g_aiPlayerData, ... in game/globals.h.
-constexpr std::size_t kAgentVectorCount = 20;  // g_aiCatapultVectors
 
 // ---------------------------------------------------------------- player setup
 // An entry of the settings table g_aiPlayerSetups (contents mostly not known).
@@ -838,25 +837,6 @@ struct AiLandEvaluation {
     void SumAllCells();
     void UpdateNextCells();
 };
-
-// An entry of a hunter vector (g_aiHunterVectors).
-struct HunterEntry {
-    std::uint32_t hunter;  // +0 the settler sent hunting
-    std::uint32_t target;  // +4 the settler it hunts, 0 = none
-};
-static_assert(sizeof(HunterEntry) == 8);
-
-// An MSVC 6 std::vector<Element> (the 20 each of g_aiHunterVectors and
-// g_aiCatapultVectors): [begin, end) the elements, [end, capacity_end) room.
-template <typename Element>
-struct AiVector {
-    std::uint32_t allocator;  // +0 the (empty) allocator object, never read
-    Element* begin;           // +4 (null while nothing was ever allocated)
-    Element* end;             // +8 (end = begin empties it)
-    Element* capacity_end;    // +c
-};
-using AiHunterVector = AiVector<HunterEntry>;
-using AiCatapultVector = AiVector<std::uint32_t>;  // settler ids
 
 // ---------------------------------------------------------------- command sender
 // g_aiCommandSender (0x7e5de8; our name, no RTTI): the thiscall `this` of

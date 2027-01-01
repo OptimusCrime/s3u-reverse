@@ -238,10 +238,8 @@ void ResetMilitary() {
     AI_ResetAgentData(Census());
     Sender()->InitBattleSpellSlots();
     for (std::uint32_t p = 0; p < kPlayers; ++p) {
-        AiHunterVector& hunters = g_aiHunterVectors.get()[p];
-        hunters.end = hunters.begin;  // erase(begin, end): nothing moves
-        AiCatapultVector& catapults = g_aiCatapultVectors.get()[p];
-        catapults.end = catapults.begin;
+        g_aiHunterVectors[p].clear();
+        g_aiCatapultVectors[p].clear();
     }
     g_aiUnk7e7ccc = 0;
     g_aiUnk7e7cd0 = 0;

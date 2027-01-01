@@ -534,9 +534,8 @@ std::uint32_t AI_ResetAgentData(AiAgentData* data) {
          {data->other_settlers, data->pioneers, data->geologists, data->thieves, data->all_settlers}) {
         std::memset(array, 0, sizeof(data->other_settlers));
     }
-    AiCatapultVector* vectors = g_aiCatapultVectors;
-    for (std::size_t k = 0; k < kAgentVectorCount; ++k) {
-        vectors[k].end = vectors[k].begin;
+    for (std::vector<std::uint32_t>& catapults : g_aiCatapultVectors) {
+        catapults.clear();
     }
     data->settlers_counted = 0;
     data->unk002 = 0;

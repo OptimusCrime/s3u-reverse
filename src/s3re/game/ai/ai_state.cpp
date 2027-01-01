@@ -126,12 +126,11 @@ void LoadChunk(CMapFile* file, std::uint32_t type, const fileformats::ChunkHeade
     file->ReleaseChunk(type, 0);
 }
 
-// 0x5963c7 / 0x5964ab: the inlined vector::erase(begin, end) of the 20
-// hunter and catapult vectors (its copy loop runs over [end, end)).
+// 0x5963c7 / 0x5964ab: the 20 players' hunters and catapults.
 void EmptyMilitaryVectors() {
     for (std::size_t p = 0; p < layout::kPlayers; ++p) {
-        g_aiHunterVectors[p].end = g_aiHunterVectors[p].begin;
-        g_aiCatapultVectors[p].end = g_aiCatapultVectors[p].begin;
+        g_aiHunterVectors[p].clear();
+        g_aiCatapultVectors[p].clear();
     }
 }
 

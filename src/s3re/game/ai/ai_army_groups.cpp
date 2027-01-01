@@ -592,10 +592,8 @@ void ai::AiGroupOrders::RebuildAssignedSettlers() {
                 }
             }
         }
-        const AiHunterVector& hunters = g_aiHunterVectors.get()[player];
-        for (const HunterEntry* entry = hunters.begin; entry != hunters.end; ++entry) {
-            const std::uint32_t hunter = entry->hunter;
-            OrderWord(settlers_with_orders, hunter) |= OrderMask(hunter);
+        for (const HunterEntry& entry : g_aiHunterVectors[player]) {
+            OrderWord(settlers_with_orders, entry.hunter) |= OrderMask(entry.hunter);
         }
     }
 }

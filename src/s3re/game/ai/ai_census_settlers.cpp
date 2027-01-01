@@ -51,6 +51,8 @@
 namespace s3re::game {
 
 using namespace ai;
+
+std::vector<std::uint32_t> g_aiCatapultVectors[20];
 using layout::kPlayers;
 
 namespace {
@@ -84,51 +86,10 @@ void ClearCounts(AiAgentData* census) {
     std::memset(census->geologists, 0, sizeof(census->geologists));
     std::memset(census->thieves, 0, sizeof(census->thieves));
     std::memset(census->all_settlers, 0, sizeof(census->all_settlers));
-    for (AiCatapultVector& catapults : g_aiCatapultVectors.get()) {
-        catapults.end = catapults.begin;  // erase(begin, end): nothing moves
+    for (std::vector<std::uint32_t>& catapults : g_aiCatapultVectors) {
+        catapults.clear();
     }
     census->settlers_counted = 0;
-}
-
-// 0x55bbac..0x55bd18: the vector's insert(end(), 1, settler).
-void AppendCatapult(AiCatapultVector& vector, std::uint32_t settler) {
-    std::uint32_t* const end = vector.end;
-    const auto room = static_cast<std::uint32_t>(vector.capacity_end - end);
-    if (room >= 1) {
-        if (end != nullptr) {
-            *end = settler;  // UninitializedFillPtrs 0x55c020
-        }
-        ++vector.end;
-        return;
-    }
-    std::uint32_t* const begin = vector.begin;
-    const auto size = [&]() {  // AI::PtrVector::size 0x55bfc0
-        return vector.begin == nullptr ? 0u : static_cast<std::uint32_t>(vector.end - vector.begin);
-    };
-    std::uint32_t grow = 1;
-    if (begin != nullptr) {
-        const auto used = static_cast<std::uint32_t>(end - begin);
-        if (used > 1) {
-            grow = used;
-        }
-    }
-    const auto capacity = static_cast<std::int32_t>(size() + grow);
-    auto* const block = static_cast<std::uint32_t*>(
-        msvc6::GameOperatorNew(static_cast<std::uint32_t>(capacity < 0 ? 0 : capacity) * sizeof(std::uint32_t)));
-    std::uint32_t* out = block;
-    for (const std::uint32_t* in = begin; in != end; ++in, ++out) {  // UninitializedCopyPtrs 0x55bff0
-        if (out != nullptr) {
-            *out = *in;
-        }
-    }
-    if (out != nullptr) {
-        *out = settler;
-    }
-    msvc6::GameOperatorDelete(begin);
-    vector.capacity_end = block + capacity;
-    const std::uint32_t oldSize = size();
-    vector.begin = block;
-    vector.end = block + oldSize + 1;
 }
 
 void CountSettler(AiAgentData* census, std::uint32_t id) {
@@ -145,7 +106,7 @@ void CountSettler(AiAgentData* census, std::uint32_t id) {
         case SettlerType::Geologist: ++census->geologists[owner]; break;
         case SettlerType::Thief: ++census->thieves[owner]; break;
         case SettlerType::Pioneer: ++census->pioneers[owner]; break;
-        case SettlerType::Catapult: AppendCatapult(g_aiCatapultVectors.get()[owner], id); break;
+        case SettlerType::Catapult: g_aiCatapultVectors[owner].push_back(id); break;
         default: ++census->other_settlers[owner]; break;
         }
     }

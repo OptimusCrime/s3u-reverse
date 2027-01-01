@@ -80,6 +80,7 @@
 #include "system/program.h"
 #include "msvc6/format.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -206,58 +207,46 @@ void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player)
     }
     orders.settlers_with_orders[settler >> 5] &= ~(1u << (settler & 31));
     // 0x590e42..0x590e90: its own hunter entry erased
-    AiHunterVector& own = g_aiHunterVectors.get()[player];
-    const HunterEntry* const end = own.end;
-    for (HunterEntry* at = own.begin; at < end; ++at) {
-        if (at->hunter != settler) {
-            continue;
-        }
-        const HunterEntry* const last = own.end;
-        for (HunterEntry* next = at + 1; next != last; ++next) {
-            next[-1] = *next;
-        }
-        --own.end;
-        break;
+    std::vector<HunterEntry>& own = g_aiHunterVectors[player];
+    const auto entry =
+        std::find_if(own.begin(), own.end(), [settler](const HunterEntry& one) { return one.hunter == settler; });
+    if (entry != own.end()) {
+        own.erase(entry);
     }
     // 0x590e96..0x590ef1: hunters after it stop
     for (std::uint32_t p = 0; p < kPlayers; ++p) {
         if (!IsComputer(p)) {
             continue;
         }
-        const AiHunterVector& hunters = g_aiHunterVectors.get()[p];
-        for (HunterEntry* entry = hunters.begin; entry < hunters.end; ++entry) {
-            if (entry->target == settler) {
-                entry->target = 0;
+        for (HunterEntry& hunter : g_aiHunterVectors[p]) {
+            if (hunter.target == settler) {
+                hunter.target = 0;
                 break;
             }
         }
     }
     if (type == Value(SettlerType::Catapult)) {
         // 0x590efe..0x591031: erased from the catapult vector
-        AiCatapultVector& catapults = g_aiCatapultVectors.get()[player];
-        for (std::uint32_t* at = catapults.begin; at < catapults.end; ++at) {
-            const std::uint32_t value = *at;
-            if (value != settler) {
+        std::vector<std::uint32_t>& catapults = g_aiCatapultVectors[player];
+        for (std::size_t k = 0; k < catapults.size(); ++k) {
+            if (catapults[k] != settler) {
                 continue;
             }
-            const std::uint32_t size =
-                catapults.begin == nullptr ? 0 : static_cast<std::uint32_t>(catapults.end - catapults.begin);
-            LogDebugString(texts::kAiDeleteCatapult, value, at, catapults.begin, catapults.end, size);
+            const std::uint32_t* const first = catapults.data();
+            LogDebugString(texts::kAiDeleteCatapult, settler, first + k, first, first + catapults.size(),
+                           static_cast<std::uint32_t>(catapults.size()));
             for (std::uint32_t p = 0; p < kPlayers; ++p) {
                 if (!IsComputer(p)) {
                     continue;
                 }
                 for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
-                    if (orders.group_targets[p][group].prey == *at) {
+                    if (orders.group_targets[p][group].prey == settler) {
                         ResetUnitGroup(p, group);
                     }
                 }
             }
-            const std::uint32_t* const last = catapults.end;
-            for (std::uint32_t* next = at + 1; next != last; ++next) {
-                next[-1] = *next;
-            }
-            --catapults.end;  // (the walk goes on at at + 1: the moved-up entry is skipped)
+            // (The walk goes on at k + 1: the entry that moves up is skipped, as in the original.)
+            catapults.erase(catapults.begin() + static_cast<std::ptrdiff_t>(k));
         }
         return;
     }

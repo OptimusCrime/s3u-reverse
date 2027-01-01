@@ -53,6 +53,8 @@
 namespace s3re::game {
 
 using namespace ai;
+
+std::vector<HunterEntry> g_aiHunterVectors[20];
 using layout::kPlayers;
 
 namespace {
@@ -83,10 +85,9 @@ AiGroupOrders* AI_Army_Reset(AiGroupOrders* self) {
     for (std::uint32_t& bits : self->settlers_with_orders) {
         bits = 0;
     }
-    AiHunterVector* hunters = g_aiHunterVectors;
     for (std::size_t p = 0; p < kPlayers; ++p) {
         self->highest_group[p] = 0;
-        hunters[p].end = hunters[p].begin;  // the vector's clear()
+        g_aiHunterVectors[p].clear();
         self->gather_buildings[p] = 0;
         self->thief_cursors[p] = 0;
         for (std::size_t group = 0; group < kUnitGroups; ++group) {
@@ -129,34 +130,24 @@ std::uint32_t ai::AiGroupOrders::GroupFightingShareAbove(std::uint32_t player, s
 // Purpose: Drops the hunters of a computer player whose prey is gone or
 // has left the player's land, so that they can get new orders.
 void ai::AiGroupOrders::PruneHunters(std::uint32_t player) {
-    AiHunterVector& hunters = g_aiHunterVectors.get()[player];
-    HunterEntry* entry = hunters.begin;
-    if (hunters.begin >= hunters.end) {
-        return;
-    }
-    do {
-        if (entry->target != 0) {
+    std::vector<HunterEntry>& hunters = g_aiHunterVectors[player];
+    for (std::size_t k = 0; k < hunters.size(); ++k) {
+        const HunterEntry entry = hunters[k];
+        if (entry.target != 0) {
             const CGameData* world = g_aiMapWorld;
-            const layout::Settler& prey = world->settlers[entry->target];  // (not range-checked)
+            const layout::Settler& prey = world->settlers[entry.target];  // (not range-checked)
             const std::uint16_t area = (&world->tiles[0][0])[prey.x * layout::kMapRowTiles + prey.y].area;
             if (world->areas[area].player == player) {
-                ++entry;
                 continue;  // still on the player's land
             }
         }
-        const std::uint32_t hunter = entry->hunter;
-        if (hunter >= kOrderBits) {
+        if (entry.hunter >= kOrderBits) {
             msvc6::ThrowBitsetPosition();
         }
-        settlers_with_orders[hunter >> 5] &= ~(1u << (hunter & 31));
-        // The vector's erase(entry): the rest moves down one place.
-        const HunterEntry* const end = hunters.end;
-        for (HunterEntry* moved = entry + 1; moved != end; ++moved) {
-            moved[-1] = *moved;
-        }
-        --hunters.end;
-        ++entry;  // original quirk: skips the entry that moved into this slot
-    } while (entry < hunters.end);
+        settlers_with_orders[entry.hunter >> 5] &= ~(1u << (entry.hunter & 31));
+        // Original quirk: the walk skips the entry that moves into this place.
+        hunters.erase(hunters.begin() + static_cast<std::ptrdiff_t>(k));
+    }
 }
 
 }  // namespace s3re::game

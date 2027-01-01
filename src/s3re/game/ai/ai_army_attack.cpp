@@ -341,45 +341,6 @@ bool IsHunterType(SettlerType type) {
     }
 }
 
-// 0x5938cc..0x593abd: the vector's insert(end(), 1, entry) (MSVC 6), with
-// the original's capacity arithmetic and null checks.
-void AppendHunter(AiHunterVector& hunters, const HunterEntry& entry) {
-    HunterEntry* const end = hunters.end;
-    const auto room = static_cast<std::uint32_t>(hunters.capacity_end - end);
-    if (room >= 1) {
-        if (end != nullptr) {
-            *end = entry;  // std::_Construct 0x596650
-        }
-        ++hunters.end;
-        return;
-    }
-    HunterEntry* const begin = hunters.begin;
-    const auto size = static_cast<std::uint32_t>(end - begin);
-    std::uint32_t grow = 1;
-    if (begin != nullptr && size > 1) {
-        grow = size;
-    }
-    std::int32_t capacity = static_cast<std::int32_t>(grow + (begin == nullptr ? 0 : size));
-    const std::int32_t allocated = capacity < 0 ? 0 : capacity;
-    auto* const block =
-        static_cast<HunterEntry*>(msvc6::GameOperatorNew(static_cast<std::uint32_t>(allocated) * sizeof(HunterEntry)));
-    HunterEntry* out = block;
-    for (const HunterEntry* in = begin; in != end; ++in, ++out) {
-        if (out != nullptr) {
-            *out = *in;
-        }
-    }
-    if (out != nullptr) {
-        *out = entry;  // std::_Construct 0x596650
-    }
-    msvc6::GameOperatorDelete(begin);
-    hunters.capacity_end = block + capacity;
-    const std::uint32_t oldSize =
-        hunters.begin == nullptr ? 0 : static_cast<std::uint32_t>(hunters.end - hunters.begin);
-    hunters.begin = block;
-    hunters.end = block + oldSize + 1;
-}
-
 // 0x593ad0 / 0x593bd0: the enemies' settlers of one list in the player's land
 // get hunters.
 void HuntEnemies(AiGroupOrders* self, std::uint32_t player, SettlerType type) {
@@ -657,9 +618,8 @@ void ai::AiGroupOrders::AttackEnemyCatapults(std::uint32_t player) {
                 continue;
             }
         }
-        const AiCatapultVector& catapults = g_aiCatapultVectors.get()[other];
-        for (const std::uint32_t* entry = catapults.begin; entry != catapults.end; ++entry) {
-            HandleEnemyCatapult(player, *entry);
+        for (const std::uint32_t catapult : g_aiCatapultVectors[other]) {
+            HandleEnemyCatapult(player, catapult);
         }
     }
 }
@@ -686,28 +646,28 @@ void AI_RecruitGeologistsAndThieves(ai::AiGroupOrders* /*ecx*/) {
 // Purpose: Sends a hunter (a free one, or a soldier taken from a unit
 // group) after an enemy thief or mage in a computer player's land.
 void ai::AiGroupOrders::SendHunter(std::uint32_t player, std::uint32_t prey) {
-    AiHunterVector& hunters = g_aiHunterVectors.get()[player];
+    std::vector<HunterEntry>& hunters = g_aiHunterVectors[player];
     std::int32_t nearest = kFarthest;
     std::uint32_t freeHunter = 0;
     HunterEntry* freeEntry = nullptr;
-    for (HunterEntry* entry = hunters.begin; entry < hunters.end; ++entry) {
+    for (HunterEntry& entry : hunters) {
         const layout::Settler& target = SettlerAt(g_aiMapWorld, prey);
-        if (entry->target == prey) {
-            SendMoveSettler(player, entry->hunter, target.x, target.y);
+        if (entry.target == prey) {
+            SendMoveSettler(player, entry.hunter, target.x, target.y);
             return;
         }
-        if (entry->target != 0) {
-            const layout::Settler& other = SettlerAt(g_aiMapWorld, entry->target);
+        if (entry.target != 0) {
+            const layout::Settler& other = SettlerAt(g_aiMapWorld, entry.target);
             if (DistanceBetween(target.x, target.y, other.x, other.y) < kHuntersNear) {
                 return;
             }
             continue;
         }
-        const layout::Settler& hunter = SettlerAt(g_aiMapWorld, entry->hunter);
+        const layout::Settler& hunter = SettlerAt(g_aiMapWorld, entry.hunter);
         const std::int32_t distance = DistanceBetween(target.x, target.y, hunter.x, hunter.y);
         if (distance < nearest) {
-            freeEntry = entry;
-            freeHunter = entry->hunter;
+            freeEntry = &entry;
+            freeHunter = entry.hunter;
             nearest = distance;
         }
     }
@@ -749,7 +709,7 @@ void ai::AiGroupOrders::SendHunter(std::uint32_t player, std::uint32_t prey) {
     --length;
     const layout::Settler& target = SettlerAt(g_aiMapWorld, prey);
     SendMoveSettler(player, hunter, target.x, target.y);
-    AppendHunter(hunters, HunterEntry{hunter, prey});
+    hunters.push_back(HunterEntry{hunter, prey});
 }
 
 // Purpose: Sends hunters after enemy thieves in a computer player's land.

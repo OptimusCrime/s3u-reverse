@@ -171,19 +171,6 @@ void SetComputerPlayersSlopes() {
     }
 }
 
-template <typename Vector>
-void EmptyVector(Vector& vector) {
-    vector.begin = nullptr;
-    vector.end = nullptr;
-    vector.capacity_end = nullptr;
-}
-
-template <typename Vector>
-void FreeVector(Vector& vector) {
-    msvc6::GameOperatorDelete(vector.begin);
-    EmptyVector(vector);
-}
-
 void CreateComputerPlayersObjects() {
     SetComputerPlayersSlopes();
     AI_Census_Construct(&g_aiCensus);
@@ -191,21 +178,6 @@ void CreateComputerPlayersObjects() {
     g_aiEnemySearch = kFirstEnemySearch;
     AI_ArmyState_ArmyState(&g_aiArmyState);
     AI_Army_Army(&g_aiGroupOrders);
-    for (ai::AiHunterVector& hunters : g_aiHunterVectors.get()) {
-        EmptyVector(hunters);
-    }
-    for (ai::AiCatapultVector& catapults : g_aiCatapultVectors.get()) {
-        EmptyVector(catapults);
-    }
-}
-
-void DestroyComputerPlayersObjects() {
-    for (ai::AiCatapultVector& catapults : g_aiCatapultVectors.get()) {
-        FreeVector(catapults);
-    }
-    for (ai::AiHunterVector& hunters : g_aiHunterVectors.get()) {
-        FreeVector(hunters);
-    }
 }
 
 }  // namespace
@@ -224,7 +196,6 @@ void CreateGlobalObjects() {
 
 // Purpose: Destroys the game's global objects at the end of the program.
 void DestroyGlobalObjects() {
-    DestroyComputerPlayersObjects();
     for (PlayerInfo& player : g_playerInfo.get()) {
         std::destroy_at(&player.name);
     }
