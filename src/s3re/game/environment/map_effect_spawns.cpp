@@ -1,43 +1,7 @@
-// Map effects made by settler jobs and soldiers (UpdateSettlers callees,
-// package B). The effect table and the make functions are in
-// map_effects.cpp; this file adds the remaining spawn functions, the record
-// reset and the removal of effects.
+// Map effects made by settler jobs and soldiers, and the removal of effects (the table: map_effects.cpp).
 //
-// MapEffect::Reset (0x00543fd0): thiscall on a record: like the default
-//   constructor, but also +0x30 = 0, +0x39 = 0xff and the list links
-//   +0x40..+0x48 = 0. EAX = 0 (callers ignore it). ret.
-// MapEffects::Unlink (0x00545e40): (slot): takes the record out of its
-//   cell list: previous record's next (SetLinks(list, -1, next)) or the
-//   cell head = next; next record's previous (SetLinks(list, previous,
-//   -1)); then SetLinks(0, 0, 0) on the record. EAX = 0. ret 4.
-// MapEffects::RemoveMatching (0x00545c80): (kind, id, x, y): removes
-//   (Unlink + Reset) every effect whose byte +0x3a equals `kind` (full
-//   dword compare) and whose word +0x3c, sign-extended, equals `id`: only
-//   in the cell list of (x, y) (CellOfPosition), or, if x or y is -1, in
-//   all records 0..slots used (record 0 included). Caller CrushBuilding
-//   0x4d9250. EAX not used. ret 0x10.
-// The spawn functions are thiscall on the table (a1 = the start tick, then
-// positions in pixels and four values passed through; see the code for the
-// exact make-function arguments, read off the push sequences):
-//   0x545150 (SpawnArrow; UpdateSoldier), 0x5453f0 (SpawnProjectile1):
-//     a flight from (a2, a3) to (a6, a7) in three stages, with a direction
-//     graphics id per octant of (dx, dy); 0x5453f0 adds start/end effects.
-//   0x5458d0 (SpawnProjectile0), 0x545730 (SpawnProjectile2): other flight
-//     shapes (one stage for 0x545730) with start/end effects.
-//   The flight time n = _ftol(sqrt(dx*dx + dy*dy) * K) with K a double in
-//   S3.EXE's data (0x65a1c0, 0x65a1c8, 0x65a1d0), and an arc height from
-//   (dx*dx + 4*dy*dy) / 12000 (or / 1500). The x87 code runs at the
-//   thread's default control word (53-bit precision, round to nearest),
-//   so plain double arithmetic in the same order gives the same results;
-//   _ftol truncates (via a 64-bit integer: NaN and huge values give 0 in
-//   EAX). EAX: the flight time plus the tick offset (callers use it).
-//   0x545b90 (SpawnProjectile; WalkSettler): (a1, kind, b3..b10) calls
-//     0x5458d0 / 0x5453f0 / 0x545730 / Spawn_545860 for kind 0..3 with
-//     (a1, b3..b10) and returns their EAX; 0 for other kinds.
-//   0x544630, 0x5449f0: effects with offsets from small tables the
-//     original builds on its stack, indexed by a3 + 2 * a2 (0..7) or
-//     a3 + 4 * a2 (0..15); other indices read other stack data and are not
-//     reproduced (callers pass a race 0..3 and a small variant).
+// The spawn functions take the start tick, positions in pixels and values they pass through. A flight takes (distance * K)
+// ticks, its arc is (dx*dx + 4*dy*dy) / 12000 (or / 1500) high; they return the flight time plus a few ticks.
 
 #include "game/environment/map_effects.h"
 #include "game/layout.h"
@@ -71,28 +35,27 @@ constexpr U kAnyPosition = 0xffffffffu;
 constexpr U Graphics(U file, U frame) { return file << 16 | frame; }
 
 // The graphics of the effects made here.
-constexpr U kArrowGraphics = Graphics(1, 100);       // 0x10064, + 0..5 by direction (0x545150)
-constexpr U kProjectile1Graphics = Graphics(22, 8);  // 0x160008, + 0..5 by direction (0x5453f0)
-constexpr U kProjectile0Graphics = Graphics(12, 8);  // 0xc0008 (0x5458d0)
-constexpr U kProjectile2Graphics = Graphics(32, 8);  // 0x200008 (0x545730)
+constexpr U kArrowGraphics = Graphics(1, 100);       // 0x10064, + 0..5 by direction
+constexpr U kProjectile1Graphics = Graphics(22, 8);  // 0x160008, + 0..5 by direction
+constexpr U kProjectile0Graphics = Graphics(12, 8);  // 0xc0008
+constexpr U kProjectile2Graphics = Graphics(32, 8);  // 0x200008
 constexpr U kImpactGraphics = Graphics(13, 49);      // 0xd0031, where a projectile lands
 constexpr U kSparkGraphics = Graphics(13, 42);       // 0xd002a, sparks / chips of a worker's tool
-constexpr U kToolGraphics = Graphics(13, 43);        // 0xd002b, tool effect of 0x5449f0, variants 0 and 1
+constexpr U kToolGraphics = Graphics(13, 43);  // 0xd002b, tool effect of MapEffects::Spawn_5449f0, variants 0 and 1
 static_assert(kArrowGraphics == 0x10064 && kProjectile1Graphics == 0x160008 && kProjectile0Graphics == 0xc0008 &&
               // noqa-style: graphics ids
               kProjectile2Graphics == 0x200008 && kImpactGraphics == 0xd0031 && kSparkGraphics == 0xd002a &&
               kToolGraphics == 0xd002b);  // noqa-style: graphics ids
 
-// Arc height = (dx*dx + 4*dy*dy) / divisor: a flat arc for arrows and most
-// projectiles, a high one for 0x5458d0.
+// Arc height = (dx*dx + 4*dy*dy) / divisor: a flat arc for arrows and most projectiles, a high one for
+// MapEffects::SpawnProjectile0.
 constexpr std::int32_t kFlatArcDivisor = 12000;
 constexpr std::int32_t kHighArcDivisor = 1500;
 
-// Signed division by 256 rounding towards zero (cdq; and edx, 0xff; add;
-// sar 8) of a 32-bit product that wraps like the original's.
+// Signed division by 256 rounding towards zero of a product that wraps in 32 bits.
 U Div256(U product) { return static_cast<U>(static_cast<std::int32_t>(product) / 256); }
 
-// |v| as the original's cdq/xor/sub (INT_MIN stays INT_MIN).
+// |v| (INT_MIN stays INT_MIN).
 U Abs(U v) { return static_cast<std::int32_t>(v) < 0 ? 0u - v : v; }
 
 // _ftol(sqrt((double)(int32)squares) * factor), factor read from S3.EXE's data.
@@ -120,8 +83,8 @@ Flight MakeFlight(U a2, U a3, U a6, U a7, std::int32_t divisor, const double& fa
     return f;
 }
 
-// The graphics id of a three-stage flight by direction: `base` + 0..5
-// (kArrowGraphics.. for arrows, kProjectile1Graphics.. for 0x5453f0).
+// The graphics id of a three-stage flight by direction: `base` + 0..5 (kArrowGraphics.. for arrows,
+// kProjectile1Graphics.. for MapEffects::SpawnProjectile1).
 U DirectionGraphics(const Flight& f, U base) {
     const U adx = Abs(f.dx), twice = Abs(f.dy) + Abs(f.dy);
     const bool steep = static_cast<std::int32_t>(adx) <= static_cast<std::int32_t>(twice);
@@ -132,9 +95,8 @@ U DirectionGraphics(const Flight& f, U base) {
     return !steep ? base + 1 : down ? base + 0 : base + 2;
 }
 
-// The three stages of an arrow-like flight (0x545150, 0x5453f0): the first
-// quarter of the way, the middle half along the arc, the last quarter (in
-// 256ths: 64, 128, 192). EAX = the last Add's.
+// The three stages of an arrow-like flight: the first quarter of the way, the middle half along the arc, the last quarter (in
+// 256ths: 64, 128, 192).
 U ThreeStages(MapEffectTable* self, U tick, const Flight& f, U g, U a2, U a3, U a4, U a5, U a6, U a7, U a8, U a9) {
     const U p1x = Div256(f.dx * 64) + a2, p2x = Div256(f.dx * 192) + a2;
     const U lift = Div256(f.arc * 64);
@@ -163,7 +125,7 @@ void EndEffects(MapEffectTable* self, U tick, U time, U startKind, U endKind, U 
 
 }  // namespace
 
-// Purpose: Empties a map effect record when its effect is removed (all fields back to "unused").
+// 0x543fd0: Empties a map effect record when its effect is removed (all fields back to "unused").
 std::uint32_t layout::MapEffect::Reset() {
     start_tick = 0;
     duration = 0;
@@ -191,7 +153,7 @@ std::uint32_t layout::MapEffect::Reset() {
     return 0;
 }
 
-// Purpose: Takes a map effect out of the list of its map block (before the record is freed).
+// 0x545e40: Takes a map effect out of the list of its map block (before the record is freed).
 std::uint32_t layout::MapEffectTable::Unlink(std::uint32_t slot) {
     MapEffect& record = records[slot];
     const U previous = record.previous;
@@ -209,8 +171,8 @@ std::uint32_t layout::MapEffectTable::Unlink(std::uint32_t slot) {
     return record.SetLinks(0, 0, 0);
 }
 
-// Purpose: Removes the map effects that belong to something that goes away (matched by kind and id,
-// probably a building being crushed), looking only near its position when one is given.
+// 0x545c80: Removes the map effects that belong to something that goes away (matched by kind and id, probably a
+// building being crushed), looking only near its position when one is given.
 void layout::MapEffectTable::RemoveMatching(std::uint32_t kind, std::uint32_t id, std::uint32_t x, std::uint32_t y) {
     auto matches = [&](const MapEffect& r) {
         return r.source_kind == kind &&
@@ -239,16 +201,16 @@ void layout::MapEffectTable::RemoveMatching(std::uint32_t kind, std::uint32_t id
     }
 }
 
-// Purpose: Shows an arrow flying from a bowman to its target (three flight stages, the graphics
-// chosen by direction); returns how long the flight takes plus 10 ticks.
+// 0x545150: Shows an arrow flying from a bowman to its target (three flight stages, the graphics chosen by direction);
+// returns how long the flight takes plus 10 ticks.
 void layout::MapEffectTable::SpawnArrow(U a1, U a2, U a3, U a4, U a5, U a6, U a7, U a8, U a9) {
     const U tick = a1 + 10;
     const Flight f = MakeFlight(a2, a3, a6, a7, kFlatArcDivisor, g_flightFactor05);
     ThreeStages(this, tick, f, DirectionGraphics(f, kArrowGraphics), a2, a3, a4, a5, a6, a7, a8, a9);
 }
 
-// Purpose: Shows a thrown object (kProjectile1Graphics + direction) flying in three stages, with
-// an effect where it starts and where it lands; returns the flight time plus 3 ticks.
+// 0x5453f0: Shows a thrown object (kProjectile1Graphics + direction) flying in three stages, with an effect where it
+// starts and where it lands; returns the flight time plus 3 ticks.
 std::uint32_t layout::MapEffectTable::SpawnProjectile1(U a1, U a2, U a3, U a4, U a5, U a6, U a7, U a8, U a9) {
     const U tick = a1 + 3;
     const Flight f = MakeFlight(a2, a3, a6, a7, kFlatArcDivisor, g_flightFactor05);
@@ -257,8 +219,8 @@ std::uint32_t layout::MapEffectTable::SpawnProjectile1(U a1, U a2, U a3, U a4, U
     return f.time + 3;
 }
 
-// Purpose: Shows a thrown object (kProjectile0Graphics) on a high arc in three stages, with start
-// and landing effects; returns the flight time plus 2 ticks.
+// 0x5458d0: Shows a thrown object (kProjectile0Graphics) on a high arc in three stages, with start and landing effects;
+// returns the flight time plus 2 ticks.
 std::uint32_t layout::MapEffectTable::SpawnProjectile0(U a1, U a2, U a3, U a4, U a5, U a6, U a7, U a8, U a9) {
     const U tick = a1 + 2;
     const Flight f = MakeFlight(a2, a3, a6, a7, kHighArcDivisor, g_flightFactor0);
@@ -279,8 +241,8 @@ std::uint32_t layout::MapEffectTable::SpawnProjectile0(U a1, U a2, U a3, U a4, U
     return f.time + 2;
 }
 
-// Purpose: Shows a thrown object (kProjectile2Graphics) in one arc, with start and landing effects;
-// returns the flight time plus 8 ticks.
+// 0x545730: Shows a thrown object (kProjectile2Graphics) in one arc, with start and landing effects; returns the flight
+// time plus 8 ticks.
 std::uint32_t layout::MapEffectTable::SpawnProjectile2(U a1, U a2, U a3, U a4, U a5, U a6, U a7, U a8, U a9) {
     const U tick = a1 + 8;
     const Flight f = MakeFlight(a2, a3, a6, a7, kFlatArcDivisor, g_flightFactor2);
@@ -291,8 +253,8 @@ std::uint32_t layout::MapEffectTable::SpawnProjectile2(U a1, U a2, U a3, U a4, U
     return f.time + 8;
 }
 
-// Purpose: Shows something a settler throws or shoots while walking (kind 0..3 picks the flight
-// shape); returns how long it takes.
+// 0x545b90: Shows something a settler throws or shoots while walking (kind 0..3 picks the flight shape); returns how
+// long it takes.
 std::uint32_t layout::MapEffectTable::SpawnProjectile(U a1, U kind, U b3, U b4, U b5, U b6, U b7, U b8, U b9, U b10) {
     switch (kind) {
     case 0: return SpawnProjectile0(a1, b3, b4, b5, b6, b7, b8, b9, b10);
@@ -305,8 +267,8 @@ std::uint32_t layout::MapEffectTable::SpawnProjectile(U a1, U kind, U b3, U b4, 
 
 namespace {
 
-// The stack tables of 0x544630, indexed by a3 + 2 * a2 (0..7; a2 the race,
-// a3 the variant). Times in ticks, offsets in pixels.
+// The values of MapEffects::Spawn_544630, indexed by a3 + 2 * a2 (a2 the race, a3 the variant). Times in ticks, offsets in
+// pixels.
 constexpr U kWorkGraphics[8] = {Graphics(13, 37), Graphics(13, 36), Graphics(23, 37), Graphics(23, 36),
                                 Graphics(33, 39), Graphics(33, 38), Graphics(43, 40), Graphics(43, 39)};
 static_assert(kWorkGraphics[0] == 0xd0025 && kWorkGraphics[3] == 0x170024 && kWorkGraphics[5] == 0x210026 &&
@@ -315,13 +277,12 @@ constexpr U kWorkFrames[8] = {25, 25, 25, 25, 25, 25, 25, 25};
 constexpr U kWorkStart[8] = {50, 50, 70, 50, 50, 50, 50, 50};
 constexpr U kWorkKinds[8] = {94, 88, 90, 110, 120, 102, 94, 88};
 constexpr U kWorkSparkDelay[8] = {35, 38, 41, 25, 25, 36, 35, 38};
-// Where the sparks fly, relative to the worker (x, y); added as wrapping
-// 32-bit values like the original's.
+// Where the sparks fly, relative to the worker (x, y).
 constexpr std::int32_t kWorkOffsets[8][2] = {{-38, -70}, {-38, -72}, {-26, -39}, {-27, -42},
                                              {-31, -65}, {-41, -41}, {-24, -82}, {-32, -82}};
 
-// The stack tables of 0x5449f0, indexed by a3 + 4 * a2 (0..15; a2 the race,
-// a3 the variant 0..3, of which only 0..2 have values for races 1..3).
+// The offsets of MapEffects::Spawn_5449f0, indexed by a3 + 4 * a2 (a2 the race, a3 the variant 0..3, of which only 0..2 have
+// values for races 1..3).
 constexpr std::int32_t kToolOffsets[16][2] = {{-37, -14}, {-33, -14}, {-15, -39}, {-17, -37}, {-27, -7},  {-34, -4},
                                               {34, -17},  {0, 0},     {-29, 2},   {-34, -1},  {-10, -20}, {0, 0},
                                               {-43, -17}, {-43, -13}, {36, -66},  {0, 0}};
@@ -336,8 +297,8 @@ U AddOffset(U base, std::int32_t offset) { return base + static_cast<U>(offset);
 
 }  // namespace
 
-// Purpose: Shows a worker's tool animation with sparks or chips flying off (graphics by race), e.g. a
-// stonecutter or smith at work; the variant a3 picks one of two motions.
+// 0x544630: Shows a worker's tool animation with sparks or chips flying off (graphics by race), e.g. a stonecutter or
+// smith at work; the variant a3 picks one of two motions.
 void layout::MapEffectTable::Spawn_544630(U a1, U a2, U a3, U a4, U a5, U a6, U a7, U a8) {
     const U i = a3 + 2 * a2;
     const U frames = kWorkFrames[i], start = kWorkStart[i], graphics = kWorkGraphics[i];
@@ -360,8 +321,8 @@ void layout::MapEffectTable::Spawn_544630(U a1, U a2, U a3, U a4, U a5, U a6, U 
     this->Add(&effect);
 }
 
-// Purpose: Shows a worker's tool effect (kToolGraphics, or sparks kSparkGraphics for variants 2
-// and 3) at an offset that depends on the race and the variant.
+// 0x5449f0: Shows a worker's tool effect (kToolGraphics, or sparks kSparkGraphics for variants 2 and 3) at an offset
+// that depends on the race and the variant.
 void layout::MapEffectTable::Spawn_5449f0(U a1, U a2, U a3, U a4, U a5, U a6, U a7, U a8) {
     const U i = a3 + 4 * a2;
     const U x = AddOffset(a5, kToolOffsets[i][0]), y = AddOffset(a6, kToolOffsets[i][1]);

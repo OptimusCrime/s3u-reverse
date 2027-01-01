@@ -1,56 +1,6 @@
-// Mine and terrain helpers of the settler jobs (UpdateSettlers callees,
-// package B).
-//
-// CGameData::TileSlope (0x004faa70): (x, y) -> the steepness at a tile:
-//   the largest absolute height difference (tile byte +0x4) between
-//   opposite neighbours: (x+1, y) / (x-1, y), (x, y+1) / (x, y-1),
-//   (x+1, y+1) / (x-1, y-1). 0 unless 1 <= x, y < map size - 1 (unsigned;
-//   map size 0 makes the limit 0xffffffff). Callers compare it with 7
-//   (UpdateSettlers' work jobs, the AI 0x5540f0, 0x599a30). ret 8.
-// The mines (building types): coal 7, gold 8, iron 9, gem 37 (0x25),
-// sulfur 29 (0x1d) and the Amazon sulfur mine 56 (0x38), which behaves like
-// the sulfur mine. Each has its own four miner jobs (MinerEat*, MinerDig*,
+// The miners' jobs, and how steep a tile is. The mines are coal (building type 7), gold 8, iron 9, sulfur 29, gem 37 and the
+// Amazon sulfur mine 56, which behaves like the sulfur mine. Each has its own four miner jobs (MinerEat*, MinerDig*,
 // MinerFoundNothing*, MinerFound*; re/enums.md).
-//
-// CGameData::MinerJobEnter (0x004f9a00): (settler): a miner goes into his
-//   mine: job (+0xe) by the mine's building type: coal -> MinerEatCoalMine
-//   (85, 0x55), gold -> 86 (0x56), iron -> 87 (0x57), gem -> 216 (0xd8),
-//   sulfur -> 217 (0xd9), others unchanged (jump table); the building's
-//   byte +0x19 += 1 (miners inside?), byte +0x1a = 0, words +0x30/+0x32 =
-//   0; the settler leaves its tile (tile settler word = 0), counter +0xc =
-//   0, byte +0x17 = 10. EAX = world + settler * 0x40 (the original's
-//   register; UpdateSettlers overwrites it). ret 4. Caller: UpdateSettlers
-//   (the MinerEnter* jobs of the miner, settler type 10).
-// CGameData::MinerJobFood (0x004f9b80): (settler): if the miner's food
-//   level (byte +0x17) is 0, he eats from the mine's input slots in the
-//   mine type's order (coal: 3, 2, 1; gold: 1, 3, 2; iron: 2, 1, 3; gem:
-//   1, 3, 2; sulfur: 1, 2, only two tries): the first slot with goods
-//   (BuildingPileHasGoods) gives one unit (PileIncAmountLeaving,
-//   TakeGoodFromPile, SubtractPlayerCounter of the pile's goods type),
-//   g_playerTallies[owner].meals += 1, food level += 10 for the first slot
-//   or 2 for the others, 4 more for computer players (player +0x0 == 2).
-//   Then, if building flag 0x1 of +0x18 is set, he has food and the
-//   building's output pile (+0xe) holds at most 7 units: food level -= 1,
-//   job = the dig job of the mine type (MinerDig*: 88/92/96/218/222,
-//   0x58/0x5c/0x60/0xda/0xde), counter 100; else counter 10. EAX unused.
-//   ret 4.
-// CGameData::MinerJobDig (0x004fa220): (settler): one dig. A tile of the
-//   offset table entry Random() & 0x3f around the mine (building +0x2/+0x4)
-//   is on the map and holds the mine type's resource (tile +0x11 high
-//   nibble: coal 0x10, iron 0x20, gold 0x30, gems 0x40, sulfur 0x50):
-//   found if (Random() & 3) < the amount (low nibble), which then
-//   drops by one (the byte becomes 0 at amount 0). In a campaign
-//   (g_campaignMission 0x7dfdb0 != 0) with the config byte +0x189 set,
-//   computer players' digs fail when Random() > 0x55f0 (22000). Building
-//   byte +0x1a counts digs up to 32; words +0x32:+0x30 are a 32-bit history
-//   (shifted left, bit 0 = found). Found: g_playerTallies[owner].ore_found
-//   += 1 (and .points += 4 for gems and an Egyptian player), job MinerFound*
-//   and its animation (by type); not found: job MinerFoundNothing* and its
-//   animation (by type) and, after 16 digs with no find among the last 16,
-//   NotifyLocalPlayer(owner, 17, x, y) (mine exhausted). The settler goes back on its tile.
-//   Other building types leave the jobs as the original's uninitialized
-//   stack (not reproduced; only mines call it). EAX unused. ret 4.
-// thiscall (ECX = world).
 
 #include "game/enums/buildings.h"
 #include "game/enums/job_ids.h"
@@ -69,8 +19,8 @@
 
 namespace s3re::game {
 
-// Purpose: How steep the land is at a tile (largest height step across it), e.g. to decide whether a
-// tile can be worked or built on (callers accept up to 7).
+// 0x4faa70: How steep the land is at a tile: the largest height difference between opposite neighbours, 0 at the map's
+// edge; e.g. to decide whether a tile can be worked or built on (callers accept up to 7).
 std::uint32_t CGameData::TileSlope(std::uint32_t x, std::uint32_t y) {
     // Unsigned: map size 0 makes the limit 0xffffffff.
     const std::uint32_t limit = map_size - 1;
@@ -143,9 +93,9 @@ constexpr std::uint8_t kFoodOnEntering = 10;
 
 }  // namespace
 
-// Purpose: A miner going down into his mine eats if he is hungry: one food from the mine's input piles
-// (the preferred food first) fills his food level (+0x17); with food left he starts the dig cycle for
-// the mine type, otherwise he waits.
+// 0x4f9b80: A miner going down into his mine eats if he is hungry: one food from the mine's input piles (the preferred
+// food first) fills his food level (+0x17); with food left he starts the dig cycle for the mine type, otherwise he
+// waits.
 void CGameData::MinerJobFood(std::uint32_t settler) {
     layout::Settler& miner = settlers[settler];
     // The input slots in the order the miner tries them, and the dig job.
@@ -185,9 +135,6 @@ void CGameData::MinerJobFood(std::uint32_t settler) {
         break;
     default: break;
     }
-    // The original keeps the first try's building number in a register and
-    // re-reads miner.building for the later tries and pile reads (the same
-    // value unless a callee changes it).
     const std::uint32_t building = miner.building;
     if (miner.food == 0) {
         for (std::uint32_t k = 0; k < 3; ++k) {
@@ -199,7 +146,6 @@ void CGameData::MinerJobFood(std::uint32_t settler) {
                 continue;
             }
             ++Tally(miner.owner).meals;
-            // The pile is looked up again after each call, as in the original.
             const std::uint32_t pile = SlotPile(buildings[current()], slots[k]);
             PileIncAmountLeaving(pile);
             TakeGoodFromPile(SlotPile(buildings[current()], slots[k]));
@@ -223,14 +169,12 @@ void CGameData::MinerJobFood(std::uint32_t settler) {
     miner.counter = kWaitCounter;
 }
 
-// Purpose: One dig of a miner: a random tile near the mine is tried; if it holds the mine's resource,
-// a unit may be found (and taken from the tile). The last 32 results are kept in the building; when
-// the mine has been failing for long, the local player is told that it is exhausted.
+// 0x4fa220: One dig of a miner: a random tile near the mine is tried; if it holds the mine's resource, a unit may be
+// found (and taken from the tile). The last 32 results are kept in the building; when the mine has been failing for
+// long, the local player is told that it is exhausted.
 void CGameData::MinerJobDig(std::uint32_t settler) {
     layout::Settler& miner = settlers[settler];
-    // Resource kind (tile +0x11 high nibble), jobs and animation kinds after
-    // a failed / successful dig. Other building types leave all but the kind
-    // as the original's uninitialized stack (not reproduced; only mines call it).
+    // Resource kind (tile +0x11 high nibble), jobs and animation kinds after a failed / successful dig. Only mines call this.
     std::uint32_t kind = 0, failJob = 0, failAnimation = 0, foundJob = 0, foundAnimation = 0;
     switch (buildings[miner.building].art) {
     case B::CoalMine:
@@ -285,8 +229,7 @@ void CGameData::MinerJobDig(std::uint32_t settler) {
             }
         }
     }
-    // 2. Count the dig and shift the history (the original re-reads the
-    // building through miner.building for each access).
+    // 2. Count the dig and shift the history.
     layout::Building& building = buildings[miner.building];
     if (building.production.digs != kMaxDigsCounted) {
         ++building.production.digs;  // digs so far, up to 32
@@ -321,8 +264,8 @@ void CGameData::MinerJobDig(std::uint32_t settler) {
 S3RE_METHOD(0x004f9b80, CGameData::MinerJobFood);
 S3RE_METHOD(0x004fa220, CGameData::MinerJobDig);
 
-// Purpose: A miner enters his mine and starts the work cycle that fits the mine type (coal, iron,
-// gold, stone, sulphur...); he disappears from the map while inside.
+// 0x4f9a00: A miner enters his mine and starts the work cycle that fits the mine type (coal, iron, gold, stone,
+// sulphur...); he disappears from the map while inside.
 void CGameData::MinerJobEnter(std::uint32_t settler) {
     layout::Settler& miner = settlers[settler];
     switch (buildings[miner.building].art) {

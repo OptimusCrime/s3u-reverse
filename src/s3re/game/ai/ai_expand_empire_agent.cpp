@@ -102,7 +102,7 @@ bool BlockedByOtherOwner(std::uint16_t owner, std::uint16_t x, std::uint16_t y) 
 
 // The candidate position: another area, the same walk region, and
 // (step 2 only) not another player's tile; then the foreign cell check.
-// 0x56ce61..0x56cf03 (every direction) and 0x56cf6e..0x56cfc1 (random).
+// 0x56ce61 (every direction) and 0x56cf6e..0x56cfc1 (random).
 bool IsExpansionSite(const WrappedPos& pos, std::uint16_t direction, std::uint16_t area, std::uint8_t region,
                      bool checkOwner) {
     const std::uint16_t areaThere = AreaInDirection(pos, direction);
@@ -215,7 +215,7 @@ const GameText* ResourceFound(const AiGridCell& cell, const WantedResources& wan
 // Signed division by 8 rounding toward zero (cdq / and 7 / add / sar 3).
 std::int32_t CellOf(std::int16_t tile) { return tile / (1 << kTilesPerCellShift); }
 
-// 0x56d1cc..0x56d466: looks for a grid cell around the position with a
+// 0x56d1cc: looks for a grid cell around the position with a
 // wanted resource. Returns true when one is found (logged).
 bool FindResourceCell(const WrappedPos& pos, const WantedResources& wanted, std::uint16_t race, std::uint16_t area,
                       std::uint8_t region) {
@@ -261,7 +261,7 @@ bool FindResourceCell(const WrappedPos& pos, const WantedResources& wanted, std:
     return false;
 }
 
-// 0x56d4db..0x56d567: orders a small tower at the position unless one is
+// 0x56d4db: orders a small tower at the position unless one is
 // already ordered near it.
 void OrderSmallTower(const WrappedPos& pos) {
     const auto x = static_cast<std::uint16_t>(pos.x);
@@ -319,7 +319,7 @@ void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* /*self*/, std
     DebugLog(texts::kExpandStart);
     AiArea* data = g_aiPlayerData;
     if (data->steps_since_expansion > kLongNotExpanded) {
-        // 0x56ce1c..0x56cf19: every direction from the building.
+        // 0x56ce1c: every direction from the building.
         for (std::uint32_t direction = 0; direction < kDirections; ++direction) {
             pos.SetPosition(x, y);
             if (Advance(&pos, direction, steps) != 0 && IsExpansionSite(pos, kNoStepping, area, region, true)) {
@@ -330,7 +330,7 @@ void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* /*self*/, std
         }
         return;
     }
-    // 0x56cf1e..0x56d1c8: one random direction.
+    // 0x56cf1e: one random direction.
     const auto direction = static_cast<std::uint16_t>((Random() & 0xffff) % kDirections);
     if (Advance(&pos, direction, steps) == 0 || !IsExpansionSite(pos, direction, area, region, false)) {
         return;

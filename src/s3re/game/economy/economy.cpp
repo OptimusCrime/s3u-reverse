@@ -1,70 +1,4 @@
-// Callees of CGameData::UpdateEconomy (0x4e05e0): population counts and
-// helpers of the economy step.
-//
-// CGameData::RecountPlayerPopulation (0x005104c0): () thiscall, ret. For
-//   each of the 20 players: population (+0xc4) = 0, population_limit
-//   (+0xc8) = population_limit_base (+0xcc), carriers (+0xd0) = 0,
-//   surplus_carriers (+0xd4) = 0. Then for settlers 1..high water (re-read
-//   every step) with an owner (!= 0xff) whose type class (S3.EXE 0x658f64)
-//   is 0 or 10..29 (signed: civilians, thieves, geologists, pioneers,
-//   mages): players[owner].population += 1, and for carriers (type 0) also
-//   carriers += 1. Then for buildings 1..high water with an owner and
-//   buildup 0 (finished): the small, medium and large residences (types
-//   26/27/28, 0x1a..0x1c) add 10/30/100 to the owner's population_limit.
-//   Finally per player: if population != 0 and population > limit
-//   (unsigned), surplus_carriers = carriers - (((limit << 16) / population)
-//   * carriers >> 16) (all 32-bit unsigned, truncating), else 0. The owner
-//   indexes the player records without a bound check, as in the original.
-//   EAX: not used by the only caller (UpdateEconomy).
-// CGameData::SetTowerSoldierAnimation (0x0050e200): (settler) thiscall,
-//   ret 4. Animation kind 374 (0x176) + the soldier's place among the nine
-//   soldier types (swordsmen, bowmen, pikemen, levels 1..3 each: types 5,
-//   0x20, 0x23, 8, 0x1e, 0x21, 0xf, 0x1f, 0x22; any other type counts as
-//   the first) + 9 if the settler's building (+0x22) is a large tower
-//   (0x10), + 18 for a castle (0x12); + 27 / + 54 for the building's race
-//   1 / 2 (Egyptian, Asian). Then SetSettlerAnimation(settler, kind); EAX =
-//   its result (the one caller overwrites AL at once). Called by
-//   UpdateEconomy when a soldier enters a military building.
-// CGameData::RequestSettlerForBuilding (0x004dacd0): (building, type)
-//   thiscall, ret 8; EAX = the settler sent, or 0 (25 call sites in
-//   UpdateEconomy test it). Area = the area of the building's door tile
-//   (+0xa/+0xc). 1) The nearest (TileDistance from the building's position
-//   +0x2/+0x4, first of equals) settler in the area's idle list of `type`
-//   (area +0x12a, linked by settler +0x10/+0x12) without flag 0x80 (+0x14)
-//   is unlinked, SetSettlerTarget(door), job 3 (WalkToWork), counter 0,
-//   building +0x22 = building. 2) Else, with civilians =
-//   CountAreaSettlersOfClass0(area) and carriers =
-//   CountAreaSettlersOfType(area, 0): if settings_extra[0] (area +0x23e, a
-//   percentage) * civilians / 100 >= carriers, no carrier can be spared:
-//   NotifyLocalPlayer(owner, 0xc, x, y) unless type is 1 or 2 (digger,
-//   builder); return 0. Types 1 / 2 also need settings_extra[1] / [2] *
-//   civilians / 100 > CountAreaSettlersOfType(area, type) and the tool 0xc
-//   / 0xd (shovel, hammer). Other workers' tools: ToolForType below (types
-//   3, 4, 6, 0xa, 0xb, 0xe, 0x10, 0x11, 0x13 need a tool; types 7, 9, 0xc,
-//   0xd, 0x12, 0x14..0x1d, 0x26, 0x2d..0x2f none; any other type: return
-//   0). Without a tool: the nearest carrier (area list 0, no flag 0x80) is
-//   unlinked, building = it, SetSettlerTarget(door), job 3, counter 0, type
-//   +0x1 = type. With a tool: the nearest pile in the area's list of that
-//   good with amount != leaving (distance d; for kinds other than 0xff
-//   2 * (d + 5 * amount) - 10 * (leaving + 1), 32-bit) is the source; none:
-//   NotifyLocalPlayer(owner, 0x18..0x1e by tool 0xc..0x11/0x20) except tool
-//   0xc for type 1 / 0xd for type 2; return 0. The carrier nearest to the
-//   source (no flag 0x80): PileIncAmountLeaving(source), unlinked,
-//   SetSettlerTarget(source), job 0x68 (CarrierWalkToTool), counter 0,
-//   building = it, good +0x1a = tool, +0x18 = type.
-// CGameData::DispatchPileCarrier (0x005052c0): (pile) thiscall, ret 4. Area
-//   = the area of the pile's tile. Only if the area's settings5[good] (+0x21a)
-//   is set and its idle carrier list has at least four settlers. Target: the
-//   pile in the area's list of the good with kind <= 0x32 (storehouse
-//   piles), the same good and amount + coming != 8 with the smallest
-//   TileDistance + 70 - 10 * (amount + coming); then the piles of the area's
-//   empty list (+0x8) at TileDistance * 3 + 70 (all 32-bit, first of
-//   equals). The carrier nearest to the pile (the flag 0x80 is not checked
-//   here): PileIncAmountLeaving(pile), PileIncAmountComing(target),
-//   SetPileGood(target, good) if its good differs, carrier unlinked,
-//   SetSettlerTarget(pile), job 0x4c (76), counter 0, building = target,
-//   good = the pile's good. Callers UpdateEconomy and UpdateEnvironment; EAX
-//   unused.
+// What the economy step (CGameData::UpdateEconomy) uses: population counts, and sending settlers and carriers.
 
 #include "game/enums/races.h"
 #include "game/enums/settler_types.h"
@@ -99,12 +33,11 @@ constexpr std::uint32_t kSmallResidenceRoom = 10;
 constexpr std::uint32_t kMediumResidenceRoom = 30;
 constexpr std::uint32_t kLargeResidenceRoom = 100;
 
-// The player record of an owner byte (no bound check, like the original).
+// The player record of an owner byte (no bound check).
 Player& PlayerOf(CGameData* world, std::uint8_t owner) { return *(world->players + owner); }
 
-// Civilians (class 0) and the special units of classes 10..29 (thieves,
-// geologists, pioneers, mages) count towards the population; soldiers,
-// donkeys, war machines and ships don't. Signed compare, as the original.
+// Civilians (class 0) and the special units of classes 10..29 (thieves, geologists, pioneers, mages) count towards the
+// population; soldiers, donkeys, war machines and ships don't.
 bool CountsAsPopulation(SettlerClass settlerClass) {
     const std::int32_t value = Value(settlerClass);
     return settlerClass == SettlerClass::Civilian || (value >= 10 && value <= 29);
@@ -112,9 +45,8 @@ bool CountsAsPopulation(SettlerClass settlerClass) {
 
 }  // namespace
 
-// Purpose: Recounts each player's population (civilians and carriers) and the
-// housing limit from the finished residences, and how many carriers are
-// beyond that limit.
+// 0x5104c0: Recounts each player's population (civilians and carriers) and the housing limit from the finished
+// residences, and how many carriers are beyond that limit.
 void CGameData::RecountPlayerPopulation() {
     for (Player& player : players) {
         player.population = 0;
@@ -148,8 +80,7 @@ void CGameData::RecountPlayerPopulation() {
     for (Player& player : players) {
         const std::uint32_t population = player.population;
         if (population != 0 && population > player.population_limit) {
-            // The limit's share of the population as a 16.16 fraction,
-            // applied to the carriers (truncating, as the original).
+            // The limit's share of the population as a 16.16 fraction, applied to the carriers (truncating).
             const std::uint32_t share = (player.population_limit << 16) / population;
             player.surplus_carriers = player.carriers - ((share * player.carriers) >> 16);
         } else {
@@ -185,8 +116,8 @@ std::uint32_t SoldierAnimationIndex(SettlerType type) {
 
 }  // namespace
 
-// Purpose: Gives a soldier who has just entered a military building the
-// animation for his type, the building's type and the building's race.
+// 0x50e200: Gives a soldier who has just entered a military building the animation for his type, the building's type
+// and the building's race.
 void CGameData::SetTowerSoldierAnimation(std::uint32_t settler) {
     const Settler& soldier = settlers[settler];
     std::uint32_t kind = kTowerSoldierAnimation + SoldierAnimationIndex(soldier.art);
@@ -237,10 +168,8 @@ layout::Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
     return TileAtOffset(world, TileOffset(x, y));
 }
 
-// The settler of the list starting at `head` nearest to (x, y) by
-// TileDistance(x, y, settler), the first of equals; settlers with the
-// surplus flag are skipped if `skipSurplus`. `x`/`y` are re-read per
-// settler through the callbacks, as the original reads them from memory.
+// The settler of the list starting at `head` nearest to (x, y) by TileDistance(x, y, settler), the first of equals; settlers
+// with the surplus flag are skipped if `skipSurplus`.
 template <typename X, typename Y>
 std::uint32_t NearestInList(CGameData* world, std::uint32_t head, bool skipSurplus, X x, Y y) {
     std::uint32_t best = 0xffffffffu;
@@ -366,11 +295,9 @@ std::uint32_t NearestToolPile(CGameData* world, const Area& area, const Building
 
 }  // namespace
 
-// Purpose: Finds a worker of a type for a building: the nearest idle one of
-// that type in the building's economy area, else a carrier who becomes one
-// (directly, or after fetching the tool the job needs), if enough carriers
-// are left. Notifies the player when carriers or a tool are missing.
-// Returns the settler, or 0.
+// 0x4dacd0: Finds a worker of a type for a building: the nearest idle one of that type in the building's economy area,
+// else a carrier who becomes one (directly, or after fetching the tool the job needs), if enough carriers are left.
+// Notifies the player when carriers or a tool are missing. Returns the settler, or 0.
 std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number, std::uint32_t type) {
     Building& b = buildings[number];
     const std::uint32_t areaNumber = TileAt(this, b.door_x, b.door_y).area;
@@ -466,8 +393,7 @@ std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number, std::ui
 
 namespace {
 
-// 0x5052c0: whether the area's idle carrier list has at least four settlers
-// (the original counts up to four).
+// 0x5052c0: whether the area's idle carrier list has at least four settlers.
 bool HasIdleCarriersToSpare(CGameData* world, std::uint32_t carrierList) {
     std::uint32_t idle = 0;
     for (std::uint32_t n = carrierList; n != 0 && idle != kMinIdleCarriers; n = world->settlers[n].next) {
@@ -510,11 +436,10 @@ std::uint32_t StorehouseTarget(CGameData* world, const Area& area, const Pile& p
 
 }  // namespace
 
-// Purpose: Sends the nearest idle carrier of the area to a pile whose goods
-// are to be stored, choosing their destination: the nearest storehouse pile
-// of that good with room (fuller ones count as farther), or an empty
-// storehouse place (counted three times as far). Only if the area's setting
-// for that good allows it and at least four carriers are idle.
+// 0x5052c0: Sends the nearest idle carrier of the area to a pile whose goods are to be stored, choosing their
+// destination: the nearest storehouse pile of that good with room (fuller ones count as farther), or an empty
+// storehouse place (counted three times as far). Only if the area's setting for that good allows it and at least four
+// carriers are idle.
 void CGameData::DispatchPileCarrier(std::uint32_t number) {
     Pile& pile = piles[number];
     const std::uint32_t areaNumber = TileAt(this, pile.x, pile.y).area;
@@ -539,9 +464,6 @@ void CGameData::DispatchPileCarrier(std::uint32_t number) {
     PileIncAmountLeaving(number);
     PileIncAmountComing(target);
     if (piles[target].good != pile.good) {
-        // The original loads only CL with the good, so the upper three bytes
-        // of the argument are whatever PileIncAmountComing left in ECX;
-        // SetPileGood uses only the low byte.
         SetPileGood(target, Value(pile.good));
     }
     Settler& s = settlers[carrier];

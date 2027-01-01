@@ -1,47 +1,5 @@
-// Spells ("god events", Volker\GodlyEvents.cpp): the dispatcher and the
-// small spells. Each spell checks HasManaForSpell (0x54b240) and, when it
-// had an effect, pays with PayForSpell (0x54b2b0); see godly_events.cpp.
-// The ring table world+0x110a588 (MapOffset) gives the area: the first N
-// offsets around (x, y), N = g_spellRingCounts[spell] (0x65a1d8; 127, 200,
-// 100, 200 for spells 6..9 in the image; re-read every step of a loop), tiles checked
-// signed against the map size. Spell numbers: the Spell enum (enums.h).
-//
-// CGameData::ExecuteSpell (0x005480b0): (player, x, y, a4, spell), the
-//   timed event of type 2 (UpdateEnvironment). x, y clamped to the map
-//   (signed); then by spell (jump table 0x5482bc): 0..3 0x548340(player, x,
-//   y, spell); 4 0x548fb0; 5 RevealSpot; 6 BurnTrees; 7 AddFish; 8
-//   HalveResources; 9 GrowCrops (player, x, y); 10, 12, 16, 17, 24, 25
-//   0x549f40(player, x, y, spell); 11 0x54a370; 13 0x54a7c0 and 14 0x54a540
-//   (player, x, y, a4); 15 0x54a1e0; 18..20, 27 0x549bd0 ("xxx about to
-//   execute EventConvert..."); 21..23, 26 0x5499b0 ("EventGodlyG..."); 28
-//   0x54aa40 and 29 0x54acd0 (player, x, y, a4; "EventGoodsB/S..."); 30
-//   0x5492a0 ("EventTreeCut..."); 31 RevealMap(player) ("EventReveal...");
-//   the DebugLog comes before the call. Other spells: nothing. ret 0x14.
-//   EAX not used (the caller overwrites it).
-// CGameData::SpellRevealSpot (0x00549530): (player, x, y) spell 5: for the
-//   local player, the first free reveal point (active == 0, of 50) gets (x,
-//   y), countdown 250 (0xfa) and active 1, the high-water mark raised (signed).
-//   Paid also for other players and when all 50 are taken. ret 0xc.
-// CGameData::SpellRevealMap (0x005495d0): (player) spell 31: for the local
-//   player: if g_revealMap is not 1 yet: g_revealMap = 1, player +0x124 =
-//   1, +0x128 = g_gameTick, DebugLog("xxx GE done: optionviewall SET");
-//   else PushUiFeedback(54, 0x36). Always paid. ret 4.
-// CGameData::SpellBurnTrees (0x00549650): (player, x, y) spell 6: trees
-//   0x44..0x51 among the first 127 offsets catch fire (object 0xf3); paid
-//   if any did. ret 0xc.
-// CGameData::SpellAddFish (0x00549700): (player, x, y) spell 7: on water
-//   tiles (terrain & 0xf0 == 0) among the first 200 offsets the resource
-//   byte += 1 + (Random() & 0xffff) % 4 (byte arithmetic), at most 0xf
-//   (results >= 0x10 become 0xf); paid if any tile was on the map and
-//   water. ret 0xc.
-// CGameData::SpellHalveResources (0x005497f0): (player, x, y) spell 8: the
-//   resource amount (low nibble) of the first 100 offsets' tiles is halved
-//   ((r >> 1) & 7 | r & 0xf0); paid if any tile was on the map. ret 0xc.
-// CGameData::SpellGrowCrops (0x005498a0): (player, x, y) spell 9: growing
-//   crops (grain, vines, rice) among the first 200 offsets advance three
-//   stages within their kind (0x55..0x5d up to 0x5d, 0x5e..0x66 up to 0x66, 0x67..0x6f up to
-//   0x6f, one after the other on the same tile); paid if any grew. ret 0xc.
-// thiscall (ECX = world).
+// Spells: the dispatcher and the small spells. Each spell checks HasManaForSpell and, when it had an effect, pays with
+// PayForSpell (godly_events.cpp). The area are the first g_spellRingCounts[spell] offsets around (x, y).
 
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -71,8 +29,7 @@ constexpr std::int32_t kRevealPoints = 50;
 constexpr std::int32_t kRevealSpotTicks = 250;  // 0xfa
 constexpr U kFeedbackMapAlreadyRevealed = 54;   // PushUiFeedback 0x36 (probably "not possible")
 
-// BurnTrees sets the trees 0x44..0x51 on fire, not the whole tree range
-// (0x44..0x53, game/enums/objects.h), as the original.
+// BurnTrees sets the trees 0x44..0x51 on fire, not the whole tree range (0x44..0x53).
 constexpr std::uint8_t kLastBurningTree = 0x51;
 constexpr std::int32_t kGrowStages = 3;
 
@@ -101,7 +58,7 @@ void ForArea(CGameData* world, Spell spell, std::int32_t x, std::int32_t y, Visi
 
 }  // namespace
 
-// Purpose: Spell 5: lets the casting (local) player see a spot of the map for a while.
+// 0x549530: Spell 5: lets the casting (local) player see a spot of the map for a while.
 void CGameData::SpellRevealSpot(U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::RevealSpot);
     if (!HasMana(this, player, kSpell)) {
@@ -127,7 +84,7 @@ void CGameData::SpellRevealSpot(U player, std::int32_t x, std::int32_t y) {
     Pay(this, player, kSpell);
 }
 
-// Purpose: Spell 31: shows the local player the whole map.
+// 0x5495d0: Spell 31: shows the local player the whole map.
 void CGameData::SpellRevealMap(U player) {
     constexpr U kSpell = Value(Spell::RevealMap);
     if (!HasMana(this, player, kSpell)) {
@@ -149,7 +106,7 @@ void CGameData::SpellRevealMap(U player) {
     Pay(this, player, kSpell);
 }
 
-// Purpose: Spell 6: sets the trees around a spot on fire.
+// 0x549650: Spell 6: sets the trees around a spot on fire.
 void CGameData::SpellBurnTrees(U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::BurnTrees);
     if (!HasMana(this, player, kSpell)) {
@@ -167,7 +124,7 @@ void CGameData::SpellBurnTrees(U player, std::int32_t x, std::int32_t y) {
     }
 }
 
-// Purpose: Spell 7: fills the waters around a spot with fish.
+// 0x549700: Spell 7: fills the waters around a spot with fish.
 void CGameData::SpellAddFish(U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::AddFish);
     if (!HasMana(this, player, kSpell)) {
@@ -192,7 +149,7 @@ void CGameData::SpellAddFish(U player, std::int32_t x, std::int32_t y) {
     }
 }
 
-// Purpose: Spell 8: halves the resources (ore, fish) around a spot, probably to harm an enemy.
+// 0x5497f0: Spell 8: halves the resources (ore, fish) around a spot, probably to harm an enemy.
 void CGameData::SpellHalveResources(U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::HalveResources);
     if (!HasMana(this, player, kSpell)) {
@@ -210,9 +167,8 @@ void CGameData::SpellHalveResources(U player, std::int32_t x, std::int32_t y) {
     }
 }
 
-// Purpose: Spell 9: makes the crops (grain, vines, rice) around a spot grow
-// faster. (Was SpellGrowTrees, named before the objects were known; the
-// ranges are the three crops of game/enums/objects.h, not trees.)
+// 0x5498a0: Spell 9: makes the crops (grain, vines, rice) around a spot grow faster. (Was SpellGrowTrees, named before
+// the objects were known; the ranges are the three crops of game/enums/objects.h, not trees.)
 void CGameData::SpellGrowCrops(U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::GrowCrops);
     if (!HasMana(this, player, kSpell)) {
@@ -220,8 +176,7 @@ void CGameData::SpellGrowCrops(U player, std::int32_t x, std::int32_t y) {
     }
     bool done = false;
     ForArea(this, Spell::GrowCrops, x, y, [&](Tile& t) {
-        // The three crops (planted .. done); one after the other on the
-        // same tile, as in the original.
+        // The three crops (planted .. done); one after the other on the same tile.
         static constexpr std::uint8_t kKinds[3][2] = {{kObjectGrainSown, kObjectGrainDone},
                                                       {kObjectVinePlanted, kObjectVineDone},
                                                       {kObjectRicePlanted, kObjectRiceDone}};
@@ -239,7 +194,7 @@ void CGameData::SpellGrowCrops(U player, std::int32_t x, std::int32_t y) {
     }
 }
 
-// Purpose: Carries out a spell when its cast time has come: picks the spell's effect by its number.
+// 0x5480b0: Carries out a spell when its cast time has come: picks the spell's effect by its number.
 void CGameData::ExecuteSpell(U player, std::int32_t x, std::int32_t y, U a4, U spell) {
     const auto size = static_cast<std::int32_t>(map_size);
     if (x < 0) {

@@ -1,19 +1,6 @@
-// Free-id search in three "in use" byte tables of the world.
-//
-// Each table is an array of bytes, one per id, non-zero when the id is in
-// use, preceded by a uint32 high-water mark (the largest id handed out).
-// The functions return the lowest free id in 1..size-2 and raise the mark if
-// needed; they don't mark the id as used (the callers do). If there is
-// none they return 0; id size-1 is never handed out, even when free.
-//
-// CGameData::FindFreeId256 (0x0051d5b0): table at +0x0e114dc, mark at
-//   +0x0e114d8. Used by the flood fill 0x51a580 for areas (tile byte 0xe
-//   bit 0x10), so probably area/region ids.
-// CGameData::FindFreeId4096 (0x0051d570): table at +0x0e115e4, mark at
-//   +0x0e115e0.
-// CGameData::FindFreeId8192 (0x0051c040): table at +0x0e125e8, mark at
-//   +0x0e125e4.
-// All: thiscall (ECX = world), no arguments, ret 0, EAX = the id or 0.
+// Free-id search in the world's three "in use" byte tables (walk regions, water bodies, wide regions). The functions return
+// the lowest free id in 1..size-2 and raise the high-water mark if needed; they don't mark the id as used (the callers do). 0
+// if there is none; id size-1 is never handed out.
 
 #include "game/world.h"
 #include "registration.h"
@@ -59,15 +46,14 @@ std::uint32_t FindFreeId(CGameData* world, const IdTable& table) {
 
 }  // namespace
 
-// Purpose: Finds an unused number (1..254) for a new area/region and marks it as the highest in use. Used
-// when regions are created.
+// 0x51d5b0: Finds an unused number (1..254) for a new area/region and marks it as the highest in use. Used when regions
+// are created.
 std::uint32_t CGameData::FindFreeId256() { return FindFreeId(this, kIds256); }
 
-// Purpose: Finds an unused number in a table of 4,096 ids (what the ids are for is not known yet).
+// 0x51d570: Finds an unused number for a water body (table of 4,096 ids).
 std::uint32_t CGameData::FindFreeId4096() { return FindFreeId(this, kIds4096); }
 
-// Purpose: Finds an unused number in a table of 8,192 ids, used for the word-16 regions (probably connected
-// walkable land).
+// 0x51c040: Finds an unused number for a wide region (table of 8,192 ids).
 std::uint32_t CGameData::FindFreeId8192() { return FindFreeId(this, kIds8192); }
 
 S3RE_METHOD(0x0051d5b0, CGameData::FindFreeId256);

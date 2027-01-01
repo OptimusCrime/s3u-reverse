@@ -1,19 +1,9 @@
-// The world's table of map offsets sorted by distance (CGameData::offsets,
-// layout::MapOffset at world+0x110a588; re/structs.md "MapOffset").
+// The world's table of map offsets sorted by distance (CGameData::offsets; re/structs.md "MapOffset").
 //
-// CGameData::BuildOffsetTable (0x00516530; thiscall, no arguments, called by
-//   the CGameData constructor; EAX unused): on the stack, 5000 hex points
-//   (ring r = 1, 2, ..., step a = 0..r-1, in that order) with the distance
-//   2500 * (2r - a)^2 + 7569 * a^2 (50^2 and 87^2: a hex grid's x and y
-//   spacing, 0.87 ~ sqrt(3) / 2). Entry 0 of the table becomes (0, 0, 0)
-//   (its sector is not written). Then 3333 times: the nearest point not
-//   taken yet (the first of equal ones) is taken and written as six
-//   entries, one per 60-degree rotation: (r, a), (r - a, r), (-a, r - a),
-//   (-r, -a), (a - r, -r), (a, a - r), each with the ring counter as its
-//   distance and sectors 0..5, or 1..5, 0 when 2a > r. The ring counter
-//   starts at 1 and grows after each point with a = 0 (the first point of
-//   the next ring comes later, as it is farther than this ring's others).
-//   Entries 1..19998 are written; entry 19999 is not.
+// 5000 points of one sextant (ring r = 1, 2, ..., step a = 0..r-1) get the distance 2500 * (2r - a)^2 + 7569 * a^2 (50^2 and
+// 87^2: a hex grid's x and y spacing, 0.87 ~ sqrt(3) / 2). Then 3333 times the nearest point not taken yet (the first of equal
+// ones) is written as six entries, one per 60-degree rotation, each with the ring counter as its distance. The ring counter
+// grows after each point with a = 0. Entries 1..19998 are written; entry 19999 is not.
 
 #include "game/world.h"
 #include "registration.h"
@@ -43,8 +33,8 @@ struct HexPoint {
 
 S3RE_METHOD(0x00516530, CGameData::BuildOffsetTable);
 
-// Purpose: Builds the table of map offsets sorted by distance from a tile,
-// which the game's searches walk ring by ring ("the nearest X around here").
+// 0x516530: Builds the table of map offsets sorted by distance from a tile, which the game's searches walk ring by ring
+// ("the nearest X around here").
 void CGameData::BuildOffsetTable() {
     HexPoint points[kPoints];
     std::int32_t ring = 1;

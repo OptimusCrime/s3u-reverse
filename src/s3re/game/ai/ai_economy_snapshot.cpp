@@ -69,7 +69,7 @@ std::uint32_t T_ECONOMY_AGENT_TakeAreaSnapshot(Agent* agent) {
     agent->iron = GoodsInArea(*agent, Good::Iron);
     agent->sulfur = GoodsInArea(*agent, Good::Sulfur);
 
-    // 0x5679cf..0x567b98: the buildings every race has.
+    // 0x5679cf: the buildings every race has.
     agent->woodcutters = NodeCount(B::Woodcutter);
     agent->stonecutters = NodeCount(B::Stonecutter);
     agent->sawmills = NodeCount(B::Sawmill);
@@ -97,7 +97,7 @@ std::uint32_t T_ECONOMY_AGENT_TakeAreaSnapshot(Agent* agent) {
     agent->marketplaces = NodeCount(B::Marketplace);
     agent->hospitals = NodeCount(B::Hospital);
 
-    // 0x567bac..0x567dd5 (jump table 0x567de4): the race's own buildings;
+    // 0x567bac (jump table 0x567de4): the race's own buildings;
     // the fields of the other races' buildings become 0.
     switch (agent->race) {
     case Race::Roman:

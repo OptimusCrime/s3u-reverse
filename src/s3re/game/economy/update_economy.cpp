@@ -1,55 +1,22 @@
-// CGameData::UpdateEconomy (0x004e05e0; was "UpdatePhase2"): the second
-// world update of every logic step (CLogicThread::Step, between
-// UpdateEnvironment and UpdateSettlers). () thiscall, ret; EAX = the phase
-// counter + 1 before it wraps (the caller ignores it; reproduced anyway).
+// The economy update of every logic step (between UpdateEnvironment and UpdateSettlers), in 18 time slices:
 //
-// The economy is updated in 18 time slices, counted by the world dword
-// +0x110a57c (counter_110a57c, 0..17; +1 per call, 18 -> 0):
+// - Phase 0 (StartEconomyCycle): timers and population; the areas' request lists and building lists are cleared; the military
+//   presence map B is copied to A and cleared (16x16-tile blocks, players 0..warmap_max_player).
+// - Phases 1..16, each a sixteenth of the settlers and buildings: units mark their team in the presence map; construction
+//   sites (UpdateConstructionSite) and finished buildings by type (UpdateFinishedBuilding).
+// - Phase 17: for every used area, FetchGoodsToTradeBuilding for list B, then the goods distribution by priority rank
+//   (DistributeGoods), then FetchGoodsToTradeBuilding for list A.
 //
-// - Phase 0 (StartEconomyCycle): CountDownTimers 0x4fee00 and
-//   RecountPlayerPopulation 0x5104c0; for areas 1..area high water (re-read)
-//   the request lists (+0x52) and building slot lists A/B (+0x9a, +0xe2) are
-//   cleared; the military presence map B (+0xdf2848) is copied to A
-//   (+0xde7448) and cleared, for the map_size/16 (signed division) square of
-//   16x16-tile blocks, players 0..warmap_max_player (inclusive).
-// - Phases 1..16: settlers number = phase, phase+16, ... up to the settler
-//   high water: owned units (MarksPresence, jump table 0x4e492c/0x4e4934 on
-//   type - 5) that are IsOnMap mark their team in block (x/16, y/16) of map
-//   B. Then buildings number = phase, phase+16, ... up to the building high
-//   water (re-read): construction sites (buildup +0x21 != 0,
-//   UpdateConstructionSite) and finished buildings by type (jump table
-//   0x4e495c on type - 2, 55 entries, UpdateFinishedBuilding).
-// - Phase 17: for every used area, FetchGoodsToTradeBuilding for the slot
-//   list B, then the goods distribution by priority rank (DistributeGoods),
-//   then FetchGoodsToTradeBuilding for slot list A.
-//
-// Every callee is called through its S3.EXE address (in the game Detours
-// sends the call to our replacement, which is counted; tests can stub them).
-//
-// Building fields as used here: layout::Building (re/structs.md "Building"):
-//   the worker or garrison (+0x08), pile_ring (the output pile, or the first
-//   of the six ring piles of the harbour and the marketplace), piles[3]
-//   (inputs), the site slot bits +0x16/+0x17, request_flags (below), the
-//   per-kind bytes +0x19..+0x20 (views site, military, water, trading,
-//   temple, residence, recruiting) and hit_points (military buildings: up to
-//   250/500/1000, S3.EXE 0x659664).
-//
-// Goods requests name a consumer slot: the index into the area's
-// condition_enabled/counters_278 arrays and the consumer table 0x659264
-// (the building type that consumes; 0 = construction sites).
+// Goods requests name a consumer slot: the index into the area's condition_enabled/counters_278 arrays and the table of
+// consuming building types (0 = construction sites).
 //
 // Known differences (only reachable with unrealistic data):
-// - The harbour and the marketplace build a per-goods "wanted" table of 36
-//   dwords on the stack but index it with pile goods and the cursor +0x1b up
-//   to 255; entries 36..255 are stale stack of the original (ours: 0).
-//   The outcome is the same unless a ring pile holds good 0 (a free pile
-//   record) and the cursor passes 35 (see TradeWantedSlots).
-// - Phase 17's highest priority rank is set only for races 0..3; for another
-//   race the original keeps the previous area's value, or (first area of the
-//   call) an uninitialized stack slot; ours starts at 0 (no ranks).
-// - Phase 17 divides by the best pile's distance score, which is 0 if a
-//   free-standing pile lies at the building's position: an integer division
-//   by zero in both.
+// - The "wanted" table of the harbour and the marketplace has 36 entries but is indexed with pile goods and the cursor +0x1b
+//   up to 255; entries 36..255 are 0 here (see TradeWantedSlots).
+// - Phase 17's highest priority rank is set only for races 0..3; for another race the original keeps the previous area's
+//   value; ours starts at 0 (no ranks).
+// - Phase 17 divides by the best pile's distance score, which is 0 if a free-standing pile lies at the building's position:
+//   an integer division by zero in both.
 
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -264,8 +231,8 @@ void CollectFromPiles(CGameData* world, const std::uint32_t* piles, std::uint32_
 
 // --- construction sites ------------------------------------------------------
 
-// The site's slot bits `bits` (+0x16 diggers / +0x17 builders): for every
-// slot below `count` whose bit is clear, a settler of `type` is requested.
+// The site's slot bits `bits` (diggers or builders): for every slot below `count` whose bit is clear, a settler of `type` is
+// requested.
 void RequestSiteWorkers(CGameData* world, std::uint32_t n, std::uint8_t Building::* bits,
                         std::uint8_t& (*count)(Building&), SettlerType type) {
     Building& site = BuildingAt(world, n);
@@ -277,15 +244,11 @@ void RequestSiteWorkers(CGameData* world, std::uint32_t n, std::uint8_t Building
     }
 }
 
-// The levelling list of a site: dword (dx, dy) lists in S3.EXE 0x6aa170
-// per race and type, after a first list ended by 0x80000000: the tiles to
-// block (ended by 0x80000001), then tiles whose object is cleared (ended by
-// 0x80000003; a 0x80000002 at a pair start is skipped). The original reads
-// the second list from the first list's end marker on, i.e. one dword off
-// the list's pairs: (0x80000001, dy) and (dx, 0x80000002) act as offsets 1
-// and 2 through the 32-bit wrap of the tile offset (0x80000000 * 0x4800 and
-// * 0x18 are multiples of 2^32), and no 0x80000002 of the game's table lands
-// on a pair start. Reproduced as is.
+// The levelling list of a site: (dx, dy) lists per race and type (see building_sites.cpp): the tiles to block (ended by
+// 0x80000001), then tiles whose object is cleared (ended by 0x80000003; a 0x80000002 at a pair start is skipped). Original
+// quirk, kept: the second list is read from the first list's end marker on, i.e. one number off the list's pairs:
+// (0x80000001, dy) and (dx, 0x80000002) act as offsets 1 and 2 through the 32-bit wrap of the tile offset, and no 0x80000002
+// of the game's table lands on a pair start.
 constexpr std::uint32_t kEndFirstList = 0x80000000u;
 constexpr std::uint32_t kEndBlockList = 0x80000001u;
 constexpr std::uint32_t kSkipEntry = 0x80000002u;
@@ -304,16 +267,15 @@ const std::uint32_t* SiteTileList(const Building& site) {
     return p;
 }
 
-// Once IsFreeOfCatapultsNearby holds for every tile of the footprint,
-// the site's tiles are blocked and their objects cleared. (The site's
-// position is read again for every tile, as in the original.)
+// Once IsFreeOfCatapultsNearby holds for every tile of the footprint, the site's tiles are blocked and their objects
+// cleared.
 void FinishLevelling(CGameData* world, Building& site) {
     const auto tileX = [&](const std::uint32_t* p) { return std::uint32_t{site.x} + p[0]; };
     const auto tileY = [&](const std::uint32_t* p) { return std::uint32_t{site.y} + p[1]; };
     bool blocked = false;
     for (const std::uint32_t* p = SiteTileList(site); *p != kEndBlockList; p += 2) {
         if (world->IsFreeOfCatapultsNearby(tileX(p), tileY(p)) == 0) {
-            blocked = true;  // the original tests every tile
+            blocked = true;
         }
     }
     if (blocked) {
@@ -352,10 +314,9 @@ void RequestMaterial(CGameData* world, std::uint32_t n, std::uint32_t slot, std:
     }
 }
 
-// Purpose: Moves a building site along: asks for diggers while it is being
-// levelled and for builders once it has material, finishes the levelling
-// when its footprint is free (blocking the tiles and clearing their
-// objects), and requests the two building materials.
+// Moves a building site along: asks for diggers while it is being levelled and for builders once it has material,
+// finishes the levelling when its footprint is free (blocking the tiles and clearing their objects), and requests the
+// two building materials.
 void UpdateConstructionSite(CGameData* world, std::uint32_t n) {
     Building& site = BuildingAt(world, n);
     const auto playerCounter = [&](std::uint32_t counter) {
@@ -442,10 +403,9 @@ bool EnemyNear(CGameData* world, const Building& building) {
     return false;
 }
 
-// Purpose: A military building (tower, castle, ...): heals, lets one surplus
-// soldier of a class leave when no enemy soldier is near, asks for soldiers
-// of the three classes it lacks (nearest first, within 20, 40, 80 tiles) and
-// warns its player when it is empty.
+// A military building (tower, castle,...): heals, lets one surplus soldier of a class leave when no enemy soldier is
+// near, asks for soldiers of the three classes it lacks (nearest first, within 20, 40, 80 tiles) and warns its player
+// when it is empty.
 void UpdateMilitaryBuilding(CGameData* world, std::uint32_t n) {
     Building& building = BuildingAt(world, n);
     static constexpr BuildingType kMilitaryTypes[] = {BuildingType::SmallTower, BuildingType::LargeTower,
@@ -494,8 +454,7 @@ void UpdateMilitaryBuilding(CGameData* world, std::uint32_t n) {
         if (coming >= target || garrison[c + 1] >= target - coming) {
             continue;
         }
-        // The original keeps calling with a "found" flag; only the first
-        // success sends a soldier.
+        // Only the first success sends a soldier.
         bool sent = false;
         for (const std::uint32_t distance : {20u, 40u, 80u}) {
             for (const SettlerType type : wanted.types) {
@@ -516,9 +475,8 @@ void UpdateMilitaryBuilding(CGameData* world, std::uint32_t n) {
     }
 }
 
-// Purpose: The tool smith and the weapon smith, whose worker drops the
-// products on the tiles around the door: requests coal and iron and sends
-// carriers to those piles once five units wait there.
+// The tool smith and the weapon smith, whose worker drops the products on the tiles around the door: requests coal and
+// iron and sends carriers to those piles once five units wait there.
 void UpdateSmith(CGameData* world, std::uint32_t n, std::uint32_t coalSlot, std::uint32_t ironSlot, bool sevenTiles) {
     Building& building = BuildingAt(world, n);
     if (building.worker == 0) {
@@ -545,9 +503,8 @@ void UpdateSmith(CGameData* world, std::uint32_t n, std::uint32_t coalSlot, std:
     }
 }
 
-// Purpose: The barracks: turns spare carriers into recruits (one per weapon
-// in its input piles, limited by the area's recruit orders) while the area
-// keeps enough carriers, and requests swords, bows and spears.
+// The barracks: turns spare carriers into recruits (one per weapon in its input piles, limited by the area's recruit
+// orders) while the area keeps enough carriers, and requests swords, bows and spears.
 void UpdateBarracks(CGameData* world, std::uint32_t n) {
     Building& barracks = BuildingAt(world, n);
     const std::uint32_t areaNumber = DoorTile(world, barracks).area;
@@ -582,7 +539,6 @@ void UpdateBarracks(CGameData* world, std::uint32_t n) {
         const Pile& pile = PileAt(world, barracks.piles[slot]);
         const std::uint32_t amount = pile.amount;
         const std::uint32_t coming = pile.coming;
-        // The flag is read again for the second and third weapon, as in the original.
         if (amount + coming != g_ruleNumbers.get().smith_input_full &&
             (slot == 0 || (barracks.request_flags & kRequestInputs) != 0)) {
             AddRequest(world, n, kWeapons[slot], Priority(world, amount, coming), 0);
@@ -590,9 +546,8 @@ void UpdateBarracks(CGameData* world, std::uint32_t n) {
     }
 }
 
-// Purpose: A residence: sends out one new settler (a carrier) per counted
-// birth (+0x19) while the player's population is within its limit and the
-// door is free.
+// A residence: sends out one new settler (a carrier) per counted birth (+0x19) while the player's population is within
+// its limit and the door is free.
 void UpdateResidence(CGameData* world, std::uint32_t n, std::uint32_t animation) {
     Building& house = BuildingAt(world, n);
     if (house.residence.births == 0 || DoorTile(world, house).settler != 0) {
@@ -611,11 +566,9 @@ void UpdateResidence(CGameData* world, std::uint32_t n, std::uint32_t animation)
     }
 }
 
-// Purpose: A war machine workshop (catapult, ballista and cannon workshops,
-// the large gong; the shipyard is similar): once its extra tiles are taken
-// (TakeBuildingExtraTiles), its state +0x1f fixes how much of its three
-// inputs it wants (+0x1a..+0x1c, total in +0x20); requests inputs below that.
-// (These are the bytes of Building::workshop, layout.h.)
+// A war machine workshop (catapult, ballista and cannon workshops, the large gong; the shipyard is similar): once its
+// extra tiles are taken (TakeBuildingExtraTiles), its state +0x1f fixes how much of its three inputs it wants
+// (+0x1a..+0x1c, total in +0x20); requests inputs below that. (These are the bytes of Building::workshop, layout.h.)
 struct WorkshopSpec {
     SettlerType worker;
     std::uint8_t stateA, wantA[3];  // state high nibble 0x10..0x40: the machine being built
@@ -661,8 +614,8 @@ void UpdateWorkshop(CGameData* world, std::uint32_t n, const WorkshopSpec& spec)
     }
 }
 
-// Purpose: The shipyard: like a workshop, but the wanted amounts of its two
-// inputs (boards, iron) come from tables by the ship being built (states
+// The shipyard: like a workshop, but the wanted amounts of its two inputs (boards, iron) come from tables by the ship
+// being built (states
 // 0x30..0x33: trade ship, 0x40..0x43: ferry).
 void UpdateShipyard(CGameData* world, std::uint32_t n) {
     Building& shipyard = BuildingAt(world, n);
@@ -693,12 +646,9 @@ void UpdateShipyard(CGameData* world, std::uint32_t n) {
     RequestInputBelow(world, n, 1, Good::Iron, shipyard.workshop.wanted[1], 9);
 }
 
-// The goods the ring of six piles of a harbour or marketplace (from +0xe,
-// linked by pile +0xc) can take: goods of piles with room are wanted; then
-// each free pile (good Empty) claims the next goods type at the cursor
-// +0x1b (wrapping after 35) that nothing claims yet. `wanted` has 256
-// entries: the original's table has 36 and reads stale stack beyond (see
-// the header).
+// The goods the ring of six piles of a harbour or marketplace can take: goods of piles with room are wanted; then each free
+// pile (good Empty) claims the next goods type at the cursor +0x1b (wrapping after 35) that nothing claims yet. `wanted` has
+// 256 entries, more than goods, because the cursor and the goods are not range-checked.
 void TradeWantedSlots(CGameData* world, Building& building, std::uint32_t (&wanted)[256]) {
     std::uint32_t freePiles = 0;
     std::uint32_t pileNumber = building.pile_ring;
@@ -725,12 +675,9 @@ void TradeWantedSlots(CGameData* world, Building& building, std::uint32_t (&want
     }
 }
 
-// Purpose: The harbour and the marketplace (was "0x21 market-like, 0x22
-// port-like": the harbour is 0x21, it has a landing direction): offer the
-// goods types their ring piles can take to the area (slot list A or B by the
-// trade record's mode); then the harbour calls a settler to the door every
-// 7th visit when a ring pile holds goods, the marketplace sends settlers to
-// fetch the goods of its ring piles.
+// The harbour and the marketplace: offer the goods types their ring piles can take to the area (list A or B by the trade
+// record's mode); then the harbour calls a settler to the door every 7th visit when a ring pile holds goods, the marketplace
+// sends settlers to fetch the goods of its ring piles.
 void UpdateTradeBuilding(CGameData* world, std::uint32_t n, bool isMarketplace) {
     Building& building = BuildingAt(world, n);
     const layout::Trade& trade = *(world->trades + building.trade);
@@ -779,9 +726,8 @@ void UpdateTradeBuilding(CGameData* world, std::uint32_t n, bool isMarketplace) 
     }
 }
 
-// Purpose: A big temple (pyramid, large temple, large pagoda, Amazon large
-// temple): every 250 visits one point (+0x19); with two points and a free
-// door it creates a mage, which raises the player's population limit base.
+// A big temple (pyramid, large temple, large pagoda, Amazon large temple): every 250 visits one point (+0x19); with two
+// points and a free door it creates a mage, which raises the player's population limit base.
 void UpdateTemple(CGameData* world, std::uint32_t n) {
     Building& temple = BuildingAt(world, n);
     if (temple.temple.countdown == 0) {
@@ -803,10 +749,9 @@ void UpdateTemple(CGameData* world, std::uint32_t n) {
     temple.temple.points = static_cast<std::uint8_t>(temple.temple.points - 2);
 }
 
-// Purpose: A small temple (sphinx, small temple, small pagoda, Amazon small
-// temple): requests its race's drink; every 30 visits one unit of its input
-// pile is offered (taken from the pile and the player's goods count) and
-// turns into mana (twice at the small pagoda).
+// A small temple (sphinx, small temple, small pagoda, Amazon small temple): requests its race's drink; every 30 visits
+// one unit of its input pile is offered (taken from the pile and the player's goods count) and turns into mana (twice
+// at the small pagoda).
 void UpdateOffering(CGameData* world, std::uint32_t n, Good drink, bool twice) {
     Building& temple = BuildingAt(world, n);
     RequestInput(world, n, 0, {drink, kPileCapacity, 0, 0});
@@ -830,8 +775,7 @@ void UpdateOffering(CGameData* world, std::uint32_t n, Good drink, bool twice) {
     g_playerInfo[std::uint32_t{temple.owner}].stats.offerings += offerings;
 }
 
-// Purpose: The laboratory: requests gems and sulfur and collects its output
-// from the two piles beside the door.
+// The laboratory: requests gems and sulfur and collects its output from the two piles beside the door.
 void UpdateLaboratory(CGameData* world, std::uint32_t n) {
     Building& laboratory = BuildingAt(world, n);
     if (laboratory.worker == 0) {
@@ -886,10 +830,8 @@ const WorkshopSpec kLargeGong = {SettlerType::Smith,
                                  {{Good::Board, 0, 0, 46}, {Good::Iron, 0, 0, 47}, {Good::Gold, 0, 0, 0}},
                                  true};
 
-// Purpose: The per-type economy work of a finished building (jump table
-// 0x4e495c): worker and input requests, output collection and the special
-// buildings above. Inputs: {goods, pile total that stops requests, added to
-// the amount for the priority, consumer slot}.
+// The per-type economy work of a finished building: worker and input requests, output collection and the special buildings
+// above. Inputs: {goods, pile total that stops requests, added to the amount for the priority, consumer slot}.
 void UpdateFinishedBuilding(CGameData* world, std::uint32_t n) {
     using B = BuildingType;
     using S = SettlerType;
@@ -980,7 +922,7 @@ void UpdateFinishedBuilding(CGameData* world, std::uint32_t n) {
     }
 }
 
-// Purpose: Phase 0: starts a new cycle of the economy update.
+// Phase 0: starts a new cycle of the economy update.
 void StartEconomyCycle(CGameData* world) {
     world->CountDownTimers();
     world->RecountPlayerPopulation();
@@ -1010,8 +952,7 @@ void StartEconomyCycle(CGameData* world) {
     }
 }
 
-// Settler types that mark their team's presence (jump table
-// 0x4e492c/0x4e4934): soldiers and the special units.
+// Settler types that mark their team's presence: soldiers and the special units.
 bool MarksPresence(SettlerType type) {
     using S = SettlerType;
     switch (type) {
@@ -1037,8 +978,7 @@ bool MarksPresence(SettlerType type) {
     }
 }
 
-// Purpose: Phases 1..16: marks the military presence of one sixteenth of the
-// settlers.
+// Phases 1..16: marks the military presence of one sixteenth of the settlers.
 void MarkMilitaryPresence(CGameData* world, std::uint32_t phase) {
     for (std::uint32_t n = phase; n <= world->settler_high_water; n += 16) {
         const Settler& settler = SettlerAt(world, n);
@@ -1053,9 +993,7 @@ void MarkMilitaryPresence(CGameData* world, std::uint32_t phase) {
     }
 }
 
-// The consumer slots of goods `good` (the original's inline lists): each
-// slot names a consuming building type (table 0x659264) and has a share
-// weight per area.
+// The consumer slots of goods `good`: each slot names a consuming building type and has a share weight per area.
 std::uint32_t ConsumersOf(std::uint32_t good, std::uint32_t (&slots)[7]) {
     auto set = [&slots](std::initializer_list<std::uint32_t> list) {
         std::uint32_t k = 0;
@@ -1218,10 +1156,9 @@ void SendCarrier(CGameData* world, Area& area, std::uint32_t carrierNumber, std:
     }
 }
 
-// Purpose: Phase 17 for one goods type of an area: picks the consumer slot
-// whose share is lowest and that has a waiting building, then sends a
-// carrier with one unit from the best pile to the requesting building that
-// profits most (requested amount / distance). Coal gets a second delivery.
+// Phase 17 for one goods type of an area: picks the consumer slot whose share is lowest and that has a waiting
+// building, then sends a carrier with one unit from the best pile to the requesting building that profits most
+// (requested amount / distance). Coal gets a second delivery.
 void DistributeGoods(CGameData* world, std::uint32_t areaNumber, std::uint32_t good) {
     Area& area = AreaAt(world, areaNumber);
     std::uint32_t chosenSlot = 0;
@@ -1301,10 +1238,10 @@ std::uint32_t PriorityRanks(Race race, std::uint32_t previous) {
     }
 }
 
-// Purpose: Phase 17: goods distribution in every area (harbour and
-// marketplace orders, then the goods by the area's priority ranks +0x1f6).
+// Phase 17: goods distribution in every area (harbour and marketplace orders, then the goods by the area's priority
+// ranks +0x1f6).
 void DistributeAreaGoods(CGameData* world) {
-    std::uint32_t ranks = 0;  // see the header: stale in the original for races above 3
+    std::uint32_t ranks = 0;
     for (std::uint32_t a = 1; a <= world->area_high_water; ++a) {
         Area& area = AreaAt(world, a);
         if (area.player == kFree) {
@@ -1335,7 +1272,7 @@ void DistributeAreaGoods(CGameData* world) {
 
 }  // namespace
 
-// Purpose: The economy update of a logic step, one of 18 time slices: phase
+// The economy update of a logic step, one of 18 time slices: phase
 // 0 starts a cycle (timers, population, request lists, military presence),
 // phases 1..16 each handle a sixteenth of the settlers (military presence)
 // and of the buildings (workers, goods requests, output), phase 17

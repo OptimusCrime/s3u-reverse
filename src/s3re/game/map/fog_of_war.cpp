@@ -1,53 +1,16 @@
 // Fog of war of the local player's team.
 //
-// Tile::sight (+0xd) says how well the local team sees a tile right now
-// (0 = not at all). UpdateEnvironment runs a 56-step cycle over the map
-// (counter world+0x110a580, only while 0x7dfd30, the fast-forward flag, is
-// clear): steps 0..7 clear one eighth of the rows (ClearSightSlice
-// 0x518ec0, map_marks.cpp), steps 8..23 mark the sight around every 16th
-// building (MarkBuildingSight; step 8 also the reveal points), steps
-// 24..39 around every 16th settler (MarkSettlerSight), steps 40..55 turn
-// the sight of a sixteenth of the map into the drawn fog level
-// (UpdateFogSlice). Sight around a centre: for the offsets of the world's
-// ring table (world+0x110a588, MapOffset, sorted by distance) up to the
-// first entry with distance == radius, tile (x + dx, y + dy) gets
-// max(sight, radius - distance + 1) (reveal points: 0x24 - distance).
-// Teams: Player::team (+0xc) of the owner must equal the local
-// player's.
+// Tile::sight says how well the local team sees a tile right now (0 = not at all). UpdateEnvironment runs a 56-step cycle
+// over the map (not while fast-forwarding): steps 0..7 clear one eighth of the rows (ClearSightSlice), steps 8..23 mark the
+// sight around every 16th building (step 8 also the reveal points), steps 24..39 around every 16th settler, steps 40..55 turn
+// the sight of a sixteenth of the map into the drawn fog level (UpdateFogSlice). Around a centre each tile within `radius`
+// gets max(sight, radius - distance + 1).
 //
-// CGameData::MarkRevealPointsSight (0x00518f20): () for every active reveal
-//   point 0..reveal_point_high_water (signed) whose own tile has sight <
-//   35: radius 35 (0x23) around (x, y) with value 36 - distance, coordinates
-//   checked signed against the map size, value compared signed. ret.
-// CGameData::MarkBuildingSight (0x00519fa0): (first) buildings first,
-//   first+16, ... <= building_high_water (unsigned) that are used, finished
-//   (buildup == 0) and of the local team: radius 15; the lookout tower
-//   (type 6) 55, the small tower / large tower / castle (15, 16, 18) with a
-//   garrison 37 / 40 / 43. Only if the building's own tile has sight <
-//   radius. Coordinates unsigned. ret 4.
-// CGameData::MarkSettlerSight (0x0051a150): (first) the same for settlers
-//   (step 16 too): radius 20; a thief (type 23) 30 for the local player's
-//   own, skipped for others of the team (thieves stay unseen by allies);
-//   donkeys (39) 10; catapults, trade ships and ferries (41, 43, 44) 30;
-//   types 37 and 42 (a building's guard, the parts of a seven-tile unit)
-//   never. Only if the own tile has sight < radius - 3. ret 4.
-// CGameData::UpdateFogSlice (0x00519010): (slice 0..15) for every x and y
-//   in [slice * s, (slice + 1) * s), s = map size / 16 (signed division,
-//   re-read every step): level = min(sight, 7), or 2 for sight 0/1 when
-//   draw_flags & 0x36; with 0x7dfd84 (whole map revealed) always 7. For
-//   sight <= 2 and a previous level (draw_flags bits 3..5) >= 3, seen_object
-//   (+0xe) = SeenObjectAt(x, y) (what the team saw last). draw_flags:
-//   bits 3..5 = level; if it changed, bits 0..2 = the old level and 0x80
-//   (redraw), else bits 0..2 = level. ret 4. EAX not used.
-// CGameData::SeenObjectAt (0x0051d5f0): (x, y) -> AX: a building (flag 0x20,
-//   object_number): (race + 0x20) << 6 + type, with bits 0x100/0x200/0x300
-//   for construction progress ((buildup + 50 * b+0x20) * 249 / (50 * b+0x1f
-//   + 4): < 60 -> 0, < 120 -> 0x100, 121..179 -> 0x200, 181..250 -> 0x300,
-//   otherwise none); a pile: 0 if empty, else (amount + 0x40) << 6 + good;
-//   no number: object + 0x1800 or 0; | 0x400 on terrain 0x1c (a worn
-//   path). Only AX is
-//   defined (both callers store AX). ret 8.
-// All thiscall (ECX = world).
+// A building or settler is skipped if its own tile is seen well enough already. Thieves stay unseen by allies; a building's
+// guard and the parts of a seven-tile unit see nothing.
+//
+// Tile::draw_flags: bits 0..2 the fog level before, bits 3..5 the level now, 0x80 redraw. Where the sight ends, seen_object
+// keeps what the team saw last (SeenObjectAt).
 
 #include "game/call.h"
 #include "game/enums/buildings.h"
@@ -125,8 +88,7 @@ void MarkSightAround(CGameData* world, std::uint32_t x, std::uint32_t y, std::ui
 
 }  // namespace
 
-// Purpose: Lets the local team see around the revealed spots (probably from a spell) during the fog of war
-// cycle.
+// 0x518f20: Lets the local team see around the revealed spots (probably from a spell) during the fog of war cycle.
 void CGameData::MarkRevealPointsSight() {
     constexpr std::int32_t kRadius = kRevealPointRadius;
     for (std::int32_t i = 0; i <= reveal_point_high_water; ++i) {
@@ -154,8 +116,8 @@ void CGameData::MarkRevealPointsSight() {
     }
 }
 
-// Purpose: Fog of war: the local team sees the land around its finished buildings (towers and a few others
-// see farther); one sixteenth of the buildings per call.
+// 0x519fa0: Fog of war: the local team sees the land around its finished buildings (towers and a few others see
+// farther); one sixteenth of the buildings per call.
 void CGameData::MarkBuildingSight(std::uint32_t first) {
     const std::int32_t team = LocalTeam(this);
     for (std::uint32_t i = first; i <= building_high_water; i += kRecordStride) {
@@ -190,8 +152,8 @@ void CGameData::MarkBuildingSight(std::uint32_t first) {
     }
 }
 
-// Purpose: Fog of war: the local team sees the land around its settlers (some unit types see farther, some
-// not at all); one sixteenth of the settlers per call.
+// 0x51a150: Fog of war: the local team sees the land around its settlers (some unit types see farther, some not at
+// all); one sixteenth of the settlers per call.
 void CGameData::MarkSettlerSight(std::uint32_t first) {
     const std::int32_t team = LocalTeam(this);
     for (std::uint32_t i = first; i <= settler_high_water; i += kRecordStride) {
@@ -222,8 +184,8 @@ void CGameData::MarkSettlerSight(std::uint32_t first) {
     }
 }
 
-// Purpose: What the local team remembers seeing on a tile (a building with its construction stage, a pile, or
-// a landscape object), stored for drawing the tile under the fog of war.
+// 0x51d5f0: What the local team remembers seeing on a tile (a building with its construction stage, a pile, or a
+// landscape object), stored for drawing the tile under the fog of war.
 std::uint32_t CGameData::SeenObjectAt(std::uint32_t x, std::uint32_t y) {
     const Tile& tile = TileAt(this, x, y);
     std::uint16_t result = 0;
@@ -234,7 +196,7 @@ std::uint32_t CGameData::SeenObjectAt(std::uint32_t x, std::uint32_t y) {
             const std::int32_t progress = (b.buildup + 50 * b.site.materials_used) * 249;
             const std::int32_t total = b.site.materials_total * 50 + 4;
             const auto stage = static_cast<std::uint16_t>(progress / total);
-            // The gaps at exactly 120 and 180 (no stage bits) are the original's.
+            // (Exactly 120 and 180 get no stage bits.)
             if (stage < kStageFirst) {
                 result = 0;
             } else if (stage < kStageSecond) {
@@ -259,8 +221,8 @@ std::uint32_t CGameData::SeenObjectAt(std::uint32_t x, std::uint32_t y) {
     return result;
 }
 
-// Purpose: Fog of war: turns the local team's current sight of a sixteenth of the map into the fog level that
-// is drawn, remembering what was last seen on tiles that fall back into the fog.
+// 0x519010: Fog of war: turns the local team's current sight of a sixteenth of the map into the fog level that is
+// drawn, remembering what was last seen on tiles that fall back into the fog.
 void CGameData::UpdateFogSlice(std::uint32_t slice) {
     const bool revealed = g_revealMap != 0;
     auto rows = [this]() { return static_cast<std::uint32_t>(static_cast<std::int32_t>(map_size) / kFogSlices); };
@@ -303,9 +265,7 @@ S3RE_METHOD(0x0051a150, CGameData::MarkSettlerSight);
 S3RE_METHOD(0x0051d5f0, CGameData::SeenObjectAt);
 S3RE_METHOD(0x00519010, CGameData::UpdateFogSlice);
 
-// CGameData::RebuildFogOfWar (0x00518e70): () thiscall, called twice by InitAfterMapLoad: runs the whole
-//   56-step fog cycle at once: ClearSightSlice(0..7), MarkRevealPointsSight(), MarkBuildingSight(0..15),
-//   MarkSettlerSight(0..15), UpdateFogSlice(0..15), each through its S3.EXE address. EAX not used.
+// Runs the whole 56-step fog cycle at once.
 
 namespace {
 
@@ -314,8 +274,8 @@ constexpr std::uint32_t kFogSteps = 16;  // also the stride of the building and 
 
 }  // namespace
 
-// Purpose: Computes the fog of war of the whole map at once (after a map was
-// loaded), instead of spread over 56 game steps.
+// 0x518e70: Computes the fog of war of the whole map at once (after a map was loaded), instead of spread over 56 game
+// steps.
 void CGameData::RebuildFogOfWar() {
     for (std::uint32_t slice = 0; slice < kSightSlices; ++slice) {
         ClearSightSlice(slice);

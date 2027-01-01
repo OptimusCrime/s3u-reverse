@@ -1,28 +1,4 @@
 // Land changing hands: a tile losing its owner, and what stands on it.
-//
-// CGameData::ResetCivilianOnTile (0x0050e980): (x, y) thiscall, ret 8. If a
-//   settler stands on the tile (word +0x0), belongs to the tile's owner
-//   (+0x8) and its type has class Civilian (0, S3.EXE 0x658f64):
-//   ResetSettlerToIdle(settler). EAX not used by callers.
-// CGameData::LosePileOnTile (0x00504f70): (x, y) thiscall, ret 8. Only for a
-//   tile in a land area (word +0x14 in 1..0x7fff) with a pile (word +0x2 not
-//   0, flag 0x20 "building" clear). A dropped pile (kind +0x4 == 0xfe): if
-//   units are leaving it (+0x2), every settler (1..high water, re-read) with
-//   an owner and one of the fetching jobs 10, 11, 169, 76, 77, 104, 105
-//   (0xa, 0xb, 0xa9, 0x4c, 0x4d, 0x68, 0x69; IsFetchingJob below) whose
-//   target (+0x24/+0x26) is the pile's position gets
-//   ResetSettlerToIdle; DebugLog "Pile %u Lost, eco %u"; the pile is
-//   unlinked from its area's list for its goods type (prev +0xa / next +0xc,
-//   head areas[area].piles_by_goods[good]). Any other kind is only logged
-//   ("illegal pile in changing land: ...", "(x,y) = ..."). In both cases
-//   SubtractPlayerCounter(tile owner, good, amount). The pile record and the
-//   tile's pile word stay as they are. EAX not used by callers.
-// CGameData::ClearTileOwner (0x0051b640): (x, y) thiscall, ret 8. If the
-//   tile has an owner (+0x8 != 0xff): ResetCivilianOnTile, LosePileOnTile,
-//   owner = 0xff, and if the tile is in a land area (1..0x7fff),
-//   SplitAreaAtTile(x, y). EAX not used by callers (the "flow" hit of
-//   asm_tools continues into SetOwnerOfFreeTile).
-// All tile positions use the original's 32-bit tile arithmetic.
 
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -53,10 +29,6 @@ using Job = SettlerJob;
 
 constexpr std::uint8_t kFree = 0xff;  // Tile::owner / Settler::owner of nobody
 
-// Callees reached through their S3.EXE addresses (so that the tests can
-// replace them by recording stubs): ResetSettlerToIdle belongs to another
-// work package; SplitAreaAtTile (verified, area_split.cpp) floods regions.
-
 Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 bool IsLandArea(std::uint16_t area) { return area != 0 && area < layout::kTileAreaWater; }
@@ -76,8 +48,7 @@ bool IsFetchingJob(Job job) {
 
 }  // namespace
 
-// Purpose: When a tile changes hands, a civilian of the old owner standing on
-// it stops what he is doing.
+// 0x50e980: When a tile changes hands, a civilian of the old owner standing on it stops what he is doing.
 void CGameData::ResetCivilianOnTile(std::uint32_t x, std::uint32_t y) {
     const Tile& tile = TileAt(this, x, y);
     const std::uint32_t settler = tile.settler;
@@ -91,9 +62,8 @@ void CGameData::ResetCivilianOnTile(std::uint32_t x, std::uint32_t y) {
     ResetSettlerToIdle(settler);
 }
 
-// Purpose: When a tile changes hands, the goods pile lying on it is lost to
-// its old owner: settlers on their way to fetch from it give up, it leaves
-// the area's goods lists and the owner's goods counter.
+// 0x504f70: When a tile changes hands, the goods pile lying on it is lost to its old owner: settlers on their way to
+// fetch from it give up, it leaves the area's goods lists and the owner's goods counter.
 void CGameData::LosePileOnTile(std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAt(this, x, y);
     const std::uint32_t area = tile.area;
@@ -133,9 +103,8 @@ void CGameData::LosePileOnTile(std::uint32_t x, std::uint32_t y) {
     this->SubtractPlayerCounter(tile.owner, Value(pile.good), pile.amount);
 }
 
-// Purpose: Takes a tile away from its owner (e.g. when territory is lost):
-// civilians on it stop, a pile on it is lost, and the economy area is split
-// if the tile connected parts of it.
+// 0x51b640: Takes a tile away from its owner (e.g. when territory is lost): civilians on it stop, a pile on it is lost,
+// and the economy area is split if the tile connected parts of it.
 void CGameData::ClearTileOwner(std::uint32_t x, std::uint32_t y) {
     std::uint8_t& owner = TileAt(this, x, y).owner;
     if (owner == kFree) {
@@ -188,8 +157,7 @@ std::uint32_t InfluenceEntries(const layout::Building& building) {
     }
 }
 
-// The byte of the scratch for player byte `player` in cell (i, j) of the
-// 101 x 101 window (players are not bound-checked, as in the original).
+// The byte of the scratch for player byte `player` in cell (i, j) of the 101 x 101 window (the player is not range-checked).
 std::uint8_t& ScratchCell(CGameData* world, std::int32_t i, std::int32_t j, std::uint32_t player) {
     std::uint8_t* base = world->territory_scratch[0][0].player;
     return base[static_cast<std::uint32_t>((i * kScratchSide + j) * static_cast<std::int32_t>(layout::kPlayers)) +
@@ -213,12 +181,10 @@ std::uint32_t StrongestClaim(CGameData* world, std::int32_t i, std::int32_t j) {
 
 }  // namespace
 
-// Purpose: Recomputes who owns the land within 50 tiles of (x, y) after a
-// military building there changed (built, garrisoned, lost or destroyed):
-// every garrisoned castle/tower within 100 tiles claims the tiles around it,
-// strongest near it; free tiles go to the strongest claim, owned tiles
-// without a claim of their owner go to the strongest other claim (destroying
-// buildings standing there), and the border marks are redrawn.
+// 0x519a90: Recomputes who owns the land within 50 tiles of (x, y) after a military building there changed (built,
+// garrisoned, lost or destroyed): every garrisoned castle/tower within 100 tiles claims the tiles around it, strongest
+// near it; free tiles go to the strongest claim, owned tiles without a claim of their owner go to the strongest other
+// claim (destroying buildings standing there), and the border marks are redrawn.
 void CGameData::RecalculateTerritory(std::uint32_t x, std::uint32_t y) {
     draw_call_counter = 0;
     std::memset(territory_scratch, 0, sizeof(territory_scratch));

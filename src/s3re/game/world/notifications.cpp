@@ -1,22 +1,9 @@
-// Notifications of the local player (messages such as "a building is under
-// attack", with a position the player can jump to).
+// Notifications of the local player (messages such as "a building is under attack", with a position the player can jump to).
 //
-// CGameData::NotifyLocalPlayer (0x004fec10): (player, type, x, y). Only for
-//   the local player (world+0x2d2d4). The kind table at S3.EXE 0x659dd0
-//   (20 bytes per type: list 1..4, level, icon/graphics id, repeat time,
-//   radius) decides: nothing happens if the type's level is below
-//   9 - the notification level setting (GetMemberDword64 on the config
-//   object 0x7a7af0; signed compare). With a radius, a notification of the
-//   same type within that distance (TileDistance < radius) of a running
-//   repeat timer (world+0x2e5e0, 10 per type, the list ends at the first
-//   free one) is suppressed. Otherwise the notification {type, x, y} goes
-//   into the first free entry (type 0) of its list (world+0x2d320, 4 x
-//   100; nothing if full) with a sound/UI feedback (PushUiFeedback 0x50
-//   for types 3 and 20; 0x50 then 0x5a for types 4 and 10; else 0x6e), and
-//   with a radius a repeat timer {repeat time, x, y} starts in the first
-//   free timer slot of the type (none if all 10 run; the timer is set even
-//   when the list was full). EAX: callers don't use it. ret 0x10.
-// thiscall (ECX = world).
+// The kind table decides: nothing happens if the type's level is below 9 - the notification level setting. With a radius, a
+// notification of the same type within that distance of a running repeat timer (10 per type) is suppressed. Otherwise it goes
+// into the first free entry of its list (4 lists of 100; nothing if full) with a sound, and with a radius a repeat timer
+// starts (even when the list was full).
 
 #include "game/framework/folded_getters.h"
 #include "game/call.h"
@@ -42,8 +29,8 @@ constexpr std::uint32_t kTimersPerType = 10;
 
 }  // namespace
 
-// Purpose: Tells the local player about an event at a place (e.g. an attack, a mine running out), unless
-// the notification level hides it or the same message came from nearby a short while ago.
+// 0x4fec10: Tells the local player about an event at a place (e.g. an attack, a mine running out), unless the
+// notification level hides it or the same message came from nearby a short while ago.
 std::uint32_t CGameData::NotifyLocalPlayer(std::uint32_t player, std::uint32_t type, std::uint32_t x, std::uint32_t y) {
     if (static_cast<std::int32_t>(player) != local_player) {
         return 0;
@@ -98,20 +85,14 @@ std::uint32_t CGameData::NotifyLocalPlayer(std::uint32_t player, std::uint32_t t
             break;
         }
     }
-    return 0;  // callers don't use EAX
+    return 0;
 }
 
 S3RE_METHOD(0x004fec10, CGameData::NotifyLocalPlayer);
 
-// CGameData::GoToNotification (0x004fee90): (list) thiscall, ret 4; ProcessEvents calls it when the player
-//   clicks one of the four notification buttons (list 1..4, not checked). Takes the list's oldest entry:
-//   notification_icon = the icon of its type (g_notificationKinds); unless the last jump (jump_tick) was at
-//   most 20 seconds ago (ticks * 64 ms, unsigned 32-bit) and a return position is stored (jump_return_x !=
-//   0), the screen-centre tile becomes the return position; jump_tick = now; the camera centres on the
-//   entry (CenterCameraOnTile) and a marker effect starts there (MapEffects::Spawn_5450d0(tick, screen x,
-//   screen y, x + 3, y + 6) with TileScreenY then TileScreenX). The list then moves up by one: entries 0..98
-//   take the next one's values up to the first empty entry (type 0, as it was before the move); entry 99's
-//   type becomes 0. EAX not used.
+// The player clicked one of the four notification buttons (list 1..4, not checked): the camera goes to the list's oldest
+// entry, which leaves the list. Unless the last jump was at most 20 seconds ago and a return position is stored, the tile in
+// the middle of the screen becomes the return position.
 
 namespace {
 
@@ -122,11 +103,9 @@ constexpr std::int32_t kMarkerOffsetY = 6;
 
 }  // namespace
 
-// Purpose: Shows the oldest message of a notification list: the camera
-// jumps to its place (remembering where it was, for jumping back), a marker
-// appears there, and the message leaves the list.
+// 0x4fee90: Shows the oldest message of a notification list: the camera jumps to its place (remembering where it was,
+// for jumping back), a marker appears there, and the message leaves the list.
 std::uint32_t CGameData::GoToNotification(std::uint32_t list) {
-    // (list - 1) * 100 in 32 bits, as the original.
     Notification* const entries = &notifications[0][0] + (list - 1) * kListEntries;
     notification_icon = g_notificationKinds[static_cast<std::uint32_t>(entries[0].type)].icon;
     const std::uint32_t seconds = (g_gameTick - jump_tick) * kTickMilliseconds / 1000u;

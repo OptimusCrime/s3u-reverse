@@ -1,32 +1,21 @@
-// CGameData::UpdateSettlers (0x004e9670), job handlers 0x4ee0c1..0x4f0816 of
-// the original (settler_jobs.h): the sawmill's work cycle (0x31..0x34), the
-// gold and iron smelters (0x3a..0x4b), the miners (0x52..0x63, 0xd6..0xe1),
-// jobs 0x186..0x18f (NoOp_ret4), a settler leaving its house (0x64), dying
-// settlers (0x36, 0xaf), the toolsmith (0x6b, 0x74, 0x7d..0x82) and the war
-// machine workshops (0x128..0x139, "Katapultproduktion").
+// UpdateSettlers: metal workers, miners and war machines (settler_jobs.h): the sawmill's work cycle (0x31..0x34), the gold
+// and iron smelters (0x3a..0x4b), the miners (0x52..0x63, 0xd6..0xe1), jobs 0x186..0x18f (nothing), a settler leaving its
+// house (0x64), dying settlers (0x36, 0xaf), the toolsmith (0x6b, 0x74, 0x7d..0x82) and the war machine workshops
+// (0x128..0x139, "Katapultproduktion").
 //
-// Most work cycles follow the same steps, one job per step (the settler's
-// counter, set by SetSettlerAnimation, makes each last an animation):
-//   start  - wait until the building wants work (request flag bit 0) and its
-//            input piles have goods and the output pile has room, reserve
-//            one unit of each input (PileIncAmountLeaving), stand on the
-//            work tile (Tile::settler);
-//   consume - take the inputs (TakeGoodFromPile, SubtractPlayerCounter);
+// Most work cycles follow the same steps, one job per step (the settler's counter, set by SetSettlerAnimation, makes each
+// last an animation):
+//   start   - wait until the building wants work (request flag bit 0) and its input piles have goods and the output pile
+//             has room, reserve one unit of each input, stand on the work tile (Tile::settler);
+//   consume - take the inputs;
 //   work    - animations;
-//   produce - add the product to the output pile (PileIncAmountComing,
-//            AddGoodsToPile, AddStatistic, AddPlayerCounter), then either
-//            start the next round at once or leave the work tile.
-// "Wait" sets the counter to 10 (the shared code at 0x4f8b7c) and keeps the
-// job.
+//   produce - add the product to the output pile, then either start the next round at once or leave the work tile.
+// "Wait" sets the counter to 10 and keeps the job.
 //
-// Building fields used (layout::Building): pile_ring is the output pile,
-// piles[0..2] the inputs; war machine workshops (BuildingWorkshopBytes): the
-// three input amounts wanted +0x1a..+0x1c, state +0x1f (0x10 + k: a
-// catapult-like unit is done, 0x20 + k: a ship-like order is done) and
-// +0x20 the units still to be put in; +0x19 counts workers starting
-// (also in the other families' start jobs, 0x4f8f44).
-//
-// Every callee is called through its S3.EXE address.
+// Building fields used (layout::Building): pile_ring is the output pile, piles[0..2] the inputs; war machine workshops
+// (BuildingWorkshopBytes): the three input amounts wanted +0x1a..+0x1c, state +0x1f (0x10 + k: a catapult-like unit is
+// done, 0x20 + k: a ship-like order is done) and +0x20 the units still to be put in; +0x19 counts workers starting (also in
+// the other families' start jobs).
 
 #include "game/debug_log.h"
 #include "game/settlers/jobs/settler_jobs.h"
@@ -45,37 +34,34 @@ constexpr std::uint8_t kDeadOwner = 0xff;
 
 // ----------------------------------------------------------------- helpers
 
-// Adds to a 32-bit counter with wrap-around (as the original's add).
+// Adds to a 32-bit counter with wrap-around.
 void AddWrapping(std::int32_t& counter, std::uint32_t amount) {
     counter = static_cast<std::int32_t>(static_cast<std::uint32_t>(counter) + amount);
 }
 
-// The worker's building, re-read from the settler like the original does
-// before every use.
+// The worker's building.
 Building& WorkBuilding(SettlerContext& ctx) { return BuildingAt(ctx.world, ctx.settler.building); }
 std::uint32_t Owner(const SettlerContext& ctx) { return ctx.settler.owner; }
 Tile& OwnTile(SettlerContext& ctx) { return TileAt(ctx.world, ctx.settler.x, ctx.settler.y); }
 
 std::uint32_t HasGoods(SettlerContext& ctx, std::uint32_t slot) {
-    // BuildingPileHasGoods returns a bool in AL.
     return ctx.world->BuildingPileHasGoods(ctx.settler.building, slot) & 0xff;
 }
 
-// Sets the next job, then starts its animation (in this order, as the original).
+// Sets the next job, then starts its animation (the order counts).
 JobResult Animate(SettlerContext& ctx, Job next, std::uint32_t animation) {
     ctx.settler.job = next;
     ctx.world->SetSettlerAnimation(ctx.number, animation);
     return JobResult::Next;
 }
 
-// 0x4f8b7c (and the inline copies): try again in ten ticks.
+// Try again in ten ticks.
 JobResult Wait(SettlerContext& ctx) {
     ctx.settler.counter = kWaitTicks;
     return JobResult::Next;
 }
 
-// Leaves the work tile and goes on with `next` at once (counter = EDX = 0,
-// jump to 0x4f91fb).
+// Leaves the work tile and goes on with `next` at once.
 JobResult LeaveWorkTile(SettlerContext& ctx, Job next) {
     OwnTile(ctx).settler = 0;
     ctx.settler.job = next;
@@ -83,9 +69,7 @@ JobResult LeaveWorkTile(SettlerContext& ctx, Job next) {
     return JobResult::Next;
 }
 
-// 0x4f8f44 + 0x4ecf12 (shared with other families): a worker starts its
-// first round: counts itself into building byte +0x19, leaves the tile,
-// counter 0.
+// A worker starts its first round: counts itself into building byte +0x19, leaves the tile, counter 0.
 JobResult StartFirstRound(SettlerContext& ctx, Job next) {
     ctx.settler.job = next;
     ++WorkBuilding(ctx).kind_bytes[0];
@@ -138,8 +122,8 @@ void ReserveInputs(SettlerContext& ctx, bool twoInputs) {
     }
 }
 
-// The start of a two-input round (0x4ee252 smelters, 0x4ee6cb): wait until
-// the building wants work, both inputs have goods and the output has room.
+// The start of a two-input round (the smelters): wait until the building wants work, both inputs have goods and the output
+// has room.
 JobResult StartTwoInputRound(SettlerContext& ctx, Job next, std::uint32_t animation) {
     if ((WorkBuilding(ctx).request_flags & kRequestWork) == 0) {
         return Wait(ctx);
@@ -178,8 +162,8 @@ JobResult SmelterTakeOre(SettlerContext& ctx, Job next, std::uint32_t animation)
     return Animate(ctx, next, animation);
 }
 
-// 0x4ee3de / 0x4ee857 (jobs 0x3b / 0x45): take the coal and show the
-// furnace (MapEffects 0x544630 at the building; variant 1 gold, 0 iron).
+// 0x4ee3de / 0x4ee857 (jobs 0x3b / 0x45): take the coal and show the furnace (MapEffects at the building; variant 1
+// gold, 0 iron).
 JobResult SmelterTakeCoal(SettlerContext& ctx, Job next, std::uint32_t animation, std::uint32_t variant) {
     const std::uint32_t building = ctx.settler.building;
     const std::uint32_t x = BuildingAt(ctx.world, building).x;
@@ -374,7 +358,7 @@ JobResult ToolsmithTakeCoal(SettlerContext& ctx) {
     return Animate(ctx, Job::ToolsmithWork, 126);
 }
 
-// 0x4ef486 (job 0x7f): take the iron and show the forge (MapEffects 0x5449f0).
+// 0x4ef486 (job 0x7f): take the iron and show the forge (MapEffects).
 JobResult ToolsmithTakeIron(SettlerContext& ctx) {
     const std::uint32_t building = ctx.settler.building;
     const std::uint32_t x = BuildingAt(ctx.world, building).x;
@@ -391,7 +375,7 @@ JobResult ToolsmithTakeIron(SettlerContext& ctx) {
 
 // Which tool the share rule picks: per tool made / share (x256, rounded),
 // unwanted tools (share 0) last; the first tool whose value is not above
-// any later one's (0x4efcb1..0x4eff98, a chain of unsigned compares).
+// any later one's (0x4efcb1, a chain of unsigned compares).
 std::uint32_t ToolByShare(const Area& area) {
     std::uint32_t value[7];
     for (std::uint32_t i = 0; i < 7; ++i) {
@@ -502,7 +486,7 @@ JobResult WorkshopPutInput(SettlerContext& ctx, const Workshop& shop) {
     --building.workshop.wanted[slot];
     building.kind_bytes[7] = static_cast<std::uint8_t>(building.kind_bytes[7] - 1);
     ctx.world->SetSettlerAnimation(ctx.number, 275);
-    ctx.settler.job = shop.check;  // after the animation, as the original
+    ctx.settler.job = shop.check;  // after the animation
     return JobResult::Next;
 }
 
@@ -541,8 +525,7 @@ JobResult WorkshopCheck(SettlerContext& ctx, std::uint32_t k) {
     return JobResult::Next;
 }
 
-// Purpose: The empty function jobs 0x186..0x18f call with the world and the
-// settler: NoOp_ret4 (0x582530) under this type.
+// The empty function jobs 0x186..0x18f call with the world and the settler: NoOp_ret4 under this type.
 void CGameData_EmptyJob(const CGameData* /*world*/, std::uint32_t /*settler*/) {}
 
 }  // namespace

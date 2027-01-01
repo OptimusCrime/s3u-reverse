@@ -1,56 +1,25 @@
-// CGameData::GenerateRandomMap (0x005166d0): the random map generator.
+// CGameData::GenerateRandomMap: the random map generator, for map files with a random-map chunk; maps from files are built
+// by the map loader instead. The phases, in order:
 //
-// (seed, mapSize, symmetry), thiscall, ret 0xc. Called by
-// CLogicThread::OnStart (0x53ce35) when the map file holds a random-map
-// chunk (chunk 5, DebugLog "Erstelle Zufallswelt %i %i %i" = "creating
-// random world"); maps from files are built by the map loader 0x4fd540
-// instead. EAX = BuildRegionsAndAreas's (mapSize); OnStart ignores it.
-//
-// Tile (x, y) at world+0x67444 + (x*0x300 + y)*24. Fields used here: +0x4
-// height, +0x5 scratch byte of the stream carving (later the shade; the
-// neighbourhood checks call it "byte 9"), +0x6 terrain, +0x7 object, +0x8
-// owner, +0xa flags, +0xe word copy of the object, +0x11 resources. All
-// coordinates and sizes are signed 32-bit values as in the original, and
-// mapSize (world+0x2d2d0) is re-read wherever the original re-reads it
-// (nothing here changes it after the start). The phases, in order:
-//
-//  1. Start: DebugLog("creating world"); SeedRandom(seed) (through the
-//     game's address, so the --seed hook applies); world+0x2d274 =
-//     symmetry, +0x2d2d0 = mapSize, +0x2d254 = +0x2d258 = 0.
-//  2. ResetTiles: every map tile gets height 0, shade 0x1f, terrain,
-//     object, flags, search mark, word +0xe, resources and +0x12 = 0, owner
-//     0xff, words +0, +0x2, +0x14, +0x16 = 0, byte +0x9 = 0, byte +0x10 =
-//     0. Bytes +0xc, +0xd, +0x13, +0x17 keep their values.
-//  3. SeedCoarseHeights: every 64th tile (x, y >= 64, < mapSize) gets a
-//     random height: within 64 tiles of the border < 120, within 128 tiles
-//     < 250, further in 50..249.
-//  4. RefineHeights: diamond-square style midpoint subdivision with steps
-//     32, 16, ..., 1 (see RefineHeights).
-//  5. LowerHeights: height - 30, at least 0.
-//  6. LogBorderErrors: DebugLog for every border tile with a height (none
-//     expected).
-//  7. Mountains, only without symmetry (world+0x2d274 == 0): RaiseRidges
-//     (mapSize^2/16 random starts walk uphill marking ridge tiles 0x70 and
-//     0xf0), MarkRidgeHeights; then SmoothRidgeSlopes. With symmetry:
-//     SmoothSlopes.
-//  8. ClassifyTerrain: by height: 0 water (0), < 140 grass (0x10), < 190
-//     class 0x20, else 0x80; ridge tiles 0x70 keep theirs.
-//  9. Objects (+0x7) and scratch bytes (+0x5) cleared.
-// 10. CarveStreams (4*mapSize^2 probes): streams 0x60..0x63 running
-//     downhill, see CarveStreams; then RemoveStrayStreamTiles.
-// 11. ShapeTerrain: a fixed sequence of terrain passes (borders, beaches,
-//     mountain, desert, swamp... growth) and the diagonal marks for
-//     symmetric maps.
-// 12. PlaceObjects: 94 ScatterObjects and 8 ScatterObjectGroups calls with
-//     fixed arguments (trees, stones, decoration), then 5
-//     ScatterTileByte11 calls (mineral resources).
-// 13. ScatterFish: tiles of terrain class 0 (water) get a random +0x11 = 0..15
-//     with probability (65535-40000)/65536.
-// 14. Symmetry: ClearDiagonalTileByteB; bit 1 mirrors the map through its
-//     centre (point symmetry), bit 0 across the diagonal x = y.
-// 15. FinishTiles: word +0xe = object; terrain classes 0x00, 0x50, 0x70,
-//     0x80 are blocked (flag 0x01).
-// 16. LogBorderErrors again, then BuildRegionsAndAreas (0x51a580).
+// 1. Start: SeedRandom(seed), map size and symmetry.
+// 2. ResetTiles.
+// 3. SeedCoarseHeights: every 64th tile gets a random height: within 64 tiles of the border < 120, within 128 tiles < 250,
+//    further in 50..249.
+// 4. RefineHeights: diamond-square style midpoint subdivision with steps 32, 16, ..., 1.
+// 5. LowerHeights: height - 30, at least 0.
+// 6. LogBorderErrors: logs every border tile with a height (none expected).
+// 7. Mountains, only without symmetry: RaiseRidges (mapSize^2/16 random starts walk uphill marking ridge tiles 0x70 and
+//    0xf0), MarkRidgeHeights; then SmoothRidgeSlopes. With symmetry: SmoothSlopes.
+// 8. ClassifyTerrain: by height: 0 water (0), < 140 grass (0x10), < 190 class 0x20, else 0x80; ridge tiles 0x70 keep theirs.
+// 9. Objects and scratch bytes (Tile::shade) cleared.
+// 10. CarveStreams (4*mapSize^2 probes): streams 0x60..0x63 running downhill; then RemoveStrayStreamTiles.
+// 11. ShapeTerrain: a fixed sequence of terrain passes (borders, beaches, mountain, desert, swamp... growth) and the diagonal
+//     marks for symmetric maps.
+// 12. PlaceObjects: trees, stones, decoration, then the mineral resources.
+// 13. ScatterFish: water tiles get a random amount 0..15 with probability (65535-40000)/65536.
+// 14. Symmetry: bit 1 mirrors the map through its centre (point symmetry), bit 0 across the diagonal x = y.
+// 15. FinishTiles: terrain classes 0x00, 0x50, 0x70, 0x80 are blocked.
+// 16. LogBorderErrors again, then BuildRegionsAndAreas.
 
 #include "game/world/random.h"
 #include "game/call.h"
@@ -72,28 +41,23 @@ namespace s3re::game {
 
 namespace {
 
-// Tile records (re/structs.md "Tile"): +0x5, the scratch byte of the stream
-// carving, is Tile::shade. World fields: the symmetry argument is stored in
-// world->random_map_symmetry (re/world_layout.md: also read by the player placement
-// 0x5074b0), +0x2d254/+0x2d258 are camera_drawn_x/y.
+// Tile::shade is the scratch byte of the stream carving.
 using layout::Tile;
 
 constexpr std::uint8_t kRidge = 0x70;
 constexpr std::uint8_t kRidgeLow = 0xf0;  // ridge tile that ends up lower (MarkRidgeHeights)
 constexpr std::uint8_t kStream = 0x60;
 
-// The six directions of the hex grid, 1..6 (index 0 unused), as in the
-// original's local table: (1,0), (1,1), (0,1), (-1,0), (-1,-1), (0,-1).
+// The six directions of the hex grid, 1..6 (index 0 unused): (1,0), (1,1), (0,1), (-1,0), (-1,-1), (0,-1).
 constexpr std::int32_t kDx[7] = {0, 1, 1, 0, -1, -1, 0};
 constexpr std::int32_t kDy[7] = {0, 0, 1, 1, 0, -1, -1};
 
 std::int32_t MapSize(CGameData* world) { return static_cast<std::int32_t>(world->map_size); }
 
-// The symmetry argument of GenerateRandomMap (world+0x2d274).
+// The symmetry argument of GenerateRandomMap.
 std::uint32_t Symmetry(CGameData* world) { return static_cast<std::uint32_t>(world->random_map_symmetry); }
 
-// Tile (x, y) with the original's 32-bit arithmetic (some passes read and
-// write tiles just outside the map).
+// Tile (x, y), wrapping (some passes read and write tiles just outside the map).
 Tile& TileAt(CGameData* world, std::int32_t x, std::int32_t y) {
     return TileAtOffset(world, TileOffset(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)));
 }
@@ -247,7 +211,7 @@ void LowerHeights(CGameData* world) {
         });
 }
 
-// The map border must be at height 0; the original only logs violations.
+// The map border must be at height 0; violations are only logged.
 void LogBorderErrors(CGameData* world) {
     for (std::int32_t i = 0; i < MapSize(world); ++i) {
         const std::uint8_t top = Height(world, i, 0);
@@ -490,10 +454,8 @@ void SmoothRidgeSlopes(CGameData* world) {
     } while (changed);
 }
 
-// Symmetric maps: repeats until nothing changes: (x, y+1), (x+1, y+1) and
-// (x+1, y) may rise at most 5 above (x, y); a neighbour more than 5 below
-// lifts (x, y) to 5 above it, except (x+1, y), which lifts itself by 5 (as
-// in the original).
+// Symmetric maps: repeats until nothing changes: (x, y+1), (x+1, y+1) and (x+1, y) may rise at most 5 above (x, y); a
+// neighbour more than 5 below lifts (x, y) to 5 above it, except (x+1, y), which lifts itself by 5 (as in the original).
 void SmoothSlopes(CGameData* world) {
     bool changed;
     do {
@@ -902,8 +864,7 @@ struct ObjectRule {
     std::uint8_t extra;
 };
 
-// ScatterObjects calls, in the original's order (required terrain, object,
-// density, block mode, extra).
+// ScatterObjects calls, in order (required terrain, object, density, block mode, extra).
 constexpr ObjectRule kObjectsBeforeGroups[] = {
     {kTerrainGrass, kObjectFirstBigStone, 1, 2, 1},
     {kTerrainGrass, kObjectFirstBigStone + 1, 1, 0, 0},
@@ -983,11 +944,8 @@ struct GroupRule {
     std::uint8_t extra;
 };
 
-// ScatterObjectGroups calls (required terrain: the tile and its six
-// neighbours, objects low..high, ...): forests of each tree kind
-// (Tile::object 0x44..0x51, game/enums/objects.h; the kind 0x4e/0x4f on
-// terrain 0x40) and stone fields (0x73..0x7e). Data tables: the values stay
-// as the original's.
+// ScatterObjectGroups calls (required terrain: the tile and its six neighbours, objects low..high, ...): forests of each tree
+// kind (Tile::object 0x44..0x51, the kind 0x4e/0x4f on terrain 0x40) and stone fields (0x73..0x7e).
 constexpr GroupRule kGroups[] = {
     {0x10, 0x44, 0x45, 11, 1, 2}, {0x10, 0x46, 0x47, 11, 1, 2}, {0x10, 0x48, 0x49, 11, 1, 2},
     {0x10, 0x4a, 0x4b, 11, 1, 2}, {0x10, 0x4c, 0x4d, 11, 1, 2}, {0x40, 0x4e, 0x4f, 11, 1, 2},
@@ -1037,8 +995,7 @@ void ScatterFish(CGameData* world) {
         });
 }
 
-// The fields a symmetric copy carries: height, terrain, object, flags and
-// resources.
+// The fields a symmetric copy carries.
 void CopyTileFields(Tile& to, const Tile& from) {
     to.height = from.height;
     to.terrain = from.terrain;
@@ -1051,7 +1008,6 @@ void CopyTileFields(Tile& to, const Tile& from) {
 // [0, n-1-i) (in that order, in place). Bit 0: (j, i) to (i, j) for i in
 // [1, n), j in [0, i).
 void ApplySymmetry(CGameData* world) {
-    // The original tests the low byte of the symmetry field.
     if ((static_cast<std::uint8_t>(Symmetry(world)) & 2) != 0) {
         for (std::int32_t i = 0; i < MapSize(world) - 1; ++i) {
             for (std::int32_t j = 0; j < MapSize(world) - i - 1; ++j) {
@@ -1086,9 +1042,8 @@ void SeedRandomThroughGame(CGameData* world, std::uint32_t seed) { CGameData_See
 
 }  // namespace
 
-// Purpose: Generates a random map ("random world" in the game setup): heights, mountains, water, rivers,
-// landscapes, trees, stones and resources, optionally mirrored for fair multiplayer starts, then the
-// regions and areas.
+// 0x5166d0: Generates a random map ("random world" in the game setup): heights, mountains, water, rivers, landscapes,
+// trees, stones and resources, optionally mirrored for fair multiplayer starts, then the regions and areas.
 void CGameData::GenerateRandomMap(std::uint32_t seed, std::int32_t mapSize, std::uint32_t symmetry) {
     DebugLog(texts::kCreatingWorld);
     SeedRandomThroughGame(this, seed);

@@ -1,12 +1,4 @@
-// The world object's (CGameData) destructors.
-//
-// CGameData::~CGameData (0x004fce80): () thiscall: vtable = 0x658c18 (the
-//   CGameData vtable), then a jump to Win32::CObject::~CObject 0x610330.
-//   Nothing else is released (the members own no memory). EAX unchanged
-//   (void).
-// CGameData::scalar_deleting_destructor (0x004fce60; vtable slot 0):
-//   (flags) ret 4: ~CGameData, then operator delete(this) if flags bit 0;
-//   EAX = this.
+// The world object's (CGameData) destructors: its members own no memory.
 
 #include "game/framework/thread_layout.h"
 #include "game/call.h"
@@ -22,7 +14,7 @@ namespace s3re::game {
 
 S3RE_METHOD(0x004fce80, CGameData::~CGameData);
 
-// Purpose: Destructor of the world object (when a game ends).
+// 0x4fce80: Destructor of the world object (when a game ends).
 CGameData::~CGameData() noexcept(false) = default;
 
 }  // namespace s3re::game

@@ -1,77 +1,9 @@
 // Goods piles in the per-area, per-goods-type lists.
 //
-// A tile's uint16 +0x2 is a building number when flag 0x20 of byte +0xa is
-// set, otherwise the number of the goods pile lying there (0 = none). Area
-// records (0x2e0 bytes at world+0xe145e8; +0x0 player) keep a doubly linked
-// list of piles per goods type: uint16 heads at +0xa + type*2. Piles
-// (14-byte records at world+0x123885c; +0x0 goods type, +0x1 amount, +0x4
-// kind, PileKind in enums.h) link with +0xa (previous) and +0xc (next).
-// Output piles (0xff) and dropped piles (0xfe) leave their goods list while
-// every unit on them is spoken for (amount == leaving) and come back when
-// one is free again (PileIncAmountLeaving / PileDecAmountLeaving,
-// AddGoodsToPile).
-//
-// CGameData::AddTilePileToArea (0x005051b0): (x, y): if the tile holds a
-//   pile (word +0x2 != 0 and no building flag): DebugLog("Pile %u Taken ,
-//   eco %u", pile, area), adds the pile's amount to the goods counter of
-//   the tile owner (CGameData::AddPlayerCounter(owner, type, amount)), and
-//   puts the pile at the head of its area's list for its goods type (area =
-//   the tile's area word +0x14, used as is). EAX (the only caller
-//   tail-returns it) reproduced: world + tile index * 24 when there is no
-//   pile, else area * 0x170. ret 8.
-// CGameData::AddGoodsToPile (0x00505650): (pile): one more unit on the
-//   pile: byte +0x3 (units on the way) -= 1, amount (+0x1) += 1. Before
-//   that, an output pile (kind 0xff) whose amount equals its reserved count
-//   (+0x2) is put at the head of its area's list for its goods type (as in
-//   AddTilePileToArea; area = the area word of the pile's tile +0x6/+0x8).
-//   DebugLog("...", pile, kind, goods, x, y) (format at 0x6a6150) for kind 0
-//   with byte +0x3 == 0, for kind 0xfe, and when the amount reaches 9 or
-//   more. EAX (callers ignore it; one tail-returns it) reproduced from the
-//   original's register use. ret 4.
-// CGameData::PileIncAmountLeaving (0x005058c0) (name from its DebugLog
-//   text): (pile): one more unit is to leave the pile: byte +0x2 (units
-//   leaving) += 1. If it was 8 or more before: DebugLog("PileIncAmountLeaving:
-//   art ...", kind, pile, amount, goods, leaving, x, y) and, for the first
-//   building 1..count (count at world+0x1499e60; 0x3a-byte records at
-//   world+0x1499e64) with one of its words +0x10/+0x12/+0x14/+0xe equal to
-//   the pile, DebugLog("... Building[i].art ...", type +0x6, buildup +0x21).
-//   (The loop index is compared with the count in 16 bits, as in the
-//   original.) Then, if all units are leaving (amount +0x1 == leaving) and
-//   the kind (+0x4) is 0xff or 0xfe, the pile is unlinked from its area's
-//   list for its goods type (area = the area word of the pile's tile); its
-//   own links stay. EAX (callers ignore it or tail-return it; some only
-//   overwrite AL) reproduced. ret 4.
-// CGameData::PileIncAmountComing (0x00505bc0) / PileDecAmountComing
-//   (0x00505bf0): (pile): byte +0x3 (units on the way) += 1 / -= 1. EAX =
-//   the byte's address. ret 4.
-// CGameData::RemovePileFromTile (0x00504650): (pile): the pile word +0x2 of
-//   the tile at (+0x6, +0x8) = 0 and the goods byte +0x0 = 0. EAX = pile +
-//   0x14d2e2 (the original's index arithmetic). ret 4.
-// CGameData::PileDecAmountLeaving (0x00505ac0): (pile): the counterpart of
-//   PileIncAmountLeaving: byte +0x2 (units leaving) -= 1. Before that, if
-//   all units were leaving (amount +0x1 == leaving) and the kind (+0x4) is
-//   0xff or 0xfe, the pile goes back to the head of its area's list for its
-//   goods type (area = the area word of the pile's tile). EAX (callers only
-//   overwrite AX) reproduced: the new leaving byte in AL, the upper bits of
-//   area * 0x170 after a relink, else of pile * 7. ret 4.
-// CGameData::MakePileEmpty (0x00506080): (pile): the pile leaves its area's
-//   list for its goods type (unlinked as in PileIncAmountLeaving), its goods
-//   byte becomes 0xff (Good::Empty, an allocated pile without goods) and it
-//   goes to the head of the area's list +0x8 (empty piles). EAX = pile +
-//   0x14d2e2. ret 4.
-// CGameData::CreatePile (0x00504420): (x, y, goods, amount, kind): takes the
-//   first free pile record 1..0x7cfe (goods byte 0; record 0x7cff counts as
-//   "none free": EAX = 0 then, nothing changes), raises the high-water mark
-//   (dword world+0x1238858) if needed, fills goods, amount, kind, x, y with
-//   leaving/coming 0, and puts the pile number into the tile's word +0x2.
-//   Then it links the pile: with amount 0 and kind <= 0x32 at the head of
-//   its area's list for its goods type (the empty-pile list +0x8 for goods
-//   0xff); with amount != 0 and kind <= 0x32, 0xfe or 0xff at the head of
-//   the goods list, unless the tile's area word is 0 or >= 0x8000 (then no
-//   links); other kinds get no links (previous and next 0). Goods, amount
-//   and kind are compared as full dwords, the goods index too. EAX = the
-//   pile (callers keep AX). ret 0x14.
-// thiscall (ECX = world).
+// A tile's object_number is a building's number when kTileHasBuilding is set, otherwise the number of the goods pile lying
+// there (0 = none). Areas keep a doubly linked list of piles per goods type and one of empty piles. Output piles and dropped
+// piles leave their goods list while every unit on them is spoken for (amount == leaving) and come back when one is free
+// again (PileIncAmountLeaving / PileDecAmountLeaving, AddGoodsToPile).
 
 #include "game/debug_log.h"
 #include "game/enums/goods.h"
@@ -92,12 +24,6 @@ using layout::Pile;
 using layout::Tile;
 
 namespace {
-
-// The original computes the area's list head as (area * 0x170 + goods) * 2
-// bytes into the area table, and returns area * 0x170 in EAX.
-
-// RemovePileFromTile and MakePileEmpty return pile + 0x14d2e2: the pile
-// table's offset in records (the original's index arithmetic).
 
 constexpr std::uint8_t kPileCapacity = 8;  // more than this on one pile is logged as an error
 
@@ -123,10 +49,9 @@ void PushFront(CGameData* world, std::uint32_t pile, std::uint16_t& head) {
 
 }  // namespace
 
-// Purpose: A goods pile lying on a tile becomes part of the economy: its goods count towards the tile
-// owner's stock and the pile is listed in its area, so carriers can find it.
+// 0x5051b0: A goods pile lying on a tile becomes part of the economy: its goods count towards the tile owner's stock
+// and the pile is listed in its area, so carriers can find it.
 void CGameData::AddTilePileToArea(std::uint32_t x, std::uint32_t y) {
-    // x, y are full dwords: the tile offset is computed in 32 bits as in the original.
     Tile& tile = TileAtOffset(this, TileOffset(x, y));
     const std::uint32_t pile = tile.object_number;
     if (pile == 0 || (tile.flags & kTileHasBuilding) != 0) {
@@ -143,8 +68,8 @@ void CGameData::AddTilePileToArea(std::uint32_t x, std::uint32_t y) {
 
 S3RE_METHOD(0x005051b0, CGameData::AddTilePileToArea);
 
-// Purpose: One more unit of goods arrives on a pile. If the pile has become available for collection, it is
-// listed in its area so carriers can find it.
+// 0x505650: One more unit of goods arrives on a pile. If the pile has become available for collection, it is listed in
+// its area so carriers can find it.
 void CGameData::AddGoodsToPile(std::uint32_t pile) {
     Pile& p = piles[pile];
     auto log = [&](std::uint32_t kind) {
@@ -188,8 +113,7 @@ void LogOverfullLeaving(CGameData* world, std::uint32_t pile) {
     if (count < 1) {
         return;
     }
-    // The building index is kept in 16 bits (compared with the count after
-    // `& 0xffff`), as in the original.
+    // (The index is kept in 16 bits.)
     std::uint32_t i = 1;
     for (;;) {
         const Building& building = world->buildings[i];
@@ -209,8 +133,8 @@ void LogOverfullLeaving(CGameData* world, std::uint32_t pile) {
 
 }  // namespace
 
-// Purpose: A carrier is coming to take one unit from a pile. Once every unit on the pile is spoken for, the
-// pile is taken out of its area's list, so no other carrier is sent for it.
+// 0x5058c0: A carrier is coming to take one unit from a pile. Once every unit on the pile is spoken for, the pile is
+// taken out of its area's list, so no other carrier is sent for it.
 void CGameData::PileIncAmountLeaving(std::uint32_t pile) {
     Pile& p = piles[pile];
     if (p.leaving >= kPileCapacity) {
@@ -240,20 +164,20 @@ void CGameData::PileIncAmountLeaving(std::uint32_t pile) {
 
 S3RE_METHOD(0x005058c0, CGameData::PileIncAmountLeaving);
 
-// Purpose: One more unit of goods is on its way to a pile (counted in byte +0x3).
+// 0x505bc0: One more unit of goods is on its way to a pile (counted in byte +0x3).
 void CGameData::PileIncAmountComing(std::uint32_t pile) {
     std::uint8_t& coming = piles[pile].coming;
     coming = static_cast<std::uint8_t>(coming + 1);
 }
 
-// Purpose: One unit less is on its way to a pile (probably when a delivery is cancelled).
+// 0x505bf0: One unit less is on its way to a pile (probably when a delivery is cancelled).
 void CGameData::PileDecAmountComing(std::uint32_t pile) {
     std::uint8_t& coming = piles[pile].coming;
     coming = static_cast<std::uint8_t>(coming - 1);
 }
 
-// Purpose: Removes a goods pile from the map: its tile no longer holds it and the record's goods byte is
-// cleared (probably freeing the record).
+// 0x504650: Removes a goods pile from the map: its tile no longer holds it and the record's goods byte is cleared
+// (probably freeing the record).
 void CGameData::RemovePileFromTile(std::uint32_t pile) {
     TileOf(this, piles[pile]).object_number = 0;
     piles[pile].good = Good::Nothing;  // a free pile record
@@ -263,9 +187,9 @@ S3RE_METHOD(0x00505bc0, CGameData::PileIncAmountComing);
 S3RE_METHOD(0x00505bf0, CGameData::PileDecAmountComing);
 S3RE_METHOD(0x00504650, CGameData::RemovePileFromTile);
 
-// Purpose: A carrier that was to take a unit from a pile won't (or has taken it): one unit less is leaving.
-// If the pile had been taken out of its area's list because everything on it was spoken for, it is listed
-// again, so carriers can be sent for it.
+// 0x505ac0: A carrier that was to take a unit from a pile won't (or has taken it): one unit less is leaving. If the
+// pile had been taken out of its area's list because everything on it was spoken for, it is listed again, so carriers
+// can be sent for it.
 void CGameData::PileDecAmountLeaving(std::uint32_t pile) {
     Pile& p = piles[pile];
 
@@ -276,13 +200,12 @@ void CGameData::PileDecAmountLeaving(std::uint32_t pile) {
     p.leaving = static_cast<std::uint8_t>(p.leaving - 1);
 }
 
-// Purpose: A pile has no goods left (probably a building's pile slot that was emptied): it leaves its
-// area's list for its goods type and is kept, marked empty, in the area's list of empty piles.
+// 0x506080: A pile has no goods left (probably a building's pile slot that was emptied): it leaves its area's list for
+// its goods type and is kept, marked empty, in the area's list of empty piles.
 void CGameData::MakePileEmpty(std::uint32_t pile) {
     Pile& p = piles[pile];
     const std::uint32_t area = TileOf(this, p).area;
-    // Unlink from the goods list; p.next is read again after the first
-    // write, as in the original.
+    // Unlink from the goods list.
     const std::uint32_t previous = p.prev;
     if (previous != 0) {
         piles[previous].next = p.next;
@@ -293,8 +216,7 @@ void CGameData::MakePileEmpty(std::uint32_t pile) {
     if (next != 0) {
         piles[next].prev = p.prev;
     }
-    // Push onto the empty list; the original writes the goods byte between
-    // the previous link and the head.
+    // Push onto the empty list.
     std::uint16_t& head = areas[area].pile_list;
     p.next = head;
     if (head != 0) {
@@ -332,8 +254,8 @@ bool IsStorageKind(std::uint32_t kind) { return kind <= kLastStoragePileKind; }
 
 }  // namespace
 
-// Purpose: Puts a new goods pile on a tile (probably when goods are dropped
-// or produced) and adds it to its area's pile list for its goods type.
+// 0x504420: Puts a new goods pile on a tile (probably when goods are dropped or produced) and adds it to its area's
+// pile list for its goods type.
 std::uint32_t CGameData::CreatePile(std::uint32_t x, std::uint32_t y, std::uint32_t goods, std::uint32_t amount,
                                     std::uint32_t kind) {
     std::uint32_t pile = 1;
@@ -354,21 +276,16 @@ std::uint32_t CGameData::CreatePile(std::uint32_t x, std::uint32_t y, std::uint3
     record.art = Truncated<PileKind>(kind);
     record.x = static_cast<std::uint16_t>(x);
     record.y = static_cast<std::uint16_t>(y);
-    // x, y are full dwords: the tile offset is computed in 32 bits as in the original.
     Tile& tile = TileAtOffset(this, TileOffset(x, y));
     tile.object_number = static_cast<std::uint16_t>(pile);
     const std::uint32_t area = tile.area;
-    // The goods index is the full dword argument (the 32-bit address
-    // arithmetic of the indexing matches the original's). An empty pile's goods
-    // (0xff) have no list, so it is only looked up where it is used.
+    // An empty pile's goods (0xff) have no list, so it is only looked up where it is used.
     const auto goodsHead = [&]() -> std::uint16_t& { return areas[area].piles_by_goods[goods]; };
     if (amount == 0) {
         if (IsStorageKind(kind)) {
             if (goods != Value(Good::Empty)) {
                 LinkAtHead(this, pile, goodsHead());
             } else {
-                // Same links; the original clears the previous link before
-                // writing the head here (different words, same result).
                 LinkAtHead(this, pile, areas[area].pile_list);
             }
             return pile;

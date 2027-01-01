@@ -131,7 +131,7 @@ const layout::Settler& FirstMember(const CGameData* world, std::uint32_t index) 
     return SettlerAt(world, (&world->active_settlers[0][0][0])[index * kGroupSlots]);
 }
 
-// 0x593214..0x593416: one catapult of an enemy: hunted by the nearest group
+// 0x593214: one catapult of an enemy: hunted by the nearest group
 // if it stands in the player's land, else the hunts for it end.
 void HandleEnemyCatapult(std::uint32_t player, std::uint32_t catapult) {
     const CGameData* world = g_aiMapWorld;
@@ -178,7 +178,7 @@ void HandleEnemyCatapult(std::uint32_t player, std::uint32_t catapult) {
     g_aiCommandSender->SendMoveGroup(player, group, target.x, target.y);
 }
 
-// 0x592ec0..0x592f61 / 0x592f65..0x593009: ConvertCarriers orders in every
+// 0x592ec0 / 0x592f65..0x593009: ConvertCarriers orders in every
 // area of the player while `count` is below the wanted number.
 void Recruit(std::uint32_t player, std::int32_t& count, std::uint32_t kind) {
     const std::int32_t wanted = g_aiCensus.get().other_settlers[player] / kSettlersPerRecruit + 1;
@@ -285,7 +285,7 @@ void SendGroup(std::uint32_t player, std::uint32_t group, std::uint32_t building
     g_aiCommandSender->SendMoveGroup(player, group, record.x, record.y);
 }
 
-// 0x5941aa..0x5942a4: the enemy to measure up to: -1 if none.
+// 0x5941aa: the enemy to measure up to: -1 if none.
 std::int32_t ChooseEnemy(std::uint32_t player) {
     const std::int32_t mission = g_campaignMission;
     std::int32_t weakest = kFarthest;
@@ -318,7 +318,7 @@ std::int32_t ChooseEnemy(std::uint32_t player) {
     return enemy;
 }
 
-// 0x594428..0x5946eb: an attack on the enemy's weakest frontier building
+// 0x594428: an attack on the enemy's weakest frontier building
 // (or its barracks), or a gathering first.
 void LaunchAttack(std::uint32_t player, std::uint32_t enemy, float strength, bool enemyWithoutTowers) {
     const std::uint32_t region = StartRegion(player);
@@ -333,7 +333,7 @@ void LaunchAttack(std::uint32_t player, std::uint32_t enemy, float strength, boo
     if (enemyWithoutTowers) {
         const auto barracks = static_cast<std::int32_t>(CensusBuildings(enemy, BuildingType::Barracks));
         if (barracks > 0 && static_cast<std::int32_t>(g_aiGroupOrders->CountSpareGroups(player)) >= barracks) {
-            // 0x5944c1..0x5944f9: the enemy's first finished barracks
+            // 0x5944c1: the enemy's first finished barracks
             const CGameData* world = g_aiMapWorld;
             const std::uint32_t end = world->building_high_water + 1;
             for (std::uint32_t id = 1; id < end; ++id) {
@@ -385,7 +385,7 @@ void LaunchAttack(std::uint32_t player, std::uint32_t enemy, float strength, boo
     }
 }
 
-// 0x594702..0x594921: a steal: a spare group goes for a weakly guarded
+// 0x594702: a steal: a spare group goes for a weakly guarded
 // enemy military building near it.
 void TrySteal(std::uint32_t player, std::int32_t mySoldiers) {
     const auto surplus = static_cast<std::int32_t>(static_cast<std::uint32_t>(mySoldiers) - CensusTowers(player));

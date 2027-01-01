@@ -162,7 +162,7 @@ constexpr std::int32_t kPercent = 100;
 constexpr std::int32_t kOptimumSpread = 25;   // all shares within this of each other: the optimum
 constexpr std::int32_t kConditionScale = 16;  // a share of 100 % = condition value 16 (kConditionOn)
 
-// 0x5726e7..0x572750: 100 minus the ore's share of the stock, for a mine
+// 0x5726e7: 100 minus the ore's share of the stock, for a mine
 // type the area has (else 0). The original's idiv; total is not 0.
 std::int32_t ShareFor(std::uint16_t count, std::uint32_t ore, std::uint32_t total) {
     if (count == 0) {
@@ -255,7 +255,7 @@ void COMP_FoodForMines(const std::uint16_t* player, const std::uint16_t* area) {
 
 namespace {
 
-// 0x55584d..0x555aa9: the new record's sites and mine food.
+// 0x55584d: the new record's sites and mine food.
 void SetUpNewRecord(AiArea& value, std::uint32_t* area, std::uint32_t* player) {
     const auto playerByte = static_cast<std::uint8_t>(*player);
     value.sites = static_cast<std::uint16_t>(AI_CountSitesInArea(&playerByte, ai::LowWord(*area)));
@@ -368,7 +368,7 @@ void Refill(AiLandEvaluation* land, std::uint32_t player, std::uint32_t area, B 
     land->RefillAreaSiteList(player, area, Value(type));
 }
 
-// 0x555002..0x5551b6 (event 2, the owner a computer player): the new site's
+// 0x555002 (event 2, the owner a computer player): the new site's
 // type goes into its cell's bitset and its area record's counts; the
 // candidates of the types that depend on it are rated again.
 void OnSitePlaced(AiLandEvaluation* self, std::uint32_t id, const layout::Building& site) {
@@ -417,7 +417,7 @@ void OnSitePlaced(AiLandEvaluation* self, std::uint32_t id, const layout::Buildi
     }
 }
 
-// 0x554a62..0x554c34 (event 4): an area's owner may have changed; the
+// 0x554a62 (event 4): an area's owner may have changed; the
 // records follow the area's current owner.
 void OnAreaChanged(AiLandEvaluation* self, std::uint32_t area) {
     std::uint32_t found = kNoPlayer;  // the player with a record of the area
@@ -462,7 +462,7 @@ void OnAreaChanged(AiLandEvaluation* self, std::uint32_t area) {
     }
 }
 
-// 0x554c39..0x554d49 (event 5): a conquered building moves from its old
+// 0x554c39 (event 5): a conquered building moves from its old
 // owner's bitset to its new owner's.
 void OnOwnerChanged(std::uint32_t id, std::uint32_t oldOwner) {
     if (BuildingIfUsed(id) == nullptr) {
@@ -481,7 +481,7 @@ void OnOwnerChanged(std::uint32_t id, std::uint32_t oldOwner) {
     }
 }
 
-// 0x554d4e..0x554ec5 (event 6 after event 3's place): a building of `type`
+// 0x554d4e (event 6 after event 3's place): a building of `type`
 // is gone. Its bit is cleared unless another building of the type stands in
 // the 8 x 8 block of the place; its area record's count goes down.
 void OnBuildingGone(AiLandEvaluation* self, std::uint32_t type, std::uint32_t player, std::uint32_t x,
@@ -521,7 +521,7 @@ void OnBuildingGone(AiLandEvaluation* self, std::uint32_t type, std::uint32_t pl
     }
 }
 
-// 0x554eca..0x554fcb (event 7): a woodcutter or stonecutter gets a new work
+// 0x554eca (event 7): a woodcutter or stonecutter gets a new work
 // area, a mine is torn down (G: nothing left to cut or mine).
 void OnWorkerIdle(std::uint32_t id) {
     const layout::Building* building = BuildingIfUsed(id);

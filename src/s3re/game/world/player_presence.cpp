@@ -1,20 +1,5 @@
-// Coarse map of which players are present where.
-//
-// The map is divided into blocks of 16 x 16 tiles; block (bx, by) has a
-// 20-byte record at world+0xde7448 + bx*960 + by*20 (48 blocks per row of
-// 0x300 tiles) with one byte per player, non-zero where that player is
-// present. The uint32 at world+0xde7444 is the highest player index the
-// scans look at. Player records (0x148 bytes at world+0x11943dc): int32
-// +0xc is the player's own index in these bytes (or a team index; see
-// CGameData::FindPlayerByField0C).
-//
-// CGameData::IsOtherPlayerNear (0x00510650): (x, y, radius, player) -> 1 if
-//   (x, y) is on the map (CGameData::IsOnMap) and some block overlapping
-//   [x-radius, x+radius] x [y-radius, y+radius] (clamped to the map, unsigned
-//   arithmetic: x - radius only if x >= radius, x + radius only if x <
-//   mapSize - radius) has a non-zero byte for an index 0..max other than
-//   the player's +0xc value; else 0. Callers 0x50e9f0 (twice). ret 0x10.
-// thiscall (ECX = world).
+// Coarse map of which teams are present where: blocks of 16 x 16 tiles with one byte per team (Player::team), non-zero where
+// it is present. warmap_max_player is the highest index the scans look at.
 
 #include "game/replacements.h"
 #include "game/world.h"
@@ -31,8 +16,8 @@ static_assert(sizeof(CGameData::warmap_a[0]) == 960);
 
 }  // namespace
 
-// Purpose: Whether any other player is present near a tile, using a coarse map of who is where. Probably
-// used for military or territory decisions.
+// 0x510650: Whether any other player is present near a tile, using a coarse map of who is where. Probably used for
+// military or territory decisions.
 std::uint32_t CGameData::IsOtherPlayerNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius,
                                            std::uint32_t player) {
     if (!this->IsOnMap(x, y)) {
@@ -49,8 +34,7 @@ std::uint32_t CGameData::IsOtherPlayerNear(std::uint32_t x, std::uint32_t y, std
     // the same answer.
     for (std::uint32_t by = y0 >> 4; by <= y1 >> 4; ++by) {
         for (std::uint32_t bx = x0 >> 4; bx <= x1 >> 4; ++bx) {
-            // index runs up to warmap_max_player (re-read each step), which
-            // may lie past the block's 20 bytes; the original reads on.
+            // index runs up to warmap_max_player, which may lie past the block's 20 bytes.
             const std::uint8_t* block = warmap_a[bx][by].player;
             for (std::uint32_t index = 0; index <= warmap_max_player; ++index) {
                 if (index != own && block[index] != 0) {

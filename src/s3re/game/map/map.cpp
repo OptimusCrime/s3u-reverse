@@ -1,15 +1,4 @@
-// Map coordinate helpers.
-//
-// CGameData::IsOnMap (0x005194e0): (x, y) -> 1 if both are below mapSize
-// (unsigned), else 0.
-// CGameData::IsInsideMapBorder (0x00519510): (x, y) -> 1 if both are in
-// [1, mapSize - 1) (unsigned), i.e. on the map and not on its outer edge.
-// CGameData::TileScreenX (0x00519610): (x, y) -> 8 * (2x - y + mapSize + 22),
-// the tile's horizontal position in the isometric map image (32-bit wrap).
-// CGameData::TileScreenY (0x00519640): (x, y) -> 9y - height + 0xb6, with
-// the height from tile byte +0x8 (tile base 0x67440; Tile::height at the
-// real base 0x67444).
-// All: thiscall (ECX = world), two stack arguments, ret 8, full EAX result.
+// Map coordinate helpers: what is on the map, and where a tile lies in the isometric map image (in pixels).
 
 #include "game/world.h"
 #include "registration.h"
@@ -24,29 +13,28 @@ std::uint32_t MapSize(CGameData* world) { return world->map_size; }
 
 }  // namespace
 
-// Purpose: Checks that a tile coordinate is inside the map at all. Guards almost every map access.
+// 0x5194e0: Checks that a tile coordinate is inside the map at all. Guards almost every map access.
 std::uint32_t CGameData::IsOnMap(std::uint32_t x, std::uint32_t y) {
     const std::uint32_t size = MapSize(this);
     return (x < size && y < size) ? 1 : 0;
 }
 
-// Purpose: Checks that a tile is inside the map and not on its outermost ring, so that all six of its
-// neighbours exist too.
+// 0x519510: Checks that a tile is inside the map and not on its outermost ring, so that all six of its neighbours exist
+// too.
 std::uint32_t CGameData::IsInsideMapBorder(std::uint32_t x, std::uint32_t y) {
     const std::uint32_t last = MapSize(this) - 1;
     return (x >= 1 && x < last && y >= 1 && y < last) ? 1 : 0;
 }
 
-// Purpose: Where a tile is drawn on screen horizontally (the map is drawn as a slanted grid). Used by
-// drawing and mouse picking.
+// 0x519610: Where a tile is drawn on screen horizontally (the map is drawn as a slanted grid). Used by drawing and
+// mouse picking.
 std::uint32_t CGameData::TileScreenX(std::uint32_t x, std::uint32_t y) {
     return (2u * x - y + MapSize(this) + 0x16u) << 3;
 }
 
-// Purpose: Where a tile is drawn on screen vertically, raised by the tile's terrain height. Used by drawing
-// and mouse picking.
+// 0x519640: Where a tile is drawn on screen vertically, raised by the tile's terrain height. Used by drawing and mouse
+// picking.
 std::uint32_t CGameData::TileScreenY(std::uint32_t x, std::uint32_t y) {
-    // Tile offset in 32-bit arithmetic, like the original.
     const std::uint8_t height = TileAtOffset(this, TileOffset(x, y)).height;
     return 9u * y - height + 0xb6u;
 }

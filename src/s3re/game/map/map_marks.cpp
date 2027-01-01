@@ -1,25 +1,5 @@
-// Bulk writes of single tile bytes along lines of the map.
-//
-// Tile offsets as in the old world.h (records at 0x67440, tile (x, y) at
-// (x * 0x300 + y) * 24); the bytes are tile fields 0xb and 0x11, i.e.
-// Tile::object (+0x7) and Tile::sight (+0xd) at the real tile base
-// 0x67444 (layout.h).
-//
-// CGameData::SetDiagonalTileByteB (0x00518d10) / ClearDiagonalTileByteB
-//   (0x00518dc0): (flags) write 0xff / 0 into byte 0xb of the tiles
-//   - if flags & 1: on the diagonal (i, i), i < size;
-//   - if flags & 2: on the anti-diagonal (i, size-1-i), i < size, and on
-//     both lines next to it, (i, size-2-i) and (i+1, size-1-i), i < size-1.
-//   Only CGameData::GenerateRandomMap calls them. The addresses are computed with the
-//   original's 32-bit arithmetic ((size + i * 0x2ff) * 24 + displacement)
-//   and the map size is re-read for every access, as in the original.
-//   ret 4; EAX not reproduced (the only caller overwrites it).
-// CGameData::ClearSightSlice (0x00518ec0): (first) clears byte 0x11 of
-//   every tile in rows y = first, first+8, ... (< size). UpdateEnvironment
-//   clears one such slice per call (counter at world+0x110a580, 0..7);
-//   0x518e70 clears all eight. EAX = first if first >= size, otherwise the
-//   map size (the last inner loop count), reproduced exactly. ret 4.
-// All thiscall (ECX = world).
+// Bulk writes along lines of the map: the diagonals of a symmetric random map, and the clearing of the sight (one eighth of
+// the rows per call).
 
 #include "game/world.h"
 #include "registration.h"
@@ -37,11 +17,7 @@ constexpr std::uint32_t kSliceRows = 8;
 
 std::uint32_t MapSize(CGameData* world) { return world->map_size; }
 
-// Tile (x + dx, size - 1 - x - dy) next to the anti-diagonal, with the map
-// size read once per access like the original. The original addresses it
-// as (size + x * 0x2ff) * 24 + displacement, with displacement 0x67433
-// (dx 0, dy 0), 0x6741b (dx 0, dy 1) or 0x6bc33 (dx 1, dy 0) for
-// Tile::object; TileOffset gives the same 32-bit offsets.
+// Tile (x + dx, size - 1 - x - dy) next to the anti-diagonal.
 Tile& AntiDiagonal(CGameData* world, std::uint32_t x, std::uint32_t dx, std::uint32_t dy) {
     return TileAtOffset(world, TileOffset(x + dx, MapSize(world) - 1 - x - dy));
 }
@@ -66,22 +42,21 @@ void WriteDiagonals(CGameData* world, std::uint32_t flags, std::uint8_t value) {
 
 }  // namespace
 
-// The original reads only the low byte of the argument.
-// Purpose: Map setup: marks the tiles along the map's diagonals (the map is drawn as a diamond, so these
-// are probably its visible edges).
+// 0x518d10: Map setup: marks the tiles along the map's diagonals (only the low byte of `flags` counts): bit 0 the diagonal
+// (i, i), bit 1 the anti-diagonal and both lines next to it.
 void CGameData::SetDiagonalTileByteB(std::uint32_t flags) { WriteDiagonals(this, flags & 0xff, 0xff); }
 
-// Purpose: Map setup: clears the diagonal marks set by SetDiagonalTileByteB.
+// 0x518dc0: Map setup: clears the diagonal marks set by SetDiagonalTileByteB.
 void CGameData::ClearDiagonalTileByteB(std::uint32_t flags) { WriteDiagonals(this, flags & 0xff, 0); }
 
-// Purpose: Clears one field (probably a resource or effect value) in every eighth row of the map. The
-// landscape update does one slice per step so the work is spread over time.
+// 0x518ec0: Clears one field (probably a resource or effect value) in every eighth row of the map. The landscape update
+// does one slice per step so the work is spread over time.
 void CGameData::ClearSightSlice(std::uint32_t first) {
     if (first >= MapSize(this)) {
         return;
     }
     std::uint32_t x = 0;
-    std::uint32_t row = TileOffset(0, first);  // 32-bit tile offsets, stepped like the original
+    std::uint32_t row = TileOffset(0, first);
     for (std::uint32_t y = first; y < MapSize(this); y += kSliceRows) {
         std::uint32_t tile = row;
         for (x = 0; x < MapSize(this); ++x) {

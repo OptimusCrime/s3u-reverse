@@ -1,48 +1,14 @@
-// The per-step world maintenance CGameData::UpdateEnvironment (0x4e7810) and
-// its small helpers.
-//
-// CGameData::DecayTraffic (0x00503980): (x, y): foot traffic (Tile +0x12)
-//   decays: t -= (t + 7) >> 3 (byte arithmetic). On a building footprint
-//   (flags & 8) a result of 7 becomes 8; elsewhere a result of 7 on a worn
-//   path (terrain 0x1c) turns the tile back into grass (0x10) and marks it
-//   for redrawing (draw_flags | 0x80). UpdateEnvironment calls it for one
-//   tile per step (cursor world+0x2d2f4 / +0x2d2f8). ret 8, EAX not used.
-// CGameData::UpdateEnvironment (0x004e7810): () the first world update of
-//   every logic step (CLogicThread::Step). Nothing while
-//   g_worldUpdateDisabled (0x7deb55). In order:
-//   1. every 64th pile from g_gameTick & 63: a building pile (art 0xfe)
-//      whose area's settings5 for its good is 1 and whose amount exceeds
-//      its leaving count gets DispatchPileCarrier;
-//   2. the timed events (the "timer" table world+0x36700, 1..high-water): the
-//      countdown runs down; at 0 by type: 1 SpawnSpellEffects(p0..p4), 2
-//      the spell itself (0x5480b0, p0..p4) and QueuePendingEvent(8, p1,
-//      p2), 3 settler flags &= p1, 4 building request_flags = (p2 & flags)
-//      | p1, 5 a building hit (hit points +0x38 -= p1, or
-//      NotifyLocalPlayer 9 + CrushBuilding), 6 a catapult hit (settler
-//      type 41, 0x29: health -= p1, or the unit and its seven tiles are
-//      freed, map effects 0x544f80), 7 a ship hit (trade ship 43 / ferry
-//      44, 0x2b / 0x2c: health or it sinks: list unlink, passengers freed
-//      (ferry), cargo subtracted from the owner's tallies (trade ship),
-//      notifications 10 / 11, map effects 0x545070); then the type is
-//      cleared;
-//   3. Player::soldier_strength from the gold (good 10) and, for the
-//      Egyptians, the gems (28) on the piles of the player's areas,
-//      g_activePlayerCount and damping;
-//   4. the reveal points' countdowns;
-//   5. the fog of war cycle and the minimap cycle (fog_of_war.cpp; both
-//      skipped while g_fastForwarding, the fog counter then reset);
-//   6. size * size / 2000 tiles of the landscape (cursor +0x2d2f4/+0x2d2f8
-//      advanced by +0x2d2fc): fields back to grass, the object
-//      life cycles (tree growth, seeding, burning and fire spreading with
-//      Random), DecayTraffic, fish moving to a random water neighbour;
-//   7. every 220 ticks ShiftStatistics, then MapEffects::ExpireSome.
-//   The comments in the code give the details. Tile::object values (trees,
-//   stones, fire, ...) stay hex: their ranges follow the sprite tables and
-//   are not named yet. ret, EAX not used.
-//   Known difference: the original sums the goods into two int32[20] on
-//   its stack indexed by the area's player byte unchecked (a byte >= 20
-//   overwrites its stack); ours uses 256 entries.
-// thiscall (ECX = world).
+// The per-step world maintenance, CGameData::UpdateEnvironment, and its small helpers. In order:
+// 1. every 64th pile from g_gameTick & 63: a dropped pile with units to spare in an area that collects its good gets a
+//    carrier;
+// 2. the timed events: the countdown runs down; at 0 by type: 1 the effects of a spell, 2 the spell itself, 3 settler flags
+//    are cleared, 4 building request flags change, 5 a building is hit, 6 a catapult is hit, 7 a ship is hit;
+// 3. Player::soldier_strength from the gold and, for the Egyptians, the gems on the piles of the player's areas;
+// 4. the reveal points' countdowns;
+// 5. the fog of war and the minimap (fog_of_war.cpp; both skipped while fast-forwarding);
+// 6. size * size / 2000 tiles of the landscape: fields back to grass, the object life cycles (tree growth, seeding, burning
+//    and fire spreading), DecayTraffic, fish moving to a neighbouring water tile;
+// 7. every 220 ticks ShiftStatistics, then the map effects' expiry.
 
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -76,7 +42,7 @@ constexpr std::uint8_t kFootprintTraffic = 8;
 
 }  // namespace
 
-// Purpose: Lets the foot traffic on a tile fade, so that paths nobody walks any more grow back into grass.
+// 0x503980: Lets the foot traffic on a tile fade, so that paths nobody walks any more grow back into grass.
 void CGameData::DecayTraffic(std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAtOffset(this, TileOffset(x, y));
     const std::uint8_t traffic = tile.traffic;
@@ -314,9 +280,7 @@ constexpr U kStrengthDampingSteps[] = {256, 320, 384, 448};  // 0x100, 0x140, 0x
 constexpr U kObjectivesStrengthPercent = 50;
 
 void UpdateSoldierStrength(CGameData* world) {
-    // The original sums into two int32[20] on its stack, indexed by the
-    // area's player byte unchecked; 256 entries here (the same for players
-    // 0..19).
+    // One per possible player byte (not range-checked).
     U sums[256] = {};
     U extra[256] = {};
     const U areas = world->area_high_water;
@@ -502,9 +466,9 @@ void UpdateLandscapeTile(CGameData* world) {
 
 }  // namespace
 
-// Purpose: The first part of every simulation step: due timed events (spell effects, spells, catapult
-// and ship hits, ...), the soldiers' strength, the fog of war and minimap cycles, and the slow life of the
-// landscape (trees growing, spreading and burning, fields returning to grass, fish moving).
+// 0x4e7810: The first part of every simulation step: due timed events (spell effects, spells, catapult and ship
+// hits,...), the soldiers' strength, the fog of war and minimap cycles, and the slow life of the landscape (trees
+// growing, spreading and burning, fields returning to grass, fish moving).
 void CGameData::UpdateEnvironment() {
     if (g_worldUpdateDisabled != 0) {
         return;
@@ -533,7 +497,7 @@ void CGameData::UpdateEnvironment() {
         ++i;
     } while (i <= static_cast<U>(reveal_point_high_water));
     const auto fastForwarding = [] { return g_fastForwarding != 0; };
-    // Fog of war, 56 steps (unsigned compares: each range test is one compare).
+    // Fog of war, 56 steps.
     bool resetFog = true;
     if (!fastForwarding()) {
         const U step = fog_cycle;

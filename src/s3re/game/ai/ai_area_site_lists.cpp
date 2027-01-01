@@ -83,7 +83,7 @@ std::uint16_t RaceOfPlayer(std::uint32_t player) {
 
 bool RaceIs(std::uint16_t race, Race which) { return race == static_cast<std::uint16_t>(Value(which)); }
 
-// The building types in the 3 x 3 cells around (0x557229..0x5573ed in
+// The building types in the 3 x 3 cells around (0x557229 in
 // FillAreaSiteLists): per type the number of cells whose bitset has it.
 struct NearbyBuildings {
     std::int32_t count[64] = {};
@@ -186,7 +186,7 @@ void InsertDrinkRating(AiArea& record, const CellScan& scan, const NearbyBuildin
 
 // ---- FillAreaSiteLists
 
-// 0x556e3d..0x5571c5: the cell's own resources (the trees in this order).
+// 0x556e3d: the cell's own resources (the trees in this order).
 void RateResources(AiArea& record, const CellScan& scan, std::uint16_t race) {
     const AiGridCell& cell = *scan.cell;
     if (cell.trees_around > kRichAround) {
@@ -231,7 +231,7 @@ void RateResources(AiArea& record, const CellScan& scan, std::uint16_t race) {
     }
 }
 
-// 0x5573f3..0x55798d: the ratings from the buildings around.
+// 0x5573f3: the ratings from the buildings around.
 void RateFromNeighbours(AiArea& record, const CellScan& scan, const NearbyBuildings& n, std::uint16_t race) {
     InsertRating(TreeOf(record, B::Sawmill), scan, SawmillRating(n));
     InsertRating(TreeOf(record, B::Forester), scan, ForesterRating(n));
@@ -306,7 +306,7 @@ bool EmptiesTree(std::uint32_t type) {
     }
 }
 
-// 0x557f40..0x5583c9: the type's own resources in the cell.
+// 0x557f40: the type's own resources in the cell.
 void RefillResources(AiArea& record, const CellScan& scan, std::uint32_t type) {
     const AiGridCell& cell = *scan.cell;
     switch (type) {
@@ -377,7 +377,7 @@ void RefillResources(AiArea& record, const CellScan& scan, std::uint32_t type) {
     }
 }
 
-// 0x558604..0x558c69: the type's rating from the buildings around.
+// 0x558604: the type's rating from the buildings around.
 void RefillFromNeighbours(AiArea& record, const CellScan& scan, const NearbyBuildings& n, std::uint32_t type,
                           std::uint16_t race) {
     switch (type) {

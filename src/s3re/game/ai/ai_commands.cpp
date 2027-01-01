@@ -145,7 +145,7 @@ void AI_SendSetWorkArea(const void* building, const void* player, const void* xP
     const auto buildingArea = static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(number)));
     const auto tileArea = static_cast<std::uint16_t>(AI_AreaAt(&Word(xPtr), &Word(yPtr)));
     if (tileArea != buildingArea) {
-        // 0x58e26f..0x58e2f7: the nearest tile of the building's area.
+        // 0x58e26f: the nearest tile of the building's area.
         const CGameData* world = g_aiWorld;
         const std::uint32_t size = world->map_size;
         bool found = false;

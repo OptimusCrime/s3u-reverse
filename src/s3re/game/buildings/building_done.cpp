@@ -1,56 +1,5 @@
-// A construction site becomes a finished building.
-//
-// CGameData::BuildingDone (0x004dbc50): (building) thiscall, ret 4. Called
-// by UpdateSettlers (the builder's job 0x12 when the last stage is done),
-// the map loader 0x4fd540 (buildings placed by the map) and 0x506cf0. EAX
-// not used by the callers. In order:
-//   1. QueuePendingEvent(1, building, 0). buildup +0x21 = 0, word +0x8 = 0,
-//      work tile +0x30/+0x32 = position +0x2/+0x4, bytes +0x19, +0x1a,
-//      +0x1b, +0x1c, +0x1e, +0x1f, +0x20 = 0, +0x18 = 1, word +0x38 = 100,
-//      +0x34 = 0, word +0x28 = 0. race = the owner's race (player +0x4).
-//      RemovePileFromTile(+0x10), RemovePileFromTile(+0x12) (the site's
-//      material piles).
-//   2. Military buildings 0xf / 0x10 / 0x12: +0x38 = the int16 at S3.EXE
-//      0x659664 / 0x659668 / 0x65966c (250 / 500 / 1000, hit points?),
-//      +0x1a = 1, +0x1c = 0, +0x20 = 0; a soldier tile (x, y) by type and
-//      race (0xf: (2,1) (2,1) (0,1) (2,1); 0x10: (-1,2) (-1,2) (0,1) (0,2);
-//      0x12: (-1,3) (1,6) (0,3) (0,4) from the position); for a race above
-//      3 x and y are the building number (the original reads its argument
-//      slot, which the other paths overwrite). UnblockTile(x, y), settler =
-//      CreateSettler(x, y, 0x25, owner) with job 0xad and building +0x22 =
-//      the building, and building +0x22 = settler.
-//   3. Per type (each tested in this order; "door" = +0xa/+0xc, "pile g" =
-//      CreatePile(door, g, 0, 0xff) stored in +0xe, "work" = work tile =
-//      (+0xe, +0x14) before that): 3 work, pile 2; 2 work, pile 3; 5 work;
-//      4 pile 1; 7 pile 5; 8 pile 6; 9 pile 7; 0x25 pile 0x1c; 0x1d/0x38
-//      pile 0x19; 0xa pile 0xa; 0xb pile [0x730ef0] (11); 0xc piles
-//      (not stored) 0xd at the door, 0xc (-1,0), 0xe (+1,0), 0xf (-1,-1),
-//      0x10 (+1,+1), 0x11 (0,-1), 0x20 (0,+1) from the door; 0xd piles 0x12
-//      door, 0x13 (-1,0), 0x14 (+1,0); 0x19 work, pile 8; 0x17 pile 0x17;
-//      0x15 pile 0x18; 0x18 work, pile 9; 0x11 pile 0x16; 0x14 pile 4;
-//      0x1e work, pile 0x1a; 0xe work, pile 0x15; 0x16 pile 0x21; 0x24 work,
-//      pile 0x1b; 0x26 pile 0x1d; 0x27 pile 5; 0x28 pile 0x1e; 0x1f, 0x2f,
-//      0x30, 0x32: +0x1a, +0x1b, +0x1c, +0x1f, +0x20 = 0; 0x20 the same and
-//      +0x22 = 0xffff; 0x22: +0x1b = 0 and six piles CreatePile(position +
-//      S3.EXE table 0x6594a4[race][k], 0xff, 0, 0xfc), each with prev +0xa
-//      = the building, chained by next +0xc (the last 0), the first in
-//      +0xe, then +0x34 = AllocBuildingExtra(owner); 0x21: +0x22 = 0xffff,
-//      +0x1b = +0x20 = 0, the same with table 0x659564; 1: DebugLog
-//      "BuildingDone: Storage.ProductionPile Good = %u" (+0xe), then six
-//      CreatePile(position + (-2,0) (2,0) (-2,-2) (2,2) (0,-2) (0,2), +0xe,
-//      0, 0); 0x1a/0x1b/0x1c: +0x19 = byte [0x730f00] (10) * 1/3/10 (low
-//      byte); 0x2e, 0x2c, 0x2a, 0x36: +0x1c = 0; 0x2d, 0x2b, 0x29, 0x37:
-//      +0x1c = 1, +0x19 = 1, and unless bit 0 of player +0x8 is set: player
-//      +0x8c (mana) += 8, +0x90 += 8 and the S3.EXE dword 0x7acfe0[owner *
-//      17] += 8 (temples, probably); 0x33 work, pile 0x23; 0x34 pile 0x22;
-//      0x35 piles (not stored) 0xb at door (-1,0), 0xa at (+1,0).
-//   4. +0x10, +0x12, +0x14 = 0; for k = 0..2: good = S3.EXE 0x6a6824[type
-//      * 3 + k]; if not 0: DebugLog "%u. Warenstapel an Gebaude gefunden!
-//      Typ = %u" (k + 1, good), pile = CreatePile(position + table
-//      0x6a6ad0[(race * 57 + type) * 3 + k], good, 0, 0xfd) (race read from
-//      the player again) into +0x10 + 2k, DebugLog "AddBuilding: y = %u - OP1
-//      = %u - OP2 = %u - OP3 = %u" (pile, +0x10, +0x12, +0x14).
-// Coordinates are computed in 32 bits (word + offset) as in the original.
+// A construction site becomes a finished building. Called by the builder's job when the last stage is done, by the map loader
+// (buildings placed by the map) and by PlaceTown.
 
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -145,9 +94,8 @@ void ResetSite(Building& building) {
     building.input_amount[2] = 0;
 }
 
-// Step 2: towers and castle get their hit points and their guard settler on a tile that depends on type
-// and race. For a race above 3 the original reads its argument slot (overwritten by the building number by
-// then) as both coordinates; ours uses the building number on purpose.
+// Step 2: towers and castle get their hit points and their guard settler on a tile that depends on type and race (for a race
+// above 3 on the tile (building number, building number), as in the original).
 void FinishMilitaryBuilding(CGameData* world, std::uint32_t buildingId, Building& building, std::uint32_t kind) {
     building.hit_points = static_cast<std::uint16_t>(g_militaryHitPoints[kind]);
     building.military.class1_wanted = 1;
@@ -217,8 +165,7 @@ void ClearWorkshopBytes(Building& building) {
     building.workshop.extra_tiles = 0;
 }
 
-// Step 3: the type's own piles and fields. The original tests the types one after another; each type
-// matches exactly one test and nothing in between changes the type, so a switch does the same.
+// Step 3: the type's own piles and fields.
 void FinishByType(CGameData* world, std::uint32_t buildingId, Building& building, std::int32_t race) {
     switch (building.art) {
     // Producers whose work tile is the position kept during construction.
@@ -381,10 +328,9 @@ void CreateInputPiles(CGameData* world, Building& building) {
 
 }  // namespace
 
-// Purpose: Turns a finished construction site into a working building: resets
-// its construction state, puts the garrison's first soldier into a military
-// building, and creates the building's goods piles (output, input and
-// storage piles, by type and race). CGameData::BuildingDone (0x4dbc50).
+// 0x4dbc50: Turns a finished construction site into a working building: resets its construction state, puts the
+// garrison's first soldier into a military building, and creates the building's goods piles (output, input and storage
+// piles, by type and race).
 void CGameData::BuildingDone(std::uint32_t buildingId) {
     QueuePendingEvent(kEventBuildingDone, buildingId, 0);
     Building& building = buildings[buildingId];

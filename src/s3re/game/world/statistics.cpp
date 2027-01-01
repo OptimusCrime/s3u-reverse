@@ -1,35 +1,9 @@
-// The statistics kept at the start of the world object (see world.h):
-// per player and category, a history of 256 byte samples (0..100), newest
-// first, which the statistics window charts (CGameData::BuildStatistics-
-// Chart 0x4ff550 smooths it with the 13-entry kernel).
+// The statistics kept at the start of the world object: per player and category, a history of 256 byte samples (0..100),
+// newest first, which the statistics window charts.
 //
-// CGameData::InitStatisticsKernel (0x004ff4c0): stores the kernel
-// 3, 6, 8, 9, 9, 10, 10, 10, 9, 9, 8, 6, 3 (sums to 100) at world+0x4.
-// thiscall, no arguments, plain ret. Called once, from world setup.
-//
-// CGameData::ShiftStatistics (0x004ff470): for every player whose record
-// flag (int32 at world+0x11943dc + player*0x148) is non-zero, moves all 36
-// histories one sample back (the oldest drops out) and sets the newest
-// sample to 0. thiscall, no arguments, plain ret.
-//
-// CGameData::AddStatistic (0x004ff510): (player, category, amount) adds
-// `amount` to the newest sample of that history, capped at 100. The cap test
-// is done in unsigned 32-bit arithmetic on sample + amount, the store in
-// 8 bits. thiscall, three stack arguments, ret 0xc; callers don't use EAX.
-//
-// CGameData::BuildStatisticsChart (0x004ff550): (player, category) thiscall,
-// ret 8. Builds the curve the statistics window draws (world+0x2d038, 256
-// uint16) from one history: every non-zero sample s at position i adds s *
-// kernel[k] (16-bit products and sums of the low words) to the entries i +
-// k - 6 that lie in 0..255. The first six entries, whose kernel is cut off
-// at the newest end, are scaled up: entry j = entry * 100 / (100 - the
-// kernel weights that fell off) (unsigned 32-bit division; the right end is
-// not corrected). chart_max (+0x2d238) = the largest entry; the first axis
-// scale of g_chartAxisScales whose top (value * 100 >> 16, signed) + 1 is at
-// least that maximum is chosen (past the 14th the bytes after the table, as
-// the original), and its five values * 100 >> 16 go to chart_axis
-// (+0x2d23a); if it is the first scale, chart_max becomes its top. Neither
-// argument is range-checked. EAX not used.
+// BuildStatisticsChart smooths one history with a 13-entry kernel; the first six entries, whose kernel is cut off at the
+// newest end, are scaled up (the other end is not corrected). Then the first axis scale whose top is at least the largest
+// entry is chosen.
 
 #include "game/tables.h"
 #include "game/world.h"
@@ -59,8 +33,8 @@ std::uint8_t* History(CGameData* world, std::uint32_t player, std::uint32_t cate
 
 }  // namespace
 
-// Purpose: Fills in the small table of weights used to smooth the curves in the statistics screen. Done
-// once when the world is set up.
+// 0x4ff4c0: Fills in the small table of weights used to smooth the curves in the statistics screen. Done once when the
+// world is set up.
 void CGameData::InitStatisticsKernel() {
     static constexpr std::int32_t kKernel[13] = {3, 6, 8, 9, 9, 10, 10, 10, 9, 9, 8, 6, 3};
     static_assert(sizeof(kKernel) == sizeof(statistics_kernel));
@@ -69,8 +43,8 @@ void CGameData::InitStatisticsKernel() {
 
 S3RE_METHOD(0x004ff4c0, CGameData::InitStatisticsKernel);
 
-// Purpose: Moves every player's statistics history one sample back to make room for a new sample. This is
-// what makes the statistics graphs scroll over time.
+// 0x4ff470: Moves every player's statistics history one sample back to make room for a new sample. This is what makes
+// the statistics graphs scroll over time.
 void CGameData::ShiftStatistics() {
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         if (players[player].active == 0) {
@@ -86,8 +60,8 @@ void CGameData::ShiftStatistics() {
 
 S3RE_METHOD(0x004ff470, CGameData::ShiftStatistics);
 
-// Purpose: Adds to the current statistics sample of a player (e.g. goods produced), capped at 100. Feeds
-// the statistics screen.
+// 0x4ff510: Adds to the current statistics sample of a player (e.g. goods produced), capped at 100. Feeds the
+// statistics screen.
 void CGameData::AddStatistic(std::uint32_t player, std::uint32_t category, std::uint32_t amount) {
     std::uint8_t& sample = *History(this, player, category);
     if (sample + amount > 100u) {
@@ -119,8 +93,8 @@ std::int32_t AxisLimit(std::int32_t top) {
 
 }  // namespace
 
-// Purpose: Prepares the curve and the axis of the statistics window for one
-// player and category (smoothed history of the last 256 samples).
+// 0x4ff550: Prepares the curve and the axis of the statistics window for one player and category (smoothed history of
+// the last 256 samples).
 std::uint32_t CGameData::BuildStatisticsChart(std::uint32_t player, std::uint32_t category) {
     std::memset(chart, 0, sizeof(chart));
     const std::uint8_t* samples = History(this, player, category);
@@ -160,7 +134,7 @@ std::uint32_t CGameData::BuildStatisticsChart(std::uint32_t player, std::uint32_
     if (scale == 0) {
         chart_max = static_cast<std::uint16_t>(AxisUnits(scales[0]));
     }
-    // (scale 14 reads past the table, as the original.)
+    // (Scale 14 reads past the table.)
     for (std::size_t v = 0; v < kAxisValues; ++v) {
         chart_axis[v] = AxisUnits(scales[scale * kAxisValues + v]);
     }

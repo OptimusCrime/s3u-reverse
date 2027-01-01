@@ -1,111 +1,8 @@
 // Settler targets and searches for settlers near a tile.
 //
-// Settler records: 0x40 bytes each at world+0x12a5e60 (+0x0 player, +0x1
-// type, +0x4/+0x6 position, +0x10 next settler in a list, +0x19 a flag
-// byte, +0x24/+0x26 target position, +0x2c a byte set to 1 with a new
-// target, +0x30..+0x3b six uint16 cleared to 0xffff with it (probably a
-// cached path)). Tile (x, y) at world+0x67444 + (x*0x300 + y)*24, its
-// uint16 +0x0 is the settler on it.
-//
-// CGameData::SetSettlerTarget (0x00503610): (settler, x, y): the target
-//   becomes (x, y) (low words) if CGameData::IsOnMap(x, y), else the
-//   settler's own position; then the six words +0x30..+0x3a = 0xffff, byte
-//   +0x2c = 1, and byte +0x19 = 1 if it was 0. 45 call sites. EAX (some
-//   callers only overwrite AL/AX) = world + settler*0x40, reproduced.
-//   ret 0xc.
-// CGameData::CountListSettlersNear (0x0050e8f0): (first, maxDistance, x,
-//   y, value) -> how many settlers of the list starting at `first`
-//   (linked by +0x10, ends at 0) stand on a tile whose byte +0x10 equals
-//   `value` (zero-extended, 32-bit compare) and have TileDistance(x, y,
-//   settler position) < maxDistance (unsigned). 0 if first is 0. Called by
-//   PrepareDrawData. ret 0x14.
-// CGameData::FindNearbyOwnCatapult (0x0050cdb0): (settler, x, y): looks at
-//   the tiles (x+dx, y+dy) for the entries 1..36 of the offset table at
-//   world+0x110a588 (int32 dx, dy; 16-byte stride; the rings around a
-//   tile), skipping those off the map (CGameData::IsOnMap), and stops at
-//   the first one whose settler is non-zero, a catapult (type 41, 0x29) and
-//   of the same player as `settler`. Returns, as the original does, the settler word of
-//   the last tile on the map it looked at: the match if there was one,
-//   otherwise whatever settler (or 0) stood on the last tile looked at, or
-//   x itself if none of the tiles was on the map. Caller 0x50e9f0.
-//   ret 0xc.
-// CGameData::PlaceSettlerNear (0x0050ce80): (settler, x, y): the first of
-//   the offset table entries 0..999 whose tile (x+dx, y+dy) is on the map
-//   (unsigned compares), has no settler and a non-zero byte +0x10 gets the
-//   settler: tile word +0x0 = settler, settler +0xc (uint16) = 0, +0x8
-//   (int32) = CGameData::RandomBelow6(), position +0x4/+0x6 = the tile.
-//   EAX = 1 if placed, else 0. ret 0xc.
-// Each player has an idle list per settler type (Player::settler_lists,
-// heads at player record +0x20 + type*2; settlers link with +0x10 next and
-// +0x12 previous; ResetSettlerToIdle unlinks a waiting unit from the list
-// of its type). The two functions below use the lists of the donkeys (type
-// 39: +0x6e) and of the trade ships (type 43: +0x76): they take the settler
-// nearest to a target (TileDistance; the first of equal ones), unlink it
-// and send it there (CGameData::SetSettlerTarget):
-// CGameData::SendNearestSettlerToPile (0x004ddbd0): (pile, player, building):
-//   the donkeys, target = the pile's tile (+0x6/+0x8). The pile's byte +0x2
-//   (units leaving) goes up by one; the donkey gets job word +0xe = 307
-//   (0x133), +0xc = 0, byte +0x1a = the pile's goods type, byte +0x17 = 0, and
-//   if (byte +0x2 & 0xf) != the pile's amount (+0x1) afterwards, byte +0x2
-//   goes up once more and byte +0x17 = 1; word +0x22 = building. Nothing
-//   happens with an empty list. EAX (ignored by the caller) reproduced.
-//   ret 0xc.
-// CGameData::SendNearestSettlerToBuilding (0x004ddd70): (building): the
-//   trade ships of the building's player (byte +0x0); target = two steps
-//   from the building's tile (+0x30/+0x32) in the direction opposite its
-//   landing direction, (word +0x22 + 3) % 6 (NeighbourX/NeighbourY twice):
-//   the water in front of a harbour; only if the nearest ship is less than
-//   40 tiles away. The ship gets job word +0xe = 327 (0x147), byte +0x3c =
-//   0, +0xc = 0 and word +0x22 = building. EAX (one caller tail-returns it)
-//   reproduced. ret 4.
-// CGameData::RemoveSettlerFromLists (0x0050dff0): (settler): queues event
-//   (5, settler, type, player) (CGameData::QueueEvent; type and player are
-//   the settler's bytes +0x1/+0x0), then removes the settler from ten global
-//   word lists in S3.EXE's data (uint16 counts at 0x7ad620 + i*2, 100 words
-//   each at 0x7ad634 + i*200) and from its player's ten lists in the world
-//   (int32 counts at +0x11940bc + player*40 + i*4, 100 words each at
-//   +0x118a47c + player*2000 + i*200). A removal moves the rest of the list
-//   down one place and the scan goes on at the next index, so of two
-//   adjacent copies the second stays (as in the original). Words are
-//   compared zero-extended with the full 32-bit settler. EAX (callers only
-//   overwrite AL or tail-return it) = 0. ret 4.
-// CGameData::SendNearestWorkerToBuilding (0x004db500): (building, list,
-//   maxDistance): from the player's settler list `list` (uint16 heads at
-//   player record +0x20 + list*2; the player is the building's byte +0x0;
-//   linked +0x10/+0x12), the settler nearest to the building's word pair
-//   +0x2/+0x4 (TileDistance, unsigned, less than maxDistance) among those
-//   standing in the region (tile byte +0x10) of the building's tile
-//   (+0xa/+0xc); the first one wins a tie. It is unlinked,
-//   CGameData::RemoveSettlerFromLists, sent to the building's tile
-//   (CGameData::SetSettlerTarget) and gets job word +0xe = WalkToWork (3), +0xc = 0 and
-//   word +0x22 = building. EAX = that settler, or 0 if none. (The original
-//   also walks the list to its end twice without using the result; that is
-//   left out.) ret 0xc.
-// CGameData::FetchGoodsToTradeBuilding (0x004de0a0): (area, building,
-//   goods): picks the pile of `goods` in the area's list for that goods type
-//   (area record at world+0xe145e8 + area*0x2e0, uint16 heads at +0xa +
-//   goods*2; piles linked +0xc) that does not have all its units leaving
-//   (amount +0x1 != leaving +0x2) and has the smallest score: d =
-//   TileDistance(building +0x2/+0x4, pile +0x6/+0x8), and for piles whose
-//   kind (+0x4) is not 0xff the 32-bit value (amount*5 + d + (leaving + 1) *
-//   0x7ffffffb) * 2, i.e. 2*(d + 5*(amount - leaving - 1)) mod 2^32
-//   (unsigned compare; the first of equal ones). Then the carrier nearest to
-//   that pile from the area's settler list (uint16 head at area +0x12a,
-//   linked +0x10/+0x12). With both: CGameData::PileIncAmountLeaving(pile),
-//   the carrier is unlinked, the byte +0x36 + goods of the building's extra
-//   record (uint16 +0x34; 0x5a-byte records at world+0x10f45e8) goes up by
-//   one, and among the six piles of the building (a ring starting at uint16
-//   +0xe, linked +0xc) the last one holding `goods` with (byte +0x2 >> 4) +
-//   amount < 8 is the destination; if there is none, the last free one
-//   (goods byte 0xff), which gets `goods`; if there is none either, nothing
-//   more happens. Otherwise the destination's byte +0x2 += 0x10 (high
-//   nibble: units on the way), the carrier is sent to the source pile
-//   (CGameData::SetSettlerTarget) and gets job word +0xe = 76 (0x4c), +0xc =
-//   0, word +0x22 = destination and byte +0x1a = goods. The marketplace and
-//   the harbour ordering goods to trade (UpdateEconomy's trade buildings).
-//   Callers ignore EAX.
-//   ret 0xc.
-// All thiscall (ECX = world).
+// Each player has an idle list per settler type (Player::settler_lists, linked through Settler::next / prev); the
+// SendNearest... functions take the settler nearest to a place out of such a list (the first of equal ones) and send it
+// there.
 
 #include "game/enums/settler_types.h"
 #include "game/enums/goods.h"
@@ -161,13 +58,13 @@ constexpr std::uint32_t kMaxShipDistance = 40;
 constexpr std::int32_t kPileCapacity = 8;
 constexpr std::uint8_t kOneUnitComing = 0x10;
 
-// Tile (x, y) with the original's 32-bit arithmetic.
+// Tile (x, y) (wrapping).
 Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 }  // namespace
 
-// Purpose: Gives a settler a new place to walk to. Clears its remembered path so the path finder starts
-// fresh. Used by nearly every job (45 places in the code).
+// 0x503610: Gives a settler a new place to walk to. Clears its remembered path so the path finder starts fresh. Used by
+// nearly every job (45 places in the code).
 void CGameData::SetSettlerTarget(std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
     Settler& record = settlers[settler];
     if (this->IsOnMap(x, y)) {
@@ -186,8 +83,8 @@ void CGameData::SetSettlerTarget(std::uint32_t settler, std::uint32_t x, std::ui
     }
 }
 
-// Purpose: Counts how many settlers of a list stand within some distance of a tile. Used when preparing
-// what to draw (probably for on-screen indicators).
+// 0x50e8f0: Counts how many settlers of a list stand within some distance of a tile. Used when preparing what to draw
+// (probably for on-screen indicators).
 std::uint32_t CGameData::CountListSettlersNear(std::uint32_t first, std::uint32_t maxDistance, std::uint32_t x,
                                                std::uint32_t y, std::uint32_t value) {
     std::uint32_t count = 0;
@@ -201,10 +98,10 @@ std::uint32_t CGameData::CountListSettlersNear(std::uint32_t first, std::uint32_
     return count;
 }
 
-// Purpose: Looks around a tile for a catapult of the same player. Its return value has an odd quirk in
-// the original (see the notes above), which we keep.
+// 0x50cdb0: Looks at the 36 tiles around a tile for a catapult of the same player. Original quirk, kept: without one it
+// returns whatever settler (or 0) stood on the last tile looked at, or x if none of the tiles was on the map.
 std::uint32_t CGameData::FindNearbyOwnCatapult(std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
-    std::uint32_t last = x;  // the original's register, see above
+    std::uint32_t last = x;
     for (std::uint32_t entry = kRingEntriesFirst; entry <= kRingEntriesLast; ++entry) {
         const std::uint32_t tx = x + static_cast<std::uint32_t>(offsets[entry].dx);
         const std::uint32_t ty = y + static_cast<std::uint32_t>(offsets[entry].dy);
@@ -224,8 +121,8 @@ S3RE_METHOD(0x00503610, CGameData::SetSettlerTarget);
 S3RE_METHOD(0x0050e8f0, CGameData::CountListSettlersNear);
 S3RE_METHOD(0x0050cdb0, CGameData::FindNearbyOwnCatapult);
 
-// Purpose: Puts a (new) settler on the nearest free, walkable tile around a position. Used when settlers
-// are created, e.g. by player commands.
+// 0x50ce80: Puts a (new) settler on the nearest free, walkable tile around a position. Used when settlers are created,
+// e.g. by player commands.
 std::uint32_t CGameData::PlaceSettlerNear(std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
     for (std::uint32_t entry = 0; entry < kPlaceEntries; ++entry) {
         const std::uint32_t tx = x + static_cast<std::uint32_t>(offsets[entry].dx);
@@ -285,8 +182,8 @@ void Unlink(CGameData* world, std::uint16_t& head, std::uint32_t settler) {
 
 }  // namespace
 
-// Purpose: Assigns work: finds the nearest idle donkey of a player and sends it to a goods pile to pick
-// up one or two units for a building.
+// 0x4ddbd0: Assigns work: finds the nearest idle donkey of a player and sends it to a goods pile to pick up one or two
+// units for a building.
 void CGameData::SendNearestSettlerToPile(std::uint32_t pile, std::uint32_t player, std::uint32_t building) {
     std::uint16_t& head = players[player].settler_lists[kIdleDonkeys];
     if (head == 0) {
@@ -318,8 +215,8 @@ void CGameData::SendNearestSettlerToPile(std::uint32_t pile, std::uint32_t playe
     donkey.building = static_cast<std::uint16_t>(building);
 }
 
-// Purpose: Sends the nearest idle trade ship of a player to a harbour (to the water two tiles in front of
-// its landing), if one is close enough.
+// 0x4ddd70: Sends the nearest idle trade ship of a player to a harbour (to the water two tiles in front of its
+// landing), if one is close enough.
 void CGameData::SendNearestSettlerToBuilding(std::uint32_t building) {
     const Building& record = buildings[building];
     // The opposite of the landing direction.
@@ -358,8 +255,8 @@ constexpr std::uint32_t kListCount = SettlerGroups::kGroups;
 // QueueEvent's event type 5: a settler left the lists (args: settler, type, player).
 constexpr std::uint32_t kEventSettlerRemoved = 5;
 
-// Removes `value` from words[0..count) as the original does; `count` is
-// re-read through the reference.
+// Removes `value` from words[0..count): the rest moves down one place and the scan goes on at the next index, so of two
+// adjacent copies the second stays.
 template <typename Count>
 void RemoveFromList(std::uint16_t* words, Count& count, std::uint32_t value) {
     for (std::uint32_t i = 0; i < static_cast<std::uint32_t>(count); ++i) {
@@ -376,8 +273,8 @@ void RemoveFromList(std::uint16_t* words, Count& count, std::uint32_t value) {
 
 }  // namespace
 
-// Purpose: Takes a settler out of all the job/assignment lists it may be on, and announces the change as an
-// event. Probably used when a settler dies or changes job.
+// 0x50dff0: Takes a settler out of all the job/assignment lists it may be on, and announces the change as an event.
+// Probably used when a settler dies or changes job.
 void CGameData::RemoveSettlerFromLists(std::uint32_t settler) {
     const Settler& record = settlers[settler];
     QueueEvent(kEventSettlerRemoved, settler, Value(record.art), record.owner);
@@ -395,16 +292,15 @@ S3RE_METHOD(0x0050dff0, CGameData::RemoveSettlerFromLists);
 
 namespace {
 
-// Head of the player's settler list `list`: Player::settler_lists[list]
-// (player record +0x20 + list*2; any list number, as in the original).
+// Head of the player's settler list `list` (any list number).
 std::uint16_t& WorkerListHead(CGameData* world, std::uint32_t player, std::uint32_t list) {
     return world->players[player].settler_lists[list];
 }
 
 }  // namespace
 
-// Purpose: Finds a worker for a building: the nearest free settler of the needed kind that can walk there
-// (same region of the map) and is close enough, takes it off the free list and sends it to the building.
+// 0x4db500: Finds a worker for a building: the nearest free settler of the needed kind that can walk there (same region
+// of the map) and is close enough, takes it off the free list and sends it to the building.
 std::uint32_t CGameData::SendNearestWorkerToBuilding(std::uint32_t building, std::uint32_t list,
                                                      std::uint32_t maxDistance) {
     const Building& record = buildings[building];
@@ -450,9 +346,8 @@ constexpr std::uint32_t kScorePerUnit = 5;
 
 }  // namespace
 
-// Purpose: A marketplace or harbour ordering goods: finds the best pile of the wanted goods in its area and
-// the carrier nearest to that pile, and sends the carrier to bring a unit to one of the building's six
-// stock piles.
+// 0x4de0a0: A marketplace or harbour ordering goods: finds the best pile of the wanted goods in its area and the
+// carrier nearest to that pile, and sends the carrier to bring a unit to one of the building's six stock piles.
 void CGameData::FetchGoodsToTradeBuilding(std::uint32_t area, std::uint32_t building, std::uint32_t goods) {
     const Building& record = buildings[building];
     std::uint32_t source = 0;

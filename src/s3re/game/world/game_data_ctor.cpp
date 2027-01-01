@@ -1,31 +1,4 @@
-// CGameData::CGameData (0x004fc990): () thiscall, EAX = this; called by
-// the logic thread when it creates the world (0x153a128 bytes, operator
-// new). Region names: re/world_layout.md.
-//
-// In order: Win32::CObject::CObject 0x610320; the map effects table
-// (MapEffects::MapEffects 0x5442c0 on +0x14d2bc8); the vtable 0x658c18 and
-// DebugLog "Initialising globals"; the ring indexes +0x32870/+0x32874
-// and +0x366f8/+0x366fc = 0; the globals 0x7dfd2c..0x7dfd64 (eleven of
-// them) and 0x7dfd70..0x7dfd7c = 0, 0x730f4c = 1, 0x730f50 = 3;
-// BuildOffsetTable 0x516530 and InitReciprocals 0x4a1eb0; then the record
-// tables are zeroed (high-water mark first, then the table with rep stos,
-// then the loop that marks every record free: byte 0 = 0xff for settlers,
-// buildings, areas and trade records, = 0 for the rest, word 0 = 0 for the
-// effects; the zeroing loops are redundant but kept as plain stores here);
-// the presence maps (two blocks of 0xb400, then a redundant byte loop);
-// the statistics, rings, territory claims, player lists, pile claims and
-// VictoryConditions (one rep stos each; VictoryConditions 0x77 bytes); the
-// pile claims cursor g_pileClaimsCursor = 0; scalars +0x2d264 = 0,
-// +0x2d278 = 1, byte +0x2d250 = 0, +0x2d274 = 0; the 20 player records
-// zeroed, then per player: +0x1195d7c[p] = 0, +0x00 = 0, +0x18 = 0, +0x1c
-// = -1, +0x80 = 0x80, +0x8c, +0x90, +0xb8..+0xd8 = 0, +0x84 = 0xffff,
-// SetPromotionCost(p) 0x508450, +0x20..+0x7f = 0, +0x94..+0xb3 = 1, byte
-// +0x124 = 0, +0x128 = 0; the notification tables (redundant loops);
-// +0x2d308, +0x2d304, the UI feedback count +0x15394ac = 0, byte +0x15394b0
-// = 0; the statistics history +0x38 (0x2d000 bytes) and +0x2d244 = 0;
-// InitStatisticsKernel 0x4ff4c0; g_unk7deb4c = 0 and the 0x1000 bytes from
-// g_syncChecksums 0x7deb58 (the checksum table and what follows it, up to
-// g_syncRandomHistory) = 0.
+// The world of a new game: every table empty, every player record with its start values. Region names: re/world_layout.md.
 
 #include "game/environment/map_effect_queries.h"
 #include "game/framework/thread_layout.h"
@@ -68,7 +41,7 @@ void ResetTable(Mark& highWater, Record (&records)[Count], Field Record::* mark,
 
 constexpr std::uint8_t kFreeRecord = 0xff;
 
-// 0x4fca7e..0x4fcbdb: the record tables. (The original clears the region
+// 0x4fca7e: the record tables. (The original clears the region
 // ids and the 4096- and 8192-id tables twice, and the presence maps once
 // more byte by byte.)
 void ResetRecordTables(CGameData* world) {
@@ -94,7 +67,7 @@ void ResetRecordTables(CGameData* world) {
     Zero(world->warmap_b);
 }
 
-// 0x4fcc49..0x4fcce3.
+// 0x4fcc49.
 void ClearMapAndRings(CGameData* world) {
     Zero(world->tiles);
     Zero(world->pending_events);
@@ -135,9 +108,8 @@ void ResetPlayer(CGameData* world, std::uint32_t p) {
 
 }  // namespace
 
-// Purpose: Builds an empty world: every table cleared and its records
-// marked free, the player records set to their starting values, the
-// offset, reciprocal and statistics tables computed.
+// 0x4fc990: Builds an empty world: every table cleared and its records marked free, the player records set to their
+// starting values, the offset, reciprocal and statistics tables computed.
 CGameData::CGameData() {
     MapEffects_Construct(&map_effects);
     DebugLog(texts::kInitialisingGlobals);

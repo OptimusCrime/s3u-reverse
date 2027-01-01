@@ -1,23 +1,4 @@
-// Per-player data in the world object.
-//
-// Player records: 20 records of 0x148 bytes at world+0x11943dc (world.h).
-// At record+0xdc (world+0x11944b8) is an array of 16-bit counters, indexed
-// by a small number (goods or settler types; not settled yet).
-//
-// CGameData::AddPlayerCounter (0x004ffb00): (player, index,
-// amount) adds the low 16 bits of `amount` to counter[index] of `player`.
-// Does nothing for player 0xFF ("nobody") or while the byte flag at
-// world+0x2d250 is set.
-// CGameData::SubtractPlayerCounter (0x004ffb40): same arguments and
-// conditions; subtracts `amount`, but stores 0 if `amount` (compared as an
-// unsigned 32-bit value) is larger than the counter.
-// Both: thiscall, three stack arguments, ret 0xc. Some callers only overwrite
-// AL after the call, so EAX is reproduced exactly (see the functions).
-//
-// CGameData::ClearPlayerListLengths (0x0050c9c0): zeroes 200 int32 at
-// world+0x11940bc: the lengths of 20 players x 10 lists whose entries
-// (uint16, up to 100 each) are at world+0x118a47c; ExecuteCommands sets them
-// (command 3). thiscall, no arguments, plain ret; EAX ends up 0.
+// The players' goods counters, and the lengths of their command lists.
 
 #include "game/world.h"
 #include "registration.h"
@@ -33,15 +14,13 @@ using layout::Player;
 
 constexpr std::uint32_t kNoPlayer = 0xff;
 
-// The original's index arithmetic: index + player * 164 (164 words = 0x148
-// bytes per record), 32-bit. The low 16 bits of the result show up in
-// SubtractPlayerCounter's EAX.
+// The index of a goods counter in words, from the first player's: a player record is 164 words long. (Its low 16 bits show up
+// in SubtractPlayerCounter's result.)
 std::uint32_t CounterIndex(std::uint32_t player, std::uint32_t index) {
     return index + player * static_cast<std::uint32_t>(sizeof(Player) / 2);
 }
 
-// Player::goods[index] of `player`: the same 32-bit address as the original's
-// world + 0x11944b8 + CounterIndex(player, index) * 2 (index is not checked).
+// Player::goods[index] of `player` (not range-checked).
 std::uint16_t* Counter(CGameData* world, std::uint32_t player, std::uint32_t index) {
     return &world->players[player].goods[index];
 }
@@ -52,9 +31,8 @@ bool CountersFrozen(CGameData* world, std::uint32_t player) {
 
 }  // namespace
 
-// EAX: `player` when nothing is done, else the counter's address.
-// Purpose: Adds to one of a player's per-goods counters (how much of each kind of goods the player has).
-// Used when goods are produced or picked up.
+// 0x4ffb00: Adds to one of a player's per-goods counters (how much of each kind of goods the player has). Used when goods are
+// produced or picked up. Nothing happens for player 0xff ("nobody").
 void CGameData::AddPlayerCounter(std::uint32_t player, std::uint32_t index, std::uint32_t amount) {
     if (CountersFrozen(this, player)) {
         return;
@@ -63,11 +41,7 @@ void CGameData::AddPlayerCounter(std::uint32_t player, std::uint32_t index, std:
     *counter = static_cast<std::uint16_t>(*counter + amount);
 }
 
-// EAX: `player` when nothing is done; otherwise the original has the slot
-// number in EAX with its low 16 bits replaced by the old counter value, minus
-// `amount` if that was subtracted.
-// Purpose: Takes away from one of a player's per-goods counters, never going below zero. Used when goods
-// are used up.
+// 0x4ffb40: Takes away from one of a player's per-goods counters, never going below zero. Used when goods are used up.
 std::uint32_t CGameData::SubtractPlayerCounter(std::uint32_t player, std::uint32_t index, std::uint32_t amount) {
     if (CountersFrozen(this, player)) {
         return player;
@@ -83,8 +57,8 @@ std::uint32_t CGameData::SubtractPlayerCounter(std::uint32_t player, std::uint32
     return eax - amount;
 }
 
-// Purpose: Empties the ten per-player lists of settlers (probably lists of settlers assigned to tasks) for
-// all players, at the start of a game.
+// 0x50c9c0: Empties the ten per-player lists of settlers (probably lists of settlers assigned to tasks) for all
+// players, at the start of a game.
 void CGameData::ClearPlayerListLengths() { std::memset(active_settler_counts, 0, sizeof(active_settler_counts)); }
 
 S3RE_METHOD(0x004ffb00, CGameData::AddPlayerCounter);

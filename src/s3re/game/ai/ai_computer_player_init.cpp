@@ -46,7 +46,7 @@ void SendAreaCondition(std::uint8_t player, const std::uint32_t* area, std::uint
     AI_SendSetAreaCondition(&player, area, &kind, &value);
 }
 
-// 0x550b77..0x550ecb: the records and starting settings of an area the
+// 0x550b77: the records and starting settings of an area the
 // player owns.
 void StartArea(ComputerPlayer& self, std::uint32_t area) {
     self.land_evaluation->AddArea(area, self.player & 0xffff);

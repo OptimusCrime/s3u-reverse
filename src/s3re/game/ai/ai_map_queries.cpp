@@ -135,7 +135,7 @@ std::uint32_t AI_WalkRegionAlongRow(std::uint32_t xArg, std::uint32_t yArg) {
     if (x >= sizeX || y >= g_aiMapSizeY) {
         return kNone;  // AX only
     }
-    // 0x5998ad..0x5998e2: at most 16 steps in +x, while x < size - 1.
+    // 0x5998ad: at most 16 steps in +x, while x < size - 1.
     for (std::uint32_t steps = 0; AiTile(x, y).walk_region == 0 && steps < kWalkSearchSteps; ++steps) {
         const auto next = static_cast<std::uint16_t>(x + 1);
         x = next;

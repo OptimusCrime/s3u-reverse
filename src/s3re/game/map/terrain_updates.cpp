@@ -1,28 +1,7 @@
-// Terrain changes made by settler jobs (UpdateSettlers callees).
-//
-// CGameData::UpdateShadeAround (0x00519670): (x, y): tile byte +0x5
-//   (shade) = CGameData::TileShade for the tile and its six neighbours, in
-//   the order (x, y), (x-1, y), (x+1, y), (x, y-1), (x, y+1), (x-1, y-1),
-//   (x+1, y+1), each computed after the previous one is stored. No map
-//   check (the original's 32-bit tile arithmetic). Called after a tile's
-//   height changes (diggers levelling a site: UpdateSettlers jobs 5/7/8/9;
-//   0x506cf0). ret 8; EAX = the last TileShade's (callers ignore it).
-// CGameData::MakeFieldTile (0x0051ba00): (x, y): only if the tile's
-//   terrain (+0x6) is 0x10, 0x12, 0x13, 0x18 or 0x1c (grass and its
-//   variants; 0x1c a worn path): the six neighbours are checked in the
-//   order (x+1, y), (x-1, y), (x, y+1), (x, y-1), (x+1, y+1), (x-1, y-1).
-//   A neighbour of terrain 0x10 or 0x16 is accepted as it is, one of
-//   0x12/0x13/0x18/0x1c becomes 0x10 (redraw bit 0x80 of +0x9 set); any
-//   other terrain stops the function at once (neighbours changed before it
-//   stay changed). If all six were accepted, the tile itself becomes
-//   terrain 0x16 (redraw bit set). Called by UpdateSettlers jobs 145, 230
-//   and 247 (0x91, 0xe6, 0xf7: work chains of the farmer, the rice farmer
-//   and the winegrower, settler types 16, 38 and 29), so 0x16 is a field
-//   (grain, rice or vines); the CSV's proposal "RestoreGrassAt" was wrong
-//   (the tile itself does not become grass). Terrain values have a class in
-//   the high nibble and stay hex. ret 8; EAX = world + (x * 0x300 + y) * 24
-//   (callers ignore it).
-// Both thiscall (ECX = world).
+// Terrain changes made by settler jobs: the shade after a tile's height changes, and the making of a field (grain, rice or
+// vines; terrain 0x16). A field needs grass all around; neighbours that are another kind of grass (0x12, 0x13, 0x18, or the
+// worn path 0x1c) become plain grass on the way. Another terrain stops it at once, and the neighbours changed before stay
+// changed.
 
 #include "game/enums/terrain.h"
 #include "game/replacements.h"
@@ -44,8 +23,8 @@ constexpr std::uint32_t kStepY = kTileBytes;
 
 }  // namespace
 
-// Purpose: Recomputes how light the tile and its six neighbours are drawn after the tile's height
-// changed (e.g. while diggers level a building site).
+// 0x519670: Recomputes how light the tile and its six neighbours are drawn after the tile's height changed (e.g. while
+// diggers level a building site).
 void CGameData::UpdateShadeAround(std::uint32_t x, std::uint32_t y) {
     struct Step {
         std::int32_t dx, dy;
@@ -68,8 +47,8 @@ bool IsGrassVariant(std::uint8_t terrain) {
 
 }  // namespace
 
-// Purpose: A farmer, rice farmer or winegrower turns a grass tile whose surroundings are all grass into a
-// field (terrain 0x16), making the grass variants around it plain grass.
+// 0x51ba00: A farmer, rice farmer or winegrower turns a grass tile whose surroundings are all grass into a field
+// (terrain 0x16), making the grass variants around it plain grass.
 void CGameData::MakeFieldTile(std::uint32_t x, std::uint32_t y) {
     const std::uint32_t tile = TileOffset(x, y);
     Tile& centre = TileAtOffset(this, tile);

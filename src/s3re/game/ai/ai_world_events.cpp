@@ -134,21 +134,21 @@ std::uint32_t& AttackDelay(std::uint32_t index) { return (&g_aiArmyState.get().a
 std::uint8_t& StealFlag(std::uint32_t index) { return (&g_aiGroupOrders.get().group_flags[0][0])[index]; }
 AiGroupTarget& GroupTarget(std::uint32_t index) { return (&g_aiGroupOrders.get().group_targets[0][0])[index]; }
 
-// 0x590de7..0x59109c: events 1 and 5.
+// 0x590de7: events 1 and 5.
 void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player) {
     AiGroupOrders& orders = g_aiGroupOrders.get();
     if (settler >= kOrderBits) {
         msvc6::ThrowBitsetPosition();
     }
     orders.settlers_with_orders[settler >> 5] &= ~(1u << (settler & 31));
-    // 0x590e42..0x590e90: its own hunter entry erased
+    // 0x590e42: its own hunter entry erased
     std::vector<HunterEntry>& own = g_aiHunterVectors[player];
     const auto entry =
         std::find_if(own.begin(), own.end(), [settler](const HunterEntry& one) { return one.hunter == settler; });
     if (entry != own.end()) {
         own.erase(entry);
     }
-    // 0x590e96..0x590ef1: hunters after it stop
+    // 0x590e96: hunters after it stop
     for (std::uint32_t p = 0; p < kPlayers; ++p) {
         if (!IsComputer(p)) {
             continue;
@@ -161,7 +161,7 @@ void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player)
         }
     }
     if (type == Value(SettlerType::Catapult)) {
-        // 0x590efe..0x591031: erased from the catapult vector
+        // 0x590efe: erased from the catapult vector
         std::vector<std::uint32_t>& catapults = g_aiCatapultVectors[player];
         for (std::size_t k = 0; k < catapults.size(); ++k) {
             if (catapults[k] != settler) {
@@ -185,7 +185,7 @@ void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player)
         }
         return;
     }
-    // 0x591036..0x59109c: empty groups dissolved
+    // 0x591036: empty groups dissolved
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
         if (ListLength(player * kUnitGroups + group) != 0 ||
             static_cast<std::int32_t>(group) > orders.highest_group[player]) {
@@ -197,7 +197,7 @@ void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player)
     }
 }
 
-// 0x5910a1..0x5911a3: event 2.
+// 0x5910a1: event 2.
 void BuildingGone(std::uint32_t building) {
     if (building >= kGarrisonBits) {
         msvc6::ThrowBitsetPosition();
@@ -227,7 +227,7 @@ void BuildingGone(std::uint32_t building) {
     }
 }
 
-// 0x5911a8..0x5914bb: event 3.
+// 0x5911a8: event 3.
 void BuildingTaken(std::uint32_t building, std::uint32_t oldOwner, std::uint32_t newOwner) {
     AiGroupOrders& orders = g_aiGroupOrders.get();
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
@@ -293,7 +293,7 @@ void BuildingTaken(std::uint32_t building, std::uint32_t oldOwner, std::uint32_t
             AttackDelay(index) = 0;
         }
     }
-    // 0x591445..0x5914b1: every computer player's attack on it ends
+    // 0x591445: every computer player's attack on it ends
     for (std::uint32_t p = 0; p < kPlayers; ++p) {
         if (!IsComputer(p)) {
             continue;
@@ -337,7 +337,7 @@ void DigIn(std::uint32_t player) {
     }
 }
 
-// 0x59180b..0x591a65: event 4, the nearest groups defend the building.
+// 0x59180b: event 4, the nearest groups defend the building.
 void DefendBuilding(std::uint32_t player, std::uint32_t building, std::int32_t enemies) {
     // (indexed by group 1..highest group, which the army keeps at most 9)
     bool chosen[2 * kUnitGroups] = {};
@@ -386,7 +386,7 @@ void DefendBuilding(std::uint32_t player, std::uint32_t building, std::int32_t e
     }
 }
 
-// 0x5914c0..0x591a65: event 4.
+// 0x5914c0: event 4.
 void BuildingAttacked(std::uint32_t building, std::uint32_t defender, std::uint32_t attacker) {
     if (!IsComputer(defender)) {
         return;
@@ -411,7 +411,7 @@ void BuildingAttacked(std::uint32_t building, std::uint32_t defender, std::uint3
     }
 }
 
-// 0x591b0e..0x591be7: event 6, the home areas follow the home buildings.
+// 0x591b0e: event 6, the home areas follow the home buildings.
 void RefreshHomeAreas() {
     AiGroupOrders& orders = g_aiGroupOrders.get();
     for (std::uint32_t p = 0; p < kPlayers; ++p) {

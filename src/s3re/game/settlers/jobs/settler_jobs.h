@@ -1,30 +1,16 @@
 #pragma once
 
-// Internal header of CGameData::UpdateSettlers (0x004e9670,
-// update_settlers.cpp): the per-settler job handlers live in the
-// settler_jobs_*.cpp files, one file per range of the original's code (the
-// compiler laid the switch cases out in source order, which mostly groups
-// them by profession):
+// What the job handlers of CGameData::UpdateSettlers (update_settlers.cpp) share. They live in the settler_jobs_*.cpp
+// files, grouped by profession:
 //
-//   settler_jobs_units.cpp     0x4e971c..0x4eb43b  new, idle, soldiers, walking, job 4 (work start)
-//   settler_jobs_building.cpp  0x4eb43b..0x4ee0c1  diggers, builders, carriers, wood, stone, forester
-//   settler_jobs_metal.cpp     0x4ee0c1..0x4f0816  sawmill tail, smelters, miners, smiths, war machines
-//   settler_jobs_food.cpp      0x4f0816..0x4f335a  weapon smith, pig farm, butcher, farmer, miller, baker,
-//                                                  fisher, waterworker
-//   settler_jobs_drinks.cpp    0x4f335a..0x4f5f6b  pioneer land, rice farmer, winegrower, distillers,
-//                                                  brewer, powder maker, charcoal burner
-//   settler_jobs_special.cpp   0x4f5f6b..0x4f91fb  shipyard, ships, healer, thief, geologist, beekeeper,
-//                                                  mead maker, alchemist, gongs
+// settler_jobs_units.cpp     new, idle, soldiers, walking, work start
+// settler_jobs_building.cpp  diggers, builders, carriers, wood, stone, forester
+// settler_jobs_metal.cpp     sawmill, smelters, miners, smiths, war machines
+// settler_jobs_food.cpp      weapon smith, pig farm, butcher, farmer, miller, baker, fisher, waterworker
+// settler_jobs_drinks.cpp    pioneer land, rice farmer, winegrower, distillers, brewer, powder maker, charcoal burner
+// settler_jobs_special.cpp   shipyard, ships, healer, thief, geologist, beekeeper, mead maker, alchemist, gongs
 //
-// The loop (update_settlers.cpp) dispatches each settler to the file that
-// holds its job's handler (kJobFamily); each file switches on the job.
-//
-// Original register / stack use, for reading the disassembly: ESI = world,
-// EDI = settler number << 6 (the record is [edi + 0x12a5e60]), EBP = the
-// settler number (also [esp+2Ch]), [esp+48h] = its type, [esp+4Ch] = its
-// class, [esp+54h] = the type byte, [esp+50h] = the "run again" flag.
-// At a handler's entry EDX = 0, ECX = the job, EAX = (number << 6) with the
-// owner in AL, EBX = the frame slot [esp+20h] (see FrameSlots).
+// The loop dispatches each settler to the file that holds its job's handler (kJobFamily); each file switches on the job.
 
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -41,47 +27,6 @@
 
 namespace s3re::game {
 
-// Our replacements called by the job handlers; the
-// others are declared in game/replacements.h.
-// economy/area_piles.cpp
-// world/world_tables.cpp
-// buildings/building_done.cpp
-// settlers/settlers.cpp
-// map/area_split.cpp
-// settlers/settler_records.cpp
-// map/territory.cpp
-// world/counting.cpp
-// settlers/settler_spawn.cpp
-// buildings/building_crush.cpp
-// settlers/settler_spawn.cpp
-// settlers/settler_records.cpp
-// buildings/building_tiles.cpp
-// map/terrain_updates.cpp
-// settlers/miner_jobs.cpp
-// settlers/miner_jobs.cpp
-// settlers/miner_jobs.cpp
-// buildings/building_tiles.cpp
-// buildings/building_tiles.cpp
-// economy/area_piles.cpp
-// map/territory.cpp
-// map/area_split.cpp
-// settlers/settler_idle.cpp
-// settlers/settler_records.cpp
-// settlers/settler_spawn.cpp
-// settlers/settler_records.cpp
-// economy/pile_goods_moves.cpp
-// world/players.cpp
-// economy/pile_goods_moves.cpp
-// map/map.cpp
-// map/map.cpp
-// settlers/miner_jobs.cpp
-// map/terrain_updates.cpp
-// settlers/soldier.cpp
-// settlers/settler_walk.cpp
-// environment/map_effect_spawns.cpp
-// environment/map_effects.cpp
-// environment/map_effects.cpp
-// environment/map_effects.cpp
 std::uint32_t Pathing_FindPath(CGameData* world, std::uint32_t number);  // pathing/pathing.cpp
 std::uint32_t DirectionFromDelta(std::int32_t dx, std::int32_t dy);      // map/map_directions.cpp
 std::uint32_t NextDirection(std::uint32_t direction);                    // map/map_directions.cpp
@@ -101,22 +46,16 @@ using Job = SettlerJob;
 
 // What the loop does after a handler.
 enum class JobResult {
-    Next,   // on to the next settler (0x4f9202)
-    Again,  // run the same settler again this step (0x4f9214, or the again flag [esp+50h] set)
+    Next,   // on to the next settler
+    Again,  // run the same settler again this step
 };
 
-// Stack slots of the original's frame that keep their value from one
-// settler's handler to the next one's (the frame is shared by the whole
-// loop). Only the slots that some handler reads before writing it are kept
-// here (scratchpad analysis of every read not preceded by a write since the
-// loop head); a handler that writes one of them updates it here. EBX is
-// reloaded from [esp+20h] at the end of every iteration, so the EBX a
-// handler starts with is slot20. On the first settler of a call the
-// original's slots hold whatever the caller's stack held (not
-// reproducible); ours start at 0.
+// Scratch values that keep what one settler's handler left for the next one's, in the same call of UpdateSettlers. In the
+// original they share the loop's variables; only those that some handler reads before writing them are kept here. A
+// handler that writes one of them updates it here. They start at 0.
 struct FrameSlots {
     std::uint32_t slot14 = 0;
-    std::uint32_t slot20 = 0;  // = EBX at every handler's entry
+    std::uint32_t slot20 = 0;
     std::uint32_t slot30 = 0;
     std::uint32_t slot44 = 0;
     std::uint32_t slot58 = 0;
@@ -126,11 +65,11 @@ struct FrameSlots {
 // One settler's turn.
 struct SettlerContext {
     CGameData* world;
-    std::uint32_t number;    // EBP / [esp+2Ch]
-    Settler& settler;        // [edi + 0x12a5e60]
-    std::uint32_t job;       // the job the dispatch used (ECX at entry)
-    std::uint32_t type;      // [esp+48h]: the settler type read at the loop head
-    std::int32_t typeClass;  // [esp+4Ch]: g_settlerTypeClass[type]
+    std::uint32_t number;
+    Settler& settler;
+    std::uint32_t job;       // the job the dispatch used
+    std::uint32_t type;      // the settler type read at the loop head
+    std::int32_t typeClass;
     FrameSlots& frame;
 };
 
@@ -142,18 +81,13 @@ JobResult RunFoodJobs(SettlerContext& ctx);      // settler_jobs_food.cpp
 JobResult RunDrinkJobs(SettlerContext& ctx);     // settler_jobs_drinks.cpp
 JobResult RunSpecialJobs(SettlerContext& ctx);   // settler_jobs_special.cpp
 
-// ---------------------------------------------------------------------------
-// Callees' S3.EXE addresses: of the job handlers. All are
-// thiscall on the world unless noted.
-// ---------------------------------------------------------------------------
 constexpr std::uintptr_t kBuildingDone = 0x004dbc50;          // (building)
 constexpr std::uintptr_t kPileIncAmountLeaving = 0x005058c0;  // (pile)
 constexpr std::uintptr_t kCreateSettler = 0x0050c9e0;         // 4 args -> settler
 constexpr std::uintptr_t kCreateSevenTileUnit = 0x0050dd20;   // 4 args
 constexpr std::uintptr_t kRecalculateTerritory = 0x00519a90;  // 2 args
-// MapEffects members, thiscall on world->map_effects.
 
-// Record access by number (not range-checked, as in the original).
+// Record access by number (not range-checked).
 inline Settler& SettlerAt(CGameData* world, std::uint32_t n) { return *(world->settlers + n); }
 inline Building& BuildingAt(CGameData* world, std::uint32_t n) { return *(world->buildings + n); }
 inline Pile& PileAt(CGameData* world, std::uint32_t n) { return *(world->piles + n); }

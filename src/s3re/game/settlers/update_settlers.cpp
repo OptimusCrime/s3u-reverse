@@ -1,20 +1,5 @@
-// CGameData::UpdateSettlers (0x004e9670): the settler update of every logic
-// step (CLogicThread::Step, after UpdateEnvironment and UpdateEconomy).
-// () thiscall, ret; EAX = the settler high water at the end (the caller
-// ignores it; reproduced anyway).
-//
-// For settlers 1..high water (+0x12a5e5c, re-read after every settler):
-// free records (owner 0xff) are skipped; a settler whose counter (+0xc) is
-// not 0 only counts it down; a soldier-like settler (class 1..9) with flag
-// 0x80 (+0x14) gets counter 0 and waits; otherwise its job (+0xe, 0..0x194;
-// larger values are skipped) selects a handler through the jump table
-// 0x4f9270. A handler can ask for the same settler to run again in the same
-// step (after a job change; WalkSettler's EAX for the walking jobs).
-//
-// The ~300 handlers (16,600 instructions) are in the settler_jobs_*.cpp
-// files, one per range of the original's code (settler_jobs.h); this file
-// has the loop, the dispatch and the differential test harness
-// (settler_jobs_test.h). Analysis: re/update_settlers.md,
+// The settler update of every logic step (after UpdateEnvironment and UpdateEconomy). The ~300 job handlers are in the
+// settler_jobs_*.cpp files (settler_jobs.h); this file has the loop and the dispatch. Analysis: re/update_settlers.md,
 // re/update_settlers_jobs.csv.
 
 #include "game/settlers/jobs/settler_jobs.h"
@@ -67,9 +52,8 @@ JobResult RunJob(SettlerContext& ctx) {
 
 }  // namespace
 
-// Purpose: Moves every settler on by one step of its current job: walking,
-// working in its building, carrying, building, fighting, sailing. This is
-// where almost everything the settlers do happens.
+// 0x4e9670: Moves every settler on by one step of its current job: walking, working in its building, carrying,
+// building, fighting, sailing. This is where almost everything the settlers do happens.
 std::uint32_t CGameData::UpdateSettlers() {
     FrameSlots frame;
     for (std::uint32_t n = 1; n <= settler_high_water; ++n) {
@@ -82,7 +66,7 @@ std::uint32_t CGameData::UpdateSettlers() {
             continue;
         }
         const std::uint32_t type = Value(settler.art);
-        // The class table has 48 entries; larger types read past it, as in the original.
+        // (The class table has 48 entries; larger types read past it.)
         const std::int32_t typeClass = (&g_settlerTypeClass[0])[type];
         if (typeClass >= 1 && typeClass <= 9 && (settler.flags & kSettlerFlagWaits) != 0) {
             settler.counter = 0;  // 0x4f91fb

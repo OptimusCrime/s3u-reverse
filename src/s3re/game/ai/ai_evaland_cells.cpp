@@ -68,7 +68,7 @@ void CountGrainOrWineLand(CellTally& tally, std::uint32_t x, std::uint32_t y) {
     }
 }
 
-// 0x5541ab..0x5542f8: a grass-class tile.
+// 0x5541ab: a grass-class tile.
 void CountGrassTile(CellTally& tally, const layout::Tile& tile, std::uint32_t x, std::uint32_t y) {
     ++tally.grass;
     const auto stones = static_cast<std::uint16_t>(AskTile(&AI_StoneAmountAt, x, y));
@@ -88,7 +88,7 @@ void CountGrassTile(CellTally& tally, const layout::Tile& tile, std::uint32_t x,
     CountGrainOrWineLand(tally, x, y);
 }
 
-// 0x5542fd..0x554389: a mountain tile (both queries are made first).
+// 0x5542fd: a mountain tile (both queries are made first).
 void CountMountainTile(CellTally& tally, std::uint32_t x, std::uint32_t y) {
     const auto kind = static_cast<std::uint16_t>(AskTile(&AI_ResourceKindAt, x, y));
     const auto amount = static_cast<std::uint16_t>(AskTile(&AI_ResourceAmountAt, x, y));
@@ -102,7 +102,7 @@ void CountMountainTile(CellTally& tally, std::uint32_t x, std::uint32_t y) {
     }
 }
 
-// 0x5541e6..0x554233: a water tile.
+// 0x5541e6: a water tile.
 void CountWaterTile(CellTally& tally, std::uint32_t x, std::uint32_t y) {
     if (static_cast<std::uint16_t>(AskTile(&AI_ResourceKindAt, x, y)) == kResourceFish) {
         tally.resources[kGridFish] += static_cast<std::uint16_t>(AskTile(&AI_ResourceAmountAt, x, y));
@@ -209,8 +209,8 @@ void ai::AiLandEvaluation::UpdateNextCells() {
 
 namespace {
 
-// The 3 x 3 cells around a tile's cell, on the grid (0x5548d7..0x554921 and
-// 0x554929..0x554973 are the same double loop).
+// The 3 x 3 cells around a tile's cell, on the grid (0x5548d7 and
+// 0x554929 are the same double loop).
 template <typename Visit>
 void ForCellsAroundTile(const AiLandEvaluation* evaluation, std::uint32_t x, std::uint32_t y, Visit visit) {
     const auto firstX = static_cast<std::uint16_t>((static_cast<std::uint16_t>(x) >> kCellShift) - 1);
@@ -294,7 +294,7 @@ AiGridCell& CellAt(std::int32_t cellX, std::int32_t cellY) {
     return *g_aiLandEvaluation->GridCell(static_cast<std::uint32_t>(cellX), static_cast<std::uint32_t>(cellY));
 }
 
-// 0x59bd4c..0x59beb0: the square rings 1..4 of cells around (cellX, cellY),
+// 0x59bd4c: the square rings 1..4 of cells around (cellX, cellY),
 // each walked from its top-right corner: left, down, right, up (jump table
 // 0x59bf18). The player's cells (owner of the centre tile) get their sum
 // shifted by 3 - ring.

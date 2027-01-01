@@ -1,36 +1,5 @@
-// Counting functions over the building and settler records.
-//
-// Buildings: world->buildings (0x3a-byte records at world+0x1499e64),
-// numbered from 1 up to world->building_high_water (world+0x1499e60).
-// Tested: owner +0x0, type +0x6, worker +0x8, buildup +0x21 (0 = finished).
-// Settlers: world->settlers (0x40-byte records at world+0x12a5e60),
-// numbered from 1 up to world->settler_high_water (world+0x12a5e5c).
-// Tested: owner +0x0, type +0x1, job +0xe.
-//
-// Each function walks records 1..count and returns how many match; player,
-// type and job arguments are compared as full 32-bit values with the
-// zero-extended fields (so they stay plain dwords here, not enums). All:
-// thiscall (ECX = world), two stack arguments, ret 8, EAX = the count.
-//
-// CGameData::CountBuildings (0x00515850): (player, type).
-// CGameData::CountBuildingsWithFlag21Clear (0x005158a0): (player, type) and
-//   buildup +0x21 == 0 (finished buildings).
-// CGameData::CountBuildingsWithWord8 (0x005159d0): (player, type), buildup
-//   +0x21 == 0 and worker +0x8 != 0.
-// CGameData::CountSettlers (0x00515a30): (player, type).
-// CGameData::CountSettlersWithJob (0x00515a80): (player, job +0xe).
-//
-// Settlers standing in an area (world->areas, 0x2e0 bytes at world+0xe145e8;
-// player +0x0, 0xff = free). Both walk settlers 1..count (count re-read or
-// not; nothing is written) and count those of the area's player that stand
-// on their own tile (tile settler word +0x0 == the settler) whose area word
-// (+0x14) equals the area (zero-extended, 32-bit compare). 0 when the area
-// is free. Settler position +0x4/+0x6.
-// CGameData::CountAreaSettlersOfClass0 (0x0050e750): (area): settlers whose
-//   type's class (S3.EXE table 0x658f64) is SettlerClass::Civilian (0).
-//   ret 4.
-// CGameData::CountAreaSettlersOfType (0x0050e820): (area, type): settlers of
-//   one type (byte +0x1, zero-extended compare). ret 8.
+// Counting functions over the building and settler records (numbered from 1 up to the high-water mark). Player, type and job
+// are compared as full 32-bit values.
 
 #include "game/enums/settler_types.h"
 #include "game/typed_fields.h"
@@ -71,38 +40,38 @@ std::uint32_t CountSettlersWhere(CGameData* world, Match match) {
     return found;
 }
 
-// The tile a settler stands on, with the original's 32-bit arithmetic.
+// The tile a settler stands on.
 const Tile& SettlerTile(CGameData* world, const Settler& settler) {
     return TileAtOffset(world, TileOffset(settler.x, settler.y));
 }
 
 }  // namespace
 
-// Purpose: Counts a player's buildings of one type. Used by mission goals and the AI.
+// 0x515850: Counts a player's buildings of one type. Used by mission goals and the AI.
 std::uint32_t CGameData::CountBuildings(std::uint32_t player, std::uint32_t type) {
     return CountBuildingsWhere(this, [&](const Building& b) { return b.owner == player && Value(b.art) == type; });
 }
 
-// Purpose: Counts a player's finished (not under construction) buildings of one type.
+// 0x5158a0: Counts a player's finished (not under construction) buildings of one type.
 std::uint32_t CGameData::CountBuildingsWithFlag21Clear(std::uint32_t player, std::uint32_t type) {
     return CountBuildingsWhere(
         this, [&](const Building& b) { return b.owner == player && Value(b.art) == type && b.buildup == 0; });
 }
 
-// Purpose: Counts a player's finished buildings of one type that have a certain field set (meaning unknown;
-// probably 'occupied/working').
+// 0x5159d0: Counts a player's finished buildings of one type that have a certain field set (meaning unknown; probably
+// 'occupied/working').
 std::uint32_t CGameData::CountBuildingsWithWord8(std::uint32_t player, std::uint32_t type) {
     return CountBuildingsWhere(this, [&](const Building& b) {
         return b.owner == player && Value(b.art) == type && b.buildup == 0 && b.worker != 0;
     });
 }
 
-// Purpose: Counts a player's settlers of one type. Used by mission goals and the AI.
+// 0x515a30: Counts a player's settlers of one type. Used by mission goals and the AI.
 std::uint32_t CGameData::CountSettlers(std::uint32_t player, std::uint32_t type) {
     return CountSettlersWhere(this, [&](const Settler& s) { return s.owner == player && Value(s.art) == type; });
 }
 
-// Purpose: Counts a player's settlers that currently do one job.
+// 0x515a80: Counts a player's settlers that currently do one job.
 std::uint32_t CGameData::CountSettlersWithJob(std::uint32_t player, std::uint32_t job) {
     return CountSettlersWhere(this, [&](const Settler& s) { return s.owner == player && Value(s.job) == job; });
 }
@@ -135,13 +104,13 @@ std::uint32_t CountAreaSettlersWhere(CGameData* world, std::uint32_t area, Match
 
 }  // namespace
 
-// Purpose: How many civilian settlers (not soldiers or special units) of an area's player stand inside
-// the area; probably used by the economy to see how many workers/carriers an area has.
+// 0x50e750: How many civilian settlers (not soldiers or special units) of an area's player stand inside the area;
+// probably used by the economy to see how many workers/carriers an area has.
 std::uint32_t CGameData::CountAreaSettlersOfClass0(std::uint32_t area) {
     return CountAreaSettlersWhere(this, area, [](const Settler& s) { return ClassOf(s) == SettlerClass::Civilian; });
 }
 
-// Purpose: How many settlers of one type (e.g. carriers) of an area's player stand inside the area.
+// 0x50e820: How many settlers of one type (e.g. carriers) of an area's player stand inside the area.
 std::uint32_t CGameData::CountAreaSettlersOfType(std::uint32_t area, std::uint32_t type) {
     return CountAreaSettlersWhere(this, area, [&](const Settler& s) { return Value(s.art) == type; });
 }

@@ -1,25 +1,7 @@
-// CGameData::UpdateSettlers (0x004e9670), job handlers 0x4f5f6b..0x4f91fb of
-// the original (settler_jobs.h): the shipyard worker (jobs 314..324), the
-// trade ships and ferries at the harbour and the marketplace (308, 310, 331,
-// 332), the healer (333..336), a shooting soldier's reload (337), the thief
-// (338, 403, 404), the beekeeper (353..369), the alchemist (339..352), the
-// mead maker (380..389), the war machine workshops' gong order (400..402),
-// the plain "wait ten ticks" handler of jobs 23, 141, 325, 326 (0x4f8b7c)
-// and job 304.
-//
-// Shared tails of this range: 0x4f8b7c (counter 10, the next step in ten
-// ticks: WaitTen), 0x4f8f44 (an ordered unit done: building byte +0x19
-// counts up, the settler leaves its tile and waits: CountUpAndLeaveTile).
-// Tails of other ranges duplicated here: 0x4ece3b (job 353), 0x4ecf12 (jobs
-// 369, 314, 339, 380, 400), 0x4eb3d2 (job 366), 0x4f323b and 0x4f4331 (back
-// to the door, jobs 358..363).
-//
-// Frame slots (settler_jobs.h FrameSlots) written here: slot20 / slot14
-// (route and search coordinates, as the original's scratch x / y), slot30
-// (job 308's pile, job 331's ring piles, job 403's pile) and the low byte of
-// slot5c (job 403's good). Read before written: job 331 reads slot30 when
-// its cargo loop ends before the first ring scan (only for a race whose
-// cargo count in S3.EXE 0x659654 is 0, i.e. reading past the table).
+// UpdateSettlers: the special workers (settler_jobs.h): the shipyard worker (jobs 314..324), the trade ships and ferries at
+// the harbour and the marketplace (308, 310, 331, 332), the healer (333..336), a shooting soldier's reload (337), the thief
+// (338, 403, 404), the beekeeper (353..369), the alchemist (339..352), the mead maker (380..389), the war machine
+// workshops' gong order (400..402), the plain "wait ten ticks" handler of jobs 23, 141, 325, 326 and job 304.
 
 #include "game/debug_log.h"
 #include "game/enums/objects.h"
@@ -60,7 +42,7 @@ Trade& TradeAt(CGameData* world, std::uint32_t n) { return *(world->trades + n);
 MapOffset& OffsetAt(CGameData* world, std::uint32_t n) { return *(world->offsets + n); }
 Building& BuildingOf(SettlerContext& ctx) { return BuildingAt(ctx.world, ctx.settler.building); }
 Tile& SettlerTile(SettlerContext& ctx) { return TileAt(ctx.world, ctx.settler.x, ctx.settler.y); }
-// The tile `rows` x-steps from (x, y) (one row = 0x300 tiles), by byte offset like the original.
+// The tile `rows` x-steps from (x, y) (one row = 0x300 tiles).
 Tile& TileRows(CGameData* world, std::uint32_t x, std::uint32_t y, std::int32_t rows) {
     return TileAtOffset(world, TileOffset(x, y) + static_cast<std::uint32_t>(rows) * kTileRowBytes);
 }
@@ -85,8 +67,7 @@ JobResult WaitTen(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0x4f8f44 (+ 0x4ecf12, 0x4f91fb with DX = 0): the building counts one more
-// unit done; the settler leaves its tile.
+// The building counts one more unit done; the settler leaves its tile.
 JobResult CountUpAndLeaveTile(SettlerContext& ctx) {
     ++BuildingOf(ctx).kind_bytes[kUnitsDone];
     SettlerTile(ctx).settler = 0;
@@ -94,7 +75,7 @@ JobResult CountUpAndLeaveTile(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0x4ecf12 + 0x4f91fb (DX = 0): leaves its tile, next step at once.
+// Leaves its tile, next step at once.
 JobResult LeaveTile(SettlerContext& ctx, Job next) {
     ctx.settler.job = next;
     SettlerTile(ctx).settler = 0;
@@ -106,9 +87,8 @@ JobResult LeaveTile(SettlerContext& ctx, Job next) {
 // A route has up to four points (route_x/route_y, 0xffff = unset); the last
 // one is the destination harbour or marketplace.
 
-// Whether a point of the trade's route lies in another region than the
-// settler's tile: the walk region (jobs 308, 310) or the economy area (jobs
-// 331, 332). The original keeps each point in its scratch slots 20 / 14.
+// Whether a point of the trade's route lies in another region than the settler's tile: the walk region (jobs 308, 310) or
+// the economy area (jobs 331, 332).
 bool RouteLeavesRegion(SettlerContext& ctx, const Trade& trade, bool byArea) {
     bool elsewhere = false;
     for (int k = 0; k < 4; ++k) {
@@ -226,7 +206,7 @@ Trade* RouteBackFromHere(SettlerContext& ctx, BuildingType type, bool byArea) {
     return &trade;
 }
 
-// 0x4f5f79..0x4f6250, job 308 (0x134): a donkey (probably; it unloads at
+// 0x4f5f79, job 308 (0x134): a donkey (probably; it unloads at
 // the marketplace, job 310) loaded at a pile (the pile under it; pile +0xa
 // is its building) sets off along the trade route, or gives the route up
 // when a point is in another walk region. +0x17 set: it takes a second unit.
@@ -260,7 +240,7 @@ JobResult DonkeyLoad(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0x4f6255..0x4f650f, job 310 (0x136): a donkey (probably) unloads at the
+// 0x4f6255, job 310 (0x136): a donkey (probably) unloads at the
 // marketplace and walks the route back.
 JobResult DonkeyUnload(SettlerContext& ctx) {
     CGameData* world = ctx.world;
@@ -287,7 +267,7 @@ JobResult DonkeyUnload(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0x4f6514..0x4f6a13, job 331 (0x14b): a trade ship at the harbour takes the
+// 0x4f6514, job 331 (0x14b): a trade ship at the harbour takes the
 // fullest ring piles as cargo (as many as its race's ships carry, S3.EXE
 // 0x659654) and sets off; without cargo the route is given up.
 JobResult ShipLoadAtHarbour(SettlerContext& ctx) {
@@ -301,8 +281,8 @@ JobResult ShipLoadAtHarbour(SettlerContext& ctx) {
     if (RouteLeavesRegion(ctx, trade, true) || trade.route_x[3] == kRouteUnset) {
         return JobResult::Next;
     }
-    // The last ring pile looked at (the original's slot 30, which keeps its
-    // value from an earlier settler if no ring was scanned).
+    // The last ring pile looked at. It keeps its value from an earlier settler if no ring was scanned (only for a race above
+    // 3).
     std::uint32_t lastPile = ctx.frame.slot30;
     std::uint32_t loads = 0;
     for (;; ++loads) {
@@ -355,7 +335,7 @@ JobResult ShipLoadAtHarbour(SettlerContext& ctx) {
         ClearRoute(trade);
         s.job = Job::New;
         s.counter = 0;
-        --PileAt(world, lastPile).leaving;  // the last ring pile looked at (as the original)
+        --PileAt(world, lastPile).leaving;  // the last ring pile looked at
         return JobResult::Next;
     }
     FollowRoute(ctx, trade);
@@ -369,7 +349,7 @@ JobResult ShipLoadAtHarbour(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0x4f6a18..0x4f6e7f, job 332 (0x14c, "Schiff laedt ab"): a trade ship
+// 0x4f6a18, job 332 (0x14c, "Schiff laedt ab"): a trade ship
 // unloads its up to four cargo goods at the harbour and sails the route back
 // to two tiles off its home harbour's landing.
 JobResult ShipUnload(SettlerContext& ctx) {
@@ -415,7 +395,7 @@ JobResult ShipUnload(SettlerContext& ctx) {
 
 // ---------------------------------------------------------------- shipyard (worker type 19)
 
-// 0x4f6e92..0x4f6fef, job 315 (0x13b): fetch boards or iron for the ship
+// 0x4f6e92, job 315 (0x13b): fetch boards or iron for the ship
 // (+0x20 steps left), go to the work point.
 JobResult ShipyardFetch(SettlerContext& ctx) {
     Settler& s = ctx.settler;
@@ -447,7 +427,7 @@ JobResult ShipyardFetch(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0x4f6ff4..0x4f704c, job 316 (0x13c) / 0x4f7051..0x4f70a9, job 318 (0x13e):
+// 0x4f6ff4, job 316 (0x13c) / 0x4f7051..0x4f70a9, job 318 (0x13e):
 // takes the board / the iron.
 JobResult ShipyardTake(SettlerContext& ctx, int pileSlot, Good good, Job next, std::uint32_t animation) {
     Settler& s = ctx.settler;
@@ -459,7 +439,7 @@ JobResult ShipyardTake(SettlerContext& ctx, int pileSlot, Good good, Job next, s
     return JobResult::Next;
 }
 
-// 0x4f70ae..0x4f70cf, jobs 317 / 319: to the slipway, for ten work steps
+// 0x4f70ae, jobs 317 / 319: to the slipway, for ten work steps
 // (+0x1a, counted down by job 323).
 constexpr std::uint8_t kShipyardWorkSteps = 10;
 
@@ -489,7 +469,7 @@ std::uint32_t ShipTileSettler(SettlerContext& ctx, const Building& b) {
     return TileAt(ctx.world, x2, y2).settler;
 }
 
-// 0x4f70d4..0x4f7359, job 323 (0x143): works on the ship; the ship (job 325)
+// 0x4f70d4, job 323 (0x143): works on the ship; the ship (job 325)
 // counts the work in +0x1c. After the last step of the last unit the ship is
 // launched (its records cleared, the player notified).
 JobResult ShipyardBuild(SettlerContext& ctx) {
@@ -527,7 +507,7 @@ JobResult ShipyardBuild(SettlerContext& ctx) {
 
 // ---------------------------------------------------------------- healer (type 21, hospital)
 
-// 0x4f745b..0x4f776a, job 333 (0x14d): heals a wounded soldier of its team
+// 0x4f745b, job 333 (0x14d): heals a wounded soldier of its team
 // at the door, or looks (ten offsets per turn, every other turn) for one
 // around the work point and calls it in.
 JobResult HealerWait(SettlerContext& ctx) {
@@ -603,7 +583,7 @@ JobResult HealerWait(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0x4f776f..0x4f780a, job 334 (0x14e): the patient (+0x12) gets its full
+// 0x4f776f, job 334 (0x14e): the patient (+0x12) gets its full
 // health back.
 JobResult HealerHeal(SettlerContext& ctx) {
     CGameData* world = ctx.world;
@@ -623,7 +603,7 @@ JobResult HealerHeal(SettlerContext& ctx) {
 
 // ---------------------------------------------------------------- soldiers, thief
 
-// 0x4f7842..0x4f78ab, job 337 (Shoot): race 3 bowmen shoot on while they
+// 0x4f7842, job 337 (Shoot): race 3 bowmen shoot on while they
 // have shots left (ammunition >= 4); then back to idle.
 JobResult ShootReload(SettlerContext& ctx) {
     CGameData* world = ctx.world;
@@ -640,7 +620,7 @@ JobResult ShootReload(SettlerContext& ctx) {
     return JobResult::Again;
 }
 
-// 0x4f78b0..0x4f7a7f, job 338 (ThiefChoosePile): looks (offsets 0..1000)
+// 0x4f78b0, job 338 (ThiefChoosePile): looks (offsets 0..1000)
 // for a pile of another team that other thieves have not claimed fully,
 // claims it and walks there.
 JobResult ThiefChoosePile(SettlerContext& ctx) {
@@ -700,7 +680,7 @@ JobResult ThiefChoosePile(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0x4f7a84..0x4f7bda, job 403 (ThiefSteal): steals one unit of the pile it
+// 0x4f7a84, job 403 (ThiefSteal): steals one unit of the pile it
 // stands on and releases its claims on it; then walks home (walk state 4).
 JobResult ThiefSteal(SettlerContext& ctx) {
     CGameData* world = ctx.world;
@@ -736,7 +716,7 @@ JobResult ThiefSteal(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0x4f7bdf..0x4f7c46, job 404 (0x194): drops what it carries and is idle.
+// 0x4f7bdf, job 404 (0x194): drops what it carries and is idle.
 JobResult DropAndIdle(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& s = ctx.settler;
@@ -751,11 +731,9 @@ JobResult DropAndIdle(SettlerContext& ctx) {
 
 // ---------------------------------------------------------------- beekeeper (type 45, apiary)
 
-// 0x4f7c59..0x4f8060, job 355 (0x163): looks (up to 50 offsets around the
-// work point per turn) for a flower field to harvest (objects 250..253 with
-// the tile two below in the building's area: state 2) or a free spot below
-// flowers 0x44..0x52 for a hive (state 1, nothing of 247..253 within 61
-// offsets).
+// Job 355: looks (up to 50 offsets around the work point per turn) for a flower field to harvest (objects 250..253 with the
+// tile two below in the building's area: state 2) or a free spot below flowers 0x44..0x52 for a hive (state 1, nothing of
+// 247..253 within 61 offsets).
 JobResult BeekeeperSearch(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& s = ctx.settler;
@@ -801,7 +779,7 @@ JobResult BeekeeperSearch(SettlerContext& ctx) {
                     const std::uint8_t object = TileAt(world, xx, yy).object;
                     if (object >= kObjectHive && object <= kObjectHiveFull) {
                         state = 0;
-                        --ctx.frame.slot14;  // as the original: the next offsets are looked at one row up
+                        --ctx.frame.slot14;  // (quirk) the next offsets are looked at one row up
                     }
                 }
                 counted = state == 0;
@@ -853,7 +831,7 @@ JobResult BeekeeperGo(SettlerContext& ctx, Job next) {
     return JobResult::Again;
 }
 
-// 0x4f8084..0x4f817c, job 358 (0x166): sets up a hive two tiles above if
+// 0x4f8084, job 358 (0x166): sets up a hive two tiles above if
 // the spot is free (BlockTile), else back to the door.
 JobResult BeekeeperPlaceHive(SettlerContext& ctx) {
     CGameData* world = ctx.world;
@@ -879,7 +857,7 @@ JobResult BeekeeperPlaceHive(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0x4f8181..0x4f81bf, job 359 (0x167): the hive (object 247) is set up.
+// 0x4f8181, job 359 (0x167): the hive (object 247) is set up.
 JobResult BeekeeperHiveDone(SettlerContext& ctx) {
     Settler& s = ctx.settler;
     s.job = Job::BeekeeperWalkHome;
@@ -890,7 +868,7 @@ JobResult BeekeeperHiveDone(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0x4f81e3..0x4f8241, job 363 (0x16b): harvests the hive two tiles above
+// 0x4f81e3, job 363 (0x16b): harvests the hive two tiles above
 // (objects 250..253) or goes home.
 JobResult BeekeeperHarvest(SettlerContext& ctx) {
     Settler& s = ctx.settler;
@@ -907,7 +885,7 @@ JobResult BeekeeperHarvest(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0x4f8246..0x4f82bc, job 364 (0x16c): the hive is emptied by three steps.
+// 0x4f8246, job 364 (0x16c): the hive is emptied by three steps.
 JobResult BeekeeperHarvested(SettlerContext& ctx) {
     Settler& s = ctx.settler;
     TileSteps(ctx.world, s.x, s.y, -2).object -= 3;
@@ -917,8 +895,7 @@ JobResult BeekeeperHarvested(SettlerContext& ctx) {
     return JobResult::Again;
 }
 
-// 0x4f82c1..0x4f82e5, job 366 (0x16e): home; with honey (slot != 0) on to
-// store it, else into the building (0x4eb3d2).
+// Job 366: home; with honey (slot != 0) on to store it, else into the building.
 JobResult BeekeeperHome(SettlerContext& ctx) {
     Settler& s = ctx.settler;
     if (s.slot == 0) {
@@ -932,7 +909,7 @@ JobResult BeekeeperHome(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0x4f82ea..0x4f8386, job 367 (0x16f): one honey onto the output pile.
+// 0x4f82ea, job 367 (0x16f): one honey onto the output pile.
 JobResult BeekeeperStore(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& s = ctx.settler;
@@ -959,7 +936,7 @@ std::uint32_t DoorPileNumber(SettlerContext& ctx, std::int32_t side) {
     return TileRows(ctx.world, b.door_x, b.door_y, side).object_number;
 }
 
-// 0x4f83a7..0x4f84f3, job 341 (0x155): starts when both inputs are there
+// 0x4f83a7, job 341 (0x155): starts when both inputs are there
 // and a door pile has room.
 JobResult AlchemistStart(SettlerContext& ctx) {
     CGameData* world = ctx.world;
@@ -999,7 +976,7 @@ JobResult AnimateStep(SettlerContext& ctx, Job next, std::uint32_t animation) {
     return JobResult::Next;
 }
 
-// 0x4f85b5..0x4f8766, job 346 (0x15a): rolls how much iron (+0x17) and gold
+// 0x4f85b5, job 346 (0x15a): rolls how much iron (+0x17) and gold
 // (+0x18) come out, each 0..3 (20% 0, 50% 1, 20% 2, 10% 3), capped by the
 // room in the door piles (8 units).
 std::uint32_t RollYield(std::uint32_t roll) {
@@ -1049,7 +1026,7 @@ JobResult AlchemistRoll(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0x4f876b..0x4f8a90, jobs 347..350: puts the gold (+0x18) and the iron
+// 0x4f876b, jobs 347..350: puts the gold (+0x18) and the iron
 // (+0x17) onto the door piles, counts them, and starts again if it can.
 JobResult AlchemistStore(SettlerContext& ctx) {
     CGameData* world = ctx.world;
@@ -1092,7 +1069,7 @@ JobResult AlchemistStore(SettlerContext& ctx) {
 
 // ---------------------------------------------------------------- mead maker (type 46, meadery)
 
-// 0x4f8b5d..0x4f8c57, job 382 (0x17e): starts when both inputs are there
+// 0x4f8b5d, job 382 (0x17e): starts when both inputs are there
 // and the output pile has room.
 JobResult MeadStart(SettlerContext& ctx) {
     CGameData* world = ctx.world;
@@ -1113,7 +1090,7 @@ JobResult MeadStart(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0x4f8da0..0x4f8ef5, job 387 (0x183): one mead onto the output pile, and
+// 0x4f8da0, job 387 (0x183): one mead onto the output pile, and
 // again if it can.
 JobResult MeadStore(SettlerContext& ctx) {
     CGameData* world = ctx.world;
@@ -1135,7 +1112,7 @@ JobResult MeadStore(SettlerContext& ctx) {
 
 // ---------------------------------------------------------------- gong order (war machine workshops)
 
-// 0x4f8f70..0x4f911d, job 401 (0x191): fetches boards, iron or gold for the
+// 0x4f8f70, job 401 (0x191): fetches boards, iron or gold for the
 // order (+0x20 steps left).
 JobResult GongFetch(SettlerContext& ctx) {
     CGameData* world = ctx.world;
@@ -1173,7 +1150,7 @@ JobResult GongFetch(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0x4f9122..0x4f91f7, job 402 (GongProduction, "Gongproduktion"): after the
+// 0x4f9122, job 402 (GongProduction, "Gongproduktion"): after the
 // last step of an ordered gong (+0x1f = 0x13) the gong appears as a
 // seven-tile unit at the extra tiles' centre.
 JobResult GongProduction(SettlerContext& ctx) {

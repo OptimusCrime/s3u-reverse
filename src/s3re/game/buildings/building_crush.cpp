@@ -1,84 +1,4 @@
-// Removing buildings and construction sites (callees of CrushBuilding
-// 0x4d9250 and its helpers).
-//
-// CGameData::ClearBuildingFootprint (0x0051aae0): (building) thiscall,
-//   ret 4. With (x, y) the building's position, type +0x6 and race +0x7:
-//   tile (x, y).object = 0; then in the building's layout (S3.EXE 0x6aa170,
-//   see building_sites.cpp), after the 0x80000000 marker: for each (dx, dy)
-//   up to 0x80000001 (the footprint), tile (x+dx, y+dy): flag 0x08 cleared,
-//   object 0x71 (a stake) -> 0, then UnblockTile(x+dx, y+dy); after it, up
-//   to 0x80000003, skipping a 0x80000002 marker (the rest of the footprint
-//   and the border): flag 0x08 cleared and stake 0x71 -> 0 only. Then, if
-//   the building is still in buildup stage 1 (+0x21 == 1, a construction
-//   site being levelled), every non-zero cell (i, j) of its levelling grid
-//   (site cache of its owner, slot +0x22: grid[j * 31 + i]) clears flag
-//   0x04 of tile (x - 15 + j, y - 15 + i), and the slot is freed (valid =
-//   0). Positions are not range-checked (32-bit tile arithmetic as in the
-//   original). EAX not used by the only caller, CrushBuilding.
-// CGameData::BlockTileAndMoveSettler (0x004dbb10): (x, y) thiscall, ret 8.
-//   If a settler stands on the tile: ResetSettlerToIdle(settler), tile
-//   settler word = 0, BlockTile(x, y), object = 0, PlaceSettlerNear(settler,
-//   x, y); else BlockTile(x, y), object = 0. EAX not used by its caller.
-// CGameData::BlockBuildingLine (0x004dbb90): (building) thiscall, ret 4.
-//   Only for a finished building (+0x21 == 0) whose word +0x22 is a
-//   direction (not 0xffff): from the work tile (+0x30/+0x32) along that
-//   direction (NeighbourX/Y), BlockTileAndMoveSettler on every tile until
-//   one of terrain 0x30 (the shore, kTerrainShore); then +0x22 = 0xffff.
-//   CrushBuilding calls it for shipyards and harbours, so probably the line
-//   to the water their ships use. Callers CrushBuilding and ExecuteCommands;
-//   EAX unused.
-// The three "Drop...Pile" functions (pile) thiscall, ret 4, called by
-// RemoveBuildingStorage 0x4de430 for a building's input, storage and output
-// piles: settlers bound to the pile get ResetSettlerToIdle, the pile is
-// taken off its tile (RemovePileFromTile) and, if it held goods, they are
-// put back on the ground there as a new dropped pile (CreatePile(x, y, good,
-// amount, 0xfe)). Settler scans run over 1..high water (re-read), skip
-// records without owner, and test the job +0xe and either the building
-// +0x22 (== pile) or the target +0x24/+0x26 (== the pile's position).
-// CGameData::DropInputPile (0x00504a00): if units are coming (high nibble of
-//   +0x2): carriers with jobs 0x4c..0x4f bringing to it are reset. DebugLog
-//   "TROUBLE: cannot find all people that wanted to bring goods" (always).
-//   If units are leaving (+0x2 != 0): ships' jobs 0x133/0x134 targeting it are
-//   reset. Kind +0x4 = 0xfe, amount = 0 (after reading good and amount),
-//   RemovePileFromTile, CreatePile if the amount was not 0.
-// CGameData::DropStoragePile (0x00504b70): area = the pile tile's area. If
-//   units are coming (+0x3): carriers with jobs 0x4c..0x4f bringing to it are
-//   reset, the count goes down per reset, and if some are left DebugLog
-//   "TROUBLE: ...". If units are leaving: fetchers (jobs 0xa, 0xb, 0xa9,
-//   0x4c, 0x4d, 0x68, 0x69) targeting it are reset. Then amount times
-//   PileIncAmountLeaving + TakeGoodFromPile (the amount read before); if the
-//   good byte is not 0xff: DebugLog "RemoveStorage: Pushing pile in
-//   EmptyList!" and MakePileEmpty. If kind, amount and coming are then all 0,
-//   the pile is unlinked from its area's empty list (+0x8). Kind = 0xfe,
-//   RemovePileFromTile, CreatePile with the amount read before.
-// CGameData::DropOutputPile (0x00504e20): an empty pile (amount 0) is only
-//   taken off its tile. Else: if units are leaving, fetchers targeting it are
-//   reset; then amount (re-read) times PileIncAmountLeaving +
-//   TakeGoodFromPile, RemovePileFromTile and CreatePile(x, y, good, amount,
-//   0xfe).
-// EAX of all three is not used by RemoveBuildingGoods.
-// CGameData::RemoveBuildingGoods (0x004de430): (building) thiscall, ret 4,
-//   only caller CrushBuilding; EAX unused. For its piles +0x10, +0x12 and
-//   (only if finished, +0x21 == 0) +0x14: the units coming (+0x3) are summed;
-//   a pile with goods: leaving = 0, SubtractPlayerCounter(owner, good,
-//   amount), DropGoodNear(good, amount, x, y), amount = 0. DebugLog "%u Waren
-//   hierher unterwegs" (the sum); every settler with an owner, building
-//   +0x22 == it and job 0xa, 0xb, 0xa9, 0xaa, 0xc, 0xd or 0x50 gets
-//   ResetSettlerToIdle and the sum goes down by one; DebugLog "Ergebnis nach
-//   Reduzierung %u". Finished building: RemovePileFromTile for the three
-//   piles; DropOutputPile(+0xe) for the producing types (2, 3, 4, 7..0xb,
-//   0xe, 0x11, 0x14..0x19, 0x1d, 0x38, 0x1e, 0x24..0x28, 0x33, 0x34);
-//   DropOutputPile on the piles of the tiles around the door for 0xc (door,
-//   (-1,0), (1,0), (0,-1), (0,1), (-1,-1), (1,1)), 0xd (door, (-1,0),
-//   (1,0)) and 0x35 ((1,0), (-1,0)); DropStoragePile around the position for
-//   1 ((2,0), (-2,0), (0,2), (0,-2), (2,2), (-2,-2)); DropInputPile on the
-//   six store tiles of 0x22/0x21 (tables 0x6594a4/0x659564 by the building's
-//   race). A site: RemovePileFromTile for +0x10 and +0x12. Then
-//   RemoveBuildingFromAreaRequests, and half of the construction materials
-//   of the layout (header word 1: bits 8..15 good 1, bits 0..7 good 2; for a
-//   site minus the still missing +0x19/+0x1a, 32-bit) go back on the ground
-//   with DropGoodNear in portions of up to 8. (Was "RemoveBuildingStorage",
-//   the CSV's proposal.)
+// Removing buildings and construction sites: CrushBuilding and what it uses.
 
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -159,10 +79,6 @@ void ClearFootprintTile(CGameData* world, std::uint32_t x, std::uint32_t y) {
     }
 }
 
-// Callees reached through their S3.EXE addresses: verified ones (Detours
-// sends the call to our replacement, behind its counting thunk) whose effects
-// the tests replace by recording stubs, and those of other work packages.
-
 constexpr std::uint8_t kFree = 0xff;  // Settler::owner / Building::owner of an unused record
 constexpr Good kGoodNone = Good::Empty;
 constexpr std::uint8_t kLineEndTerrain = kTerrainShore;  // a building's line ends at the shore (0x30)
@@ -200,10 +116,8 @@ void ResetFetchers(CGameData* world, const layout::Pile& pile) {
 
 }  // namespace
 
-// Purpose: Takes a building (or construction site) off the map: clears its
-// footprint marks and stakes, unblocks the tiles it stood on and, for a site
-// still being levelled, the levelling marks and its slot in the site cache.
-// CGameData::ClearBuildingFootprint (0x51aae0).
+// 0x51aae0: Takes a building (or construction site) off the map: clears its footprint marks and stakes, unblocks the tiles it
+// stood on and, for a site still being levelled, the levelling marks and its slot in the site cache.
 void CGameData::ClearBuildingFootprint(std::uint32_t number) {
     Building& building = buildings[number];
     const std::uint32_t x = building.x;
@@ -231,7 +145,6 @@ void CGameData::ClearBuildingFootprint(std::uint32_t number) {
     if (building.buildup != 1) {  // only a site in its levelling stage
         return;
     }
-    // The original indexes the site caches as one flat array (owner * 30 + slot), re-reading both per cell.
     const auto cacheOfSite = [&]() -> PlayerSiteCache& {
         const std::uint32_t slot = building.owner * kSlotsPerPlayer + building.levelling_slot;
         return site_cache[slot / kSlotsPerPlayer][slot % kSlotsPerPlayer];
@@ -247,9 +160,8 @@ void CGameData::ClearBuildingFootprint(std::uint32_t number) {
     cacheOfSite().valid = 0;
 }
 
-// Purpose: Blocks a tile for a building, removing its landscape object and
-// sending a settler standing there to the nearest free tile.
-// CGameData::BlockTileAndMoveSettler (0x4dbb10).
+// 0x4dbb10: Blocks a tile for a building, removing its landscape object and sending a settler standing there to the
+// nearest free tile.
 void CGameData::BlockTileAndMoveSettler(std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAt(this, x, y);
     const std::uint32_t settler = tile.settler;
@@ -265,10 +177,8 @@ void CGameData::BlockTileAndMoveSettler(std::uint32_t x, std::uint32_t y) {
     }
 }
 
-// Purpose: Blocks the straight line of tiles a finished building keeps from
-// its work tile in one direction down to the shore (probably a shipyard's
-// slipway or a harbour's landing) and forgets the direction.
-// CGameData::BlockBuildingLine (0x4dbb90).
+// 0x4dbb90: Blocks the straight line of tiles a finished building keeps from its work tile in one direction down to the
+// shore (probably a shipyard's slipway or a harbour's landing) and forgets the direction.
 void CGameData::BlockBuildingLine(std::uint32_t number) {
     Building& building = buildings[number];
     if (building.buildup != 0 || building.dock_direction == kNoDirection) {
@@ -285,16 +195,15 @@ void CGameData::BlockBuildingLine(std::uint32_t number) {
     building.dock_direction = kNoDirection;
 }
 
-// Purpose: Gives up a building's input pile: carriers bringing goods to it
-// and ships loading from it stop, and its goods are left on the ground.
-// CGameData::DropInputPile (0x504a00).
+// 0x504a00: Gives up a building's input pile: carriers bringing goods to it and ships loading from it stop, and its
+// goods are left on the ground.
 void CGameData::DropInputPile(std::uint32_t number) {
     layout::Pile& pile = piles[number];
     if ((pile.leaving >> 4) != 0) {  // units coming, in the high nibble
         ResetSettlersWhere(this,
                            [&](const layout::Settler& s) { return s.building == number && IsDeliveringJob(s.job); });
     }
-    DebugLog(texts::kCannotFindBringers);  // always, as in the original
+    DebugLog(texts::kCannotFindBringers);  // always
     if (pile.leaving != 0) {
         // Jobs 307/308 (0x133/0x134): donkeys fetching from this pile (DonkeyWalkToPile, DonkeyLoad).
         ResetSettlersWhere(this, [&](const layout::Settler& s) {
@@ -314,9 +223,8 @@ void CGameData::DropInputPile(std::uint32_t number) {
     }
 }
 
-// Purpose: Gives up a storage pile of a building: deliveries to it and
-// fetches from it are cancelled and its goods are left on the ground.
-// CGameData::DropStoragePile (0x504b70).
+// 0x504b70: Gives up a storage pile of a building: deliveries to it and fetches from it are cancelled and its goods are
+// left on the ground.
 void CGameData::DropStoragePile(std::uint32_t number) {
     layout::Pile& pile = piles[number];
     const std::uint32_t area = TileAt(this, pile.x, pile.y).area;
@@ -366,9 +274,8 @@ void CGameData::DropStoragePile(std::uint32_t number) {
     }
 }
 
-// Purpose: Gives up a building's output pile: settlers about to fetch from it
-// stop, and its goods are left on the ground.
-// CGameData::DropOutputPile (0x504e20).
+// 0x504e20: Gives up a building's output pile: settlers about to fetch from it stop, and its goods are left on the
+// ground.
 void CGameData::DropOutputPile(std::uint32_t number) {
     layout::Pile& pile = piles[number];
     if (pile.amount == 0) {
@@ -440,7 +347,7 @@ void DropInPortions(CGameData* world, std::uint32_t good, std::uint32_t amount, 
     }
 }
 
-// A finished building's piles are given up (the original's part for buildup 0).
+// A finished building's piles are given up.
 void DropFinishedBuildingPiles(CGameData* world, const Building& b) {
     if (b.piles[0] != 0) {
         world->RemovePileFromTile(b.piles[0]);
@@ -455,7 +362,7 @@ void DropFinishedBuildingPiles(CGameData* world, const Building& b) {
     if (HasOutputPile(type)) {
         world->DropOutputPile(b.pile_ring);
     }
-    // The smiths' and the laboratory's piles around the door (BuildingDone), in the original's order.
+    // The smiths' and the laboratory's piles around the door (BuildingDone).
     if (type == B::Toolsmith) {
         static constexpr std::int32_t kTools[7][2] = {{0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, 1}};
         for (const auto& d : kTools) {
@@ -493,15 +400,12 @@ void DropFinishedBuildingPiles(CGameData* world, const Building& b) {
 
 }  // namespace
 
-// Purpose: Empties a building that is being removed (or a construction
-// site): the goods in its piles go on the ground nearby, carriers and
-// workers busy with them stop, its piles are given up, and half of its
-// construction materials (of what was delivered, for a site) are left on the
-// ground. CGameData::RemoveBuildingGoods (0x4de430).
+// 0x4de430: Empties a building that is being removed (or a construction site): the goods in its piles go on the ground
+// nearby, carriers and workers busy with them stop, its piles are given up, and half of its construction materials (of
+// what was delivered, for a site) are left on the ground.
 void CGameData::RemoveBuildingGoods(std::uint32_t number) {
     Building& b = buildings[number];
-    // The input piles' goods go on the ground (the third only for a finished building); the pile fields
-    // are re-read after each call, as in the original.
+    // The input piles' goods go on the ground (the third only for a finished building).
     std::uint32_t coming = 0;
     for (std::uint32_t k = 0; k < kInputPiles; ++k) {
         if (b.piles[k] == 0 || (k == 2 && b.buildup != 0)) {
@@ -560,7 +464,7 @@ S3RE_METHOD(0x004de430, CGameData::RemoveBuildingGoods);
 
 namespace {
 
-// The events CrushBuilding queues (meaning of the numbers not known beyond their arguments).
+// The events CrushBuilding queues.
 constexpr std::uint32_t kPendingEventCrushedAt = 3;    // QueuePendingEvent(3, x, y)
 constexpr std::uint32_t kPendingEventCrushedType = 6;  // QueuePendingEvent(6, type, owner)
 constexpr std::uint32_t kEventBuildingCrushed = 2;     // QueueEvent(2, building, type, owner)
@@ -648,10 +552,9 @@ bool IsSiteWorker(const layout::Settler& s) {
 
 }  // namespace
 
-// Purpose: Sends away everybody working at or for a building that is being
-// removed: diggers, builders and tool fetchers of a site, the worker of a
-// finished building, and the garrison of a military building, whose
-// territory is then recalculated without it. CGameData::ReleaseSiteWorkers (0x50e3b0).
+// 0x50e3b0: Sends away everybody working at or for a building that is being removed: diggers, builders and tool
+// fetchers of a site, the worker of a finished building, and the garrison of a military building, whose territory is
+// then recalculated without it.
 void CGameData::ReleaseSiteWorkers(std::uint32_t number) {
     Building& b = buildings[number];
     // Only logged: the occupied digger and builder slots.
@@ -708,8 +611,7 @@ void CGameData::ReleaseSiteWorkers(std::uint32_t number) {
 
 namespace {
 
-// Part of CrushBuilding: a garrisoned military building is protected while an enemy soldier stands within the
-// protection distance; the original checks its "protected" flag at the top of every step.
+// Whether a garrisoned military building is protected: while an enemy soldier stands within the protection distance.
 bool EnemySoldierNear(CGameData* world, const Building& b, std::uint32_t protectedBuilding) {
     const layout::MapOffset* entry = world->offsets;
     do {
@@ -737,20 +639,16 @@ bool EnemySoldierNear(CGameData* world, const Building& b, std::uint32_t protect
 
 }  // namespace
 
-// Purpose: Destroys a building (or construction site), unless it is a
-// protected one: in mission 70 the listed positions, and a garrisoned
-// military building with an enemy soldier within 14 steps. Logs the stages,
-// queues the events for the UI and statistics, shows the destruction effect,
-// and removes footprint, workers, goods and the building record. EAX = 1 if
-// it was destroyed, 0 if protected. CGameData::CrushBuilding (0x4d9250).
+// 0x4d9250: Destroys a building (or construction site), unless it is a protected one: in mission 70 the listed positions, and
+// a garrisoned military building with an enemy soldier within 14 steps. Logs the stages, queues the events for the UI and
+// statistics, shows the destruction effect, and removes footprint, workers, goods and the building record. 1 if it was
+// destroyed, 0 if protected.
 std::uint32_t CGameData::CrushBuilding(std::uint32_t number) {
     Building& b = buildings[number];
     DebugLog(texts::kStartCrushing, number, static_cast<std::uint32_t>(b.art));
     std::uint32_t protectedBuilding = 0;
     if (b.owner == kFree) {
-        // The original leaves its "protected" flag uninitialized on this path
-        // (EAX = whether that stack slot was 0); 1 is returned here, as for a
-        // zeroed stack (known difference, see the inventory).
+        // (known difference: the original's result is uninitialized here)
         DebugLog(texts::kEndOfCrushing);
         return 1;
     }
@@ -789,7 +687,7 @@ std::uint32_t CGameData::CrushBuilding(std::uint32_t number) {
     QueueEvent(kEventBuildingCrushed, number, Value(b.art), b.owner);
     layout::MapEffectTable* effects = &map_effects;
     {
-        // The destruction effect; the screen y is computed before the screen x, as in the original.
+        // The destruction effect.
         const std::uint32_t x = b.x;
         const std::uint32_t y = b.y;
         const std::uint32_t sy = this->TileScreenY(x, y);
@@ -826,13 +724,11 @@ std::uint32_t CGameData::CrushBuilding(std::uint32_t number) {
     return 1;
 }
 
-// Purpose: Destroys the building standing on tile (x, y): searches outwards
-// over the offset table for a building whose layout covers the tile and
-// crushes it. Logs every step past 9900 entries and keeps searching.
-// CGameData::DestroyBuildingAt (0x4d97b0).
+// 0x4d97b0: Destroys the building standing on tile (x, y): searches outwards over the offset table for a building whose
+// layout covers the tile and crushes it. Logs every step past 9900 entries and keeps searching.
 void CGameData::DestroyBuildingAt(std::uint32_t x, std::uint32_t y) {
     std::uint32_t found = 0;
-    std::uint32_t number = y;  // the original's register starts with y (never used unless found)
+    std::uint32_t number = y;
     for (std::uint32_t k = 0; found == 0; ++k) {
         const layout::MapOffset& entry = *(offsets + k);
         const std::uint32_t tx = x + static_cast<std::uint32_t>(entry.dx);

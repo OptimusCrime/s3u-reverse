@@ -1,57 +1,4 @@
-// Creating settlers and placing them (UpdateSettlers callees, package B).
-//
-// CGameData::SpawnSettlersAround (0x0050cb20): (count, type, player, x, y):
-//   walks the offset table from entry 0 (nearest first) until `count`
-//   settlers are made: a tile on the map (signed compares with the map
-//   size) without a settler, with terrain >= 0x10 (land), none of the tile
-//   flags 0x0f and owned by `player` (byte compared with the full dword)
-//   gets CreateSettler(tx, ty, type, player). For each one whose type
-//   class (S3.EXE 0x658f64) is Civilian (0) or 10..29 the player's counter +0xcc
-//   (Player::population_limit_base) grows by one. No limit on the walk (callers
-//   make sure there is room). EAX: callers don't use it. ret 0x14.
-//   Callers: UpdateSettlers, 0x506cf0.
-// CGameData::EnterBuildingSlot (0x0050ccb0): (settler): the counterpart of
-//   LeaveBuildingSlot 0x50cc10. Unless the settler is in a slot already
-//   (flag 0x40 of +0x14), it takes the first tile without a settler in the
-//   building's row (x + 1, x + 2, ... at the building's y): slot byte +0x15
-//   = (tile x - building x - 1) + (building byte +0x7 << 5), plus 8 for
-//   the large tower (type 16, 0x10) or 16 for the castle (18, 0x12) (small
-//   tower 15, 0x0f: nothing added),
-//   flag 0x40 set, position = that tile, dword +0x8 = 2, and the tile's
-//   settler word = the settler. EAX: callers don't use it. ret 4.
-//   Callers: UpdateSettlers, the map loader 0x4fd540.
-// CGameData::CreateSevenTileUnit (0x0050dd20): (type, player, x, y): a
-//   settler of `type` at (x, y) with slot byte +0x15 = 6, and six settlers
-//   of type 42 (0x2a, parts) at (x+1, y), (x+1, y+1), (x, y+1), (x-1, y),
-//   (x-1, y-1), (x, y-1), each with job 304 (0x130); word +0x20 of the main
-//   settler and of each part but the last holds the next part (a chain).
-//   Big units that cover seven tiles (the catapult, type 41, stands on
-//   seven tiles in WalkSettler); the jobs CatapultProduction and
-//   GongProduction and the map loader call it.
-//   EAX: callers don't use it. ret 0x10.
-// CGameData::SpawnSettlersOnWater (0x0050dc10): (count, type, player, x,
-//   y): like SpawnSettlersAround, but on water: walks offset entries 0..19989
-//   from (x, y) (no bounds check on the candidate tile itself) until `count`
-//   settlers are made; a candidate whose tile area (+0x14) is a water body
-//   (>= 0x8000) gets CreateSettler(tx, ty, type, player) unless one of the
-//   neighbours at offset entries 0.. while their distance is below 10
-//   (signed; none at all if entry 0's distance is 10 or more) is on the map
-//   (unsigned compares) and holds a settler. count 0 makes nothing. No
-//   population counter. EAX: the only caller (LoadMap, ship settler types
-//   0x2b/0x2c) doesn't use it. ret 0x14.
-// CGameData::SetSoldierAnimationInBuilding (0x0050e140): (settler):
-//   SetSettlerAnimation(settler, kind) with kind 293 (0x125), or 294..301
-//   (0x126..0x12d) for the soldier types Swordsman2, Swordsman3, Bowman1,
-//   Bowman2, Bowman3, Pikeman1, Pikeman2, Pikeman3 (the others, e.g.
-//   Swordsman1, get 293); +9 in a large tower (type 16), +18 in a castle
-//   (18); +27 for building byte +0x7 (race) == 1 (Egyptian), +54 for 2
-//   (Asian): 27 kinds per race.
-//   EAX = SetSettlerAnimation's. ret 4.
-// CGameData::SetSettlerSavedAnimation (0x0050e320): (settler, kind): like
-//   SetSettlerAnimation, but into the saved pair: dword +0x1c = animation
-//   id 0x6a8060[kind * 4 + race], word +0x20 = CGraphicsData::SequenceFrameCount(id) - 1
-//   on the graphics object [0x7a8010]. EAX = FrameCount - 1. ret 8.
-// All thiscall (ECX = world).
+// Creating settlers and placing them.
 
 #include "game/enums/races.h"
 #include "game/enums/settler_types.h"
@@ -127,8 +74,8 @@ constexpr std::uint32_t kAnimationRaces = 4;
 
 }  // namespace
 
-// Purpose: Creates a number of new settlers of one type for a player on free land of that player near a
-// place (probably new inhabitants from a residence, or the start settlers).
+// 0x50cb20: Creates a number of new settlers of one type for a player on free land of that player near a place
+// (probably new inhabitants from a residence, or the start settlers).
 void CGameData::SpawnSettlersAround(std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x,
                                     std::uint32_t y) {
     std::uint32_t remaining = count;
@@ -156,7 +103,7 @@ void CGameData::SpawnSettlersAround(std::uint32_t count, std::uint32_t type, std
 
 namespace {
 
-// 0x50dc76..0x50dccd: whether a settler stands on a map tile within the
+// 0x50dc76: whether a settler stands on a map tile within the
 // clear distance of (x, y). Every entry is checked (no early end).
 bool HasSettlerNear(CGameData* world, std::uint32_t x, std::uint32_t y) {
     if (world->offsets[0].distance >= kWaterSpawnClearDistance) {
@@ -178,8 +125,8 @@ bool HasSettlerNear(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 }  // namespace
 
-// Purpose: Places a map's ships (and other water units) when a map is loaded: creates settlers of one type
-// on free water tiles near a place, none next to another settler.
+// 0x50dc10: Places a map's ships (and other water units) when a map is loaded: creates settlers of one type on free
+// water tiles near a place, none next to another settler.
 void CGameData::SpawnSettlersOnWater(std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x,
                                      std::uint32_t y) {
     std::uint32_t remaining = count;
@@ -187,7 +134,7 @@ void CGameData::SpawnSettlersOnWater(std::uint32_t count, std::uint32_t type, st
         const MapOffset& offset = offsets[k];
         const std::uint32_t tx = offset.dx + x;
         const std::uint32_t ty = offset.dy + y;
-        // The candidate itself is not bounds-checked (0x50dc45).
+        // The candidate itself is not bounds-checked.
         if (TileAtOffset(this, TileOffset(tx, ty)).area < layout::kTileAreaWater || HasSettlerNear(this, tx, ty)) {
             continue;
         }
@@ -196,8 +143,8 @@ void CGameData::SpawnSettlersOnWater(std::uint32_t count, std::uint32_t type, st
     }
 }
 
-// Purpose: A worker takes its place inside its building: the first free tile of the building's row
-// becomes its spot, and the slot number tells where it is drawn.
+// 0x50ccb0: A worker takes its place inside its building: the first free tile of the building's row becomes its spot,
+// and the slot number tells where it is drawn.
 void CGameData::EnterBuildingSlot(std::uint32_t settler) {
     Settler& worker = settlers[settler];
     if ((worker.flags & kSettlerInSlot) != 0) {
@@ -224,8 +171,8 @@ void CGameData::EnterBuildingSlot(std::uint32_t settler) {
     TileAtOffset(this, TileOffset(x, y)).settler = static_cast<std::uint16_t>(settler);
 }
 
-// Purpose: Creates a unit that covers seven tiles: a main settler and six part settlers around it, linked
-// in a chain (the catapult, and probably what the gong workshop makes).
+// 0x50dd20: Creates a unit that covers seven tiles: a main settler and six part settlers around it, linked in a chain
+// (the catapult, and probably what the gong workshop makes).
 void CGameData::CreateSevenTileUnit(std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     const std::uint32_t main = CreateSettler(x, y, type, player);
     settlers[main].slot = kSevenTileMainSlot;
@@ -242,8 +189,8 @@ void CGameData::CreateSevenTileUnit(std::uint32_t type, std::uint32_t player, st
     }
 }
 
-// Purpose: Shows a soldier inside a military building with the animation for its kind of soldier, the
-// building's size and the race.
+// 0x50e140: Shows a soldier inside a military building with the animation for its kind of soldier, the building's size
+// and the race.
 void CGameData::SetSoldierAnimationInBuilding(std::uint32_t settler) {
     const Settler& soldier = settlers[settler];
     std::uint32_t kind = kSoldierInBuildingAnimation;
@@ -259,7 +206,7 @@ void CGameData::SetSoldierAnimationInBuilding(std::uint32_t settler) {
     if (building.art == B::Castle) {
         kind += kCastleAnimationOffset;
     }
-    // The byte compares of the original: values above 3 add nothing.
+    // (Values above 3 add nothing.)
     if (building.race == Race::Egyptian) {
         kind += kAnimationsPerRace;
     }
@@ -269,8 +216,8 @@ void CGameData::SetSoldierAnimationInBuilding(std::uint32_t settler) {
     SetSettlerAnimation(settler, kind);
 }
 
-// Purpose: Prepares the animation a settler goes back to after an interruption (e.g. after a pause in
-// its work): the animation id and its frame count are stored in the saved fields.
+// 0x50e320: Prepares the animation a settler goes back to after an interruption (e.g. after a pause in its work): the
+// animation id and its frame count are stored in the saved fields.
 void CGameData::SetSettlerSavedAnimation(std::uint32_t settler, std::uint32_t kind) {
     Settler& record = settlers[settler];
     // The original reads the table twice.

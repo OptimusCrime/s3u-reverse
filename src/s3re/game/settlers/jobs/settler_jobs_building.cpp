@@ -1,32 +1,16 @@
-// CGameData::UpdateSettlers (0x004e9670), job handlers 0x4eb43b..0x4ee0c1 of
-// the original (settler_jobs.h):
+// UpdateSettlers: the jobs around buildings and construction (settler_jobs.h).
 //
-// - Diggers: 5 (pick a tile of the site's levelling grid whose height
-//   differs, or give up and release the site), 7 (level the tile one step
-//   towards the wanted height), 8/9 (after the animation back to 7).
-// - Builders: 0xe (go to a free tile next to the door, or to the next
-//   unused tile of the building's layout), 0x12 (build: take boards and
-//   stones, count up the buildup, finish the site with BuildingDone).
-// - Carriers: 0xb, 0xa9, 0xaa (pick up a good from a pile and carry it to
-//   the building's input), 0xd, 0x50, 0x51 (deliver), 0x4d, 0x4f (to and
-//   from trade piles), 0x69 (take a tool and become a worker), 0x8a (take a
-//   weapon at the barracks and become a soldier).
+// - Diggers: 5 (pick a tile of the site's levelling grid whose height differs, or give up and release the site), 7 (level
+//   the tile one step towards the wanted height), 8/9 (after the animation back to 7).
+// - Builders: 0xe (go to a free tile next to the door, or to the next unused tile of the building's layout), 0x12 (build:
+//   take boards and stones, count up the buildup, finish the site with BuildingDone).
+// - Carriers: 0xb, 0xa9, 0xaa (pick up a good from a pile and carry it to the building's input), 0xd, 0x50, 0x51 (deliver),
+//   0x4d, 0x4f (to and from trade piles), 0x69 (take a tool and become a worker), 0x8a (take a weapon at the barracks and
+//   become a soldier).
 // - Soldiers entering a military building: 0x10, 0x6a, 0x8b, 0x8c.
-// - The woodcutter (0x13, 0x18, 0x1e, 0x20, 0x21, 0x24..0x26, 0x66), the
-//   stonecutter (0x14, 0x19, 0x1f, 0x22, 0x23, 0x27..0x29, 0x67), the
-//   sawmill start (0x15, 0x1a) and the forester (0x16, 0x1b, 0x2c, 0x2e,
-//   0x2f, 0x65); the smelter starts 0x38 and 0x42 share the sawmill's code.
-//
-// A few handlers continue in code of other ranges (shared tails); those
-// parts are duplicated here with the address in a comment: 0x4f8b7c (wait
-// 10 ticks), 0x4f8f44, 0x4f73bb, 0x4f827f/0x4f82a0 and 0x4f4328.
-//
-// Frame slots (settler_jobs.h): the tile searches of jobs 5, 0xe, 0x18,
-// 0x19 and 0x1b leave their last candidate in slots 0x20 (x) and 0x14 (y),
-// and several carrier jobs leave a pile number in slot 0x30; they are
-// mirrored into ctx.frame. No handler of this range reads a slot another
-// settler's handler left (the reads the leak analysis lists here are all
-// preceded by a write on every path that reaches them).
+// - The woodcutter (0x13, 0x18, 0x1e, 0x20, 0x21, 0x24..0x26, 0x66), the stonecutter (0x14, 0x19, 0x1f, 0x22, 0x23,
+//   0x27..0x29, 0x67), the sawmill start (0x15, 0x1a) and the forester (0x16, 0x1b, 0x2c, 0x2e, 0x2f, 0x65); the smelter
+//   starts 0x38 and 0x42 share the sawmill's code.
 
 #include "game/debug_log.h"
 #include "game/enums/objects.h"
@@ -60,14 +44,13 @@ constexpr std::uint8_t kTileTargeted = layout::kTileFlag02;  // a digger / build
 // ------------------------------------------------------------------- helpers
 
 std::uint32_t TileOff(std::uint32_t x, std::uint32_t y) { return TileOffset(x, y); }
-// The tile dx, dy steps from a tile offset (the original's +-0x4800 / +-0x18 arithmetic).
+// The tile dx, dy steps from a tile offset.
 Tile& TileNear(CGameData* world, std::uint32_t offset, std::int32_t dx, std::int32_t dy) {
     return TileAtOffset(world, offset + static_cast<std::uint32_t>(dx * static_cast<std::int32_t>(kTileRowBytes) +
                                                                    dy * static_cast<std::int32_t>(kTileBytes)));
 }
 
-// Clears the highest set bit; false if no bit was set (the original's chain
-// of tests 0x80 .. 0x01).
+// Clears the highest set bit; false if no bit was set.
 bool ClearHighestBit(std::uint8_t& bits) {
     for (std::uint8_t bit = 0x80; bit != 0; bit >>= 1) {
         if ((bits & bit) != 0) {
@@ -78,13 +61,12 @@ bool ClearHighestBit(std::uint8_t& bits) {
     return false;
 }
 
-// The site cache entry of a construction site (its levelling grid), as the
-// original indexes it: (slot + owner * 30) entries of 0x3c2 bytes.
+// The site cache entry of a construction site (its levelling grid).
 PlayerSiteCache* SiteEntry(CGameData* world, std::uint32_t slot, std::uint32_t owner) {
     return &world->site_cache[0][0] + (slot + owner * 30);
 }
 
-// The current animation / step done; wait 10 ticks (0x4f8b7c).
+// The current animation / step done; wait 10 ticks.
 JobResult WaitTen(Settler& settler) {
     settler.counter = kWaitTicks;
     return JobResult::Next;
@@ -120,10 +102,8 @@ void ReleaseDiggerSlot(Building& building, bool alsoWanted) {
     }
 }
 
-// Whether a candidate tile of height `height` may be levelled towards
-// `wanted`: none of its neighbours (x-1, y-1), (x, y-1) may be 7 and none
-// of (x, y+1), (x+1, y+1) 5 steps beyond it in the direction of the change
-// (0x4eb5ae..0x4eb626; the same test in job 7).
+// Whether a candidate tile of height `height` may be levelled towards `wanted`: none of its neighbours (x-1, y-1), (x, y-1)
+// may be 7 and none of (x, y+1), (x+1, y+1) 5 steps beyond it in the direction of the change.
 bool LevelStepAllowed(CGameData* world, std::uint32_t offset, std::int32_t height, std::int32_t wanted) {
     const std::int32_t first = wanted < height ? height + 7 : height - 5;
     const std::int32_t second = wanted < height ? height + 5 : height - 7;
@@ -131,11 +111,10 @@ bool LevelStepAllowed(CGameData* world, std::uint32_t offset, std::int32_t heigh
            TileNear(world, offset, 0, 1).height != second && TileNear(world, offset, 1, 1).height != second;
 }
 
-// Purpose: A digger at a construction site picks the next tile to level:
-// a random start in the site's 31x31 levelling grid, then steps of 13
-// cells; a cell holds the wanted height (0 = done). With no tile left the
-// site is levelled (buildup 2) and the digger is released.
-// 0x4eb43b..0x4eb8ad (job 5)
+// A digger at a construction site picks the next tile to level: a random start in the site's 31x31 levelling grid, then
+// steps of 13 cells; a cell holds the wanted height (0 = done). With no tile left the site is levelled (buildup 2) and
+// the digger is released.
+// 0x4eb43b (job 5)
 JobResult DiggerDig(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
@@ -191,7 +170,7 @@ JobResult DiggerDig(SettlerContext& ctx) {
         Tile& tile = TileAt(world, tx, ty);
         tile.flags |= kTileTargeted;
         if ((tile.flags & layout::kTileBlocked) != 0) {
-            // 0x4f922f: "Digger trouble", then the original hangs on purpose.
+            // "Digger trouble": the original hangs here on purpose.
             const std::uint32_t site = SettlerAt(world, ctx.number).building;
             DebugLog(texts::kDiggerTrouble, site, static_cast<std::uint32_t>(BuildingAt(world, site).levelling_slot));
             for (;;) {
@@ -224,9 +203,9 @@ JobResult DiggerDig(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// Purpose: A digger levels its tile one step towards the wanted height
-// (+0x17); at the wanted height the tile is done in the site grid.
-// 0x4eb8ae..0x4ebab7 (job 7)
+// A digger levels its tile one step towards the wanted height (+0x17); at the wanted height the tile is done in the
+// site grid.
+// 0x4eb8ae (job 7)
 JobResult DiggerLevel(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
@@ -273,10 +252,8 @@ JobResult DiggerLevel(SettlerContext& ctx) {
 
 // ------------------------------------------------------------------- recruits and tools
 
-// Purpose: A carrier at the barracks takes its weapon (sword, bow or pike,
-// +0x20 = input slot 1..3) and becomes a soldier of its player's current
-// level; without the weapon it goes idle.
-// 0x4ebac6..0x4ebe0e (job 0x8a)
+// Job 0x8a: a carrier at the barracks takes its weapon (sword, bow or pike, +0x20 = input slot 1..3) and becomes a soldier
+// of its player's current level; without the weapon it goes idle.
 JobResult RecruitAtBarracks(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
@@ -330,10 +307,9 @@ JobResult RecruitAtBarracks(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// Purpose: A carrier on a tool pile picks up the tool and walks to its
-// building as a new worker, if its area still wants workers of that kind
-// (area shares +0x23e.. in percent of the carriers); otherwise it goes idle.
-// 0x4ebe0f..0x4ec00e (job 0x69)
+// A carrier on a tool pile picks up the tool and walks to its building as a new worker, if its area still wants workers
+// of that kind (area shares +0x23e.. in percent of the carriers); otherwise it goes idle.
+// 0x4ebe0f (job 0x69)
 JobResult CarrierTakeTool(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
@@ -379,7 +355,7 @@ JobResult CarrierTakeTool(SettlerContext& ctx) {
 
 // ------------------------------------------------------------------- carriers
 
-// Purpose: A carrier at a pile bends down (animation 0x6f, then 0x70).
+// A carrier at a pile bends down (animation 0x6f, then 0x70).
 // 0x4ec00f (job 0xb) and 0x4ec27e (job 0xd)
 JobResult CarrierBend(SettlerContext& ctx, J next) {
     ctx.world->SetSettlerAnimation(ctx.number, 0x6f);
@@ -388,8 +364,8 @@ JobResult CarrierBend(SettlerContext& ctx, J next) {
     return JobResult::Next;
 }
 
-// Purpose: The carrier takes the good from the pile it stands on.
-// 0x4ec031..0x4ec085 (job 0xa9)
+// The carrier takes the good from the pile it stands on.
+// 0x4ec031 (job 0xa9)
 JobResult CarrierPickUp(SettlerContext& ctx) {
     Settler& settler = ctx.settler;
     ctx.world->RestoreSettlerAnimation(ctx.number);
@@ -401,10 +377,9 @@ JobResult CarrierPickUp(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// Purpose: The carrier sets off to the building that wants its good: the
-// door of a construction site (boards, stones) or the input pile of the
-// good at a finished building.
-// 0x4ec086..0x4ec1f5 (job 0xaa)
+// The carrier sets off to the building that wants its good: the door of a construction site (boards, stones) or the
+// input pile of the good at a finished building.
+// 0x4ec086 (job 0xaa)
 JobResult CarrierLeavePile(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
@@ -429,15 +404,13 @@ JobResult CarrierLeavePile(SettlerContext& ctx) {
         }
     }
     settler.job = J::CarrierWalkToBuilding;
-    settler.counter = 0;  // 0x4f91fb with EDX = 0
+    settler.counter = 0;
     return JobResult::Next;
 }
 
-// Purpose: A carrier moving goods from pile to pile (to a storehouse or to
-// a trade building's pile; DispatchPileCarrier, FetchGoodsToTradeBuilding)
-// picks up the good at the source pile and walks to the target pile (its
-// number in +0x22).
-// 0x4ec1f6..0x4ec27d (job 0x4d)
+// A carrier moving goods from pile to pile (to a storehouse or to a trade building's pile; DispatchPileCarrier,
+// FetchGoodsToTradeBuilding) picks up the good at the source pile and walks to the target pile (its number in +0x22).
+// 0x4ec1f6 (job 0x4d)
 JobResult CarrierAtSourcePile(SettlerContext& ctx) {
     Settler& settler = ctx.settler;
     const Pile& target = PileAt(ctx.world, settler.building);
@@ -451,10 +424,9 @@ JobResult CarrierAtSourcePile(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// Purpose: The carrier puts its good down at the building: a construction
-// site's board or stone pile (and the site stops asking once enough are
-// there), or the finished building's input pile of that good.
-// 0x4ec2a0..0x4ec3fa (job 0x50)
+// The carrier puts its good down at the building: a construction site's board or stone pile (and the site stops asking
+// once enough are there), or the finished building's input pile of that good.
+// 0x4ec2a0 (job 0x50)
 JobResult CarrierDeliver(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
@@ -499,11 +471,10 @@ JobResult CarrierDeliver(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// Purpose: A carrier puts its good on the target pile. At a trade pile
-// (art 0xfc; its trade building in Pile::prev): the trade record's ordered and coming counts go down; if
-// nothing of that good is ordered any more the good is dropped nearby.
+// A carrier puts its good on the target pile. At a trade pile (art 0xfc; its trade building in Pile::prev): the trade
+// record's ordered and coming counts go down; if nothing of that good is ordered any more the good is dropped nearby.
 // Other piles just get the good.
-// 0x4ec3fb..0x4ec58c (job 0x4f)
+// 0x4ec3fb (job 0x4f)
 JobResult CarrierAtTargetPile(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
@@ -517,7 +488,7 @@ JobResult CarrierAtTargetPile(SettlerContext& ctx) {
         return JobResult::Next;
     }
     layout::Trade& trade = *(world->trades + BuildingAt(world, pile.prev).trade);
-    // The goods index is not range-checked, as in the original.
+    // (The goods index is not range-checked.)
     std::uint8_t* const ordered = &trade.ordered[0];
     std::uint8_t* const coming = &trade.coming[0];
     if (ordered[settler.slot] != 0) {
@@ -557,11 +528,9 @@ bool FreeForBuilder(SettlerContext& ctx, std::uint32_t x, std::uint32_t y) {
            (TileAt(world, x, y).flags & 0x0f) == 0;
 }
 
-// Purpose: A builder arrives at its site. Before the building stage it
-// waits next to the door (a free tile from the offset table, or a random
-// neighbour); in the building stage it walks to the next unused spot of
-// the building's layout. Without a site any more it leaves.
-// 0x4ec58d..0x4ec95f (job 0xe; 0x4ec67f is job 0x51)
+// Job 0xe: a builder arrives at its site. Before the building stage it waits next to the door (a free tile from the offset
+// table, or a random neighbour); in the building stage it walks to the next unused spot of the building's layout.
+// Without a site any more it leaves.
 JobResult BuilderStart(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
@@ -642,11 +611,10 @@ JobResult BuilderStart(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// Purpose: A builder works at its spot: in stage 3 it takes a board or a
-// stone (stage 4); with none left and none missing the site is done
-// (BuildingDone); stages 4..50 count up the work, after 50 one more
-// material is built in (+0x20) and the stage goes back to 3.
-// 0x4ec960..0x4ecc69 (job 0x12)
+// A builder works at its spot: in stage 3 it takes a board or a stone (stage 4); with none left and none missing the
+// site is done (BuildingDone); stages 4..50 count up the work, after 50 one more material is built in (+0x20) and the
+// stage goes back to 3.
+// 0x4ec960 (job 0x12)
 JobResult BuilderBuild(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
@@ -710,9 +678,8 @@ JobResult BuilderBuild(SettlerContext& ctx) {
 
 // ------------------------------------------------------------------- soldiers
 
-// Purpose: A soldier enters its military building: it leaves its tile,
-// joins the garrison chain, and the territory is recomputed when it is the
-// first one.
+// A soldier enters its military building: it leaves its tile, joins the garrison chain, and the territory is recomputed
+// when it is the first one.
 // 0x4ecc6a (job 0x10: class 1), 0x4ecd51 (job 0x8b: class 3), shared 0x4ecd76.
 JobResult SoldierEnter(SettlerContext& ctx, J next, std::uint8_t& coming) {
     CGameData* world = ctx.world;
@@ -730,8 +697,7 @@ JobResult SoldierEnter(SettlerContext& ctx, J next, std::uint8_t& coming) {
     return JobResult::Next;
 }
 
-// Purpose: A bowman enters its building and takes a slot at a window.
-// 0x4ecc94..0x4ecd50 (job 0x6a)
+// Job 0x6a: a bowman enters its building and takes a place at a window.
 JobResult BowmanEnter(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
@@ -756,10 +722,9 @@ void EnterWorkplace(SettlerContext& ctx) {
     OwnTile(ctx).settler = 0;
 }
 
-// Purpose: The search of the woodcutter (trees, 0x18) and the stonecutter
-// (stones, 0x19): 50 entries of the offset table around the building's work
-// point, from the settler's cursor (+0x10). After 3000 entries without
-// success the player is told once (notification 0x12 / 0x13).
+// The search of the woodcutter (trees, 0x18) and the stonecutter (stones, 0x19): 50 entries of the offset table around
+// the building's work point, from the settler's cursor (+0x10). After 3000 entries without success the player is told
+// once (notification 0x12 / 0x13).
 struct CutterSearch {
     std::int32_t step;    // the tree / stone is `step` tiles right and down of the found spot
     bool onMapByIsOnMap;  // woodcutter: IsOnMap; stonecutter: below map_size - 2
@@ -836,14 +801,14 @@ JobResult CutterSearchJob(SettlerContext& ctx, const CutterSearch& kind) {
     return JobResult::Next;
 }
 
-// 0x4ecf82..0x4ed212 (job 0x18)
+// 0x4ecf82 (job 0x18)
 constexpr CutterSearch kWoodcutterSearch{1,    true, kObjectFirstTree,   kObjectLastCuttableTree,
                                          true, 0x12, J::WoodcutterLeave, 5};
-// 0x4ed213..0x4ed4a3 (job 0x19)
+// 0x4ed213 (job 0x19)
 constexpr CutterSearch kStonecutterSearch{2,     false, kObjectFirstStone,   kObjectLastStone,
                                           false, 0x13,  J::StonecutterLeave, 0x10};
 
-// Purpose: The worker steps out of the building and walks to its spot.
+// The worker steps out of the building and walks to its spot.
 // 0x4ed4a4 (job 0x1e) and 0x4ed4c3 (job 0x1f)
 JobResult LeaveBuilding(SettlerContext& ctx, J walk) {
     ctx.world->MoveSettlerToBuildingTileB(ctx.number);
@@ -852,9 +817,8 @@ JobResult LeaveBuilding(SettlerContext& ctx, J walk) {
     return JobResult::Again;
 }
 
-// Purpose: The woodcutter at a tree (up-left of it) starts cutting, or
-// walks home if the tree is gone.
-// 0x4ed4e2..0x4ed53a (job 0x20)
+// The woodcutter at a tree (up-left of it) starts cutting, or walks home if the tree is gone.
+// 0x4ed4e2 (job 0x20)
 JobResult WoodcutterAtTree(SettlerContext& ctx) {
     Settler& settler = ctx.settler;
     const std::uint8_t object = TileNear(ctx.world, TileOff(settler.x, settler.y), -1, -1).object;
@@ -868,9 +832,8 @@ JobResult WoodcutterAtTree(SettlerContext& ctx) {
     return WalkToDoorAgain(ctx);  // 0x4f827f
 }
 
-// Purpose: The stonecutter at a stone (two tiles up-left) starts cutting,
-// or walks home if the stone is gone.
-// 0x4ed53b..0x4ed58d (job 0x22)
+// The stonecutter at a stone (two tiles up-left) starts cutting, or walks home if the stone is gone.
+// 0x4ed53b (job 0x22)
 JobResult StonecutterAtStone(SettlerContext& ctx) {
     Settler& settler = ctx.settler;
     const std::uint8_t object = TileNear(ctx.world, TileOff(settler.x, settler.y), -2, -2).object;
@@ -884,10 +847,10 @@ JobResult StonecutterAtStone(SettlerContext& ctx) {
     return WalkToDoorAgain(ctx);
 }
 
-// Purpose: The woodcutter cuts the tree in nine steps (table 0x4f99d0 on
+// The woodcutter cuts the tree in nine steps (table 0x4f99d0 on
 // +0x17): the tree falls (state 1), its object counts on (2..8), and at the
 // end the tile is free again and the log is carried home (+0x15 = 3).
-// 0x4ed58e..0x4ed7c6 (job 0x21)
+// 0x4ed58e (job 0x21)
 JobResult WoodcutterCut(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
@@ -914,9 +877,9 @@ JobResult WoodcutterCut(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// Purpose: The stonecutter cuts a piece of the stone (state 1); a stone used
-// up (object 0x7f) frees its seven tiles. State 2 carries the stone home.
-// 0x4ed7c7..0x4ed92e (job 0x23)
+// The stonecutter cuts a piece of the stone (state 1); a stone used up (object 0x7f) frees its seven tiles. State 2
+// carries the stone home.
+// 0x4ed7c7 (job 0x23)
 JobResult StonecutterCut(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
@@ -948,8 +911,7 @@ JobResult StonecutterCut(SettlerContext& ctx) {
 
 JobResult GoInside(SettlerContext& ctx, J inside, std::uint32_t animation);
 
-// Purpose: Back home with something (+0x15) the worker puts it down;
-// otherwise it goes inside (job 0x66 / 0x67).
+// Back home with something (+0x15) the worker puts it down; otherwise it goes inside (job 0x66 / 0x67).
 // 0x4ed92f (job 0x24; 0x4ed951 is job 0x26) and 0x4eda06 (job 0x27; 0x4eda28 is job 0x29)
 JobResult HomeWithGoods(SettlerContext& ctx, J put, std::uint32_t putAnimation, J inside,
                         std::uint32_t insideAnimation) {
@@ -961,7 +923,7 @@ JobResult HomeWithGoods(SettlerContext& ctx, J put, std::uint32_t putAnimation, 
     return GoInside(ctx, inside, insideAnimation);
 }
 
-// Purpose: The worker puts its log / stone on the output pile.
+// The worker puts its log / stone on the output pile.
 // 0x4ed971 (job 0x25) and 0x4eda48 (job 0x28)
 JobResult PutOnPile(SettlerContext& ctx, Good good, J next, std::uint32_t animation) {
     CGameData* world = ctx.world;
@@ -976,10 +938,9 @@ JobResult PutOnPile(SettlerContext& ctx, Good good, J next, std::uint32_t animat
     return JobResult::Next;
 }
 
-// Purpose: The forester looks for a spot to plant a tree: 50 entries of
-// the offset table around the work point; the spot must be in the door's
-// area, empty, unblocked with free neighbours (two rings) and on grass.
-// 0x4edadd..0x4eddbd (job 0x1b)
+// The forester looks for a spot to plant a tree: 50 entries of the offset table around the work point; the spot must be
+// in the door's area, empty, unblocked with free neighbours (two rings) and on grass.
+// 0x4edadd (job 0x1b)
 JobResult ForesterSearch(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
@@ -987,7 +948,7 @@ JobResult ForesterSearch(SettlerContext& ctx) {
         settler.counter = kWaitTicks;
         return JobResult::Next;
     }
-    // Neighbours whose flags must have neither bit 0 nor bit 3 (0x4edc1a..0x4edcd6).
+    // Neighbours whose flags must have neither bit 0 nor bit 3.
     static constexpr std::int8_t kRing[][2] = {{1, 0},  {-1, 0},  {0, 1},   {0, -1},  {1, 1},  {-1, -1},
                                                {2, 0},  {2, 1},   {2, 2},   {1, 2},   {0, 2},  {-1, 1},
                                                {-2, 0}, {-2, -1}, {-2, -2}, {-1, -2}, {0, -2}, {1, -1}};
@@ -1041,8 +1002,8 @@ JobResult ForesterSearch(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// Purpose: The forester leaves the building with a sapling.
-// 0x4eddbe..0x4edde3 (job 0x2c)
+// The forester leaves the building with a sapling.
+// 0x4eddbe (job 0x2c)
 JobResult ForesterLeave(SettlerContext& ctx) {
     ctx.world->MoveSettlerToBuildingTileB(ctx.number);
     ctx.settler.slot = 1;
@@ -1051,9 +1012,8 @@ JobResult ForesterLeave(SettlerContext& ctx) {
     return JobResult::Again;
 }
 
-// Purpose: At the spot (one tile below the planting tile) the forester
-// checks the tile again and starts planting, or walks home.
-// 0x4edde4..0x4edf92 (job 0x2e)
+// At the spot (one tile below the planting tile) the forester checks the tile again and starts planting, or walks home.
+// 0x4edde4 (job 0x2e)
 JobResult ForesterAtSpot(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
@@ -1083,9 +1043,9 @@ JobResult ForesterAtSpot(SettlerContext& ctx) {
     return WalkToDoor(ctx);             // 0x4f4328
 }
 
-// Purpose: Planting: state 1 animation, state 2 puts the sapling (object
+// Planting: state 1 animation, state 2 puts the sapling (object
 // 0x54) and walks home.
-// 0x4edf93..0x4edffa (job 0x2f)
+// 0x4edf93 (job 0x2f)
 JobResult ForesterPlant(SettlerContext& ctx) {
     Settler& settler = ctx.settler;
     const std::uint8_t state = ++settler.food;
@@ -1102,9 +1062,8 @@ JobResult ForesterPlant(SettlerContext& ctx) {
     return WalkToDoor(ctx);
 }
 
-// Purpose: The sawmill worker takes a log from the input pile if there is
-// one and the output pile has room.
-// 0x4edffb..0x4ee0c0 (job 0x1a)
+// The sawmill worker takes a log from the input pile if there is one and the output pile has room.
+// 0x4edffb (job 0x1a)
 JobResult SawmillStart(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
@@ -1177,7 +1136,7 @@ JobResult RunBuildingJobs(SettlerContext& ctx) {
         settler.next = 0;
         settler.counter = 0;
         return JobResult::Next;
-    case J::ForesterGoIn:  // 0x4ecf66: the forester goes in (0x4ece3b)
+    case J::ForesterGoIn:  // 0x4ecf66: the forester goes in
         settler.job = J::ForesterSearch;
         EnterWorkplace(ctx);
         settler.next = 0;

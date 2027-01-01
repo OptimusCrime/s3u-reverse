@@ -29,7 +29,7 @@ using namespace ai;
 
 namespace {
 
-// The shape of the list methods 0x5517f0..0x551940: the word list
+// The shape of the list methods 0x5517f0: the word list
 // function, then the count follows its result.
 std::uint32_t AddToList(std::uint32_t id, std::uint16_t* list, std::size_t slots, std::uint16_t& count) {
     const std::uint32_t added = AI_WordListInsert(id, list, static_cast<std::uint32_t>(slots));
@@ -246,7 +246,7 @@ s3re::game::ai::BlackBoardNote* ai::BlackBoardNote::FindChildOfType(std::uint32_
 
 namespace {
 
-// 0x551351..0x5513b6 of DeleteNote: takes a note out of its parent's
+// 0x551351 of DeleteNote: takes a note out of its parent's
 // children (a singly linked list from first_child over next_sibling), or
 // out of the root notes.
 void UnlinkNote(ComputerPlayer* player, const BlackBoardNote* note, std::uint32_t id) {

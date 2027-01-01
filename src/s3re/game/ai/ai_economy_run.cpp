@@ -41,7 +41,7 @@ std::uint8_t StockEntry(const std::uint8_t (&table)[4][5], Race race) {
     return (&table[0][0])[static_cast<std::uint32_t>(race) * kStageColumns + kShortageStage];
 }
 
-// 0x56aa60..0x56ab06 (boards) and 0x56ab06..0x56abb2 (stones).
+// 0x56aa60 (boards) and 0x56ab06..0x56abb2 (stones).
 void UpdateShortage(EconomyAgent* self, std::uint16_t stock, std::uint8_t entry, std::uint32_t AiArea::* isShort,
                     EmergencyFn emergency) {
     const auto shortFlag = [isShort] { return g_aiPlayerData->*isShort; };

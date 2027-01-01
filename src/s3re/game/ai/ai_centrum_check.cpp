@@ -77,7 +77,7 @@ std::uint32_t FindCutterWorkArea(bool woodcutter, const layout::Building* buildi
                       : AI_FindStonecutterWorkArea(building, &at.x, &at.y);
 }
 
-// 0x560e90..0x560fe6 (woodcutter) and 0x560feb..0x561102 (stonecutter).
+// 0x560e90 (woodcutter) and 0x560feb..0x561102 (stonecutter).
 void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcutter, Position& at) {
     at = Position{building->x, building->y};
     const std::uint32_t area = AI_BuildingRecordArea(building);

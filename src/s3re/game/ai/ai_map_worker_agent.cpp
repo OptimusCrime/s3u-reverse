@@ -155,7 +155,7 @@ static_assert(kRuleCount == 56);
 
 AiArea& CurrentArea() { return *g_aiPlayerData; }
 
-// 0x57cf0d..0x57cf3d (and every case like it): the tree's best site, taken
+// 0x57cf0d (and every case like it): the tree's best site, taken
 // out of it.
 SitePlace TakeLastSite(SiteTree& tree) {
     const auto last = std::prev(tree.end());
@@ -207,7 +207,7 @@ bool PassesAll(const BuildOrderRule& rule, SitePlace site) {
 
 void OutputDebugText(const GameText& text) { TellDebugger(text.c_str()); }
 
-// 0x580075..0x580092 (and the copies before it): the note, added as a root
+// 0x580075 (and the copies before it): the note, added as a root
 // note.
 void OrderAt(const BuildOrderRule& rule, SitePlace site) {
     g_aiPlayer.get()->AddNote(std::make_unique<DoBuildHouseNote>(rule.note_type, site.x, site.y, rule.value), kRootNote,

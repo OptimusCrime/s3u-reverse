@@ -1,46 +1,10 @@
-// CGameData::Random (0x004feb70): the simulation's random number generator.
+// CGameData::Random: the simulation's random number generator.
 //
-// Three 16-bit words of state live inside the world object (so the sequence
-// is part of the game state, which is what makes lockstep multiplayer and
-// replays possible). Each call:
+// Its three 16-bit words of state live inside the world object, so the sequence is part of the game state, which is what makes
+// lockstep multiplayer and replays possible. Only the low 16 bits of a seed are used.
 //
-//   result = (a + b) ^ c      ; becomes the new a and is returned
-//   t      = c + b
-//   b      = ror16(b ^ t, 1)
-//   c      = ror16(t, 1)
-//
-// Original (thiscall, ECX = world):
-//   mov  ax, [ecx+2D2DEh]        ; b
-//   mov  dx, [ecx+2D2E0h]        ; c
-//   push esi
-//   mov  si, ax
-//   add  si, [ecx+2D2DCh]        ; b + a
-//   xor  esi, edx                ; ^ c
-//   add  edx, eax                ; t = c + b
-//   xor  ax, dx                  ; b ^ t
-//   mov  [ecx+2D2E0h], dx
-//   ... rotate (b ^ t) right by one into [ecx+2D2DEh]
-//   ... rotate t right by one into [ecx+2D2E0h]
-//   mov  [ecx+2D2DCh], si
-//   mov  ax, si
-//   ret
-//
-// Only AX is defined on return; callers use the low 16 bits.
-//
-// CGameData::SeedRandom (0x004feb40) seeds it (thiscall, one stack argument,
-// ret 4; only the low 16 bits of the seed are used):
-//
-//   a = seed, b = seed + 1000, c = seed + 2000
-//
-// Called from CLogicThread::OnStart: by the world creation function
-// (0x005166d0, "creating world") and right after it with the game's seed,
-// the 16-bit field +0x88 of the global object at 0x007a7a18, read by
-// 0x00437050. That value comes from the game settings; its origin (clock?)
-// isn't traced yet.
-//
-// The tooling logs every seed with its caller. If the environment variable
-// S3RE_SEED is set (`--seed N`), every seed is replaced by N so
-// that two games can start from the same random state.
+// The tooling logs every seed with its caller. If the environment variable S3RE_SEED is set (`--seed N`), every seed is
+// replaced by N so that two games can start from the same random state.
 
 #include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
@@ -65,10 +29,10 @@ std::uint16_t Ror16(std::uint16_t value) { return static_cast<std::uint16_t>((va
 
 }  // namespace
 
-// Purpose: The simulation's random number generator. Everything random in the game world (settler
-// decisions, map generation, animations that affect play) draws from it, and because its state
-// lives inside the world object, two games with the same seed and the same commands play out
-// identically. That is what makes multiplayer lockstep and our replays work.
+// 0x4feb70: The simulation's random number generator. Everything random in the game world (settler decisions, map
+// generation, animations that affect play) draws from it, and because its state lives inside the world object, two
+// games with the same seed and the same commands play out identically. That is what makes multiplayer lockstep and our
+// replays work.
 std::uint16_t CGameData::Random() {
     std::uint16_t* state = random_state;
     const std::uint16_t a = state[0];
@@ -85,17 +49,13 @@ std::uint16_t CGameData::Random() {
 
 S3RE_METHOD(0x004feb70, CGameData::Random);
 
-// CGameData::RandomBelow6 (0x00503880): (Random() & 0xff) % 6, i.e. 0..5
-// (EAX, used by all ten callers). Takes no arguments; ECX (the world) is
-// passed on to Random. Plain ret.
-// Purpose: A random number from 0 to 5, i.e. a random direction on the six-sided tile grid. Used when
-// settlers pick a direction to face or wander, and by the landscape update.
+// 0x503880: A random number from 0 to 5, i.e. a random direction on the six-sided tile grid (the low byte of Random() % 6).
+// Used when settlers pick a direction to face or wander, and by the landscape update.
 std::uint32_t CGameData::RandomBelow6() { return (this->Random() & 0xffu) % 6u; }
 
 S3RE_METHOD(0x00503880, CGameData::RandomBelow6);
 
-// Purpose: Starts the random number generator from a seed at the beginning of a game (each game gets a
-// different seed).
+// Starts the random number generator from a seed at the beginning of a game (each game gets a different seed).
 void CGameData_SeedRandom_Impl(CGameData* world, std::uint32_t seed) {
     std::uint16_t* state = world->random_state;
     state[0] = static_cast<std::uint16_t>(seed);
@@ -139,12 +99,8 @@ void CGameData_SeedRandom(CGameData* world, std::uint32_t seed) {
         S3RE_LOG("CGameData::SeedRandom(world=%p, seed=%u) called from %p", static_cast<void*>(world), seed & 0xFFFF,
                  S3RE_RETURN_ADDRESS());
     }
-    // Settings that change the start of a game besides the seed. Byte +0xCC
-    // of g_gameSettings (0x7a7a18) chooses how CLogicThread::OnStart draws a
-    // random race (0x53cf96): Random() % 4 if set (Amazons included), else
-    // % 3. GameSetup (0x431ab0) copies it from byte +0x158 of the config
-    // object at 0x7a7af0, which is read from the registry at startup
-    // (0x40eeef).
+    // Settings that change the start of a game besides the seed: whether a random race is drawn from four (Amazons included) or
+    // three.
     S3RE_LOG("game settings: random race includes Amazons=%u (config byte %u)",
              static_cast<unsigned>(g_gameSettings->randomRaceAmazons), static_cast<unsigned>(g_config->has_amazons));
     g_lastSeed = static_cast<std::int32_t>(seed & 0xFFFF);

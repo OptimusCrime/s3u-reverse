@@ -35,7 +35,7 @@ constexpr std::uint32_t kGarrisonOp = 1;
 constexpr std::uint8_t kGoods13 = 13;  // the goods the residences ask for (EnsureGoodsSupply)
 constexpr std::uint8_t kGoods12 = 12;
 
-// 0x57390d..0x57394c: the owner's records of the building's area.
+// 0x57390d: the owner's records of the building's area.
 void UnblockType(std::uint8_t owner, std::uint16_t area, std::uint8_t type) {
     for (AiArea& record : g_aiLandEvaluation->areas[owner]) {
         if (record.area != area) {

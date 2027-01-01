@@ -1,33 +1,11 @@
-// Building "request" flags and their per-player counters.
+// The four requests a building can make (Building::request_flags bits 0x2, 0x4, 0x8 and 0x10) and their counters per player.
+// Bit 0x1 (the building works) enables them.
 //
-// Building records (see counting.cpp): 0x3a bytes at world+0x1499e64. Byte
-// +0x18 holds flags: bit 0x1 enables the four request bits 0x2, 0x4, 0x8 and
-// 0x10 (meaning unknown, names provisional). Per player (records of 0x148
-// bytes at world+0x11943dc), uint16 counters:
-//   +0x24  buildings with at least one request bit set (capped at 10 by the
-//          setters)
-//   +0x20, +0x22, +0x26, +0x28  one per request bit 0x2, 0x4, 0x8, 0x10;
-//          bit 7 is set the first time (setters store (n | 0x80) + 1), and a
-//          clearer that brings it down to exactly 0x80 resets it to 0.
+// Player::settler_lists[2] counts the buildings with at least one request (capped at 10 by the setters); each request has a
+// counter whose bit 7 is set the first time; a clearer that brings it down to exactly 0x80 resets it to 0.
 //
-// Clear (bit 0x2: 0x004df490, 0x4: 0x004df510, 0x8: 0x004df590,
-// 0x10: 0x004df610), argument: building index. If the bit is set: clear it;
-// if no request bit is left, decrement +0x24; decrement the bit's counter,
-// and if it is then 0x80 store 0.
-//
-// Set (0x2: 0x004df690, 0x4: 0x004df730, 0x8: 0x004df7d0,
-// 0x10: 0x004df850), argument: building index. Does nothing unless
-//   - bit 0x2: byte +0x19 differs from byte +0x1 of the 14-byte record
-//     (world+0x123885c, a Pile: its amount) selected by word +0x10 (piles[0]);
-//     bit 0x4: likewise byte +0x1a and word +0x12;
-//     bit 0x10: byte +0x21 is 1;
-//   - the player's +0x24 counter is below 10, and
-//   - flag 0x1 is set.
-// Then: if no request bit was set, increment +0x24; if the bit was clear,
-// set it and store (counter | 0x80) + 1 in the bit's counter.
-//
-// All eight: thiscall (ECX = world), one stack argument, ret 4. Callers
-// don't use EAX.
+// Setting a request does nothing unless the player's count is below 10, bit 0x1 is set, and: for 0x2 and 0x4, materials are
+// missing on the site's first or second pile; for 0x10, the site is still being levelled.
 
 #include "game/world.h"
 #include "registration.h"
@@ -132,37 +110,37 @@ void SetRequest(CGameData* world, std::uint32_t buildingId, std::uint8_t bit, st
 
 }  // namespace
 
-// Purpose: Withdraws one kind of request a building has made (one of four request bits), keeping the
-// player's request counters right. Names are provisional.
+// 0x4df490: Withdraws one kind of request a building has made (one of four request bits), keeping the player's request
+// counters right. Names are provisional.
 void CGameData::ClearBuildingFlag02(std::uint32_t b) {
     ClearRequest(this, b, kRequest02, kCounter02);  // 0x4df490
 }
-// Purpose: Withdraws another kind of building request (see ClearBuildingFlag02).
+// 0x4df510: Withdraws another kind of building request (see ClearBuildingFlag02).
 void CGameData::ClearBuildingFlag04(std::uint32_t b) {
     ClearRequest(this, b, kRequest04, kCounter04);  // 0x4df510
 }
-// Purpose: Withdraws another kind of building request (see ClearBuildingFlag02).
+// 0x4df590: Withdraws another kind of building request (see ClearBuildingFlag02).
 void CGameData::ClearBuildingFlag08(std::uint32_t b) {
     ClearRequest(this, b, kRequest08, kCounter08);  // 0x4df590
 }
-// Purpose: Withdraws another kind of building request (see ClearBuildingFlag02).
+// 0x4df610: Withdraws another kind of building request (see ClearBuildingFlag02).
 void CGameData::ClearBuildingFlag10(std::uint32_t b) {
     ClearRequest(this, b, kRequest10, kCounter10);  // 0x4df610
 }
-// Purpose: Makes one kind of request for a building (e.g. 'needs a worker'), if the player doesn't have too
-// many open already, and counts it. Names are provisional.
+// 0x4df690: Makes one kind of request for a building (e.g. 'needs a worker'), if the player doesn't have too many open
+// already, and counts it. Names are provisional.
 void CGameData::SetBuildingFlag02(std::uint32_t b) {
     SetRequest(this, b, kRequest02, kCounter02, Condition::BoardsMissingDiffer);  // 0x4df690
 }
-// Purpose: Makes another kind of building request (see SetBuildingFlag02).
+// 0x4df730: Makes another kind of building request (see SetBuildingFlag02).
 void CGameData::SetBuildingFlag04(std::uint32_t b) {
     SetRequest(this, b, kRequest04, kCounter04, Condition::StonesMissingDiffer);  // 0x4df730
 }
-// Purpose: Makes another kind of building request (see SetBuildingFlag02).
+// 0x4df7d0: Makes another kind of building request (see SetBuildingFlag02).
 void CGameData::SetBuildingFlag08(std::uint32_t b) {
     SetRequest(this, b, kRequest08, kCounter08, Condition::None);  // 0x4df7d0
 }
-// Purpose: Makes another kind of building request (see SetBuildingFlag02).
+// 0x4df850: Makes another kind of building request (see SetBuildingFlag02).
 void CGameData::SetBuildingFlag10(std::uint32_t b) {
     SetRequest(this, b, kRequest10, kCounter10, Condition::BuildupIsOne);  // 0x4df850
 }

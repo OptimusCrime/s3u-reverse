@@ -1,36 +1,20 @@
-// CGameData::UpdateSettlers (0x004e9670), job handlers 0x4e971c..0x4eb43b of
-// the original (settler_jobs.h):
+// UpdateSettlers: new, idle and walking settlers, soldiers in buildings, and the start of work (settler_jobs.h):
 //
-// - job 0 New (0x4e971c): a new settler gets a direction and goes into an
-//   idle list: units (class != 0) into its player's list per type (job
-//   UnitIdle), civilians into its area's list per type (job Nothing);
-// - job 0x8e (0x4e9884): a unit that just left a fight: UpdateSoldier, else
-//   back to UnitIdle;
-// - job 0x37 UnitIdle (0x4e98be): idle units: thieves at home, ships,
-//   geologists and pioneers look for a spot to work, soldiers check for
-//   enemies (UpdateSoldier), everyone else steps aside from crowded tiles;
-//   ferries and trade ships then pick a direction on the water;
-// - job 0xae GuardBuilding (0x4ea314): the guard of a tower watches the
-//   eight nearest rings; with no enemy soldier there it becomes a new
-//   settler (type 37) and goes inside;
-// - job 0xad (0x4ea531): heals by one point every 20 ticks;
-// - job 0xac SeekOwnArea (0x4ea55d): a civilian on foreign ground looks for
-//   a free tile of its own player's area;
-// - job 1 Nothing (0x4ea855): idle civilians; surplus carriers are marked
-//   (flag 0x80) and play an idle animation; crowded tiles are left;
-// - job 0xb0 (0x4eacd2), job 0x35 UnitWalk (0x4eacfc) and the 45 walking
-//   jobs (0x4ead27): WalkSettler (the walking jobs repeat the settler when
-//   it returns non-zero);
-// - job 4 ArriveAtWork (0x4ead38): a worker reaches its building and starts
-//   the first job of its chain, by settler type (table 0x4f98c4) and for
-//   some types by building type (mines: tables 0x4f9984 / 0x4f999c);
-// - job 0x170 (0x4eb3d2): the same start as type 45 (beekeeper).
-//
-// Frame slots (settler_jobs.h FrameSlots): the searches write slot 14 (y)
-// and slot 20 (x) of every tile they look at, the ship steering the low
-// byte of slot 44; all are mirrored into ctx.frame. No handler of this range
-// reads a slot left over from another settler (the reads of slot 44's upper
-// bytes at 0x4ea29d / 0x4ea2c5 are masked to the low byte).
+// - job 0 New: a new settler gets a direction and goes into an idle list: units (class != 0) into its player's list per type
+//   (job UnitIdle), civilians into its area's list per type (job Nothing);
+// - job 0x8e: a unit that just left a fight: UpdateSoldier, else back to UnitIdle;
+// - job 0x37 UnitIdle: thieves at home, ships, geologists and pioneers look for a spot to work, soldiers check for enemies
+//   (UpdateSoldier), everyone else steps aside from crowded tiles; ferries and trade ships then pick a direction on the
+//   water;
+// - job 0xae GuardBuilding: the guard of a tower watches the eight nearest rings; with no enemy soldier there it becomes a
+//   new settler (type 37) and goes inside;
+// - job 0xad: heals by one point every 20 ticks;
+// - job 0xac SeekOwnArea: a civilian on foreign ground looks for a free tile of its own player's area;
+// - job 1 Nothing: surplus carriers are marked (flag 0x80) and play an idle animation; crowded tiles are left;
+// - job 0xb0, job 0x35 UnitWalk and the 45 walking jobs: WalkSettler (the walking jobs repeat the settler when it says so);
+// - job 4 ArriveAtWork: a worker reaches its building and starts the first job of its chain, by settler type and for some
+//   types by building type;
+// - job 0x170: the same start as type 45 (beekeeper).
 
 #include "game/debug_log.h"
 #include "game/settlers/jobs/settler_jobs.h"
@@ -57,16 +41,13 @@ constexpr std::uint8_t kTileOccupiedMask = 0x0f;  // Tile::flags bits that keep 
 
 // ------------------------------------------------------------------ helpers
 
-std::uint32_t RandomWord(CGameData* world) {
-    return world->Random();  // only AX is defined
-}
+std::uint32_t RandomWord(CGameData* world) { return world->Random(); }
 
 bool IsOnMap(CGameData* world, std::uint32_t x, std::uint32_t y) { return world->IsOnMap(x, y) != 0; }
 
 bool Inside(CGameData* world, std::uint32_t x, std::uint32_t y) { return x < world->map_size && y < world->map_size; }
 
-// The tile (dx, dy) away from the tile at `offset`, with the original's
-// 32-bit offset arithmetic.
+// The tile (dx, dy) away from the tile at `offset` (wrapping).
 Tile& Near(CGameData* world, std::uint32_t offset, std::int32_t dx, std::int32_t dy) {
     return TileAtOffset(
         world, offset + static_cast<std::uint32_t>(dx) * kTileRowBytes + static_cast<std::uint32_t>(dy) * kTileBytes);
@@ -83,8 +64,7 @@ void StartUnitWalk(Settler& settler) {
     settler.counter = 0;
 }
 
-// The first neighbour (in the original's order) with a settler on it, as a
-// direction; -1 if none.
+// The first neighbour (the order counts) with a settler on it, as a direction; -1 if none.
 std::int32_t CrowdedSide(CGameData* world, std::uint32_t offset) {
     if (Near(world, offset, -1, 0).settler != 0) {
         return 0;
@@ -126,10 +106,8 @@ JobResult MaybeTurn(CGameData* world, Settler& settler, std::uint32_t limit) {
     return JobResult::Next;
 }
 
-// Steps aside from a crowded tile (0x4e9e86 / 0x4eaa41): starting at the
-// side `side` (turned one step left or right now and then), the first
-// neighbour the settler may enter becomes its target. Returns whether one
-// was found.
+// Steps aside from a crowded tile: starting at the side `side` (turned one step left or right now and then), the first
+// neighbour the settler may enter becomes its target. Returns whether one was found.
 bool StepAside(SettlerContext& ctx, std::uint32_t side, Job walkJob) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
@@ -214,7 +192,7 @@ JobResult AfterFight(SettlerContext& ctx) {
     }
     ctx.settler.job = Job::UnitIdle;
     ctx.settler.counter = 5;
-    ctx.settler.frame = 0;  // AL of UpdateSoldier's 0
+    ctx.settler.frame = 0;
     ctx.settler.direction = ctx.world->RandomBelow6();
     return JobResult::Next;
 }
@@ -348,11 +326,10 @@ JobResult SteerShip(SettlerContext& ctx) {
     Settler& settler = ctx.settler;
     const std::uint32_t sx = settler.x;
     const std::uint32_t sy = settler.y;
-    std::uint8_t side = 0xff;  // the original's slot 44 (low byte)
+    std::uint8_t side = 0xff;
     ctx.frame.slot44 = (ctx.frame.slot44 & 0xffffff00) | side;
-    // Per direction (MapOffset::sector, 0..5 in the game's table): ships seen
-    // and, for a ferry on water, land next to it. The original counts in a
-    // six-byte stack array indexed by the table value unchecked.
+    // Per direction (MapOffset::sector, 0..5 in the game's table; not range-checked): ships seen and, for a ferry on water,
+    // land next to it.
     std::uint8_t counts[kDirections] = {};
     auto count = [&](std::int32_t sector) {
         if (static_cast<std::uint32_t>(sector) < kDirections) {
@@ -436,7 +413,7 @@ JobResult LeaveBlockedTile(SettlerContext& ctx) {
 JobResult UnitIdle(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
-    bool targetSet = false;  // the original's slot 4C
+    bool targetSet = false;
     // A thief back on its own ground with its loot.
     if (static_cast<std::uint8_t>(ctx.type) == Value(S::Thief) && settler.slot != 0 &&
         OwnTile(ctx).owner == settler.owner) {
@@ -705,7 +682,7 @@ JobResult WalkCountingDown(SettlerContext& ctx) {
             ctx.settler.job = Job::UnitWalk;
         }
     }
-    ctx.world->WalkSettler(ctx.number);  // EAX ignored
+    ctx.world->WalkSettler(ctx.number);
     return JobResult::Next;
 }
 
@@ -714,7 +691,7 @@ JobResult UnitWalk(SettlerContext& ctx) {
     if (ctx.typeClass >= 1 && ctx.typeClass <= 9 && ctx.world->UpdateSoldier(ctx.number) != 0) {
         return JobResult::Next;
     }
-    ctx.world->WalkSettler(ctx.number);  // EAX ignored
+    ctx.world->WalkSettler(ctx.number);
     return JobResult::Next;
 }
 
@@ -733,7 +710,7 @@ JobResult StartWork(SettlerContext& ctx, Job job, std::uint32_t animation) {
     return JobResult::Next;
 }
 
-// Soldiers: into the building, first job, the soldier animation of its slot.
+// Soldiers: into the building, first job, the soldier animation of its place.
 JobResult StartGuard(SettlerContext& ctx, Job job) {
     ctx.world->MoveSettlerToBuildingTileA(ctx.number);
     ctx.settler.job = job;
@@ -741,7 +718,6 @@ JobResult StartGuard(SettlerContext& ctx, Job job) {
     return JobResult::Next;
 }
 
-// 0x4f91fb with EDX = 0.
 JobResult Wait(SettlerContext& ctx) {
     ctx.settler.counter = 0;
     return JobResult::Next;
@@ -763,7 +739,7 @@ JobResult CarrierArrives(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0x4eafac: a miner, by the type of its mine (tables 0x4f999c / 0x4f9984).
+// 0x4eafac: a miner, by the type of its mine.
 JobResult MinerArrives(SettlerContext& ctx, std::uint8_t mine) {
     switch (static_cast<B>(mine)) {
     case B::CoalMine: return StartWork(ctx, Job::MinerEnterCoalMine, 0x5b);
@@ -879,7 +855,7 @@ JobResult RunUnitJobs(SettlerContext& ctx) {
     case Job::UnitWalk: return UnitWalk(ctx);
     case Job::ArriveAtWork: return ArriveAtWork(ctx);
     case Job::BeekeeperGoInAgain: return StartWork(ctx, Job::BeekeeperGoIn, 0x1fd);  // 0x4eb3d2, shared with type 45
-    default: return Walk(ctx);                                                       // the 45 walking jobs (0x4ead27)
+    default: return Walk(ctx);                                                       // the 45 walking jobs
     }
 }
 

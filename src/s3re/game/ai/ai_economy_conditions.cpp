@@ -102,7 +102,7 @@ Crowd CrowdOf(std::uint16_t population) {
 }
 
 // The priority ladder of the mine and smelter conditions for "have * 100 /
-// wanted" (0x568c72..0x568cb6): 10000 below 10 % down to 500 below 100 %.
+// wanted" (0x568c72): 10000 below 10 % down to 500 below 100 %.
 // No wanted count (its low word is 0): 0. Stores the ratio.
 std::uint16_t MineSupplyPriority(Agent& agent, std::uint16_t have, std::uint32_t wanted) {
     const auto wanted16 = static_cast<std::uint16_t>(wanted);
@@ -372,7 +372,7 @@ void T_ECONOMY_AGENT_ConsiderIronSmelter(Agent* agent) {
     const std::uint32_t wanted =
         WantedForPopulation(*agent, g_aiWantedWeaponsmithSlopes.get(), g_aiWantedWeaponsmiths.get());
     const std::uint16_t forPopulation = MineSupplyPriority(*agent, smelters, wanted);
-    // 0x5690aa..0x569126: one smelter per two smiths.
+    // 0x5690aa: one smelter per two smiths.
     const auto smiths = static_cast<std::uint16_t>((agent->weaponsmiths + agent->toolsmiths + 1) / 2);
     std::uint16_t forSmiths = 0;
     if (smiths != 0) {

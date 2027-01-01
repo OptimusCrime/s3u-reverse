@@ -1,61 +1,16 @@
-// The players' start towns on a map without buildings (maps without a
-// buildings chunk 8, random maps): CGameData::LoadMap calls AddPlayerTowns.
+// The players' start towns on a map without buildings (random maps and maps without a buildings chunk).
 //
-// CGameData::PlaceTown (0x00506cf0): (player, x, y), ret 0xc:
-//   DebugLog "placing town: %u at: %u,%u". The start building is a small
-//   tower (type 15) of the player at (x, y): AddBuildingSite(x, y, player,
-//   15). Its layout (0x6aa170, race from Player +4) from the footprint
-//   marker 0x80000000 on: each (dx, dy) up to 0x80000001 gets the footprint
-//   flag (tile +0xa | 8), BlockTile, object byte +7 = 0 and WearPath; the
-//   rest up to 0x80000003 (a 0x80000002 marker where a pair would start is
-//   skipped, and then the next pair is read without checking for the end)
-//   gets the footprint flag and WearPath. Then the 31 x 31 heights of the
-//   levelling window (digger_footprints[0], cell i * 31 + j) go to the
-//   tiles (x - 15 + i, y - 15 + j), and UpdateShadeAround runs on each of
-//   them (j outer, i inner). BuildingDone(building), the building's
-//   garrison word +8 = 0xffff, RecalculateTerritory(x, y), then a
-//   Swordsman1 (type 5) is created at (x, y) and becomes the garrison: next
-//   +0x10 = 0, job +0xe = 23 (SwordsmanInTower), building +0x22, counter
-//   +0xc = 0, and the tile at its position loses it (settler word = 0).
-//   The start goods (GameSettings::StartGoods 0x412300 on g_gameSettings:
-//   1 low, 0 or 2 medium, anything else high) choose the start settlers
-//   (SpawnSettlersAround: count, type at x-8/y-16, x+8/y+16, x+14/y+10,
-//   x-4/y+10, and donkeys at x+3/y+6 for medium and high) and the goods
-//   (DropGoodNear(good, amount, x, y)). A computer player (Player +0 == 2)
-//   gets 10 more Swordsman1 at x+8/y+16. Finally Player +0x18 = 1, start_x
-//   = x, start_y = y. EAX = world + player * 0x148; the only caller,
-//   AddPlayerTowns, doesn't use it.
-// CGameData::AddPlayerTowns (0x005074b0): (), plain ret, EAX = 20 (the
-//   caller ignores it): for each player 0..19 that takes part (Player +0)
-//   and has no town yet (+0x18 == 0): DebugLog "Placing player %u", then by
-//   world+0x2d274 (the random map's symmetry; above 3: nothing):
-//   - start position given (start_x != -1): the offset entries 0..9999
-//     around (start_x, start_y) are tried; a candidate must be a free small
-//     tower site (IsFreeSmallTowerSite) and, with symmetry, at distance >
-//     60 from its mirror images (TileDistance). The town is placed there,
-//     and the first unplaced player of team 1 (FindPlayerByField0C; 2 and 3
-//     for symmetry 3) gets the mirrored position, after IsFreeSmallTowerSite
-//     on it (the result is ignored). Symmetry 3 checks only team 1's player
-//     before placing the teams 2 and 3 (0x507e71, 0x507e97), as the
-//     original does: a missing team 2 or 3 player gets PlaceTown(-1, ...),
-//     which writes outside the player table and the world (random maps,
-//     the only symmetric ones, have no start positions, so the game never
-//     does this). No candidate: "...keine Kreisposition finden" and the
-//     player is taken out (Player +0 = 0).
-//   - no start position: up to 1,000,000 attempts at random positions
-//     (two CGameData::Random calls, x first: (r & 0xffff) * span / 65536 +
-//     margin, signed; span size - 31 / margin 16 for symmetry 0 and 3, size
-//     - 63 / 32 for 1 and 2) that pass IsGoodStartPosition(player, x, y,
-//     attempt), the mirror distances and the mirror players' positions; the
-//     towns are placed after a second IsGoodStartPosition call on each
-//     position (it leaves the levelling plan PlaceTown uses). Mirrors: 1
-//     (y, x); 2 (size - y - 1, size - x - 1); 3 (y, x), (size - y - 1,
-//     size - x - 1) and (size - x - 1, size - y - 1) for teams 1, 2, 3.
-//     DebugLog "Position gefunden" (no mirror player), "Mirror-",
-//     "Triple-Mirror-" or "Quad-Mirror Position gefunden nach %u Versuchen".
-//     No position: "...keine Zufallsposition finden", Player +0 = 0.
-//   Symmetry 2 with a start position uses the mirror (y, x) like symmetry 1.
-// All thiscall (ECX = world).
+// PlaceTown puts down a small tower with its ground, a swordsman in it, and the start settlers and goods, by the amount of
+// start goods of the game settings (low, medium, high); a computer player gets 10 more swordsmen.
+//
+// AddPlayerTowns looks for a place for each player without a town: near its start position, or at random places (up to
+// 1,000,000 attempts, IsGoodStartPosition). On a symmetric random map the players of the other teams get the mirrored
+// positions: symmetry 1 (y, x); 2 (size - y - 1, size - x - 1); 3 (y, x), (size - y - 1, size - x - 1) and (size - x - 1,
+// size - y - 1) for teams 1, 2, 3. A player without a place is taken out of the game.
+//
+// Quirks kept: symmetry 2 with a start position uses the mirror (y, x) like symmetry 1. Symmetry 3 checks only team 1's
+// player before placing the teams 2 and 3: a missing one gets PlaceTown(-1, ...), which writes outside the player table
+// (symmetric random maps have no start positions, so the game never does this).
 
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -84,9 +39,6 @@ using B = BuildingType;
 using G = Good;
 using S = SettlerType;
 
-// TileDistance: stdcall, called with ECX = world. A __fastcall with the
-// world in ECX and the four values on the stack (callee-popped) is the same
-// call.
 std::uint32_t Distance(std::uint32_t x1, std::uint32_t y1, std::uint32_t x2, std::uint32_t y2) {
     return TileDistance(x1, y1, x2, y2);
 }
@@ -125,7 +77,7 @@ struct GoodsDrop {
     std::uint32_t amount;
 };
 
-// 0x506f68..0x507055: low start goods.
+// 0x506f68: low start goods.
 constexpr SettlerGroup kLowSettlers[] = {
     {1, S::Smith, -8, -16},    {2, S::Miner, -8, -16},  {16, S::Carrier, -8, -16},
     {6, S::Swordsman1, 8, 16}, {1, S::Bowman1, 14, 10}, {1, S::Pikeman1, -4, 10},
@@ -135,7 +87,7 @@ constexpr GoodsDrop kLowGoods[] = {
     {G::Hammer, 6}, {G::Axe, 3},   {G::Pickaxe, 2}, {G::Saw, 1},
 };
 
-// 0x5072af..0x507461: medium start goods (also the map's own setting).
+// 0x5072af: medium start goods (also the map's own setting).
 constexpr SettlerGroup kMediumSettlers[] = {
     {2, S::Smith, -8, -16},     {4, S::Miner, -8, -16},  {32, S::Carrier, -8, -16},
     {10, S::Swordsman1, 8, 16}, {2, S::Bowman1, 14, 10}, {2, S::Pikeman1, -4, 10},
@@ -148,7 +100,7 @@ constexpr GoodsDrop kMediumGoods[] = {
 };
 constexpr SettlerGroup kMediumDonkeys = {4, S::Donkey, 3, 6};
 
-// 0x50706b..0x5072aa: high start goods.
+// 0x50706b: high start goods.
 constexpr SettlerGroup kHighSettlers[] = {
     {3, S::Smith, -8, -16},     {6, S::Miner, -8, -16},  {50, S::Carrier, -8, -16},
     {12, S::Swordsman1, 8, 16}, {4, S::Bowman1, 14, 10}, {4, S::Pikeman1, -4, 10},
@@ -181,8 +133,7 @@ void PlaceStartGoods(CGameData* world, std::uint32_t player, std::uint32_t x, st
     }
 }
 
-// 0x506d43..0x506e38: the tower's footprint becomes a building's ground:
-// the first part is blocked and loses its landscape objects, the rest only
+// The tower's footprint becomes a building's ground: the first part is blocked and loses its landscape objects, the rest only
 // gets the footprint flag; all of it is walked on.
 void MarkStartFootprint(CGameData* world, std::uint32_t race, std::uint32_t x, std::uint32_t y) {
     const std::uint32_t* p = g_buildingLayouts[race * kLayoutTypes + Value(kStartBuilding)];
@@ -199,7 +150,7 @@ void MarkStartFootprint(CGameData* world, std::uint32_t race, std::uint32_t x, s
     ++p;
     while (*p != kMarkEnd) {
         if (*p == kMarkBorder) {
-            ++p;  // the pair after it is read without an end check (0x506df1)
+            ++p;  // the pair after it is read without an end check
         }
         const std::uint32_t tx = p[0] + x;
         const std::uint32_t ty = p[1] + y;
@@ -209,7 +160,7 @@ void MarkStartFootprint(CGameData* world, std::uint32_t race, std::uint32_t x, s
     }
 }
 
-// 0x506e3a..0x506eba: the levelled heights from the window, then the
+// 0x506e3a: the levelled heights from the window, then the
 // shading around every tile of it.
 void ApplyLevelledHeights(CGameData* world, std::uint32_t x, std::uint32_t y) {
     for (std::int32_t j = 0; j < kGrid; ++j) {
@@ -225,7 +176,7 @@ void ApplyLevelledHeights(CGameData* world, std::uint32_t x, std::uint32_t y) {
     }
 }
 
-// 0x506eed..0x506f4e: the first soldier sits in the tower.
+// 0x506eed: the first soldier sits in the tower.
 void GarrisonStartTower(CGameData* world, std::uint32_t building, std::uint32_t player, std::uint32_t x,
                         std::uint32_t y) {
     const std::uint32_t settler = world->CreateSettler(x, y, Value(S::Swordsman1), player);
@@ -240,8 +191,8 @@ void GarrisonStartTower(CGameData* world, std::uint32_t building, std::uint32_t 
 
 }  // namespace
 
-// Purpose: Builds a player's start town at a start position: the first tower with its soldier, the start
-// settlers and the start goods (by the game's start-goods setting).
+// 0x506cf0: Builds a player's start town at a start position: the first tower with its soldier, the start settlers and
+// the start goods (by the game's start-goods setting).
 void CGameData::PlaceTown(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     DebugLog(texts::kPlacingTown, player, x, y);
     const std::uint32_t building = AddBuildingSite(x, y, player, Value(kStartBuilding));
@@ -311,7 +262,7 @@ bool IsFreeSite(CGameData* world, std::uint32_t player, Position at) {
 
 void PlaceTownAt(CGameData* world, std::uint32_t player, Position at) { world->PlaceTown(player, at.x, at.y); }
 
-// 0x50753c..0x507565: one random coordinate (signed arithmetic as the
+// 0x50753c: one random coordinate (signed arithmetic as the
 // original's imul / cdq / sar).
 std::uint32_t RandomCoordinate(CGameData* world, std::int32_t margin) {
     const std::uint32_t r = world->Random() & 0xffff;
@@ -346,8 +297,8 @@ void PlaceRandomTowns(CGameData* world, std::uint32_t attempt, const std::uint32
     }
 }
 
-// 0x50752e..0x5075d1 (symmetry 0), 0x50766b..0x507793 (1), 0x50786b..0x5079e6
-// (2), 0x507abe..0x507d77 (3): random start positions. Returns false when
+// 0x50752e (symmetry 0), 0x50766b..0x507793 (1), 0x50786b..0x5079e6
+// (2), 0x507abe (3): random start positions. Returns false when
 // none was found.
 bool PlaceAtRandomPosition(CGameData* world, std::uint32_t player, std::int32_t symmetry) {
     const std::int32_t margin = symmetry == kSymmetryNone || symmetry == kSymmetryFour ? kSmallMargin : kLargeMargin;
@@ -361,7 +312,7 @@ bool PlaceAtRandomPosition(CGameData* world, std::uint32_t player, std::int32_t 
             PlaceTownAt(world, player, at);
             return true;
         }
-        // The mirror images, in the order the original checks their distances.
+        // The mirror images, in the order their distances are checked.
         const Position second = symmetry == kSymmetryAntiDiagonal ? AntiDiagonal(world, at) : Swapped(at);
         const Position third = AntiDiagonal(world, at);
         const Position fourth = Swapped(third);
@@ -429,8 +380,8 @@ void PlaceCheckedTown(CGameData* world, std::uint32_t player, Position at) {
     PlaceTownAt(world, player, at);
 }
 
-// 0x5075d6..0x50764f (symmetry 0), 0x5077ae..0x50784f (1), 0x5079eb..0x507aa2
-// (2), 0x507d7c..0x507ebe (3): a site near the given start position.
+// 0x5075d6 (symmetry 0), 0x5077ae..0x50784f (1), 0x5079eb..0x507aa2
+// (2), 0x507d7c (3): a site near the given start position.
 // Returns false when none was found.
 bool PlaceNearStartPosition(CGameData* world, std::uint32_t player, std::int32_t symmetry, Position start) {
     for (std::uint32_t k = 0; k != kCircleEntries; ++k) {
@@ -479,8 +430,8 @@ bool PlaceNearStartPosition(CGameData* world, std::uint32_t player, std::int32_t
 
 }  // namespace
 
-// Purpose: Gives every player of a map without buildings a start town: at its given start position or a
-// random good one, mirrored for the other teams on a symmetric random map.
+// 0x5074b0: Gives every player of a map without buildings a start town: at its given start position or a random good
+// one, mirrored for the other teams on a symmetric random map.
 void CGameData::AddPlayerTowns() {
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         Player& record = players[player];

@@ -71,7 +71,7 @@ std::uint32_t Distance(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std
     return TileDistance(x0, y0, x1, y1);
 }
 
-// 0x5760f9..0x576214: the type's own conditions before CheckBuildingSite.
+// 0x5760f9: the type's own conditions before CheckBuildingSite.
 bool MeetsTypeConditions(const HouseGroundRequestNote& note, std::uint16_t x, std::uint16_t y) {
     using B = BuildingType;
     const std::uint16_t type = note.building_type;
@@ -89,7 +89,7 @@ bool MeetsTypeConditions(const HouseGroundRequestNote& note, std::uint16_t x, st
     return Distance(note.x, note.y, x, y) >= radius;
 }
 
-// 0x5762ab..0x57634b: whether one of the player's finished fields works
+// 0x5762ab: whether one of the player's finished fields works
 // within its radius + 4 of the place.
 bool NearOwnFieldWork(std::uint16_t x, std::uint16_t y) {
     using B = BuildingType;
@@ -153,7 +153,7 @@ std::uint32_t ai::HouseGroundRequestNote::CheckSite(const void* xArg, const void
 
 namespace {
 
-// 0x575e91..0x575fa2: the best mine place among the first 100 offsets
+// 0x575e91: the best mine place among the first 100 offsets
 // around (x, y); false if none has any of the resource.
 bool FindBestMinePlace(const HouseGroundRequestNote& note, std::uint16_t x, std::uint16_t y, std::uint8_t resource,
                        std::uint32_t& bestX, std::uint32_t& bestY) {
@@ -190,7 +190,7 @@ bool FindBestMinePlace(const HouseGroundRequestNote& note, std::uint16_t x, std:
     return bestSum != 0;
 }
 
-// 0x575fd0..0x576068: a better place among the first 150 offsets around
+// 0x575fd0: a better place among the first 150 offsets around
 // (x, y): the first rated 1 or 2, else the lowest rating below `value`.
 void FindBetterPlace(ai::HouseGroundRequestNote* self, std::uint16_t x, std::uint16_t y, std::uint8_t value,
                      std::uint32_t& bestX, std::uint32_t& bestY) {

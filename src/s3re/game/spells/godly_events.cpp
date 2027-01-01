@@ -1,24 +1,5 @@
-// God events (spells), from the original source file
-// Volker\GodlyEvents.cpp (see re/source_files.md).
-//
-// Player records: 0x148 bytes at world+0x11943dc; +0x4 race, +0x8c mana,
-// +0x94 int32[8] mana needed per spell slot (Player::race / mana /
-// spell_mana). The spells of each race are
-// listed in the table at 0x00658d64 in S3.EXE (8 int32 per race, 32-byte
-// stride), e.g. the Romans: 5, 3, 9, 10, 21, 18, 8, 11 (RevealSpot,
-// Spell3, GrowCrops, ...; all four lists and the names: Spell in enums.h).
-//
-// CGameData::HasManaForSpell (0x0054b240): (player, spell): slot = the
-//   index of `spell` in the race's list (8 if it isn't there, which reads
-//   the dword after the list); DebugLog("xxx Godevent mana needed: %u at
-//   slot: %u", needed, slot); returns mana >= needed (unsigned) in AL. The
-//   other bits of EAX are those of `needed` (setae only writes AL),
-//   reproduced. 18 call sites in the AI code around 0x548340. ret 8.
-// CGameData::PayForSpell (0x0054b2b0): (player, spell): the same slot
-//   lookup (no DebugLog); mana -= needed, then the spell gets dearer:
-//   needed += (needed - 1) / 4 + 1 (unsigned). Called by every spell after it
-//   was cast (0x548340 and the GodlyEvents handlers). ret 8; EAX not used.
-// thiscall (ECX = world).
+// What a spell costs. The spells of each race (8) are listed in a table; the player's record has the mana needed per slot of
+// that list. A spell gets dearer each time it is cast: needed += (needed - 1) / 4 + 1.
 
 #include "game/debug_log.h"
 #include "game/tables.h"
@@ -53,8 +34,7 @@ std::uint32_t HasManaFor(CGameData* world, std::uint32_t player, std::uint32_t s
     while (slot < kSpellSlots && spells[slot] != spell) {
         ++slot;
     }
-    // Slot 8 (spell not in the list) reads the dword after spell_mana
-    // (Player::promotion_cost), like the original.
+    // Slot 8 (spell not in the list) reads the number after spell_mana (Player::promotion_cost), like the original.
     const auto needed = static_cast<std::uint32_t>(record.spell_mana[slot]);
     DebugLog(texts::kManaNeeded, needed, slot);
     const auto mana = static_cast<std::uint32_t>(record.mana);
@@ -64,13 +44,13 @@ std::uint32_t HasManaFor(CGameData* world, std::uint32_t player, std::uint32_t s
 
 }  // namespace
 
-// Purpose: Whether a player has enough mana (collected through their temples) to cast a given spell ('god
-// event'). Used by the computer players before they cast.
+// 0x54b240: Whether a player has enough mana (collected through their temples) to cast a given spell ('god event').
+// Used by the computer players before they cast.
 std::uint32_t CGameData::HasManaForSpell(std::uint32_t player, std::uint32_t spell) {
     return HasManaFor<false>(this, player, spell);
 }
 
-// Purpose: Takes the mana for a cast spell from the player and makes the next cast of that spell dearer.
+// 0x54b2b0: Takes the mana for a cast spell from the player and makes the next cast of that spell dearer.
 void CGameData::PayForSpell(std::uint32_t player, std::uint32_t spell) {
     Player& record = players[player];
     const auto* spells = g_raceSpells[static_cast<std::uint32_t>(record.race)];
@@ -78,7 +58,6 @@ void CGameData::PayForSpell(std::uint32_t player, std::uint32_t spell) {
     while (slot < kSpellSlots && spells[slot] != spell) {
         ++slot;
     }
-    // Slot 8 is the dword after spell_mana (Player::promotion_cost), as in the original.
     std::int32_t& cost = slot < kSpellSlots ? record.spell_mana[slot] : record.promotion_cost;
     const auto needed = static_cast<std::uint32_t>(cost);
     record.mana = static_cast<std::int32_t>(static_cast<std::uint32_t>(record.mana) - needed);

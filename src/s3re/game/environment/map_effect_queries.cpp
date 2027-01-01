@@ -1,27 +1,4 @@
-// The map effect table's constructor and two queries on a record (see
-// map_effects.cpp; Volker\LogicInit.cpp).
-//
-// MapEffects::MapEffects (0x005442c0): () thiscall on the table
-//   (world+0x14d2bc8), called by CGameData::CGameData: the 5000 records
-//   get MapEffect::MapEffect (0x543830, through its address), then
-//   slots_used .. height (+0x668a0..+0x668b8) and the 10000 cell heads are
-//   0. EAX = this. ret.
-// MapEffect::TileAt (0x005441c0): (tick, int* x, int* y) thiscall on a
-//   record, ret 0xc: the tile the effect is over at `tick`, interpolated
-//   from (start_tile_x, start_tile_y) at start_tick to (end_tile_x,
-//   end_tile_y) after `duration` (signed word): *x = ((tick - start) *
-//   end_x + (start + duration - tick) * start_x) / duration, the same for
-//   y (32-bit products, signed division; start and duration are read again
-//   after the store to *x, as in the original). EAX = the y quotient
-//   (callers don't use it). Called by MakeDrawRecord 0x544100 and
-//   CollectVisible 0x544390.
-// MapEffect::IsVisibleIn (0x00544030): (tick, left, top, right, bottom)
-//   thiscall, ret 0x14 -> AL: false before start_tick or (unless duration
-//   is -1, "forever") from start_tick + duration on (signed); otherwise its
-//   position at `tick` (MapEffect::PositionAt 0x544210) must lie within the
-//   rectangle grown by 30 pixels: x + 30 >= left, y + 30 >= top, x - 30 <
-//   right, y - 30 < bottom (signed). Only AL is the result (the original
-//   leaves other bytes of EAX; its caller CollectVisible tests AL).
+// Where a map effect is at a given tick, and which effects the view shows.
 
 #include "game/environment/map_effect_queries.h"
 #include "game/logic/logic_thread_members.h"
@@ -48,14 +25,14 @@ namespace {
 constexpr std::int16_t kForever = -1;        // duration of an effect that doesn't expire
 constexpr std::int32_t kVisibleMargin = 30;  // pixels around the view an effect may stick out
 
-// 32-bit wrapping sum, as the original's add/lea.
+// A sum that wraps in 32 bits.
 std::int32_t Plus(std::int32_t a, std::int32_t b) {
     return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b));
 }
 
 }  // namespace
 
-// Purpose: Creates the empty map effect table when a world is built.
+// 0x5442c0: Creates the empty map effect table when a world is built.
 MapEffectTable* MapEffects_Construct(MapEffectTable* self) {
     for (MapEffect& record : self->records) {
         record.DefaultConstruct();
@@ -71,13 +48,10 @@ MapEffectTable* MapEffects_Construct(MapEffectTable* self) {
     return self;
 }
 
-// Purpose: Which tile a moving map effect (probably a flying stone or a
-// spell) is over at a given tick, e.g. to check whether it is in view or
-// under fog.
+// 0x5441c0: Which tile a moving map effect (probably a flying stone or a spell) is over at a given tick, e.g. to check
+// whether it is in view or under fog.
 std::int32_t layout::MapEffect::TileAt(std::uint32_t tick, std::int32_t* x, std::int32_t* y) {
-    // The ticks left (start + duration - tick) are computed once; start and
-    // duration are read again after the store to *x (which may alias them),
-    // as in the original. 32-bit products, signed divisions.
+    // The outputs may alias the record: start and duration are read again after the store to *x.
     const std::uint32_t start = start_tick;
     const std::int32_t duration = this->duration;
     const std::uint32_t left = start + static_cast<std::uint32_t>(duration) - tick;
@@ -89,8 +63,8 @@ std::int32_t layout::MapEffect::TileAt(std::uint32_t tick, std::int32_t* x, std:
     return tileY;
 }
 
-// Purpose: Whether a map effect exists at a tick and is (nearly) inside the
-// visible part of the map, so the draw data must include it.
+// 0x544030: Whether a map effect exists at a tick and is (nearly) inside the visible part of the map, so the draw data
+// must include it.
 bool layout::MapEffect::IsVisibleIn(std::int32_t tick, std::int32_t left, std::int32_t top, std::int32_t right,
                                     std::int32_t bottom) {
     const auto start = static_cast<std::int32_t>(start_tick);
@@ -110,13 +84,9 @@ S3RE_FUNCTION(0x005442c0, MapEffects_Construct);
 S3RE_METHOD(0x005441c0, layout::MapEffect::TileAt);
 S3RE_METHOD(0x00544030, layout::MapEffect::IsVisibleIn);
 
-// MapEffect::MakeDrawRecord (0x00544100): (DrawExtraSprite* out, tick, brightness) thiscall on a record,
-//   ret 0xc; called by MapEffects::CollectVisible for every visible effect. The pixel position at `tick`
-//   (PositionAt), the tile (TileAt), the frame (with a graphic: first_frame + (tick - start) %
-//   anim_period * frame_count / anim_period, signed; without one (-1) 0) and the brightness (the record's
-//   own if non-zero, else the argument) go into a DrawExtraSprite (pixel x, pixel y, tile x, tile y, graphic,
-//   frame, byte +0x38, brightness, dword +0x34), built on the stack by its constructor 0x5437e0 and copied
-//   to *out. A duration of -1 is set to 0 on the way (the original writes the record). EAX = out.
+// What the drawing needs of an effect at `tick`: its position in pixels, its tile, the frame (with a graphic: first_frame +
+// (tick - start) % anim_period * frame_count / anim_period) and its brightness (the record's own if non-zero, else the
+// argument). A duration of -1 is set to 0 on the way: the record changes.
 
 namespace {
 
@@ -126,8 +96,7 @@ using DrawRecord = DrawExtraSprite;  // game/graphics/draw_data_layout.h
 
 }  // namespace
 
-// Purpose: Describes a visible map effect for the draw thread (where to draw
-// which frame of its graphic, how bright).
+// 0x544100: Describes a visible map effect for the draw thread (where to draw which frame of its graphic, how bright).
 DrawRecord* MapEffect_MakeDrawRecord(MapEffect* self, DrawRecord* out, std::int32_t tick, std::uint32_t brightness) {
     std::int32_t pixelX = 0, pixelY = 0, tileX = 0, tileY = 0;
     self->PositionAt(tick, &pixelX, &pixelY);
@@ -158,20 +127,8 @@ DrawRecord* MapEffect_MakeDrawRecord(MapEffect* self, DrawRecord* out, std::int3
 
 S3RE_FUNCTION(0x00544100, MapEffect_MakeDrawRecord);
 
-// MapEffects::CollectVisible (0x00544390): (CGameData* world, tick, left,
-//   top, right, bottom, DrawRecord* out, max) thiscall on the table, ret
-//   0x20, EAX = the number of records written. Called by
-//   CLogicThread::PrepareDrawData. left and top below 1 become 0 (`x > 0 ?
-//   x : 0`), right and bottom are clamped to the table's width and height
-//   (signed). The cells (CellOfPosition 0x545eb0) from the one up-left of
-//   (left, top) to the one right of (right - 1, top), row by row (rows of
-//   blocks_x cells, read again per row) down to the one below
-//   (left, bottom - 1); cells outside 0..blocks_x * blocks_y (both read
-//   per cell) are skipped. For each effect of a cell's list (next +0x48)
-//   that IsVisibleIn(tick, view) while fewer than `max` are written (signed):
-//   its tile at `tick` (TileAt), the brightness from that tile's fog level
-//   (draw_flags & 7, times 36; 0xff off the map, world map size signed)
-//   and its MakeDrawRecord into a stack temporary, copied to out[count].
+// The effects to draw: those in the cells under the view (one cell more to the left and above) that are visible at `tick`, at
+// most `max`. The brightness comes from the fog level of the effect's tile (times 36; 0xff off the map).
 namespace {
 
 constexpr std::uint32_t kOffMapBrightness = 0xff;
@@ -187,9 +144,8 @@ std::int32_t MapEffects_CollectVisible(MapEffectTable* self, CGameData* world, s
                                        std::int32_t max);
 S3RE_FUNCTION(0x00544390, MapEffects_CollectVisible);
 
-// Purpose: Collects the draw records of the map effects (flying stones,
-// spell effects...) in and near the visible part of the map for the draw
-// thread.
+// 0x544390: Collects the draw records of the map effects (flying stones, spell effects...) in and near the visible part
+// of the map for the draw thread.
 std::int32_t MapEffects_CollectVisible(MapEffectTable* self, CGameData* world, std::int32_t tick, std::int32_t left,
                                        std::int32_t top, std::int32_t right, std::int32_t bottom, DrawRecord* out,
                                        std::int32_t max) {

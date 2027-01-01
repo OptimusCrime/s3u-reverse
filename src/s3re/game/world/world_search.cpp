@@ -1,24 +1,11 @@
 // Small helpers of the world's searches.
 //
-// TileDistance (0x004ff320): distance between two tiles in steps on the
-// game's map grid, where the diagonal (+1, +1) / (-1, -1) is a single step
-// and (+1, -1) / (-1, +1) are two. All four arguments are compared and
-// subtracted as unsigned 32-bit values (callers pass valid coordinates).
-// __stdcall-compatible: four stack arguments, ret 0x10, ECX not used.
+// TileDistance: the distance between two tiles in steps on the game's map grid, where the diagonal (+1, +1) / (-1, -1) is a
+// single step and (+1, -1) / (-1, +1) are two.
 //
-//   x0 <  x1, y0 <  y1:  max(x1 - x0, y1 - y0)
-//   x0 <  x1, y0 >= y1:  (x1 - x0) + (y0 - y1)
-//   x0 >= x1, y0 <  y1:  (x0 - x1) + (y1 - y0)
-//   x0 >= x1, y0 >= y1:  max(x0 - x1, y0 - y1)
-//
-// CGameData::NextSearchGeneration (0x004ff3f0): searches mark visited tiles
-// by writing the current generation into tile byte 15 (counted from a tile
-// base of 0x67440; Tile::search_mark at the real base), so starting a search
-// is just "generation + 1" instead of clearing the whole map. When the 8-bit
-// generation wraps to 0, every tile's mark is cleared and the generation
-// restarts at 1. Also resets the byte after the generation (a counter that
-// CLogicThread::PrepareDrawData increments). thiscall (ECX = world), no
-// arguments, plain ret; callers don't use EAX.
+// Searches mark visited tiles by writing the current generation into Tile::search_mark, so starting a search is just
+// "generation + 1" instead of clearing the whole map. When the 8-bit generation wraps to 0, every tile's mark is cleared and
+// the generation restarts at 1.
 
 #include "game/world.h"
 #include "registration.h"
@@ -29,8 +16,8 @@
 
 namespace s3re::game {
 
-// Purpose: The number of steps between two tiles on the six-neighbour grid. Used whenever the game needs
-// 'how far away is this', e.g. to pick the nearest settler or to check a work radius.
+// 0x4ff320: The number of steps between two tiles on the six-neighbour grid. Used whenever the game needs 'how far away
+// is this', e.g. to pick the nearest settler or to check a work radius.
 std::uint32_t TileDistance(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
     if (x0 < x1) {
         const std::uint32_t dx = x1 - x0;
@@ -50,9 +37,9 @@ std::uint32_t TileDistance(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1,
 
 S3RE_FUNCTION(0x004ff320, TileDistance);
 
-// Purpose: Searches over the map mark the tiles they have visited. Instead of clearing all marks before
-// every search, the game uses a new mark number per search; this starts the next one, and only
-// clears the marks when the number runs out.
+// 0x4ff3f0: Searches over the map mark the tiles they have visited. Instead of clearing all marks before every search,
+// the game uses a new mark number per search; this starts the next one, and only clears the marks when the number runs
+// out.
 void CGameData::NextSearchGeneration() {
     auto& generation = search_generation;
     draw_call_counter = 0;

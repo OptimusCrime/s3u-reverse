@@ -1,38 +1,9 @@
-// The minimap (world+0x1223656, g_minimapWidth x g_minimapWidth 16-bit
-// pixels), recomputed one interleaved 1/64 per step by UpdateEnvironment.
+// The minimap (g_minimapWidth x g_minimapWidth 16-bit pixels), recomputed one interleaved 1/64 per step by UpdateEnvironment;
+// neighbouring slices are spread over the map.
 //
-// CGameData::UpdateMinimapSlice (0x004fb520): (slice 0..63) marks the
-//   slice in g_minimapSliceDirty (0x7ad4f8, int32[64]) and recomputes the
-//   pixels (column c, row r) with r = row0 + 8k, c = col0 + 8j below the
-//   width W (0x730f28, re-read after every pixel), where row0/col0 are the
-//   high/low three bits of a bit permutation of the slice (so neighbouring
-//   slices spread over the map). With scale = (map size << 8) / W
-//   (signed), pixel = MinimapPixel(c * scale >> 8, r * scale >> 8,
-//   (c * scale + scale - 256) >> 8, (r * scale + scale - 256) >> 8): the
-//   tile rectangle the pixel covers. minimap[W * r + c] = AX. ret 4, EAX
-//   not used.
-// CGameData::MinimapPixel (0x004fb720): (x0, y0, x1, y1) -> the pixel
-//   colour packed in the screen's format (g_pixelFormat 0x7dfba0,
-//   scales 0x7dfbac..: ((scale * c) >> 8) << shift per channel). The tile
-//   (x0, y0) gives the brightness from its fog level (draw_flags & 7):
-//   mode 0x730f58 == 0: level * 256 / 7 (signed); otherwise ((shade + 100)
-//   * level * 256) / 2485. Brightness 0 -> black. Then, for fog level >= 3
-//   and 0x730f60 set, the rectangle (x0..x1, y0..y1, signed bounds) is
-//   scanned for settlers: mode 0: any settler (0x730f60 == 2) or one whose
-//   type has a non-zero entry in the table 0x658f64 makes the pixel black;
-//   mode != 0: the first such settler colours it by its owner (the local
-//   player white, the team 0xdc cyan, others red; type 0x17 without flag
-//   0x10 of another team counts as the tile's owner, or the local player
-//   for a free tile; with 0x730f60 != 2 such settlers of another team are
-//   not seen at all). Mode != 0 then scans for border tiles (draw_flags
-//   0x40, fog >= 3): the first colours the pixel by the tile's owner (0xa0
-//   white, team 0x8c, others red 0xa0). Finally: with 0x730f5c and a
-//   footprint tile (flags 8): mode 0 the owner's colour at half intensity
-//   (colour index table 0x7ace64, RGB dwords 0x7ace90), mode != 0 black;
-//   otherwise mode 0 the owner's colour (grey 110/256 for nobody), mode
-//   != 0 the terrain's colour (water, mode 1: everything else green).
-//   ret 0x10. The full EAX is reproduced (the caller stores AX).
-// thiscall (ECX = world).
+// A pixel covers a rectangle of tiles. Its brightness comes from the fog level of the first tile. Depending on the minimap's
+// options it then shows a settler in the rectangle (own, allied, enemy; thieves of other teams pass for the tile's owner), a
+// border, a building, or else the owner's colour or the terrain's.
 
 #include "game/call.h"
 #include "game/globals.h"
@@ -64,7 +35,7 @@ const U* PlayerColour(U owner) {
     return &g_playerColours[index].c0;
 }
 
-// esi, edi, ebx of the original -> the packed pixel.
+// The packed pixel of a red, green and blue value.
 U Pack(U esi, U edi, U ebx) {
     const auto* shifts = g_pixelFormat->shift;
     const auto* scales = g_pixelFormat->scale;
@@ -74,8 +45,8 @@ U Pack(U esi, U edi, U ebx) {
 
 }  // namespace
 
-// Purpose: The colour of one minimap pixel: territory or terrain colour of the land it covers, darkened by
-// the fog of war, with settlers, borders and buildings marked depending on the minimap options.
+// 0x4fb720: The colour of one minimap pixel: territory or terrain colour of the land it covers, darkened by the fog of
+// war, with settlers, borders and buildings marked depending on the minimap options.
 U CGameData::MinimapPixel(std::int32_t x0, std::int32_t y0, std::int32_t x1, std::int32_t y1) {
     U esi = 0;
     U edi = 0;
@@ -238,7 +209,7 @@ U CGameData::MinimapPixel(std::int32_t x0, std::int32_t y0, std::int32_t x1, std
     return Pack(esi, edi, ebx);
 }
 
-// Purpose: Redraws one sixty-fourth of the minimap (spread evenly over it) from the current map state.
+// 0x4fb520: Redraws one sixty-fourth of the minimap (spread evenly over it) from the current map state.
 void CGameData::UpdateMinimapSlice(U slice) {
     auto width = [] { return static_cast<U>(g_minimapWidth); };
     const U scale = static_cast<U>(static_cast<std::int32_t>(map_size << 8) / static_cast<std::int32_t>(width()));
@@ -260,13 +231,7 @@ void CGameData::UpdateMinimapSlice(U slice) {
 S3RE_METHOD(0x004fb720, CGameData::MinimapPixel);
 S3RE_METHOD(0x004fb520, CGameData::UpdateMinimapSlice);
 
-// CGameData::BuildMinimap (0x004fb650): () thiscall: recomputes the whole minimap at once (after loading,
-//   and from ProcessEvents when a minimap option changes): with scale = (map size << 8) / W (signed; W =
-//   g_minimapWidth, read once for the scale and the row loop, again after every pixel for the column loop
-//   and the index), pixel (column c, row r) = MinimapPixel(c * scale >> 8, r * scale >> 8, (c * scale +
-//   scale - 256) >> 8, (r * scale + scale - 256) >> 8) (arithmetic shifts, the row's values computed once
-//   per row) into minimap[W * r + c] (AX). Then minimap_ready = 1, also when W <= 0. EAX: the row count
-//   reached, or the scale when W <= 0 (callers don't use it; one tail-jumps here).
+// Recomputes the whole minimap at once (after loading, and when a minimap option changes).
 
 namespace {
 
@@ -276,7 +241,7 @@ std::int32_t Shift8(U value) { return static_cast<std::int32_t>(value) >> 8; }
 
 }  // namespace
 
-// Purpose: Draws the whole minimap from the map, e.g. after loading a game or when the minimap mode changes.
+// 0x4fb650: Draws the whole minimap from the map, e.g. after loading a game or when the minimap mode changes.
 U CGameData::BuildMinimap() {
     const auto rows = static_cast<std::int32_t>(g_minimapWidth);
     const U scale = static_cast<U>(static_cast<std::int32_t>(map_size << 8) / rows);
@@ -285,7 +250,6 @@ U CGameData::BuildMinimap() {
         return scale;
     }
     std::int32_t r = 0;
-    // (The row loop compares with the width last read, as the original.)
     for (U ry = 0; r < static_cast<std::int32_t>(g_minimapWidth); ++r, ry += scale) {
         const std::int32_t top = Shift8(ry);
         const std::int32_t bottom = Shift8(ry + scale - 0x100);

@@ -1,26 +1,19 @@
-// Taking a settler off its job (UpdateSettlers callees, package B).
-//
-// CGameData::ResetSettlerToIdle (0x0050cf50): (settler) -> EAX = the
-// settler's direction dword (+0x8; callers use AL at most). thiscall
-// (ECX = world), ret 4. 14 callers (walking, building removal,
-// ExecuteCommands, ...). It undoes whatever the settler's job (+0xe) had
-// reserved, in this order (each step is one block of the function below):
+// Taking a settler off its job. ResetSettlerToIdle undoes whatever the job had reserved, in this order (each step is one
+// block of the function below):
 //   1. waiting units leave their player's idle list for their type;
 //   2. pioneers and geologists free the tile they meant to work on;
 //   3. idle civilians leave their area's list (area 0 is logged);
 //   4. a carrier fetching a tool gives back the tool pile's unit;
-//   5. a worker gives back its place in its building (soldier counts,
-//      digger and builder slot bits, the worker field);
+//   5. a worker gives back its place in its building (soldier counts, digger and builder slot bits, the worker field);
 //   6./7. diggers and builders give back their site slot;
 //   8. diggers and builders free their target tile;
-//   9. jobs 307/308 (0x133/0x134) give back one or two units of the pile;
+//   9. jobs 307/308 give back one or two units of the pile;
 //   10. carriers on the way to a pile give back its unit;
-//   11. jobs 76..79 (0x4c..0x4f) drop their good and release their pile;
-//   12./13. carriers on the way to a building release the building's input
-//      pile and drop what they carry;
+//   11. jobs 76..79 drop their good and release their pile;
+//   12./13. carriers on the way to a building release the building's input pile and drop what they carry;
 //   14. the settler is put back on its tile (PlaceSettlerNear) if needed;
 //   15. a tile without walk region is logged;
-//   16. the job becomes SeekOwnArea (172, 0xac), with a valid direction.
+//   16. the job becomes SeekOwnArea, with a valid direction.
 
 #include "game/debug_log.h"
 #include "game/enums/settler_types.h"
@@ -131,8 +124,7 @@ bool IsWorkJob(Job job) {
 // byte of other jobs).
 std::uint8_t& CarriedGood(Settler& settler) { return settler.slot; }
 
-// Clears the highest set bit of `bits` (the original's chain of tests);
-// false if none was set.
+// Clears the highest set bit of `bits`; false if none was set.
 bool ClearHighestBit(std::uint8_t& bits) {
     for (std::uint32_t bit = 0x80; bit != 0; bit >>= 1) {
         if ((bits & bit) != 0) {
@@ -167,8 +159,7 @@ void LeaveWorkplace(CGameData* world, Settler& settler) {
     const SettlerType type = settler.art;
     const Job job = settler.job;
     if (type == SettlerType::Carrier && IsOneOf(job, {Job::WalkToWork, Job::ArriveAtWork, Job::RecruitAtBarracks})) {
-        // A carrier on its way to become a recruit: saved_counter is the
-        // barracks' input slot + 1. Three separate tests, as in the original.
+        // A carrier on its way to become a recruit: saved_counter is the barracks' input slot + 1.
         if (settler.saved_counter == 1) {
             --building.recruiting.recruits[0];
         }
@@ -200,8 +191,6 @@ void LeaveWorkplace(CGameData* world, Settler& settler) {
 }
 
 // Step 11: jobs 76..79 drop their good and release the pile in word +0x22.
-// The original keeps the pile's goods byte in a dword of its frame whose
-// upper bytes are ECX's (the world pointer) at entry.
 void ReleasePileOfJobs76To79(CGameData* world, Settler& settler) {
     if (CarriedGood(settler) != Value(Good::Nothing)) {
         world->DropGoodNear(CarriedGood(settler), 1, settler.x, settler.y);
@@ -253,14 +242,12 @@ void LogTile(const Tile& tile, std::uint32_t owner) {
 
 }  // namespace
 
-// Purpose: Takes a settler off its current job (e.g. when its building is destroyed or the player
-// changes something): reservations of piles and building slots are given back, carried goods are
-// dropped, and the settler becomes idle.
+// 0x50cf50: Takes a settler off its current job (e.g. when its building is destroyed or the player changes something):
+// reservations of piles and building slots are given back, carried goods are dropped, and the settler becomes idle.
 void CGameData::ResetSettlerToIdle(std::uint32_t settlerNumber) {
     Settler& settler = settlers[settlerNumber];
 
-    // 1. Units waiting in their player's idle list (head per settler type;
-    // for owner 0xff past the players, as the original's arithmetic does).
+    // 1. Units waiting in their player's idle list (head per settler type; for owner 0xff past the players).
     if (IsOneOf(settler.job, {Job::UnitIdle, Job::UnitWalk, Job::UnitWalkCountdown, Job::UnitFighting})) {
         Unlink(this, settler, players[settler.owner].settler_lists[Value(settler.art)]);
     }
@@ -281,7 +268,6 @@ void CGameData::ResetSettlerToIdle(std::uint32_t settlerNumber) {
                      static_cast<std::uint32_t>(settler.x), static_cast<std::uint32_t>(settler.y));
             const Tile& tile = TileAt(this, settler.x, settler.y);
             const std::uint32_t owner = settler.owner;
-            // The original pushes the owner between all arguments here.
             DebugLog(texts::kTileOwnerDetails, owner, static_cast<std::uint32_t>(tile.owner), owner,
                      static_cast<std::uint32_t>(tile.object), owner, static_cast<std::uint32_t>(tile.area), owner,
                      static_cast<std::uint32_t>(tile.terrain));

@@ -134,7 +134,7 @@ std::uint32_t AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::ui
 std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg) {
     const auto player = static_cast<std::uint8_t>(playerArg);
     const auto last = static_cast<std::uint16_t>(g_aiWorld.get()->building_high_water);
-    // 0x571ef4..0x571f06: the id after `start`, or 0.
+    // 0x571ef4: the id after `start`, or 0.
     auto start = static_cast<std::uint16_t>(startArg);
     if (start > last || start == kNone) {
         start = 0;

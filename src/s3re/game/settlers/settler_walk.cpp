@@ -1,42 +1,8 @@
-// Walking settlers (UpdateSettlers' walking jobs) and the job lists the
-// pathfinder uses.
+// Walking settlers (UpdateSettlers' walking jobs) and the job lists the pathfinder uses.
 //
-// CGameData::AddTileTraffic (0x00503940): (x, y): unless the tile's traffic
-//   byte (+0x12) is 255 it is increased by one; when it reaches 12 or more,
-//   CGameData::WearPath (0x51b7f0) is called for the tile (which adds 9 when
-//   the tile becomes a path). thiscall, ret 8. EAX = the address of the
-//   traffic byte, or WearPath's EAX when it was called (the only caller,
-//   WalkSettler 0x500860, ignores it).
-// CGameData::IsWalkingJob (0x004fa6d0): (job) -> AL = 1 for the 47 jobs that
-//   UpdateSettlers hands to WalkSettler (handler 0x4ead27 and the two jobs
-//   UnitWalk and UnitWalkCountdown that call it too), else 0. The upper 24 bits of EAX
-//   are those of the argument. ret 4, ECX unused. Called by 0x4a33d0.
-// CGameData::IsStationaryJob (0x004fa880, was Logic_sub_4fa880, proposed
-//   "IsWalkingOrIdleJob"): (job) -> AL = 0 for the same 47 walking jobs and
-//   the idle jobs Nothing and UnitIdle, AL = 1 for every other job (the
-//   settler is working at a place). Upper EAX bits as above. ret 4, ECX
-//   unused. Called by Pathing::TileCost (0x4a36a0): a tile whose settler is
-//   busy counts as blocked.
-// CGameData::WalkSettler (0x00500860, was Logic_sub_500860): (settler) ->
-//   EAX = 1 when UpdateSettlers should handle the settler again at once
-//   (it stores EAX at 0x4ead2f), else 0. thiscall, ret 4. One step of a
-//   walking settler (the 47 walking jobs):
-//   1. animation frame +0x16 = (+0x16 + +0x19) % (catapult ? 36 : 12).
-//   2. Not at the target (+0x24/+0x26), and not within path_cache[5]
-//      steps of (path_cache[2], [3]) when path_cache[4] is kNearMark: a
-//      step (WalkStep). A target off the map logs "Settler tries to reach
-//      spot out of map". The catapult stands on seven tiles (part settlers
-//      chained through +0x20): WalkSevenTileUnit. Ferries, and trade ships
-//      unless +0x3c is 255: WalkShip. Everyone else: WalkOne.
-//   3. At the target: +0x16 = 0 and the job's next step (Arrive): most jobs
-//      become the next job; some step onto their building's tile A with an
-//      animation; WalkToOwnArea, the ships' waypoint legs and the
-//      UnitWalk / UnitWalkCountdown walk states have their own handlers below.
-//   Known difference: Amazon soldiers that shoot at a catapult or ship
-//   with a delay roll above 20000 take the delay from the building last
-//   looked at in the target search (+0x38 + 1); when no building was
-//   looked at, the original reads an uninitialized local; ours uses
-//   building 0.
+// Known difference: Amazon soldiers that shoot at a catapult or ship with a delay roll above 20000 take the delay from the
+// building last looked at in the target search (+0x38 + 1); when no building was looked at, the original reads an
+// uninitialized variable; ours uses building 0.
 
 #include "game/map/map_directions.h"
 #include "game/call.h"
@@ -68,7 +34,7 @@ namespace {
 using layout::Tile;
 using Job = SettlerJob;
 
-// UpdateSettlers' walking jobs (IsWalkingJob's list, 0x4fa6d0).
+// UpdateSettlers' walking jobs (IsWalkingJob's list, CGameData::IsWalkingJob).
 constexpr Job kWalkingJobs[] = {Job::StepAside,
                                 Job::WalkToWork,
                                 Job::DiggerWalkToSpot,
@@ -118,7 +84,7 @@ constexpr Job kWalkingJobs[] = {Job::StepAside,
                                 Job::BeekeeperWalkHomeLoaded};
 static_assert(sizeof(kWalkingJobs) / sizeof(kWalkingJobs[0]) == 47);
 
-// The callers pass the job as a dword and the original compares all 32 bits.
+// (The whole number is compared.)
 bool InWalkingList(std::uint32_t job) {
     for (const Job walking : kWalkingJobs) {
         if (job == Value(walking)) {
@@ -136,7 +102,7 @@ constexpr std::uint8_t kTrafficMakesPath = 12;
 
 }  // namespace
 
-// Purpose: Counts a settler's step onto a tile; tiles walked on often enough become paths.
+// 0x503940: Counts a settler's step onto a tile; tiles walked on often enough become paths.
 void CGameData::AddTileTraffic(std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAtOffset(this, TileOffset(x, y));
     if (tile.traffic == kTrafficSaturated) {
@@ -149,11 +115,11 @@ void CGameData::AddTileTraffic(std::uint32_t x, std::uint32_t y) {
     WearPath(x, y);
 }
 
-// Purpose: Whether a job is one of the walking jobs (the settler is on its way somewhere).
+// 0x4fa6d0: Whether a job is one of the walking jobs (the settler is on its way somewhere).
 std::uint32_t CGameData::IsWalkingJob(std::uint32_t job) { return WithFlagInAl(job, InWalkingList(job)); }
 
-// Purpose: Whether a settler with this job stays where it is (it is neither walking nor idle), so
-// the pathfinder treats its tile as blocked.
+// 0x4fa880: Whether a settler with this job stays where it is (it is neither walking nor idle), so the pathfinder
+// treats its tile as blocked.
 std::uint32_t CGameData::IsStationaryJob(std::uint32_t job) {
     const bool moving = InWalkingList(job) || job == Value(Job::Nothing) || job == Value(Job::UnitIdle);
     return WithFlagInAl(job, !moving);
@@ -219,8 +185,7 @@ bool IsShip(SettlerType type) { return type == SettlerType::Ferry || type == Set
 
 Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
-// The tile (dx, dy) away from the tile at `offset` (the original's
-// +-0x4800 / +-0x18 steps).
+// The tile (dx, dy) away from the tile at `offset`.
 Tile& TileNear(CGameData* world, std::uint32_t offset, std::int32_t dx, std::int32_t dy) {
     return TileAtOffset(
         world, offset + static_cast<std::uint32_t>(dx) * kTileRowBytes + static_cast<std::uint32_t>(dy) * kTileBytes);
@@ -281,7 +246,7 @@ struct Walk {
     CGameData* world;
     std::uint32_t n;
     Settler& s;
-    std::uint32_t again;  // EAX
+    std::uint32_t again;
 };
 
 // Swaps the walker with the settler `other` on tile (nx, ny) (step
@@ -419,10 +384,8 @@ bool CrowdedAhead(CGameData* world, const Settler& s, std::uint32_t d) {
     return crowded;
 }
 
-// The ship's path search with crowded directions closed (their tiles'
-// areas cleared) is compared with a search without; returns the direction
-// to take, kPathNoWay or a wait. Updates the disagreement count in
-// ship_walk.
+// The ship's path search with crowded directions closed (their tiles' areas cleared) is compared with a search without;
+// returns the direction to take, kPathNoWay or a wait. Updates the disagreement count in ship_walk.
 std::uint32_t ShipDecision(Walk& w, std::uint32_t first, std::uint32_t path) {
     Settler& s = w.s;
     const bool legJob = s.art != SettlerType::Ferry && IsShipLegJob(s.job);
@@ -667,8 +630,7 @@ bool SoldierShoot(Walk& w) {
     std::uint32_t kind = 0;    // kShotAt*, 0 = nothing found
     std::uint32_t target = 0;  // its record number
     std::uint32_t tx = 0, ty = 0;
-    // The building tile looked at last (the original keeps it in a local
-    // that is only set on building tiles; see the known difference above).
+    // The building tile looked at last (see the known difference above).
     std::uint32_t lastBuilding = 0;
     const layout::Player& me = world->players[s.owner];
     const bool amazon = me.race == Race::Amazon;
@@ -975,8 +937,6 @@ std::uint32_t ArriveSoldierAtArea(Walk& w) {
             return w.again;
         }
         if (s.health < 3) {
-            // The original passes the race with the upper bytes of
-            // area * 0x2e0 (left in EDX); only the low byte is used.
             const std::uint32_t raceWord = ((area * 0x2e0u) & 0xffffff00u) | Value(s.race);
             const std::uint32_t colour = g_playerColourIndex[s.owner];
             const std::uint32_t screenY = world->TileScreenY(x, y);
@@ -1082,10 +1042,9 @@ std::uint32_t Arrive(Walk& w) {
 
 }  // namespace
 
-// Purpose: One step of a walking settler: it moves a tile towards its target (finding the way,
-// waiting for or swapping with settlers in the way), or, when it has arrived, goes on with the
-// next part of its job (soldiers look for targets to shoot at, settlers board ships, ships follow
-// their waypoints).
+// 0x500860: One step of a walking settler: it moves a tile towards its target (finding the way, waiting for or swapping
+// with settlers in the way), or, when it has arrived, goes on with the next part of its job (soldiers look for targets
+// to shoot at, settlers board ships, ships follow their waypoints).
 std::uint32_t CGameData::WalkSettler(std::uint32_t settler) {
     Settler& s = settlers[settler];
     Walk w{this, settler, s, 0};

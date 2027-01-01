@@ -1,43 +1,14 @@
-// Loading a map file into the world (the map path of CLogicThread::OnStart).
+// Loading a map file into the world, for a new game. `slotToPlayer` maps the map's owner slots to players (0xff = slot not
+// taken). The chunks (re/file_formats.md "Map chunks"):
+// - 6 landscape: map size and tiles (an untaken slot's tiles get no owner and search_mark 1); the buildings of untaken slots
+//   are removed from it; then the regions and areas are built;
+// - 8 buildings (of taken slots, towers manned), then 7 settlers; without chunk 8: AddPlayerTowns and no chunk 7;
+// - 9 piles (not on tiles with search_mark), 10 victory conditions, 0x40 -> g_worldUpdateDisabled;
+// - the players' colours, UnblockCastleTiles, then the campaign missions' fix-ups.
 //
-// CGameData::PrepareLoadedTerrain (0x00519540): (): every terrain byte
-//   (tile +0x6) of the map whose class (high nibble) is 0, i.e. every water
-//   variant 0..15, becomes 0; then the water gets its depth from the shore:
-//   ReplaceTerrainNextTo(0, 0x30, 0xff) marks the water next to the shore
-//   (0x30) with the marker 0xff, (0, 0xff, 1) turns the water next to the
-//   marks into depth 1, then (0, 1, 2) .. (0, 5, 6) the further bands;
-//   ReplaceTerrainType(0, 7) makes the remaining water the deepest (7) and
-//   ReplaceTerrainType(0xff, 0) turns the marks back into 0. So water is 0
-//   along the shore, then 1..6 band by band, 7 further out. The first loop
-//   is unsigned, the map size re-read per step. EAX = the last ReplaceTerrainType's (LoadMap ignores it). Called
-//   by LoadMap after "Setting all sectors for loaded Map".
-// CGameData::LoadMap (0x004fd540): (CMapFile* file, const uint32_t
-//   slotToPlayer[]) ret 8, EAX unused (void). CLogicThread::OnStart calls it
-//   for a new game on a map file, with a 20-entry table mapping the map's
-//   owner slots to players (0xff = slot not taken). Chunks (re/file_formats.md
-//   "Map chunks"), each released after use:
-//   - 6 landscape (missing: none of this): "Loading map...", map size,
-//     tiles (an untaken slot's tiles get no owner and search_mark 1); then,
-//     with chunk 8, "Deleting Building-Bits" for the buildings of untaken
-//     slots (object and footprint flags cleared by the layout of player
-//     number slot's race); "Setting all sectors", PrepareLoadedTerrain,
-//     BuildRegionsAndAreas.
-//   - 8 buildings (finished buildings of taken slots, towers manned), then
-//     7 settlers; without chunk 8: AddPlayerTowns and no chunk 7.
-//   - 9 piles (not on tiles with search_mark), 10 victory conditions,
-//     0x40 -> g_worldUpdateDisabled (cleared without it).
-//   - the colours g_playerColourIndex[0..19] = GameSettings::PlayerSetup(i)
-//     ->Colour() (PlayerSetup stays the original: UI-side Watcom vector code
-//     behind a mutex), search marks cleared, UnblockCastleTiles, then the
-//     campaign missions' fix-ups (49 resources halved, 50 ferries with
-//     passengers, 53/59/61 player 0's mana, 59 trees set on fire, 70 towers
-//     become Amazon).
-//   Quirks kept: slot bytes index the slot table and the player table
-//   without a bounds check; catapults and ships get the map slot as their
-//   player (not the mapped player); mission 49 halves only y 0..249; a pile
-//   record without a kind retypes and relinks the tile's pile (no game map
-//   has one).
-// All thiscall (ECX = world).
+// Quirks kept: slot bytes index the slot table and the player table without a bounds check; catapults and ships get the map
+// slot as their player (not the mapped player); mission 49 halves only y 0..249; a pile record without a kind retypes and
+// relinks the tile's pile (no game map has one).
 
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -74,8 +45,8 @@ constexpr std::uint32_t kDeepWater = 7;     // everything further out
 
 }  // namespace
 
-// Purpose: After a map's landscape is loaded, turns all water into plain water and then gives it depth
-// levels by its distance from the shore (shallow along the coast, deep further out).
+// 0x519540: After a map's landscape is loaded, turns all water into plain water and then gives it depth levels by its
+// distance from the shore (shallow along the coast, deep further out).
 void CGameData::PrepareLoadedTerrain() {
     for (std::uint32_t x = 0; x < map_size; ++x) {
         for (std::uint32_t y = 0; y < map_size; ++y) {
@@ -98,7 +69,7 @@ void CGameData::PrepareLoadedTerrain() {
 S3RE_METHOD(0x00519540, CGameData::PrepareLoadedTerrain);
 
 // ---------------------------------------------------------------------------
-// CGameData::LoadMap (0x004fd540)
+// CGameData::LoadMap
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -109,10 +80,6 @@ using layout::Pile;
 using layout::Player;
 using layout::Settler;
 using layout::Tile;
-
-// The callees, at their S3.EXE addresses (all replaced and verified except
-// GameSettings::PlayerSetup, which stays the original: UI-side Watcom vector
-// code behind a mutex).
 
 // The map chunks LoadMap reads (re/file_formats.md "Map chunks").
 enum class MapChunk : std::uint32_t {
@@ -147,10 +114,8 @@ std::uint32_t Word32(const std::uint8_t* bytes) { return Word16(bytes) | Word16(
 // The record count of a record chunk (+8).
 std::uint32_t RecordCount(const fileformats::SaveDataChunk* chunk) { return Word32(chunk->data); }
 
-// The map's owner slots and the game's players: slotToPlayer[slot] is the
-// player of map slot `slot`, or kNoPlayer. CLogicThread::OnStart passes a
-// 20-entry array; a slot byte above 19 reads past it, as in the original
-// (no map of the game has one, except one landscape tile with slot 191).
+// The map's owner slots and the game's players: slotToPlayer[slot] is the player of map slot `slot`, or kNoPlayer. It has 20
+// entries; a slot byte above 19 reads past it (no map of the game has one, except one landscape tile with slot 191).
 constexpr std::uint32_t kNoPlayer = 0xff;
 constexpr std::uint8_t kNoOwner = 0xff;
 
@@ -168,9 +133,8 @@ constexpr std::uint8_t kEditorWaterObjectFirst = 0x6f;
 constexpr std::uint8_t kEditorWaterObjectLast = 0x72;
 constexpr std::uint8_t kEditorWaterObjectShift = 0x62;
 
-// 0x4fd56e..0x4fd6c9: chunk 6, the landscape: the map size, then one
-// 6-byte record per tile (height, terrain, object, owner slot, flags,
-// resources), y in the outer loop (both bounds re-read every step).
+// Chunk 6, the landscape: the map size, then one 6-byte record per tile (height, terrain, object, owner slot, flags,
+// resources), y in the outer loop.
 void LoadLandscape(CGameData* world, const fileformats::SaveDataChunk* chunk, const std::uint32_t* slotToPlayer) {
     DebugLog(texts::kLoadingMap);
     world->map_size = Word32(chunk->data);
@@ -220,18 +184,14 @@ constexpr std::uint32_t kMarkNoStakes = 0x80000001;
 constexpr std::uint32_t kMarkBorder = 0x80000002;
 constexpr std::uint32_t kMarkEnd = 0x80000003;
 
-// The tile (x + dx, y + dy) of a layout entry, in the original's 32-bit
-// arithmetic.
+// The tile (x + dx, y + dy) of a layout entry (wrapping).
 Tile& LayoutTile(CGameData* world, std::uint32_t x, std::uint32_t y, const std::uint32_t* entry) {
     return TileAt(world, x + entry[0], y + entry[1]);
 }
 
-// 0x4fd6ee..0x4fd879: chunk 8, first pass ("Deleting Building-Bits"): the
-// buildings of map slots that no player took leave no trace in the
-// landscape: their tile's object is cleared, and the footprint flag (and on
-// the footprint proper also the blocked flag) of their layout's tiles. The
-// layout is the one of the race of *player number* `slot` (Player +4), not
-// of a mapped player.
+// Chunk 8, first pass: the buildings of map slots that no player took leave no trace in the landscape: their tile's object is
+// cleared, and the footprint flag (and on the footprint proper also the blocked flag) of their layout's tiles. The layout is
+// the one of the race of *player number* `slot`, not of a mapped player.
 void DeleteUnusedBuildingBits(CGameData* world, const fileformats::SaveDataChunk* chunk,
                               const std::uint32_t* slotToPlayer) {
     DebugLog(texts::kDeletingBuildingBits);
@@ -285,7 +245,6 @@ struct GarrisonGroup {
     GarrisonKind kind;
 };
 
-// 0x4fdaae..0x4fe117, in the original's order.
 constexpr GarrisonGroup kGarrisonGroups[] = {
     {7, true, SettlerType::Swordsman1, GarrisonKind::Swordsmen},
     {7, false, SettlerType::Swordsman2, GarrisonKind::Swordsmen},
@@ -330,7 +289,7 @@ std::uint32_t CreateTowerSoldier(CGameData* world, std::uint32_t buildingNumber,
     return soldierNumber;
 }
 
-// 0x4fda08..0x4fe117: a tower's (small, large, castle) garrison.
+// 0x4fda08: a tower's (small, large, castle) garrison.
 void ManTower(CGameData* world, std::uint32_t buildingNumber, const std::uint8_t* record, std::uint32_t player) {
     Building& building = BuildingAt(world, buildingNumber);
     const std::uint8_t mode = record[6];
@@ -374,8 +333,7 @@ bool IsTower(std::uint32_t type) {
            type == Value(BuildingType::Castle);
 }
 
-// 0x4fd8ba..0x4fe137: chunk 8, the buildings: each one of a taken slot is
-// built as a finished building of the slot's player; towers get their
+// Chunk 8, the buildings: each one of a taken slot is built as a finished building of the slot's player; towers get their
 // garrison.
 void LoadBuildings(CGameData* world, const fileformats::SaveDataChunk* chunk, const std::uint32_t* slotToPlayer) {
     DebugLog(texts::kLoadingBuildings);
@@ -407,10 +365,8 @@ constexpr std::int32_t kCivilianClass = 0;
 constexpr std::int32_t kFirstWorkerClass = 10;
 constexpr std::int32_t kLastWorkerClass = 29;
 
-// 0x4fe15e..0x4fe27b: chunk 7, the settlers of taken slots. Catapults
-// (seven tiles) and ships (on water) are made by their own functions,
-// which get the *map slot* as the player, not the mapped player (as in the
-// original; the game's maps give their slots in player order).
+// Chunk 7, the settlers of taken slots. Catapults (seven tiles) and ships (on water) are made by their own functions, which
+// get the *map slot* as the player, not the mapped player (the game's maps give their slots in player order).
 void LoadSettlers(CGameData* world, const fileformats::SaveDataChunk* chunk, const std::uint32_t* slotToPlayer) {
     DebugLog(texts::kLoadingSettlers);
     const std::uint32_t count = RecordCount(chunk);
@@ -436,7 +392,7 @@ void LoadSettlers(CGameData* world, const fileformats::SaveDataChunk* chunk, con
             if (settlerNumber == 0) {
                 continue;
             }
-            // The class table has 0x30 entries; a bigger type reads past it, as in the original.
+            // (The class table has 48 entries; a bigger type reads past it.)
             const std::int32_t settlerClass = (&g_settlerTypeClass[0])[type];
             if (settlerClass == kCivilianClass ||
                 (settlerClass >= kFirstWorkerClass && settlerClass <= kLastWorkerClass)) {
@@ -446,7 +402,7 @@ void LoadSettlers(CGameData* world, const fileformats::SaveDataChunk* chunk, con
     }
 }
 
-// 0x4fe36e..0x4fe4a7, a pile record without a kind: the pile on the tile
+// 0x4fe36e, a pile record without a kind: the pile on the tile
 // gets the record's goods and amount and moves from the area's pile list to
 // the head of the area's list for its goods. No map of the game has such a
 // record.
@@ -469,7 +425,7 @@ void RetypeTilePile(CGameData* world, std::uint32_t x, std::uint32_t y, std::uin
     pile.good = static_cast<Good>(good);
     pile.amount = amount;
     pile.art = static_cast<PileKind>(0);
-    // The goods index is not bounds-checked (a byte), as in the original.
+    // (The goods index is not range-checked.)
     std::uint16_t& head = (&AreaAt(world, area).piles_by_goods[0])[Value(pile.good)];
     pile.next = head;
     if (pile.next != 0) {
@@ -479,10 +435,8 @@ void RetypeTilePile(CGameData* world, std::uint32_t x, std::uint32_t y, std::uin
     head = pileNumber;
 }
 
-// 0x4fe2b3..0x4fe4bd: chunk 9, the piles: 8-byte records (x, y, goods,
-// amount, kind); none on tiles of untaken slots (search_mark from the
-// landscape). (The original also turns the goods of a record with amount
-// and kind 0 into 0xff, which nothing reads: such a record is skipped.)
+// Chunk 9, the piles: 8-byte records (x, y, goods, amount, kind); none on tiles of untaken slots. A record with amount and
+// kind 0 is skipped.
 void LoadPiles(CGameData* world, const fileformats::SaveDataChunk* chunk) {
     DebugLog(texts::kLoadingPiles);
     const std::uint32_t count = RecordCount(chunk);
@@ -505,7 +459,7 @@ void LoadPiles(CGameData* world, const fileformats::SaveDataChunk* chunk) {
     }
 }
 
-// 0x4fe4d2..0x4fe51f: chunk 10, the victory conditions.
+// 0x4fe4d2: chunk 10, the victory conditions.
 void LoadVictoryConditions(CGameData* world, CMapFile* file) {
     const auto* const chunk = GetChunk(file, MapChunk::VictoryConditions);
     if (chunk == nullptr) {
@@ -518,7 +472,7 @@ void LoadVictoryConditions(CGameData* world, CMapFile* file) {
     ReleaseChunk(file, MapChunk::VictoryConditions);
 }
 
-// 0x4fe550..0x4fe576: the players' colours from the game setup.
+// 0x4fe550: the players' colours from the game setup.
 constexpr std::uint32_t kColourEntries = 20;
 
 void TakePlayerColours() {
@@ -529,7 +483,7 @@ void TakePlayerColours() {
     }
 }
 
-// 0x4fe578..0x4fe5b4: the landscape's marks of untaken slots are cleared.
+// The landscape's marks of untaken slots are cleared.
 void ClearSearchMarks(CGameData* world) {
     for (std::uint32_t x = 0; x < world->map_size; ++x) {
         for (std::uint32_t y = 0; y < world->map_size; ++y) {
@@ -547,7 +501,7 @@ constexpr std::int32_t kMissionBurningTrees = 59;
 constexpr std::int32_t kMissionMana60 = 61;
 constexpr std::int32_t kMissionAmazonTowers = 70;
 
-// 0x4fe5dc..0x4fe621, mission 49: every resource amount (tile +0x11, low
+// 0x4fe5dc, mission 49: every resource amount (tile +0x11, low
 // nibble) is halved; only the first 250 tiles of each column.
 constexpr std::uint32_t kHalvedRows = 250;
 
@@ -563,7 +517,7 @@ void HalveResources(CGameData* world) {
     }
 }
 
-// 0x4fe62e..0x4fe7c2, mission 50: four ferries of player 0, the first three
+// 0x4fe62e, mission 50: four ferries of player 0, the first three
 // with eight pioneers each, the last with eight Swordsman1, all on board.
 struct TilePoint {
     std::uint32_t x, y;
@@ -612,7 +566,7 @@ void LoadFerries(CGameData* world) {
     }
 }
 
-// 0x4fe7ec..0x4fe899, mission 59: near each of four points the first tree
+// 0x4fe7ec, mission 59: near each of four points the first tree
 // among the 21 nearest tiles catches fire (16-bit coordinates).
 constexpr TilePoint kFirePoints[] = {{313, 64}, {351, 113}, {392, 152}, {535, 277}};
 constexpr std::uint32_t kFireSearchEntries = 21;
@@ -634,7 +588,7 @@ void SetTreesOnFire(CGameData* world) {
     }
 }
 
-// 0x4fe8b2..0x4feaf3, mission 70: 17 towers given by position and type
+// 0x4fe8b2, mission 70: 17 towers given by position and type
 // become Amazon buildings ("xxx race changed"); a position without a
 // building is reported ("NOT changed"), one with another type is skipped.
 struct MissionTower {
@@ -667,7 +621,7 @@ void MakeTowersAmazon(CGameData* world) {
     }
 }
 
-// 0x4fe5bb..0x4feaf5.
+// 0x4fe5bb.
 void ApplyMissionFixUps(CGameData* world) {
     switch (g_campaignMission) {
     case kMissionHalvedResources: HalveResources(world); break;
@@ -685,13 +639,11 @@ void ApplyMissionFixUps(CGameData* world) {
 
 }  // namespace
 
-// Purpose: builds the world of a new game from a map file: the landscape,
-// the map's buildings, settlers and piles for the players that take part
-// (the start towns when the map has no buildings), its victory conditions,
-// the players' colours and the fix-ups of some campaign missions.
+// 0x4fd540: builds the world of a new game from a map file: the landscape, the map's buildings, settlers and piles for
+// the players that take part (the start towns when the map has no buildings), its victory conditions, the players'
+// colours and the fix-ups of some campaign missions.
 void CGameData::LoadMap(CMapFile* file, const std::uint32_t* slotToPlayer) {
-    // 0x4fd558..0x4fd8a1: the landscape, the buildings of untaken slots
-    // removed from it, then the regions and areas.
+    // The landscape, the buildings of untaken slots removed from it, then the regions and areas.
     if (const auto* const landscape = GetChunk(file, MapChunk::Landscape)) {
         LoadLandscape(this, landscape, slotToPlayer);
         ReleaseChunk(file, MapChunk::Landscape);
@@ -704,7 +656,7 @@ void CGameData::LoadMap(CMapFile* file, const std::uint32_t* slotToPlayer) {
         BuildRegionsAndAreas();
     }
 
-    // 0x4fd8a1..0x4fe294: buildings and settlers, or the start towns.
+    // 0x4fd8a1: buildings and settlers, or the start towns.
     if (const auto* const buildings = GetChunk(file, MapChunk::Buildings)) {
         LoadBuildings(this, buildings, slotToPlayer);
         ReleaseChunk(file, MapChunk::Buildings);
@@ -722,7 +674,7 @@ void CGameData::LoadMap(CMapFile* file, const std::uint32_t* slotToPlayer) {
     }
     LoadVictoryConditions(this, file);
 
-    // 0x4fe51f..0x4fe550: chunk 0x40 only says "no world updates".
+    // 0x4fe51f: chunk 0x40 only says "no world updates".
     if (GetChunk(file, MapChunk::NoWorldUpdate) != nullptr) {
         g_worldUpdateDisabled = 1;
         ReleaseChunk(file, MapChunk::NoWorldUpdate);

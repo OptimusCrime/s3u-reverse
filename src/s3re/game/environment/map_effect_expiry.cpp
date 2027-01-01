@@ -1,17 +1,5 @@
-// Expiry of map effects (the table at world+0x14d2bc8, see map_effects.cpp
-// and map_effect_spawns.cpp).
-//
-// MapEffect::IsExpired (0x005440c0): thiscall on a record, (tick) -> AL:
-//   duration (int16 +0x4) != -1: tick >= start_tick + duration (signed);
-//   duration == -1 (an open-ended effect): tick >= start_tick + 15. Only AL
-//   is defined (the upper bytes hold the duration or start + 15; the one
-//   caller tests AL). ret 4.
-// MapEffects::ExpireSome (0x00545d40): thiscall on the table, (tick): for
-//   block_count_16 cells (signed loop), cursor expire_cursor += 1, back to 1 when
-//   it reaches blocks_x * blocks_y + 1 (signed); every effect of that cell
-//   list that IsExpired is unlinked (Unlink 0x545e40) and reset (Reset
-//   0x543fd0). So the whole map is checked every 16 calls. UpdateEnvironment
-//   calls it at the end of every step with g_gameTick. ret 4, EAX not used.
+// Expiry of map effects. The effects lie in lists per 256x256-pixel cell; every call checks a sixteenth of the cells, so the
+// whole map is checked every 16 steps. An open-ended effect (duration -1) is removed 15 ticks after its start.
 
 #include "game/call.h"
 #include "game/world.h"
@@ -28,7 +16,7 @@ using layout::MapEffect;
 
 }  // namespace
 
-// Purpose: Whether a map effect (e.g. an arrow or smoke) has run its time and should be removed.
+// 0x5440c0: Whether a map effect (e.g. an arrow or smoke) has run its time and should be removed.
 std::uint32_t layout::MapEffect::IsExpired(std::uint32_t tick) {
     // 32-bit wrapping sums, compared signed.
     const auto now = static_cast<std::int32_t>(tick);
@@ -39,7 +27,7 @@ std::uint32_t layout::MapEffect::IsExpired(std::uint32_t tick) {
     return now >= static_cast<std::int32_t>(start_tick + 15) ? 1 : 0;
 }
 
-// Purpose: Removes finished map effects, checking a sixteenth of the map's blocks per step.
+// 0x545d40: Removes finished map effects, checking a sixteenth of the map's blocks per step.
 void layout::MapEffectTable::ExpireSome(std::uint32_t tick) {
     for (std::int32_t n = 0; n < block_count_16; ++n) {
         const std::int32_t cursor = static_cast<std::int32_t>(expire_cursor) + 1;

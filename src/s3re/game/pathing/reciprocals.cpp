@@ -1,9 +1,5 @@
-// CGameData::InitReciprocals (0x004a1eb0, was Logic_sub_4a1eb0; Dirk\Pathing.cpp
-//   by its place, between nethelp.cpp and Pathing.cpp): () thiscall, from
-//   CGameData::CGameData only. world->reciprocal[i] = 0x10000 / i (signed
-//   division) for i = 1..767; [0] is left alone. FindPath's direction
-//   estimate multiplies by these instead of dividing. EAX not used (it
-//   holds 0x10000 / 767 = 85).
+// world->reciprocal[i] = 0x10000 / i for i = 1..767 ([0] is left alone): FindPath's direction estimate multiplies by these
+// instead of dividing.
 
 #include "game/layout.h"
 #include "game/world.h"
@@ -21,8 +17,7 @@ constexpr std::int32_t kReciprocals = 768;
 
 }  // namespace
 
-// Purpose: Fills the world's table of reciprocals (65536 / i), used by the
-// path finder to avoid divisions.
+// 0x4a1eb0: Fills the world's table of reciprocals (65536 / i), used by the path finder to avoid divisions.
 std::uint32_t CGameData::InitReciprocals() {
     std::int32_t value = 0;
     for (std::int32_t i = 1; i < kReciprocals; ++i) {

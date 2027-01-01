@@ -1,59 +1,12 @@
-// Spells on settlers ("god events", Volker\GodlyEvents.cpp, package S2):
-// the spells 10..17, 24 and 25 that mark, convert, move or change soldiers
-// and other units, and their two helpers. Called by CGameData::ExecuteSpell
-// (0x5480b0, spells.cpp) through their addresses. Each spell checks
-// HasManaForSpell (0x54b240) and pays with PayForSpell (0x54b2b0) when it
-// affected anything. The area is the first g_spellRingCounts[spell] offsets of
-// the ring table world+0x110a588 around a point; at most
-// g_spellMaxObjects[spell] settlers are affected. The visual effect per
-// settler is a map effect (Make_543930 kind 9 or 12 + MapEffects::Add)
-// at the tile's screen position (TileScreenX/Y), started at g_gameTick
-// (EDX of the make function).
+// Spells on settlers: the spells 10..17, 24 and 25 that mark, convert, move or change soldiers and other units, and their two
+// helpers. Each spell checks HasManaForSpell and pays with PayForSpell when it affected anything. The area are the first
+// g_spellRingCounts[spell] offsets around a point; at most g_spellMaxObjects[spell] settlers are affected.
 //
-// CGameData::IsSpellTarget (0x0054af60): (settler) -> EAX 1 if the
-//   settler's type is a soldier (5, 8, 15, 30..35), geologist (22), thief
-//   (23), mage (36) or pioneer (40) and its job is one of 0 (new), 0x35
-//   (walking), 0x37 (idle), 0x8e, 0xb0, 0xd4/0xd5 (geologist work),
-//   0x12e/0x12f (pioneer work); else 0. ret 4.
-// CGameData::ReleaseSpellTarget (0x0054b000): (settler) lets go of what the
-//   settler was doing before a spell changes it: geologists and pioneers
-//   (types 22, 40) with a work target (+0x1c != 0xffff) unclaim their tile
-//   (flag 2: the target tile for job 0x35, their own tile for jobs
-//   0xd4/0xd5/0x12e/0x12f); jobs 0, 0x37, 0x8e, 0xd4, 0xd5, 0x12e, 0x12f get
-//   counter 1; geologists and pioneers get +0x1c = 0xffff (dword) and +0x20
-//   = 0xffff; a walking or idle unit (jobs 0x35, 0x37, 0x8e, 0xb0) of the
-//   IsSpellTarget types leaves its player's idle list (prev/next +0x12/
-//   +0x10, list head players[owner].settler_lists[type]). EAX = world +
-//   settler * 64 (unused). ret 4.
-// CGameData::SpellMarkSoldiers (0x00549f40): (player, x, y, spell) spells
-//   10, 12, 16, 17, 24, 25: DebugLog("GOD: EventChangeSettler ..."); per
-//   spell (jump table 0x54a1ac/0x54a1c8) a settler flag bit, enemy or own
-//   team and a duration index: 10 bit 1 enemies, 12 bit 2 own, 17 bit 4 own,
-//   16 bit 8 own, 24 bit 0x80 enemies, 25 bit 0x10 own (soldier.cpp: 1
-//   halves the damage, 2 doubles it, 4 the strong hit, 8 three quarters).
-//   Soldiers (class 1..9) on the area tiles (signed bounds checks) of the
-//   chosen side get the bit, and a timed event (AddTimer type
-//   3: settler, mask ~bit) takes it back after g_soldierSpellTicks[index]
-//   ticks. Other spells: never passed (only caller ExecuteSpell). ret 0x10.
-// CGameData::SpellConvertSettlers (0x0054a370): (player, x, y) spell 11:
-//   spell targets of other teams around (x, y) are released, change owner
-//   to the player and race to the player's race, lose their job
-//   (ClearSettlerJob). In campaign mission 67, every converted Amazon
-//   (race 3) adds (count + 1) & 0xfff to the player's +0x134. ret 0xc.
-// CGameData::SpellTeleportEnemies (0x0054a7c0): (player, x, y, settler)
-//   spell 13: spell targets around the given settler whose team differs
-//   from that settler's owner's are moved to (x, y) (PlaceSettlerNear;
-//   effects at the old and the new place, the second 5 ticks later). ret 0x10.
-// CGameData::SpellGatherUnits (0x0054a540): (player, x, y, settler) spell
-//   14: spell targets around (x, y) of the same team as the given
-//   settler's owner are moved to that settler (as spell 13). ret 0x10.
-// CGameData::SpellDisarmBowmen (0x0054a1e0): (player, x, y) spell 15:
-//   enemy bowmen (types 8, 30, 33) that are spell targets around (x, y)
-//   become type 40 (pioneers, effect kind 12). ret 0xc.
-// Spells 11, 13, 14, 15 loop over offsets 0..area inclusive (unsigned) and
-// check the map bounds unsigned; spell 10's group loops 0..area-1, signed.
-// thiscall (ECX = world). The handlers' EAX is not used (ExecuteSpell's
-// caller overwrites it).
+// The settler flags set by SpellMarkSoldiers (read by soldier.cpp): 1 halves the damage, 2 doubles it, 4 the strong hit, 8
+// three quarters; a timed event takes them back.
+//
+// Spells 11, 13, 14, 15 loop over offsets 0..area inclusive and check the map bounds unsigned; SpellMarkSoldiers loops over
+// 0..area-1, signed.
 
 #include "game/environment/map_effects.h"
 #include "game/call.h"
@@ -83,7 +36,7 @@ using layout::Settler;
 using layout::Tile;
 using U = std::uint32_t;
 
-// Timed event type 3 (UpdateEnvironment): settler flags &= mask when due.
+// Timed event type 3: settler flags &= mask when due.
 constexpr U kTimedEventSettlerFlags = 3;
 // Map effects (kind, graphics) of the spells.
 constexpr U kEffectKindSettler = 9;
@@ -111,8 +64,7 @@ Tile& TileAt(CGameData* world, U x, U y) { return world->tiles[x][y]; }
 
 std::int32_t TeamOf(CGameData* world, U player) { return world->players[player].team; }
 
-// One map effect (Make_543930 + Add) at the screen position of (x, y);
-// TileScreenY is called first, as in the original.
+// One map effect at the screen position of (x, y).
 void SpawnEffect(CGameData* world, U kind, U x, U y, U graphics, U tick) {
     const U sy = world->TileScreenY(x, y);
     const U sx = world->TileScreenX(x, y);
@@ -155,8 +107,8 @@ bool IsIdleUnitJob(SettlerJob job) {
 
 }  // namespace
 
-// Purpose: Tells whether a spell can change a settler: soldiers and special units that are standing,
-// walking or at their own work outside buildings.
+// 0x54af60: Tells whether a spell can change a settler: soldiers and special units that are standing, walking or at
+// their own work outside buildings.
 U CGameData::IsSpellTarget(U settler) {
     const Settler& s = settlers[settler];
     if (!IsSpellTargetType(s.art)) {
@@ -171,8 +123,8 @@ U CGameData::IsSpellTarget(U settler) {
                : 0;
 }
 
-// Purpose: Makes a settler drop what it was doing (claimed tiles, its place in the idle list) before a
-// spell takes it over or changes it.
+// 0x54b000: Makes a settler drop what it was doing (claimed tiles, its place in the idle list) before a spell takes it
+// over or changes it.
 void CGameData::ReleaseSpellTarget(U settler) {
     Settler& s = settlers[settler];
     // 0x54b00f: a geologist's or pioneer's claimed tile.
@@ -210,8 +162,8 @@ void CGameData::ReleaseSpellTarget(U settler) {
     }
 }
 
-// Purpose: Spells 10, 12, 16, 17, 24 and 25: for a while, strengthens the caster's soldiers or weakens
-// the enemy's around a spot (a settler flag that the fight code reads).
+// 0x549f40: Spells 10, 12, 16, 17, 24 and 25: for a while, strengthens the caster's soldiers or weakens the enemy's
+// around a spot (a settler flag that the fight code reads).
 void CGameData::SpellMarkSoldiers(U player, std::int32_t x, std::int32_t y, U spell) {
     DebugLog(texts::kChangeSettler, player, x, y, spell);
     struct Mark {
@@ -228,8 +180,7 @@ void CGameData::SpellMarkSoldiers(U player, std::int32_t x, std::int32_t y, U sp
     case Spell::Spell24: mark = {layout::kSettlerSpell24, false, 4}; break;
     case Spell::Spell25: mark = {layout::kSettlerSpotted, true, 5}; break;
     default:
-        // 0x54a00a: never reached (ExecuteSpell passes only these six);
-        // the original would go on with an uninitialized duration index.
+        // Never reached (ExecuteSpell passes only these six).
         return;
     }
     if (!HasMana(this, player, spell)) {
@@ -272,7 +223,7 @@ void CGameData::SpellMarkSoldiers(U player, std::int32_t x, std::int32_t y, U sp
     }
 }
 
-// Purpose: Spell 11 (Roman): converts enemy soldiers and units around a spot to the caster's side.
+// 0x54a370: Spell 11 (Roman): converts enemy soldiers and units around a spot to the caster's side.
 void CGameData::SpellConvertSettlers(U player, U x, U y) {
     constexpr U kSpell = Value(Spell::Spell11);
     if (!HasMana(this, player, kSpell)) {
@@ -280,7 +231,7 @@ void CGameData::SpellConvertSettlers(U player, U x, U y) {
     }
     bool done = false;
     std::int32_t count = 0;
-    // Offsets 0..area inclusive, as the original (unsigned jbe at 0x54a511).
+    // Offsets 0..area inclusive.
     for (U i = 0; i <= static_cast<U>(g_spellRingCounts[kSpell]); ++i) {
         if (count >= g_spellMaxObjects[kSpell]) {
             break;
@@ -303,7 +254,7 @@ void CGameData::SpellConvertSettlers(U player, U x, U y) {
         ReleaseSpellTarget(number);
         s.owner = static_cast<std::uint8_t>(player);
         if (g_campaignMission == kCampaignConvertMission && s.race == Race::Amazon) {
-            // mission_state (+0x134, read by CheckGameEnd 0x511c50), 32-bit wrapping add.
+            // mission_state (+0x134, read by CheckGameEnd), 32-bit wrapping add.
             const U added = (static_cast<U>(count) + 1) & kConvertCountMask;
             caster.mission_state = static_cast<std::int32_t>(static_cast<U>(caster.mission_state) + added);
         }
@@ -320,9 +271,8 @@ void CGameData::SpellConvertSettlers(U player, U x, U y) {
 
 namespace {
 
-// Spells 13 and 14 (0x54a8b8..0x54a9ef / 0x54a635..0x54a76c): moves the
-// settler `number` to (toX, toY) read by `destination` after the first
-// effect, with an effect where it leaves and one where it arrives.
+// Spells 13 and 14: moves the settler `number` to (toX, toY) read by `destination` after the first effect, with an
+// effect where it leaves and one where it arrives.
 template <typename Destination>
 void MoveSpellTarget(CGameData* world, U number, Destination destination) {
     world->ReleaseSpellTarget(number);
@@ -340,8 +290,8 @@ void MoveSpellTarget(CGameData* world, U number, Destination destination) {
 
 }  // namespace
 
-// Purpose: Spell 13 (Egyptian): pulls the enemy units standing around one of the caster's settlers
-// over to a chosen spot.
+// 0x54a7c0: Spell 13 (Egyptian): pulls the enemy units standing around one of the caster's settlers over to a chosen
+// spot.
 void CGameData::SpellTeleportEnemies(U player, U x, U y, U centreSettler) {
     constexpr U kSpell = Value(Spell::Spell13);
     if (!HasMana(this, player, kSpell)) {
@@ -354,7 +304,7 @@ void CGameData::SpellTeleportEnemies(U player, U x, U y, U centreSettler) {
             break;
         }
         const MapOffset& o = offsets[i];
-        const Settler& centre = settlers[centreSettler];  // re-read every step, as the original
+        const Settler& centre = settlers[centreSettler];
         const U tx = centre.x + o.dx;
         const U ty = centre.y + o.dy;
         if (tx >= map_size || ty >= map_size) {
@@ -379,8 +329,7 @@ void CGameData::SpellTeleportEnemies(U player, U x, U y, U centreSettler) {
     }
 }
 
-// Purpose: Spell 14 (Asian): gathers the own team's units around a spot at one of the caster's
-// settlers.
+// 0x54a540: Spell 14 (Asian): gathers the own team's units around a spot at one of the caster's settlers.
 void CGameData::SpellGatherUnits(U player, U x, U y, U centreSettler) {
     constexpr U kSpell = Value(Spell::Spell14);
     if (!HasMana(this, player, kSpell)) {
@@ -406,7 +355,7 @@ void CGameData::SpellGatherUnits(U player, U x, U y, U centreSettler) {
         if (TeamOf(this, centre.owner) != TeamOf(this, settlers[number].owner)) {
             continue;
         }
-        // The destination is read after the first effect (0x54a6c2).
+        // The destination is read after the first effect.
         MoveSpellTarget(this, number, [&](U& toX, U& toY) {
             toX = centre.x;
             toY = centre.y;
@@ -419,7 +368,7 @@ void CGameData::SpellGatherUnits(U player, U x, U y, U centreSettler) {
     }
 }
 
-// Purpose: Spell 15 (Egyptian): turns the enemy bowmen around a spot into unarmed pioneers.
+// 0x54a1e0: Spell 15 (Egyptian): turns the enemy bowmen around a spot into unarmed pioneers.
 void CGameData::SpellDisarmBowmen(U player, U x, U y) {
     constexpr U kSpell = Value(Spell::Spell15);
     if (!HasMana(this, player, kSpell)) {

@@ -1,51 +1,12 @@
-// Spells on goods ("god events", Volker\GodlyEvents.cpp, package S2):
-// converting, creating and moving goods (spells 18..23 and 26..29). Called
-// by CGameData::ExecuteSpell (0x5480b0, spells.cpp) through their
-// addresses. HasManaForSpell (0x54b240) / PayForSpell (0x54b2b0) as for the
-// other spells; areas from the ring table world+0x110a588 (the first
-// g_spellRingCounts[spell] + 1 offsets, or g_spellRingCounts[spell] for ConvertGoods);
-// g_spellMaxObjects[spell] is the most units moved.
+// Spells on goods: converting, creating and moving goods (spells 18..23 and 26..29). The area are the first
+// g_spellRingCounts[spell] + 1 offsets around a tile (g_spellRingCounts[spell] for ConvertGoods); g_spellMaxObjects[spell]
+// is the most units moved. Each pile gives up to 9 units; stealing one can fail (StealGoodFromPile).
 //
-// CGameData::SpellConvertGoods (0x00549bd0): (player, x, y) spells 18, 19,
-//   20, 27 ("EventConvertGoods"), one per race (players[player].race 0..3;
-//   other races: assert "bloedkopf", GodlyEvents.cpp line 1110, which
-//   throws). DebugLog(max). Over the area (signed index, < area): on each
-//   map tile (IsOnMap) with a pile (no building, amount > 0) of the race's
-//   g_convertGoodsFrom good (Amazons also gems 28): up to 9 times while
-//   units are left and fewer than max were converted: StealGoodFromPile;
-//   if that worked, DropGoodNear(g_convertGoodsTo[race], 1, tile) and
-//   SubtractPlayerCounter(owner of the pile's tile, good, 1), else
-//   DebugLog("cannot steal good"). Then DebugLog(count) and two effects at
-//   the tile (Make_543f70 0x5f, Make_543930 kind 12 0xd0031), both
-//   started at g_gameTick + rand() % 8 (the C runtime's rand 0x61f802, not
-//   the simulation RNG). Paid if any pile matched. ret 0xc.
-//   Original bug (kept): an area tile off the map doesn't advance the loop
-//   (0x549cd2 jumps past the increment), so casting it within the ring's
-//   radius of the map edge loops forever.
-// CGameData::SpellGodlyGoods (0x005499b0): (player, x, y) spells 21, 22,
-//   23, 26 ("EventGodlyGoods"), one per race (assert line 1041 otherwise).
-//   One Random() is thrown away; then 4 times: k = the first of the race's
-//   8 cumulative chances g_godlyGoodsChance above Random() & 0xffff; amount
-//   = (Random() & 0xffff) % ((max + 1) / 2) + max / 2 (max =
-//   g_godlyGoodsMaxAmount, signed int arithmetic), at most 8;
-//   DropGoodNear(g_godlyGoods[k], amount, x, y); two effects (Make_543930
-//   kind 12 0xd0030, Make_543f70 0x62) at (x + rand() % 4 - 2, y + rand()
-//   % 4 - 2), started at g_gameTick + rand() % 8 (rand calls in that
-//   order: delay, x, y). Always paid. ret 0xc.
-// CGameData::SpellGoodsBan (0x0054aa40): (player, x, y, settler) spell 28
-//   ("EventGoodsBan"): DebugLog(max) first; over the area around the
-//   settler's position, every pile (no building, amount > 0) of any owner
-//   gives up to 9 units (while fewer than max moved): StealGoodFromPile,
-//   DropGoodNear(good, 1, x, y), SubtractPlayerCounter(owner of the pile's
-//   tile, good, 1), effect kind 9 at (x, y); failure: DebugLog("cannot
-//   steal good (GoodsBan)"). Then DebugLog("ported: %u"). Paid if any pile
-//   was found. ret 0x10.
-// CGameData::SpellGoodsSummon (0x0054acd0): (player, x, y, settler) spell
-//   29 ("EventGoodsSummon"): the reverse: piles on the caster's own tiles
-//   (tile owner == player) around (x, y) are moved to the settler's
-//   position (re-read per unit); the effects are at (x, y). Same logs, no
-//   DebugLog before. ret 0x10.
-// thiscall (ECX = world). EAX is not used by the callers.
+// Random numbers: the effects' delays and places use the C runtime's rand, not the simulation's generator. GodlyGoods throws
+// one Random() away first.
+//
+// Original bug, kept: in ConvertGoods an area tile off the map doesn't advance the loop, so casting it within the ring's
+// radius of the map edge loops forever.
 
 #include "game/environment/map_effects.h"
 #include "game/call.h"
@@ -101,8 +62,7 @@ int CrtRand() { return static_cast<int>(msvc6::Rand()); }
 
 void AddEffect(CGameData* world, const MapEffect& effect) { world->map_effects.Add(&effect); }
 
-// A moving map effect (Make_543930) at the screen position of (x, y);
-// TileScreenY is called first, as in the original.
+// A moving map effect at the screen position of (x, y).
 void SpawnMovingEffect(CGameData* world, U kind, U x, U y, U graphics, U tick) {
     const U sy = world->TileScreenY(x, y);
     const U sx = world->TileScreenX(x, y);
@@ -119,10 +79,9 @@ void SpawnStationaryEffect(CGameData* world, U x, U y, U graphics, U tick) {
     AddEffect(world, effect);
 }
 
-// The race's spell of a per-race group, or asserts like the original
-// (Win32::ThrowAssertmentFailed throws a C++ exception; it never returns).
+// The race's spell of a per-race group, or asserts like the original (an exception; it never returns).
 bool SpellOfRace(std::int32_t race, const U (&spells)[4], std::int32_t assertLine, U& spell) {
-    if (race < 0 || race > 3) {  // the original compares unsigned (ja)
+    if (race < 0 || race > 3) {
         Win32_ThrowAssertmentFailed(texts::kGodlyEventsAssert.c_str(), texts::kGodlyEventsFile.c_str(), assertLine);
         return false;
     }
@@ -157,8 +116,8 @@ void SubtractFromOwner(CGameData* world, U pile, U good) {
 
 }  // namespace
 
-// Purpose: Spells 18, 19, 20 and 27 (one per race): turns the goods of one kind around a spot into a
-// more valuable kind (e.g. Roman iron into gold).
+// 0x549bd0: Spells 18, 19, 20 and 27 (one per race): turns the goods of one kind around a spot into a more valuable
+// kind (e.g. Roman iron into gold).
 void CGameData::SpellConvertGoods(U player, U x, U y) {
     static constexpr U kSpells[4] = {Value(Spell::ConvertGoodsRoman), Value(Spell::ConvertGoodsEgyptian),
                                      Value(Spell::ConvertGoodsAsian), Value(Spell::ConvertGoodsAmazon)};
@@ -182,8 +141,7 @@ void CGameData::SpellConvertGoods(U player, U x, U y) {
         const U tx = o.dx + x;
         const U ty = o.dy + y;
         if (IsOnMap(tx, ty) == 0) {
-            // Original bug (0x549cd2): i is not advanced, so this repeats
-            // forever; kept for identical behaviour.
+            // Original bug: i is not advanced, so this repeats forever; kept for identical behaviour.
             continue;
         }
         const U pile = PileOn(this, tx, ty);
@@ -218,7 +176,7 @@ void CGameData::SpellConvertGoods(U player, U x, U y) {
     }
 }
 
-// Purpose: Spells 21, 22, 23 and 26 (one per race): the gods drop four random heaps of goods at a spot.
+// 0x5499b0: Spells 21, 22, 23 and 26 (one per race): the gods drop four random heaps of goods at a spot.
 void CGameData::SpellGodlyGoods(U player, U x, U y) {
     static constexpr U kSpells[4] = {Value(Spell::GodlyGoodsRoman), Value(Spell::GodlyGoodsEgyptian),
                                      Value(Spell::GodlyGoodsAsian), Value(Spell::GodlyGoodsAmazon)};
@@ -258,9 +216,8 @@ void CGameData::SpellGodlyGoods(U player, U x, U y) {
 
 namespace {
 
-// Spells 28 and 29 (0x54ab44..0x54ac6f / 0x54adb3..0x54aefc): moves up to 9
-// units of the pile, each dropped where `drop` says (read per unit), with an
-// effect at (x, y). Stops at the spell's limit.
+// Spells 28 and 29: moves up to 9 units of the pile, each dropped where `drop` says (read per unit), with an effect at
+// (x, y). Stops at the spell's limit.
 template <typename Drop>
 void MovePileUnits(CGameData* world, U pile, U spell, U& count, U x, U y, Drop drop) {
     if (count >= static_cast<U>(g_spellMaxObjects[spell])) {
@@ -289,7 +246,7 @@ void MovePileUnits(CGameData* world, U pile, U spell, U& count, U x, U y, Drop d
 
 }  // namespace
 
-// Purpose: Spell 28 (Amazon): carries off the goods lying around a (probably enemy) settler to a spot.
+// 0x54aa40: Spell 28 (Amazon): carries off the goods lying around a (probably enemy) settler to a spot.
 void CGameData::SpellGoodsBan(U player, U x, U y, U settler) {
     constexpr U kSpell = Value(Spell::GoodsBan);
     DebugLog(texts::kGoodsBanMax, g_spellMaxObjects[kSpell]);
@@ -325,7 +282,7 @@ void CGameData::SpellGoodsBan(U player, U x, U y, U settler) {
     }
 }
 
-// Purpose: Spell 29 (Amazon): fetches the caster's goods lying around a spot to one of its settlers.
+// 0x54acd0: Spell 29 (Amazon): fetches the caster's goods lying around a spot to one of its settlers.
 void CGameData::SpellGoodsSummon(U player, U x, U y, U settler) {
     constexpr U kSpell = Value(Spell::GoodsSummon);
     if (!HasMana(this, player, kSpell)) {
@@ -349,7 +306,7 @@ void CGameData::SpellGoodsSummon(U player, U x, U y, U settler) {
         }
         done = true;
         MovePileUnits(this, pile, kSpell, count, x, y, [&](U& toX, U& toY) {
-            const Settler& target = settlers[settler];  // re-read per unit (0x54ae31)
+            const Settler& target = settlers[settler];  // re-read per unit
             toX = target.x;
             toY = target.y;
         });

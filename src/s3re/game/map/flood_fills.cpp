@@ -1,112 +1,13 @@
-// Flood fills over the map that use the tile ring (world+0xdfdc48, 10,000
-// (uint16 x, uint16 y) entries; read index +0xe07888, write index
-// +0xe0788c) as their queue, and a step that moves a tile between areas.
+// Flood fills over the map, with the world's tile ring (10,000 entries) as their queue, and the splitting and merging of walk
+// regions (Tile::walk_region, ids 1..254) and wide regions (Tile::wide_region, ids 1..8190).
 //
-// Each fill puts the start tile into ring slot 0 (read = 0, write = 1),
-// then repeatedly takes the tile at the read index and offers its six
-// neighbours to a step function, which pushes the ones it accepts at the
-// write index. The six neighbours, in this order: (x-1, y) if x != 0,
-// (x+1, y) if x != mapSize-1, (x, y-1) if y != 0, (x, y+1) if y !=
-// mapSize-1, (x-1, y-1) if x != 0 and y != 0, (x+1, y+1) if x != mapSize-1
-// and y != mapSize-1. The read index wraps from 10,000 to 0; the ring is
-// never checked for overflow (a frontier of 10,000 tiles would overwrite
-// unread entries, in the original as here).
+// Each fill puts the start tile into ring slot 0, then repeatedly takes the tile at the read index and offers its six
+// neighbours to a step function, which pushes the ones it accepts at the write index. The ring is never checked for overflow
+// (a frontier of 10,000 tiles would overwrite unread entries). A fill loops for ever if the new value equals the old one.
 //
-// CGameData::FloodFillTileWord16 (0x0051c6c0): (x, y, value). The uint16 at
-//   tile +0x16 of the start tile is `old`; the start tile is set to `value`
-//   (low word) and every connected tile whose word equals `old` too (step
-//   CGameData::ReplaceTileWord16AndQueue, which compares the zero-extended
-//   word with `old` and stores the low word of `value`). Loops for ever if
-//   the low word of `value` equals `old`, as the original does. x and y are
-//   used at full 32 bits for the start tile, and stored as uint16 in the
-//   ring. EAX = the final read index (callers 0x51c545 tail-return it).
-//   ret 0xc.
-// CGameData::FloodFillTileByte10 (0x0051c8a0): the same for the byte at
-//   tile +0x10 (step CGameData::ReplaceTileByte10AndQueue). ret 0xc.
-// CGameData::FloodMarkAreaTerrain5To7 (0x0051cee0): (x, y, value). Marks
-//   the start tile and every connected tile flagged 0x10 (tile +0xa) whose
-//   terrain (+0x6) is 5..7 and flag 0x80 clear with area word value +
-//   0x8000 (CGameData::SetTileAreaMarked); the step
-//   CGameData::QueueMarkedTileTerrain5To7 clears the 0x10 flag of every tile
-//   it queues, so each tile is queued once. A do-while: the start tile is
-//   processed without a check. EAX = write index (callers ignore it).
-//   ret 0xc.
-// CGameData::FloodSetByte10MarkedTiles (0x0051d450): (x, y, value). Like
-//   FloodMarkAreaTerrain5To7, but sets the tile byte +0x10 to `value` (low
-//   byte) and spreads over tiles flagged 0x10 without flag 0x01
-//   (CGameData::QueueMarkedTileNoOwner). EAX = write index (ignored).
-//   ret 0xc.
-// CGameData::FloodSetWord16RoomyTiles (0x0051d2b0, batch 27): (x, y,
-//   value). Like FloodSetByte10MarkedTiles, but sets the word +0x16 to
-//   `value` (low word) and spreads with CGameData::QueueMarkedTileWithRoom
-//   (logic_helpers.cpp: marked 0x10, and no blocked tile or terrain class
-//   0x2_ within two steps). EAX = write index (ignored). ret 0xc. Called by
-//   the area set-up 0x51a580.
-// CGameData::MoveTileToAreaAndQueue (0x004e6430): (x, y, oldArea, newArea):
-//   if the tile's area word (tile +0x14) equals oldArea (zero-extended,
-//   32-bit compare): CGameData::RemoveTileFromArea(x, y),
-//   CGameData::AssignTileToArea(x, y, newArea), and push (x, y) at the
-//   write index. A step of the area flood fills (callers 0x4e6150 and
-//   others). EAX (ignored by callers) reproduced: oldArea if the area
-//   differed, else the incremented write index before it wraps. ret 0x10.
-// CGameData::FloodMoveArea (0x004e62c0): (x, y, newArea): the start tile's
-//   area word is `old`; puts the start tile in the ring, moves it to newArea
-//   (RemoveTileFromArea, AssignTileToArea) and floods with the step
-//   CGameData::MoveTileToAreaAndQueue(neighbour, old, newArea). Loops for
-//   ever if newArea == old. EAX = the final read index (ignored). ret 0xc.
-// CGameData::FloodAssignMarkedTiles (0x004e6cd0): (x, y, area, player):
-//   puts the start tile in the ring; each tile taken from the ring leaves
-//   its area (RemoveTileFromArea), joins `area` (AssignTileToArea) and
-//   queues its neighbours with CGameData::QueueMarkedTile(player) (marked
-//   0x10, not blocked, owned by the player; clears the mark). The start tile
-//   is taken without these checks. EAX = the final read index. Caller
-//   0x51a580 (area set-up, with a new AllocArea). ret 0x10.
-// CGameData::MergeTileWord16Regions (0x0051c5e0): (x, y): looks at the
-//   neighbours given by the offset table entries 1..6 (world+0x110a598):
-//   the first with a non-zero word +0x16 gives the tile its word; every
-//   later neighbour with another non-zero word has that id freed (byte 0 in
-//   the 8192-id table at world+0xe125e8) and its region flooded with the
-//   first word (FloodFillTileWord16). With no such neighbour the tile gets a
-//   new id (CGameData::FindFreeId8192, marked 1 in the table). EAX = 0, or
-//   the new id. ret 8.
-// CGameData::MergeTileByte10Regions (0x0051ca00): the same for the byte
-//   +0x10, over the neighbours that are not blocked (flag bit 0 of +0xa,
-//   any value counts), with the 256-id table at world+0xe114dc
-//   (FindFreeId256, FloodFillTileByte10). EAX = the number of unblocked
-//   neighbours, or the new id. ret 8.
-// CGameData::AssignWord16RegionsAround (0x0051c0f0): (x, y): for the
-//   offset table entries 0..18 (the tile and two rings), a tile on the map
-//   (unsigned compares) without a region id (word +0x16 == 0) whose own 19
-//   offset tiles on the map are all unblocked (flag bit 0 of +0xa) and not
-//   of terrain class 0x20 (mountain; terrain & 0xf0) gets a region through
-//   CGameData::MergeTileWord16Regions. EAX (one caller tail-returns it) =
-//   world + 0x110a6bc (the loop's table pointer). ret 8.
-// CGameData::SplitTileWord16Region (0x0051c1f0): (x, y): the tile leaves
-//   its region (word +0x16 = 0; `old` = its id before). Counts the offset
-//   table neighbours 1..6 that are in `old` (no map check). None: the id is
-//   freed (byte 0 at world+0xe125e8 + old). Only for 2..4 such neighbours
-//   it checks whether the region falls apart: the six neighbours
-//   (NeighbourX/NeighbourY, those on the map) in `old` get flag 0x10 of
-//   +0xa, the others lose it; starting at the last such neighbour s, facing
-//   the tile, it walks along the region (at each step it turns through the
-//   directions upwards from the current one until a tile on the map in
-//   `old` is found, moves there, clears its flag 0x10 and turns back by
-//   one). After each step: if no neighbour of the tile is flagged any more,
-//   the region is still connected and it stops. It is done when it is back
-//   on s facing the same way as on its first move, or when s has no way
-//   out at all; then every neighbour still flagged and in `old` gets a new
-//   id (FindFreeId8192, marked 1) for its part (FloodFillTileWord16). Tiles
-//   visited by the walk keep their flag 0x10 cleared. Callers ignore EAX.
-//   ret 8.
-// CGameData::SplitTileByte10Region (0x0051caf0): the same for the byte
-//   +0x10 with the 256-id table at world+0xe114dc (FindFreeId256,
-//   FloodFillTileByte10). ret 8.
-// CGameData::SplitWord16RegionsAround (0x0051c080): (x, y): for the offset
-//   table entries 0..18 (the tile and two rings), each tile on the map
-//   (unsigned compares, map size re-read) with a region id (word +0x16 !=
-//   0) gets CGameData::SplitTileWord16Region. EAX = 0 (the loop counter).
-//   ret 8.
-// All thiscall (ECX = world).
+// When a tile leaves a region, SplitTile...Region checks whether the region falls apart, in the way of SplitAreaAtTile
+// (area_split.cpp); each separate part gets a new id. When a tile becomes free, MergeTile...Regions joins the regions around
+// it, or starts a new one.
 
 #include "game/enums/terrain.h"
 #include "game/enums/directions.h"
@@ -121,11 +22,7 @@ namespace s3re::game {
 
 namespace {
 
-// Tile fields (re/structs.md "Tile"): Tile::walk_region is the "byte
-// +0x10" and Tile::wide_region the "word +0x16" regions of the names; the
-// id tables are world->walk_region_used (256 ids) and
-// world->wide_region_used (8192 ids), the queue is world->tile_ring with
-// world->tile_ring_index, the offset table world->offsets.
+// The in-use tables of the region ids are world->walk_region_used (256 ids) and world->wide_region_used (8192 ids).
 using layout::kTileBlocked;
 constexpr std::uint32_t kTileRingEntries = 10000;
 static_assert(sizeof(CGameData::tile_ring) / sizeof(layout::TilePosition) == kTileRingEntries);
@@ -141,8 +38,7 @@ constexpr std::uint32_t kLastDirection = kDirectionCount - 1;
 constexpr std::uint8_t kIdFree = 0;
 constexpr std::uint8_t kIdInUse = 1;
 
-// Tile (x, y) with the original's 32-bit arithmetic (neighbours from the
-// offset table and test frames off the map wrap).
+// Tile (x, y), wrapping (neighbours from the offset table may be off the map).
 layout::Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
     return TileAtOffset(world, TileOffset(x, y));
 }
@@ -162,7 +58,7 @@ void AdvanceRead(CGameData* world) {
     read = read + 1 == kTileRingEntries ? 0 : read + 1;
 }
 
-// Calls step(nx, ny) for the six neighbours of (x, y), in the original's order.
+// Calls step(nx, ny) for the six neighbours of (x, y) that are on the map; the order counts.
 template <typename Step>
 void ForEachNeighbour(CGameData* world, std::uint32_t x, std::uint32_t y, Step step) {
     if (x != 0) {
@@ -200,21 +96,20 @@ void RunQueue(CGameData* world, Visit visit) {
 
 }  // namespace
 
-// Purpose: Renumbers a whole connected region: every tile reachable from the start with the same region
-// number gets the new one. Used when two regions merge.
+// 0x51c6c0: Renumbers a whole connected region: every tile reachable from the start with the same region number gets
+// the new one. Used when two regions merge.
 void CGameData::FloodFillTileWord16(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     std::uint16_t& start = TileAt(this, x, y).wide_region;
     const std::uint32_t old = start;
     StartRing(this, x, y);
     start = static_cast<std::uint16_t>(value);
-    // The original checks read != write before the first round (always true).
     RunQueue(this, [&](std::uint32_t px, std::uint32_t py) {
         ForEachNeighbour(this, px, py,
                          [&](std::uint32_t nx, std::uint32_t ny) { ReplaceTileWord16AndQueue(nx, ny, old, value); });
     });
 }
 
-// Purpose: Like FloodFillTileWord16, for the other kind of region number.
+// 0x51c8a0: Like FloodFillTileWord16, for the other kind of region number.
 void CGameData::FloodFillTileByte10(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     std::uint8_t& start = TileAt(this, x, y).walk_region;
     const std::uint32_t old = start;
@@ -226,8 +121,8 @@ void CGameData::FloodFillTileByte10(std::uint32_t x, std::uint32_t y, std::uint3
     });
 }
 
-// Purpose: Gives one area number to a whole connected stretch of marked tiles of terrain types 5 to 7. Part
-// of recomputing the areas.
+// 0x51cee0: Gives one area number to a whole connected stretch of marked tiles of terrain types 5 to 7. Part of
+// recomputing the areas.
 void CGameData::FloodMarkAreaTerrain5To7(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     StartRing(this, x, y);
     RunQueue(this, [&](std::uint32_t px, std::uint32_t py) {
@@ -236,8 +131,7 @@ void CGameData::FloodMarkAreaTerrain5To7(std::uint32_t x, std::uint32_t y, std::
     });
 }
 
-// Purpose: Gives one region number to a whole connected stretch of marked tiles. Part of recomputing the
-// regions.
+// 0x51d450: Gives one region number to a whole connected stretch of marked tiles. Part of recomputing the regions.
 void CGameData::FloodSetByte10MarkedTiles(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     StartRing(this, x, y);
     RunQueue(this, [&](std::uint32_t px, std::uint32_t py) {
@@ -246,9 +140,8 @@ void CGameData::FloodSetByte10MarkedTiles(std::uint32_t x, std::uint32_t y, std:
     });
 }
 
-// Purpose: Gives one word-16 region number to a connected stretch of marked
-// tiles that have room around them (no blocked tile nearby); part of the
-// area set-up (probably regions where large things can move or be built).
+// 0x51d2b0: Gives one word-16 region number to a connected stretch of marked tiles that have room around them (no
+// blocked tile nearby); part of the area set-up (probably regions where large things can move or be built).
 void CGameData::FloodSetWord16RoomyTiles(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     StartRing(this, x, y);
     RunQueue(this, [&](std::uint32_t px, std::uint32_t py) {
@@ -257,11 +150,9 @@ void CGameData::FloodSetWord16RoomyTiles(std::uint32_t x, std::uint32_t y, std::
     });
 }
 
-// Purpose: One step of moving a whole area to a new number: if a tile belongs to the old area, move it and
-// remember it so its neighbours get checked next.
+// 0x4e6430: One step of moving a whole area to a new number: if a tile belongs to the old area, move it and remember it
+// so its neighbours get checked next.
 void CGameData::MoveTileToAreaAndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t oldArea, std::uint32_t newArea) {
-    // The area word, addressed as the original does: ((x*0x300 + y + 0x44d9) * 24),
-    // which is Tile::area of TileOffset(x, y).
     const std::uint32_t area = TileAt(this, x, y).area;
     if (area != oldArea) {
         return;
@@ -282,8 +173,8 @@ S3RE_METHOD(0x0051d450, CGameData::FloodSetByte10MarkedTiles);
 S3RE_METHOD(0x0051d2b0, CGameData::FloodSetWord16RoomyTiles);
 S3RE_METHOD(0x004e6430, CGameData::MoveTileToAreaAndQueue);
 
-// Purpose: Moves all tiles connected to a starting tile from one area to another, spreading outwards like
-// paint. Used when areas are joined or split, e.g. after territory changes.
+// 0x4e62c0: Moves all tiles connected to a starting tile from one area to another, spreading outwards like paint. Used
+// when areas are joined or split, e.g. after territory changes.
 void CGameData::FloodMoveArea(std::uint32_t x, std::uint32_t y, std::uint32_t newArea) {
     const std::uint32_t old = TileAt(this, x, y).area;
     StartRing(this, x, y);
@@ -295,8 +186,8 @@ void CGameData::FloodMoveArea(std::uint32_t x, std::uint32_t y, std::uint32_t ne
     });
 }
 
-// Purpose: Puts a connected patch of marked tiles of one player into an area, spreading outwards from a
-// start tile. Used when the map's areas are first set up (probably at game start).
+// 0x4e6cd0: Puts a connected patch of marked tiles of one player into an area, spreading outwards from a start tile.
+// Used when the map's areas are first set up (probably at game start).
 void CGameData::FloodAssignMarkedTiles(std::uint32_t x, std::uint32_t y, std::uint32_t area, std::uint32_t player) {
     StartRing(this, x, y);
     RunQueue(this, [&](std::uint32_t px, std::uint32_t py) {
@@ -318,9 +209,9 @@ std::uint32_t OffsetNeighbourY(CGameData* world, std::uint32_t y, std::uint32_t 
 
 }  // namespace
 
-// Purpose: When a tile becomes part of the walkable network (e.g. after something blocking it is removed),
-// it joins the region of its neighbours; if it connects several regions they are merged into one;
-// if it has no neighbour region, it starts a new one.
+// 0x51c5e0: When a tile becomes part of the walkable network (e.g. after something blocking it is removed), it joins
+// the region of its neighbours; if it connects several regions they are merged into one; if it has no neighbour region,
+// it starts a new one.
 void CGameData::MergeTileWord16Regions(std::uint32_t x, std::uint32_t y) {
     std::uint32_t count = 0;
     std::uint32_t first = 0;
@@ -347,7 +238,7 @@ void CGameData::MergeTileWord16Regions(std::uint32_t x, std::uint32_t y) {
     TileAt(this, x, y).wide_region = static_cast<std::uint16_t>(id);
 }
 
-// Purpose: Like MergeTileWord16Regions, for the other kind of region (over unblocked tiles).
+// 0x51ca00: Like MergeTileWord16Regions, for the other kind of region (over unblocked tiles).
 void CGameData::MergeTileByte10Regions(std::uint32_t x, std::uint32_t y) {
     std::uint32_t count = 0;
     std::uint32_t first = 0;
@@ -368,7 +259,7 @@ void CGameData::MergeTileByte10Regions(std::uint32_t x, std::uint32_t y) {
         }
     }
     if (count != 0) {
-        return;  // unlike MergeTileWord16Regions, which returns 0 here
+        return;
     }
     const std::uint32_t id = FindFreeId256();
     walk_region_used[id] = kIdInUse;
@@ -380,8 +271,8 @@ S3RE_METHOD(0x004e6cd0, CGameData::FloodAssignMarkedTiles);
 S3RE_METHOD(0x0051c5e0, CGameData::MergeTileWord16Regions);
 S3RE_METHOD(0x0051ca00, CGameData::MergeTileByte10Regions);
 
-// Purpose: After something changed near a tile, gives region numbers to the nearby tiles that should have
-// one now (no blocked tile or mountain within two steps) but don't yet.
+// 0x51c0f0: After something changed near a tile, gives region numbers to the nearby tiles that should have one now (no
+// blocked tile or mountain within two steps) but don't yet.
 void CGameData::AssignWord16RegionsAround(std::uint32_t x, std::uint32_t y) {
     constexpr std::uint32_t kEntries = kTwoRingEntries;
     for (std::uint32_t k = 0; k < kEntries; ++k) {
@@ -407,8 +298,6 @@ void CGameData::AssignWord16RegionsAround(std::uint32_t x, std::uint32_t y) {
             MergeTileWord16Regions(nx, ny);
         }
     }
-    // The original leaves the loop's table pointer in EAX; its only caller, UnblockTile 0x51b770, passes it
-    // on, and none of UnblockTile's reads it.
 }
 
 S3RE_METHOD(0x0051c0f0, CGameData::AssignWord16RegionsAround);
@@ -538,16 +427,15 @@ void SplitTileRegion(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 }  // namespace
 
-// Purpose: When a tile stops being part of the walkable network (e.g. something is built on it), its
-// region may fall apart into pieces that can no longer reach each other; each cut-off piece gets a new
-// region number.
+// 0x51c1f0: When a tile stops being part of the walkable network (e.g. something is built on it), its region may fall
+// apart into pieces that can no longer reach each other; each cut-off piece gets a new region number.
 void CGameData::SplitTileWord16Region(std::uint32_t x, std::uint32_t y) { SplitTileRegion<Word16Regions>(this, x, y); }
 
-// Purpose: Like SplitTileWord16Region, for the other kind of region number.
+// 0x51caf0: Like SplitTileWord16Region, for the other kind of region number.
 void CGameData::SplitTileByte10Region(std::uint32_t x, std::uint32_t y) { SplitTileRegion<Byte10Regions>(this, x, y); }
 
-// Purpose: After something changed near a tile, checks for every nearby tile with a region number whether
-// its region has fallen apart.
+// 0x51c080: After something changed near a tile, checks for every nearby tile with a region number whether its region
+// has fallen apart.
 std::uint32_t CGameData::SplitWord16RegionsAround(std::uint32_t x, std::uint32_t y) {
     for (std::uint32_t k = 0; k < 19; ++k) {
         const std::uint32_t nx = OffsetNeighbourX(this, x, k);

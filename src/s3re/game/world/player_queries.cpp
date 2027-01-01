@@ -1,33 +1,4 @@
 // Queries about players.
-//
-// CGameData::FindPlayerByField0C (0x00507f10): (value) -> the first player
-//   0..19 whose record (0x148 bytes at world+0x11943dc) has int32 +0x0 != 0
-//   (taking part), int32 +0x18 == 0 and int32 +0xc == value; -1 if none.
-//   thiscall, ret 4. Meaning of +0xc/+0x18 unknown; callers in 0x5074b0.
-// GoodAllowedForRace (0x004ffd60; was BuildingTypeAllowedForRace): (race,
-//   good) -> AL. Callers pass byte +0x4 of the local player's record
-//   (world+0x2d2d4 is the local player; the race) and a good from the
-//   static UI goods lists (g_panelGoods 0x658d1c, g_chartGoods 0x65a117).
-//   Rules: wine (21) only for Romans; sulfur (25) for Asians and Amazons;
-//   rice, gunpowder and rice liquor (27, 30, 33) for Asians; gems (28) for
-//   Egyptians and Amazons; beer (29) for Egyptians; mead and honey (34,
-//   35) for Amazons; all other goods for everybody. Race is the low byte
-//   of the first argument, the good a full int32. ECX is not used (callers load the world into it).
-//   The original only sets AL (the rest of EAX is the caller's); every
-//   caller only tests AL. ret 8.
-// CGameData::LogPlayerLandResources (0x00507f60): (player): only a
-//   DebugLog("Player %u   Land %u  Trees %u  Stone %u ..."). It looks at the
-//   19,995 tiles given by the offset table (int32 dx, dy in 16-byte entries
-//   at world+0x110a588) around the player's position (int32 +0x10/+0x14 of
-//   the player record), skipping tiles off the map (unsigned compare with
-//   the map size), and sums with a weight of 4 for entries below 3,500, 3
-//   below 8,000, 2 below 13,500, else 1: land (high nibble of terrain byte
-//   +0x6 is 1), swamp (terrain 21, 0x15), stream (high nibble 6), trees (object
-//   byte +0x7 in 0x44..0x53), stone (object 0x73..0x7e, weight * (0x7f -
-//   object)), and the resource byte +0x11 (high nibble: 0 fish, 1 coal, 2
-//   iron, 3 gold, 4 gems, 5 sulfur; low nibble = amount, times the weight).
-//   Logs each sum halved. EAX (the only caller ignores it) = land / 2.
-//   thiscall, ret 4.
 
 #include "game/world/player_queries.h"
 #include "game/debug_log.h"
@@ -54,8 +25,8 @@ constexpr std::uint32_t kNoPlayer = 0xffffffffu;  // FindPlayerByField0C: -1
 
 }  // namespace
 
-// Purpose: Finds the active player whose index/team field matches a value. Probably used to map between a
-// player's slot and their in-game number.
+// 0x507f10: Finds the active player whose index/team field matches a value. Probably used to map between a player's
+// slot and their in-game number.
 std::uint32_t CGameData::FindPlayerByField0C(std::uint32_t value) {
     // Field +0xc is Player::team, +0x18 Player::town_placed.
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
@@ -67,9 +38,8 @@ std::uint32_t CGameData::FindPlayerByField0C(std::uint32_t value) {
     return kNoPlayer;
 }
 
-// Purpose: Some goods exist only for certain races (wine for the Romans,
-// rice for the Asians, ...). The goods panels and charts ask this whether to
-// show a good to the local player's race. Only the low byte of `race` counts.
+// 0x4ffd60: Some goods exist only for certain races (wine for the Romans, rice for the Asians,...). The goods panels
+// and charts ask this whether to show a good to the local player's race. Only the low byte of `race` counts.
 std::uint32_t GoodAllowedForRace(std::uint32_t race, std::uint32_t good) {
     const auto r = static_cast<Race>(static_cast<std::uint8_t>(race));
     switch (good) {
@@ -97,8 +67,8 @@ std::uint32_t SurveyWeight(std::uint32_t index) { return index < 3500 ? 4 : inde
 
 }  // namespace
 
-// Purpose: Debug output only: how much land and how many resources (trees, stone, coal, ...) lie around a
-// player's start position. Probably a leftover from tuning the maps or the computer players.
+// 0x507f60: Debug output only: how much land and how many resources (trees, stone, coal,...) lie around a player's
+// start position. Probably a leftover from tuning the maps or the computer players.
 void CGameData::LogPlayerLandResources(std::uint32_t player) {
     const Player& record = players[player];  // player is not checked
     const auto px = static_cast<std::uint32_t>(record.start_x);
@@ -109,7 +79,7 @@ void CGameData::LogPlayerLandResources(std::uint32_t player) {
         const std::uint32_t weight = SurveyWeight(i);
         const std::uint32_t x = static_cast<std::uint32_t>(offsets[i].dx) + px;
         const std::uint32_t y = static_cast<std::uint32_t>(offsets[i].dy) + py;
-        const std::uint32_t size = map_size;  // re-read every entry, like the original
+        const std::uint32_t size = map_size;
         if (x >= size || y >= size) {
             continue;
         }

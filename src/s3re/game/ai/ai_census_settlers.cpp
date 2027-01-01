@@ -43,7 +43,7 @@ int SoldierKind(SettlerType type) {
     }
 }
 
-// 0x55b8ad..0x55b92e (and 0x55b9ba..0x55ba45): the counts cleared, the
+// 0x55b8ad (and 0x55b9ba..0x55ba45): the counts cleared, the
 // catapult vectors emptied.
 void ClearCounts(AiAgentData* census) {
     std::memset(census->soldiers, 0, sizeof(census->soldiers));

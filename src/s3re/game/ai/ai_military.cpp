@@ -136,7 +136,7 @@ bool Fires(std::uint32_t& counter, std::int32_t limit) {
     return true;
 }
 
-// 0x58f9aa..0x58fa78: the reset request.
+// 0x58f9aa: the reset request.
 void ResetMilitary() {
     if (g_aiSkipMilitaryReset != 0) {
         g_aiSkipMilitaryReset = 0;
@@ -154,7 +154,7 @@ void ResetMilitary() {
     g_aiUnk7e7cd0 = 0;
 }
 
-// 0x5906ba..0x590866: the upkeep.
+// 0x5906ba: the upkeep.
 void Upkeep(std::uint32_t player) {
     Army()->PruneHunters(player);
     AiArmyState& state = g_aiArmyState.get();
@@ -207,7 +207,7 @@ void CheckGarrisonIndex(std::uint32_t building) {
     }
 }
 
-// 0x58fe2c..0x58ff70: groups with a swordsman or bowman near the building
+// 0x58fe2c: groups with a swordsman or bowman near the building
 // ask for its garrison.
 void CallGarrison(std::uint32_t player, std::uint32_t building) {
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
@@ -250,7 +250,7 @@ void CallGarrison(std::uint32_t player, std::uint32_t building) {
     }
 }
 
-// 0x58fd33..0x58ffeb: the garrison check; true if a tower is unmanned.
+// 0x58fd33: the garrison check; true if a tower is unmanned.
 bool CheckGarrisons(std::uint32_t player) {
     bool unmanned = false;
     for (std::uint32_t id = 1; id < g_aiMapWorld.get()->building_high_water + 1; ++id) {
@@ -288,7 +288,7 @@ bool CheckGarrisons(std::uint32_t player) {
     return unmanned;
 }
 
-// 0x58fffc..0x590150: groups without a target renew their patrol point 0
+// 0x58fffc: groups without a target renew their patrol point 0
 // or go home.
 void RenewPatrols(std::uint32_t player) {
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
@@ -368,7 +368,7 @@ bool StartPatrol(std::uint32_t player, std::uint32_t group, std::uint32_t towerT
             target.patrol0 = static_cast<std::uint16_t>(NearestFreeInteriorBuilding(player, x, y));
         }
         if (target.patrol0 != 0) {
-            // 0x59052d..0x5906b7: the new patrol point, then the call ends
+            // 0x59052d: the new patrol point, then the call ends
             if (static_cast<std::int32_t>(towerTarget) > 0) {
                 const std::uint32_t draw = LoggedRandom();
                 AttackDelay(index) += kTowerDelay - draw % kTowerDelaySpread;
@@ -423,7 +423,7 @@ void Patrol(std::uint32_t player, bool unmanned) {
     }
 }
 
-// 0x58fb57..0x5904bc: the attack part.
+// 0x58fb57: the attack part.
 void AttackPart(std::uint32_t player) {
     AiArmyState& state = g_aiArmyState.get();
     state.military_steps[player] = 0;

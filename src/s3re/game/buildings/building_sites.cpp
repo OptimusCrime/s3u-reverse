@@ -1,101 +1,27 @@
-// Building sites: where a building may go, how much the ground has to be
-// levelled for it, and putting down a new construction site.
+// Building sites: where a building may go, how much the ground has to be levelled for it, and putting down a new
+// construction site.
 //
-// Building layouts. S3.EXE's data holds one layout per race and building
-// type at 0x6aa170 + (race * 57 + type) * 2400 (600 int32 each; types 1..56
-// are filled for all four races). A layout is a header followed by lists of
-// (dx, dy) tile offsets from the building's position, each list ended by a
-// marker:
+// Building layouts. The game's data holds one layout per race and building type (types 1..56 are filled for all four races):
+// a header followed by lists of (dx, dy) tile offsets from the building's position, each list ended by a marker:
 //   [0]          a small number (copied to building +0x1c when a site is placed)
-//   [1]          construction materials: high byte -> building +0x19, low
-//                byte -> +0x1a (compared with the amounts of the site's piles 1
-//                and 2, probably boards and stones)
+//   [1]          construction materials: high byte -> building +0x19 (boards), low byte -> +0x1a (stones)
 //   0x80000005   (a list not used here)
-//   0x80000004   door offset (dx, dy), then more offsets whose object byte
-//                is cleared to 0xff for some types (see AddBuildingSite)
-//   0x80000000   footprint: the tiles the building stands on; they are
-//                levelled to one height. A 0x80000001 inside the list ends
-//                the part whose outermost tile per direction gets a stake
-//                when the site is placed.
-//   0x80000002   border: tiles around the footprint that must be free but
-//                keep their height
+//   0x80000004   door offset (dx, dy), then more offsets whose object byte is cleared to 0xff for some types
+//                (see AddBuildingSite)
+//   0x80000000   footprint: the tiles the building stands on; they are levelled to one height. A 0x80000001 inside the list
+//                ends the part whose outermost tile per direction gets a stake when the site is placed.
+//   0x80000002   border: tiles around the footprint that must be free but keep their height
 //   0x80000003   end
 //
-// CGameData::CheckBuildingSite (0x004d99e0): (x, y, type, player, mode):
-//   mode 0 only checks, mode 1 also places the construction site; mode + 2
-//   does the same for unowned land (the tiles must belong to nobody, 0xff,
-//   instead of the player; used for the start castle). Returns 0 if the
-//   building cannot go there, else a size class 1..10 of the earth to move
-//   (1: flat; thresholds 30, 70, 120, 180, 250, 330, 420, 510, 600).
-//   Checks: x and y in 15..mapSize-16; every footprint and border tile owned,
-//   free (flags 0x1/0x4/0x8 clear, object word +0x2 0) and in the same
-//   economy area as the building's tile; ground class (terrain high nibble)
-//   0x10 for the race group 0 (Romans, Amazons), 0x10/0x40 for the
-//   Egyptians, 0x10/0x90 for the Asians. Mines (types 7, 8, 9, 0x1d, 0x25,
-//   0x38) only need mountain (0x20) under the building's own tile and are
-//   never levelled. The shipyard (0x20) and the harbour (0x21) also need a
-//   water tile (terrain byte 4) within distance 20. The levelling plan (PlanSiteLevelling) for the
-//   rounded mean height of the footprint must exist.
-//   A border tile off the map is only logged (DebugLog "illegal building
-//   offset"), as in the original.
-//   Placing (mode 1): needs a free levelling slot of the player (30 per
-//   player, the site cache at world+0x1196024); AddBuildingSite creates the
-//   record; QueuePendingEvent(2, building, 0); every footprint and border
-//   tile gets the footprint flag 0x08; per direction sector the outermost
-//   stake tile gets object 0x71, the building's tile object 0x70. Mines get
-//   buildup 2 (no levelling). Others: building +0x22 = slot, +0x30 = earth
-//   amount, +0x1b = min(8, (amount + 16) / 32 + 2) (8-bit arithmetic); the
-//   cache slot is marked used and receives the 31x31 target heights (0 where
-//   the height stays); tiles whose height changes get flag 0x04 ("being
-//   levelled") and building word +0x28 sums |height - target|. ret 0x14.
-// CGameData::PlanSiteLevelling (0x004da440): (x, y, type, player, height)
-//   plans the levelling in a 31x31 window centred on (x, y): grid H
-//   (world+0x1222ed4, cell [i][j] = i * 31 + j for tile (x-15+i, y-15+j))
-//   gets the current heights, grid S (world+0x1223295) a state per cell:
-//   0 free, 1 to propagate, 2 changed in this round, 100 fixed. Fixed: the
-//   window edge, tiles off the map, blocked/footprint tiles (flags 0x1/0x8),
-//   tiles not owned by `player`, ground class 0x30, and a tile with flag 0x04
-//   together with five of its neighbours. The footprint cells get the target
-//   height and state 1. Then rounds over the inner 29x29 cells: a state-1
-//   cell becomes fixed and pulls four of its neighbours ((i-1, j-1) and
-//   (i, j-1) at most 5 below / 7 above it, (i+1, j+1) and (i, j+1) at most 7
-//   below / 5 above) into range; a free neighbour is moved and propagates
-//   in the next round, a neighbour in state 1, 2 or 100 that would have to
-//   move makes the plan fail. EAX = 0 on failure, else the sum of
-//   |planned - current| over the inner cells, or 1 if that is 0. The grids
-//   stay as computed (CheckBuildingSite copies H when it places a site).
-//   ret 0x14.
-// CGameData::AddBuildingSite (0x004dd280): (x, y, player, type): takes the
-//   first free building record 1..0xf9e (owner byte 0xff; 0xf9f counts as
-//   "none": EAX = 0), raises the high-water mark (world+0x1499e60), and
-//   fills it as a construction site: owner, x, y, type, race, buildup 1,
-//   +0x18 = 1, materials from the layout (+0x19, +0x1a, their sum +0x1f),
-//   +0x32 = the player's countdown +0x84 (decremented; at 60000 or below
-//   it restarts at 0xffff), door position +0xa/+0xc, everything else 0.
-//   The tile gets the building number (word +0x2, flag 0x20). For some types
-//   the object byte of the tiles listed after the door becomes 0xff. Two
-//   empty construction piles (goods 1 left of the door, goods 2 right of it,
-//   kind 0xfd, CreatePile) go to +0x10/+0x12. +0x0e/+0x14 (work centre):
-//   0xff for type 1; the position for types 2, 3, 5, 0x19, 0x1e, 0x33; the
-//   position + (4, 8) / (5, 10) / (6, 12) clamped to the map for types 0xe /
-//   0x18 / 0x24. EAX = the building. ret 0x10.
-// CGameData::IsFreeSmallTowerSite (0x00508420): (player, x, y): 1 if
-//   CheckBuildingSite(x, y, 0xf, player, mode 2) is non-zero, else 0. Type
-//   0xf is the small tower (250 hit points in BuildingDone; the castle is
-//   0x12), so the name "castle site" is probably too narrow: the check uses
-//   the small tower's footprint.
-//   ret 0xc.
-// CGameData::IsGoodStartPosition (0x005081a0): (player, x, y, attempts):
-//   0 unless a castle fits (as above); then counts over the offset table
-//   (world+0x110a588) around (x, y), tiles off the map skipped: within the
-//   first 3000 entries grass (ground class 0x10), trees (objects
-//   0x44..0x53), stone (sum of 0x7f - object for 0x73..0x7e) and unowned
-//   tiles; within the first 9995 the resource kinds (tile +0x11 high
-//   nibble 1 coal, 2 iron, 3 gold, 4 gems, 5 sulfur). Demands by attempts:
-//   < 30000: unowned >= 2900, grass >= 2000, trees 20..30, stone 50..100,
-//   coal >= 40, iron >= 20, gold >= 10, sulfur >= 5, gems >= 5; < 60000:
-//   2500, 1500, trees >= 12, stone >= 30, 30, 15, 5; < 100000: 1500, 1000,
-//   5, 15, 20, 10; otherwise anything. EAX 1 or 0. ret 0x10.
+// CheckBuildingSite: mode 0 only checks, mode 1 also places the construction site; mode + 2 does the same for unowned land
+// (used for the start castle). Returns 0 if the building cannot go there, else a size class 1..10 of the earth to move (1:
+// flat). Mines only need mountain under the building's own tile and are never levelled; the shipyard and the harbour also need
+// a water tile within distance 20. A border tile off the map is only logged.
+//
+// PlanSiteLevelling works in a 31x31 window centred on the building: one grid gets the heights (world->digger_footprints[0],
+// cell i * 31 + j for tile (x-15+i, y-15+j)), another a state per cell: 0 free, 1 to propagate, 2 changed in this round, 100
+// fixed (the window's edge, tiles off the map, blocked or not the player's, ...). The footprint gets the target height and
+// state 1; then in rounds every state-1 cell becomes fixed and pulls its neighbours into range (PullNeighbour).
 
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
@@ -163,8 +89,7 @@ constexpr std::uint32_t kMarkBorder = 0x80000002;
 constexpr std::uint32_t kMarkEnd = 0x80000003;
 constexpr std::uint32_t kMarkDoor = 0x80000004;
 
-// The building type IsFreeSmallTowerSite and IsGoodStartPosition check: 0xf is the small tower, not the
-// castle (0x12); kept as the original has it.
+// The building type IsFreeSmallTowerSite and IsGoodStartPosition check: the small tower, not the castle.
 constexpr std::uint32_t kStartSiteType = Value(B::SmallTower);
 constexpr std::uint32_t kModeCheck = 0;
 constexpr std::uint32_t kModePlace = 1;
@@ -176,14 +101,14 @@ constexpr std::uint32_t kEarthClasses = 10;
 // Ground requirements (CheckBuildingSite).
 enum class SiteGroup { kPlain, kEgyptian, kAsian, kMine };
 
-// Tile (x, y); the index wraps in 32 bits like the original's.
+// Tile (x, y) (wrapping).
 Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 std::uint32_t PlayerRace(CGameData* world, std::uint32_t player) {
     return static_cast<std::uint32_t>(world->players[player].race);
 }
 
-// Whether the type argument (a dword; all 32 bits are compared, as in the original) is one of `types`.
+// Whether the type argument (all 32 bits are compared) is one of `types`.
 bool IsType(std::uint32_t type, std::initializer_list<B> types) {
     for (const B candidate : types) {
         if (type == static_cast<std::uint32_t>(Value(candidate))) {
@@ -221,9 +146,8 @@ bool IsMine(std::uint32_t type) {
     return IsType(type, {B::CoalMine, B::IronMine, B::GoldMine, B::GemMine, B::SulfurMine, B::AmazonSulfurMine});
 }
 
-// The levelling window: cell [i][j] (index i * 31 + j) is tile
-// (x - 15 + i, y - 15 + j). The index may lie outside 0..960 for odd
-// layouts; the original's address arithmetic is the same.
+// The levelling window: cell [i][j] (index i * 31 + j) is tile (x - 15 + i, y - 15 + j). The index may lie outside 0..960 for
+// odd layouts.
 std::uint8_t& HeightCell(CGameData* world, std::int32_t cell) { return world->digger_footprints[0][cell]; }
 std::uint8_t& StateCell(CGameData* world, std::int32_t cell) { return world->digger_footprints[1][cell]; }
 std::uint8_t& HeightCell(CGameData* world, std::int32_t i, std::int32_t j) { return HeightCell(world, i * kGrid + j); }
@@ -268,11 +192,9 @@ S3RE_METHOD(0x004d99e0, CGameData::CheckBuildingSite);
 S3RE_METHOD(0x004da440, CGameData::PlanSiteLevelling);
 S3RE_METHOD(0x004dd280, CGameData::AddBuildingSite);
 
-// Purpose: Works out how the ground around a planned building has to be
-// levelled: the building's tiles get one height and the slopes around them
-// are evened out; returns how much earth that moves (0 if impossible).
-// Used for the placement preview and when a building site is placed.
-// CGameData::PlanSiteLevelling (0x4da440).
+// 0x4da440: Works out how the ground around a planned building has to be levelled: the building's tiles get one height and the
+// slopes around them are evened out; returns how much earth that moves (0 if impossible). Used for the placement preview and
+// when a building site is placed.
 std::uint32_t CGameData::PlanSiteLevelling(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player,
                                            std::uint32_t height) {
     std::memset(&StateCell(this, 0, 0), kCellFree, kGrid * kGrid);
@@ -359,10 +281,8 @@ std::uint32_t CGameData::PlanSiteLevelling(std::uint32_t x, std::uint32_t y, std
     return earth != 0 ? earth : 1;
 }
 
-// Purpose: Creates the record of a new construction site (a building with
-// buildup 1) at (x, y) for a player, with its two empty material piles
-// next to the door. Returns the building number, 0 if all are in use.
-// CGameData::AddBuildingSite (0x4dd280).
+// 0x4dd280: Creates the record of a new construction site (a building with buildup 1) at (x, y) for a player, with its
+// two empty material piles next to the door. Returns the building number, 0 if all are in use.
 std::uint32_t CGameData::AddBuildingSite(std::uint32_t x, std::uint32_t y, std::uint32_t player, std::uint32_t type) {
     std::uint32_t building = 1;
     while (buildings[building].owner != kNobody && building != kBuildingLimit) {
@@ -414,8 +334,7 @@ std::uint32_t CGameData::AddBuildingSite(std::uint32_t x, std::uint32_t y, std::
     b.trade = 0;
     b.ammunition = 0;
 
-    // The player's countdown (int32 +0x84), used as uint32 like the original: it counts down from 65535
-    // and restarts there once it reaches 60000.
+    // The player's countdown (used unsigned): it counts down from 65535 and restarts there once it reaches 60000.
     constexpr std::uint32_t kStampStart = 0xffff;
     constexpr std::uint32_t kStampRestart = 60000;
     std::uint32_t countdown = static_cast<std::uint32_t>(playerRecord.site_stamp);
@@ -546,11 +465,9 @@ struct Stake {
 
 }  // namespace
 
-// Purpose: Checks whether a player may put a building of a type at (x, y)
-// and how much levelling it needs (the size of the placement-preview
-// marks); with mode 1 it also places the construction site. Used by the
-// placement preview, the build command and the computer players.
-// CGameData::CheckBuildingSite (0x4d99e0).
+// 0x4d99e0: Checks whether a player may put a building of a type at (x, y) and how much levelling it needs (the size of
+// the placement-preview marks); with mode 1 it also places the construction site. Used by the placement preview, the
+// build command and the computer players.
 std::uint32_t CGameData::CheckBuildingSite(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player,
                                            std::uint32_t mode) {
     std::uint32_t owner = player;
@@ -744,18 +661,15 @@ std::uint32_t CGameData::CheckBuildingSite(std::uint32_t x, std::uint32_t y, std
 S3RE_METHOD(0x00508420, CGameData::IsFreeSmallTowerSite);
 S3RE_METHOD(0x005081a0, CGameData::IsGoodStartPosition);
 
-// Purpose: Whether a player's castle could stand at (x, y) on land nobody
-// owns yet; used when the start positions are chosen (0x5074b0). It checks the small tower's footprint
-// (type 0xf), not the castle's. CGameData::IsFreeSmallTowerSite (0x508420).
+// 0x508420: Whether a player's castle could stand at (x, y) on land nobody owns yet; used when the start positions are
+// chosen. It checks the small tower's footprint (type 0xf), not the castle's.
 std::uint32_t CGameData::IsFreeSmallTowerSite(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     return this->CheckBuildingSite(x, y, kStartSiteType, player, kModeUnowned + kModeCheck) != 0 ? 1 : 0;
 }
 
-// Purpose: Whether (x, y) is a good random start position for a player
-// (0x5074b0, "AddPlayerTowns"): a castle must fit on unowned land and the
-// surroundings must offer enough free land, grass, trees, stone and
+// 0x5081a0: Whether (x, y) is a good random start position for a player (CGameData::AddPlayerTowns, "AddPlayerTowns"):
+// a castle must fit on unowned land and the surroundings must offer enough free land, grass, trees, stone and
 // resources; the demands drop as the number of attempts grows.
-// CGameData::IsGoodStartPosition (0x5081a0).
 std::uint32_t CGameData::IsGoodStartPosition(std::uint32_t player, std::uint32_t x, std::uint32_t y,
                                              std::uint32_t attempts) {
     if (this->CheckBuildingSite(x, y, kStartSiteType, player, kModeUnowned + kModeCheck) == 0) {

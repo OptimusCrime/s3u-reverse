@@ -1,54 +1,4 @@
-// Goods piles changed by settler jobs (UpdateSettlers callees, package B).
-//
-// Pile kinds (Pile::art, PileKind in enums.h): 0 storehouse, 0xfc trade
-// ring, 0xfd order (a building's input), 0xfe dropped, 0xff output.
-//
-// CGameData::SetPileGood (0x005061b0): (pile, good): the pile (an empty
-//   pile record, kept in its area's list of empty piles +0x8) leaves that
-//   list, gets the goods type `good` (byte +0x0) and goes to the head of
-//   its area's list for that goods type (area = the area word of the
-//   pile's tile). The unlink does not look at the old goods type: a pile
-//   without a previous link is assumed to be the empty list's head. EAX =
-//   area * 0x170 + the new goods byte (the original's index arithmetic;
-//   one caller tail-returns it). ret 8. Callers: MakePileEmpty's
-//   counterpart in 0x4dfb40, 0x5052c0, TakeGoodFromPile 0x505820,
-//   ResetSettlerToIdle 0x50cf50.
-// CGameData::DropGoodNear (0x005046b0): (good, amount, x, y): puts
-//   `amount` units of a goods type on the ground near (x, y). Walks the
-//   offset table (entries 0..9999, nearest first) while units are left:
-//   (1) a tile on the map holding a pile (no building flag) of the same
-//   goods type, kind 0xfe (dropped goods) and fewer than 8 units takes as
-//   many as fit up to 8; a pile whose units were all leaving (amount ==
-//   leaving, so it was out of its area's goods list) goes back to the head
-//   of that list first. (2) From entry 37 on (the tiles of radius 3 and
-//   more), if units are left, the tile of entry i - 37 gets a new pile
-//   (CreatePile kind 0xfe) with all remaining units if it is on the map,
-//   without flags 0x0f, settler, pile/building number, with a walk region,
-//   and none of its six neighbours holds a pile or building. Each change
-//   adds the units to the goods counter of the owner of the pile's tile
-//   (AddPlayerCounter). Units that find no place within 10,000 entries are
-//   lost. EAX: callers don't use it. ret 0x10.
-// CGameData::TakeGoodFromPile (0x00505820): (pile): one reserved unit is
-//   taken: leaving (+0x2) and amount (+0x1) -= 1. A storehouse pile (kind 0)
-//   that is now empty with nothing coming becomes an empty pile
-//   (MakePileEmpty) and gets back the goods type of its storehouse
-//   (PileNeighbourBuildingByteE, SetPileGood; not if that is 0xff); an
-//   empty dropped pile (kind 0xfe) is removed from its tile
-//   (RemovePileFromTile). EAX = the last callee's, else world + pile * 14
-//   (callers use AL at most). ret 4.
-// CGameData::StealGoodFromPile (0x00505c20): (pile): a thief takes one unit
-//   (PileIncAmountLeaving, TakeGoodFromPile). Nothing on the pile: AL = 0.
-//   Per kind, when no unit is free (amount - leaving <= 0): storehouse
-//   kinds (0..0x32) and output piles cancel the first settler fetching
-//   from the pile's tile (jobs CarrierWalkToPile, CarrierAtPile,
-//   CarrierPickUp, 76, 77, CarrierWalkToTool, CarrierTakeTool; with nothing
-//   leaving: AL = 1 for kinds 0..0x32, 0 for output piles, and nothing is
-//   taken); trade ring piles (only the low nibble of leaving counts) cancel
-//   the first donkey with job 307/308 there, or take back his second unit
-//   (PileDecAmountLeaving); order piles refuse (DebugLog "OrderPile nix mehr
-//   frei!", AL = 0); dropped piles cancel a fetcher if units are leaving.
-//   Kinds 0x33..0xfb: AL = 1, nothing happens. ret 4.
-// All thiscall (ECX = world).
+// Goods piles changed by settler jobs.
 
 #include "game/debug_log.h"
 #include "game/enums/goods.h"
@@ -88,11 +38,10 @@ constexpr std::uint8_t kTileFlagsNoNewPile = 0x0f;
 // (the high one counts arrivals, see settler_idle.cpp).
 constexpr std::uint8_t kTradeRingLeavingMask = 0x0f;
 
-// The tile a pile lies on (32-bit arithmetic of the original).
+// The tile a pile lies on.
 Tile& PileTile(CGameData* world, const Pile& pile) { return TileAtOffset(world, TileOffset(pile.x, pile.y)); }
 
-// Puts `pile` at the head of the list whose head word is `head` (next, the
-// old head's previous, previous, head: the original's order).
+// Puts `pile` at the head of the list whose head word is `head`.
 void PushFront(CGameData* world, std::uint32_t pile, std::uint16_t& head) {
     Pile& p = world->piles[pile];
     const std::uint16_t first = head;
@@ -106,8 +55,8 @@ void PushFront(CGameData* world, std::uint32_t pile, std::uint16_t& head) {
 
 }  // namespace
 
-// Purpose: An empty pile slot (e.g. a building's output place) gets a goods type again: it moves from
-// its area's list of empty piles to the list of piles of that goods type, where carriers look.
+// 0x5061b0: An empty pile slot (e.g. a building's output place) gets a goods type again: it moves from its area's list
+// of empty piles to the list of piles of that goods type, where carriers look.
 void CGameData::SetPileGood(std::uint32_t pile, std::uint32_t good) {
     Pile& p = piles[pile];
     const std::uint32_t area = PileTile(this, p).area;
@@ -123,8 +72,6 @@ void CGameData::SetPileGood(std::uint32_t pile, std::uint32_t good) {
         piles[p.next].prev = p.prev;
     }
     p.good = Truncated<Good>(good);
-    // The original reads the head through the argument's low byte and writes
-    // it through the stored goods byte (the same index).
     const std::uint16_t head = record.piles_by_goods[good & 0xff];
     p.next = head;
     if (head != 0) {
@@ -161,13 +108,12 @@ std::uint32_t AddToDroppedPile(CGameData* world, std::uint32_t good, std::uint32
         return 0;
     }
     world->AddPlayerCounter(PileTile(world, p).owner, good, kPileFull - had);
-    const std::uint32_t now = p.amount;  // read again after the call, as the original
+    const std::uint32_t now = p.amount;
     p.amount = kPileFull;
     return remaining + now - kPileFull;
 }
 
-// 0x5046b0, part (2): whether a new dropped pile may go on the tile at
-// (nx, ny): on the map, free of flags 0x0f, settlers, piles and buildings,
+// Whether a new dropped pile may go on the tile at (nx, ny): on the map, free of flags 0x0f, settlers, piles and buildings,
 // with a walk region, and no pile or building on its six neighbours.
 bool CanPlaceNewPile(CGameData* world, std::uint32_t nx, std::uint32_t ny) {
     if (world->IsOnMap(nx, ny) == 0) {
@@ -192,9 +138,9 @@ bool CanPlaceNewPile(CGameData* world, std::uint32_t nx, std::uint32_t ny) {
 
 }  // namespace
 
-// Purpose: Puts goods on the ground near a place (e.g. what a settler carried when it lost its job, or
-// what is left of a destroyed building): first onto nearby dropped piles of the same goods, then as new
-// piles on free tiles further out.
+// 0x5046b0: Puts goods on the ground near a place (e.g. what a settler carried when it lost its job, or what is left of
+// a destroyed building): first onto nearby dropped piles of the same goods, then as new piles on free tiles further
+// out.
 void CGameData::DropGoodNear(std::uint32_t good, std::uint32_t amount, std::uint32_t x, std::uint32_t y) {
     std::uint32_t remaining = amount;
     for (std::uint32_t i = 0; remaining != 0 && i < kOffsetEntries; ++i) {
@@ -221,8 +167,8 @@ void CGameData::DropGoodNear(std::uint32_t good, std::uint32_t amount, std::uint
     }
 }
 
-// Purpose: A settler takes one unit from a pile it had reserved: the pile shrinks; an empty storehouse
-// pile is kept (and gets its storehouse's goods type back), an empty pile on the ground goes away.
+// 0x505820: A settler takes one unit from a pile it had reserved: the pile shrinks; an empty storehouse pile is kept
+// (and gets its storehouse's goods type back), an empty pile on the ground goes away.
 void CGameData::TakeGoodFromPile(std::uint32_t pile) {
     Pile& p = piles[pile];
     p.leaving = static_cast<std::uint8_t>(p.leaving - 1);
@@ -232,7 +178,6 @@ void CGameData::TakeGoodFromPile(std::uint32_t pile) {
             return;
         }
         const std::uint32_t goods = PileNeighbourBuildingByteE(pile);
-        // The original keeps the goods byte in the low byte of its argument slot.
         const std::uint32_t argument = (pile & 0xffffff00u) | (goods & 0xff);
         if ((goods & 0xff) == Value(Good::Empty)) {
             MakePileEmpty(pile);
@@ -294,13 +239,13 @@ void CancelFirstTradeRingFetcher(CGameData* world, std::uint32_t pile) {
 
 }  // namespace
 
-// Purpose: A thief takes one unit from a pile. If every unit is already promised to a carrier, the
-// first carrier on its way there is sent back idle; a building's order pile that is fully promised
-// can't be robbed. Returns whether the theft worked (AL).
+// 0x505c20: A thief takes one unit from a pile. If every unit is already promised to a carrier, the first carrier on its way
+// there is sent back idle; a building's order pile that is fully promised can't be robbed. Returns whether the theft worked
+// (the low byte).
 std::uint32_t CGameData::StealGoodFromPile(std::uint32_t pile) {
     Pile& p = piles[pile];
     if (p.amount == 0) {
-        return (pile * 7u) & 0xffffff00u;  // the original's EAX: AL = 0
+        return (pile * 7u) & 0xffffff00u;
     }
     const std::int32_t free = static_cast<std::int32_t>(p.amount) - static_cast<std::int32_t>(p.leaving);
     const PileKind kind = p.art;

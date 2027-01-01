@@ -25,7 +25,7 @@ constexpr std::uint8_t kNoStage = 0xff;
 constexpr std::size_t kShares = 3;
 constexpr std::int32_t kShareStep = 5;  // one command moves a share by 5
 
-// 0x56a842..0x56a8cc: the stage for the population, or -1 when the shares
+// 0x56a842: the stage for the population, or -1 when the shares
 // stay as they are.
 std::int32_t NewStage(std::uint16_t population, std::uint8_t current) {
     const auto& stages = g_aiPopulationStages;

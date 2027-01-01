@@ -1,65 +1,13 @@
-// The spells that change the land (Volker\GodlyEvents.cpp): spells 0..3
-// transform the terrain around a spot, spell 4 puts stones on free land,
-// spell 30 (TreeCurse) plants trees. The terrain transform is also used by
-// UpdateEnvironment for a burning tree (object 0xf4, kind 32).
+// The spells that change the land: spells 0..3 transform the terrain around a spot, spell 4 puts stones on free land, spell
+// 30 (TreeCurse) plants trees. The terrain transform is also used by UpdateEnvironment for a burning tree (kind 32).
 //
-// CGameData::SpellTransformLand (0x00548340): (player, x, y, spell) spells
-//   0..3: HasManaForSpell; TransformTerrainAround(spell, x, y); paid if it
-//   changed a tile. ret 0x10.
-// CGameData::TransformTerrainAround (0x00548380): (kind, x, y) -> AL = a
-//   tile changed. Builds a TerrainGrid (below) of side g_spellGridSides[kind]
-//   (32) on its stack, placed around (x, y) and clamped to the map (signed;
-//   on a map smaller than the grid the origin becomes negative and the grid
-//   reaches before the map, as in the original). Per cell: the current
-//   terrain, and whether it may change (IsTransformableTerrain; never on the
-//   grid's border). Then for the first g_spellRingCounts[kind] ring offsets
-//   around the centre whose cell may change, SpreadTerrainTransform. Then
-//   every cell whose terrain changed is written back: redraw bit, bit 0x400
-//   of seen_object cleared on the first 7 ring offsets' tiles (IsOnMap), and
-//   per kind: 0 object cleared + UnblockTile, 1 UnblockTile, 2/3/32 object
-//   cleared unless the tile is blocked or holds a stone (0x73..0x7f). Kind
-//   3 finally calls WearPath on every grid tile of a building footprint.
-//   The stack probe 0x61ff50 is the CRT's _chkstk (8 KB of locals); ours
-//   gets the compiler's own. ret 0xc.
-// CGameData::SpreadTerrainTransform (0x00548760): (grid, gx, gy): a flood
-//   fill over the grid from (gx, gy) with the world's tile ring (world
-//   +0xdfdc48, indices +0xe07888) as its queue: the start becomes the
-//   kind's first terrain (NextTransformTerrain(0xff)); a neighbour (six
-//   directions, NeighbourX/Y) whose terrain can't border the current cell's
-//   (CanTerrainsBorder) and that may change becomes the next terrain of the
-//   chain and is queued; one that may not change (or was already done and
-//   still can't border) makes the whole fill fail, and the grid's terrain is
-//   restored. Works on a copy of the may-change marks (2 = done); only the
-//   start's mark in the grid is cleared. EAX not used. ret 0xc.
-// CGameData::IsTransformableTerrain (0x00548a10): (kind, terrain) -> AL:
-//   whether a kind may change this terrain (jump table 0x548b60 / index
-//   bytes 0x548b80); EAX's upper bytes are the caller's. ret 8.
-// CGameData::NextTransformTerrain (0x00548bb0): (grid, from, unused) -> AL:
-//   the next terrain of the grid kind's chain after `from` (0xff = start),
-//   0 if `from` isn't in it; the last terrain of kinds 0 and 1 is an
-//   assertion ("HILFE", GodlyEvents.cpp lines 588 / 598). ret 0xc.
-// CGameData::CanTerrainsBorder (0x00548d50): (grid, a, b) -> AL: whether
-//   terrain b may lie next to a (a pure table, the grid is not read). ret 0xc.
-// CGameData::SpellCreateStones (0x00548fb0): (player, x, y) spell 4: for
-//   each of the first g_spellRingCounts[4] (500) ring offsets: Random() &
-//   0xffff < 5000; then a tile on the map whose terrain and on-map
-//   neighbours' terrains are all transformable by kind 4, and whose first 19
-//   ring offsets' tiles are empty (no object, settler, building/pile, flags
-//   0x0f), gets a stone 0x73 + (Random() & 0xffff) * 11 / 65536, is blocked
-//   with its six neighbours (BlockTile), and gets two map effects (moving
-//   0xd0030 and stationary 0x60) starting rand() % 8 ticks later (the CRT's
-//   rand 0x61f802, not the simulation's Random). Paid if any stone was
-//   placed. ret 0xc.
-// CGameData::SpellTreeCurse (0x005492a0): (player, x, y) spell 30
-//   ("EventTreeCurse"): DebugLog of the offset count, then for the first
-//   g_spellRingCounts[30] (1000) ring offsets a tile on the map that is
-//   empty (object, building/pile, settler, flags 0x0d), whose 18
-//   neighbours up to two tiles away (read unchecked, as the original) have
-//   neither flag 0x01 nor 0x08 and whose terrain is of class 0x10 but not
-//   0x1c, gets object 0x54 (a young tree, see UpdateEnvironment), BlockTile
-//   and a stationary map effect 0x60 starting rand() % 8 ticks later.
-//   DebugLog of the count; paid if any. ret 0xc.
-// thiscall (ECX = world).
+// TransformTerrainAround works on a TerrainGrid placed around the spot and clamped to the map (on a map smaller than the grid
+// it reaches before the map, as in the original): from every ring offset that may change, SpreadTerrainTransform floods the
+// grid so that the new terrain and its surroundings can border each other through the kind's chain of terrains
+// (NextTransformTerrain, CanTerrainsBorder); a flood that can't make it fit is undone. Then the changed cells are written
+// back.
+//
+// The effects' delays use the C runtime's rand, not the simulation's generator.
 
 #include "game/environment/map_effects.h"
 #include "game/call.h"
@@ -103,8 +51,7 @@ constexpr U kChainStart = 0xff;  // NextTransformTerrain's "from" for the fill's
 
 }  // namespace
 
-// The grid of TransformTerrainAround, on its stack; SpreadTerrainTransform
-// gets a pointer to it.
+// The grid of TransformTerrainAround.
 constexpr std::int32_t kGridStride = 64;
 struct TerrainGrid {
     U kind;                                             // 0x0000
@@ -164,7 +111,6 @@ bool HasMana(CGameData* world, U player, U spell) { return (world->HasManaForSpe
 
 void Pay(CGameData* world, U player, U spell) { world->PayForSpell(player, spell); }
 
-// (The original also passes the world in ECX; NeighbourX/Y don't use it.)
 U NeighbourXOf(U x, U direction) { return NeighbourX(x, direction); }
 
 U NeighbourYOf(U y, U direction) { return NeighbourY(y, direction); }
@@ -174,8 +120,7 @@ bool OnMap(const CGameData* world, std::int32_t x, std::int32_t y) {
     return x >= 0 && x < size && y >= 0 && y < size;
 }
 
-// The tile at map (x, y) by the original's 32-bit address arithmetic (the
-// grid may reach before the map on maps smaller than it).
+// The tile at map (x, y), wrapping (the grid may reach before the map on maps smaller than it).
 Tile& TileAtMap(CGameData* world, std::int32_t x, std::int32_t y) {
     return TileAtOffset(world, TileOffset(static_cast<U>(x), static_cast<U>(y)));
 }
@@ -214,7 +159,7 @@ void AddStationaryEffect(CGameData* world, U x, U y, U delay, U kind) {
 
 // rand() % 8 with C's signed remainder (rand() is never negative).
 U EffectDelay() {
-    // Rand returns the dword unsigned; the remainder is the original's signed one.
+    // (signed remainder)
     return static_cast<U>(static_cast<int>(msvc6::Rand()) % static_cast<int>(kEffectDelays));
 }
 
@@ -231,10 +176,9 @@ std::int32_t GridOrigin(std::int32_t centre, std::int32_t half, std::int32_t lim
 
 }  // namespace
 
-// Purpose: Tells whether a land-changing spell (or the fire of a burning
-// tree) may change a tile of this terrain.
+// 0x548a10: Tells whether a land-changing spell (or the fire of a burning tree) may change a tile of this terrain.
 U CGameData::IsTransformableTerrain(U kind, U terrain) {
-    // 0x548a10, jump table 0x548b60 by kind.
+    // 0x548a10 by kind.
     switch (kind) {
     case kKindSwamp: return IsOneOf(terrain, {kTerrainClassSwamp, kTerrainSwampEdge, kTerrainSwampyGrass});
     case kKindSnow: return IsOneOf(terrain, {kTerrainClassSnow, kTerrainSnowEdge, kTerrainSnowyMountain});
@@ -253,12 +197,10 @@ U CGameData::IsTransformableTerrain(U kind, U terrain) {
     }
 }
 
-// Purpose: The terrain a tile gets when the transform reaches it from a
-// tile of terrain `from`: each kind changes the land along a chain (e.g.
-// swamp: grass in the middle, then grass-swamp edges).
+// 0x548bb0: The terrain a tile gets when the transform reaches it from a tile of terrain `from`: each kind changes the
+// land along a chain (e.g. swamp: grass in the middle, then grass-swamp edges).
 U CGameData::NextTransformTerrain(const TerrainGrid* grid, U from, U) {
-    // 0x548bb0, jump table 0x548d0c by kind. Each chain: start, then the
-    // terrain after each element; 0 for anything else.
+    // 0x548bb0 by kind. Each chain: start, then the terrain after each element; 0 for anything else.
     struct Chain {
         U start;
         U steps[3][2];
@@ -312,8 +254,8 @@ U CGameData::NextTransformTerrain(const TerrainGrid* grid, U from, U) {
     return 0;
 }
 
-// Purpose: Tells whether a tile of terrain b may lie next to one of terrain
-// a, so that the transform needs no edge between them.
+// 0x548d50: Tells whether a tile of terrain b may lie next to one of terrain a, so that the transform needs no edge
+// between them.
 U CGameData::CanTerrainsBorder(const TerrainGrid*, U a, U b) {
     // 0x548d50.
     switch (a) {
@@ -338,10 +280,9 @@ U CGameData::CanTerrainsBorder(const TerrainGrid*, U a, U b) {
     }
 }
 
-// Purpose: Spreads a terrain transform from one grid cell: the cell gets the
-// kind's main terrain and the land around it changes outwards as far as it
-// can, with edge terrains in between; if it would reach land that may not
-// change, the whole spread is undone.
+// 0x548760: Spreads a terrain transform from one grid cell: the cell gets the kind's main terrain and the land around
+// it changes outwards as far as it can, with edge terrains in between; if it would reach land that may not change, the
+// whole spread is undone.
 void CGameData::SpreadTerrainTransform(TerrainGrid* grid, U gx, U gy) {
     const std::size_t bytes = static_cast<U>(grid->side) * kGridStride;
     std::uint8_t marks[kGridStride * kGridStride];
@@ -371,8 +312,7 @@ void CGameData::SpreadTerrainTransform(TerrainGrid* grid, U gx, U gy) {
             const U ny = NeighbourYOf(cy, static_cast<U>(direction));
             const U next = nx * kGridStride + ny;
             std::uint8_t& mark = marks[next];
-            // A done neighbour that can't border this cell spoils the fill
-            // (0x54889c; the original then asks CanTerrainsBorder again).
+            // A done neighbour that can't border this cell spoils the fill.
             if (mark == kMarkDone && !CanBorder(this, grid, terrain[current], terrain[next])) {
                 failed = true;
                 continue;
@@ -405,8 +345,8 @@ void CGameData::SpreadTerrainTransform(TerrainGrid* grid, U gx, U gy) {
     }
 }
 
-// Purpose: Changes the terrain around a spot (a land spell, or the ground
-// around a burning tree): returns whether any tile changed.
+// 0x548380: Changes the terrain around a spot (a land spell, or the ground around a burning tree): returns whether any tile
+// changed.
 U CGameData::TransformTerrainAround(U kind, std::int32_t x, std::int32_t y) {
     TerrainGrid grid;
     grid.kind = kind;
@@ -429,8 +369,7 @@ U CGameData::TransformTerrainAround(U kind, std::int32_t x, std::int32_t y) {
         }
     }
 
-    // 0x5484c6: spread from the ring offsets around the centre (the count is
-    // re-read every step, as in the original).
+    // Spread from the ring offsets around the centre.
     for (std::int32_t i = 0; i < g_spellRingCounts[kind]; ++i) {
         const MapOffset& o = offsets[i];
         const std::int32_t gx = o.dx + grid.cx;
@@ -491,8 +430,7 @@ U CGameData::TransformTerrainAround(U kind, std::int32_t x, std::int32_t y) {
     return changed ? 1 : 0;
 }
 
-// Purpose: Spells 0..3: change the land around a spot (dry a swamp, melt
-// snow, turn land into desert, green a desert).
+// 0x548340: Spells 0..3: change the land around a spot (dry a swamp, melt snow, turn land into desert, green a desert).
 void CGameData::SpellTransformLand(U player, std::int32_t x, std::int32_t y, U spell) {
     if (!HasMana(this, player, spell)) {
         return;
@@ -503,7 +441,7 @@ void CGameData::SpellTransformLand(U player, std::int32_t x, std::int32_t y, U s
     }
 }
 
-// Purpose: Spell 4: puts stones on free land around a spot.
+// 0x548fb0: Spell 4: puts stones on free land around a spot.
 void CGameData::SpellCreateStones(U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::Spell4);
     if (!HasMana(this, player, kSpell)) {
@@ -570,8 +508,7 @@ void CGameData::SpellCreateStones(U player, std::int32_t x, std::int32_t y) {
 
 namespace {
 
-// SpellTreeCurse's neighbours up to two tiles away (tile steps in the
-// order of the original's tests at 0x549374..0x549451).
+// SpellTreeCurse's neighbours up to two tiles away (tile steps).
 constexpr std::int8_t kTreeCurseNeighbours[18][2] = {{1, 0},  {-1, 0},  {0, 1},   {0, -1},  {1, 1},  {-1, -1},
                                                      {2, 0},  {2, 1},   {2, 2},   {1, 2},   {0, 2},  {-1, 1},
                                                      {-2, 0}, {-2, -1}, {-2, -2}, {-1, -2}, {0, -2}, {1, -1}};
@@ -582,8 +519,7 @@ bool CanPlantCursedTree(CGameData* world, std::int32_t x, std::int32_t y) {
         (tile.flags & kTreeCurseBlockingFlags) != 0) {
         return false;
     }
-    // Unchecked reads, as in the original (near the edge they reach other
-    // world fields).
+    // Unchecked reads, as in the original (near the edge they reach other world fields).
     const U base = TileOffset(static_cast<U>(x), static_cast<U>(y));
     for (const auto& d : kTreeCurseNeighbours) {
         const U offset = base + static_cast<U>(d[0]) * kTileRowBytes + static_cast<U>(d[1]) * kTileBytes;
@@ -596,8 +532,8 @@ bool CanPlantCursedTree(CGameData* world, std::int32_t x, std::int32_t y) {
 
 }  // namespace
 
-// Purpose: Spell 30 ("TreeCurse"): plants young trees on free grass around a
-// spot, probably to block an enemy's building land.
+// 0x5492a0: Spell 30 ("TreeCurse"): plants young trees on free grass around a spot, probably to block an enemy's
+// building land.
 void CGameData::SpellTreeCurse(U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::TreeCurse);
     if (!HasMana(this, player, kSpell)) {

@@ -98,7 +98,7 @@ S3RE_FUNCTION(0x0057abc0, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool);
 
 namespace {
 
-// 0x573074..0x573245: the commands when production is forced on.
+// 0x573074: the commands when production is forced on.
 void ForceOn(const std::uint16_t* player, const std::uint16_t* area) {
     const std::uint32_t coal = GoodsInArea(Value(Good::Coal), area);
     const std::uint32_t iron = GoodsInArea(Value(Good::Iron), area);
@@ -135,7 +135,7 @@ void ForceOn(const std::uint16_t* player, const std::uint16_t* area) {
     }
 }
 
-// 0x57330b..0x573530: the commands when it is switched off.
+// 0x57330b: the commands when it is switched off.
 void ForceOff(std::uint8_t player, const std::uint16_t* area, std::uint16_t race) {
     const auto set = [&](AreaCondition condition) { SetAreaCondition(player, area, condition.kind, condition.value); };
     for (AreaCondition condition :

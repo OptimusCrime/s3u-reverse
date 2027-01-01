@@ -1,64 +1,19 @@
-// Soldiers fighting (UpdateSettlers callee, package B).
+// Soldiers fighting. UpdateSoldier is only called for the soldier classes 1..3 (Swordsman, Bowman, Pikeman). Range / minimum
+// distance: swordsmen 1/1, pikemen 2/1, bowmen 13/6 (shooting from a tower 22/10).
 //
-// CGameData::UpdateSoldier (0x0050e9f0): (settler) -> EAX 1 if it attacked
-//   this step, else 0. Only called for the soldier classes 1..3 (table
-//   0x658f64: Swordsman, Bowman, Pikeman); range/minimum distance:
-//   swordsmen 1/1, pikemen 2/1, bowmen 13/6 (shooting from a tower, job
-//   140 (0x8c): 22/10). ret 4.
-//
-//   Phase 1 (attack), unless settler flag 0x20 is set: if
-//   IsOtherPlayerNear(x, y, range, owner), the offset table is walked from
-//   entry 1 while entry.distance <= range; the first entry with distance >=
-//   the minimum, on the map, holding a settler of another team (player
-//   +0xc) that is a valid target (soldier classes 1..9 or 20..29
-//   (0x14..0x1d: geologist, pioneer, mage); 10..19 (thief) at distance
-//   <= 7 or with its flag 0x10; class 99 (0x63, the tower guard type 37)
-//   or 41 (0x29, the parts of a seven-tile unit); a donkey (class 30) in
-//   job 309 (0x135) for swordsmen and pikemen), for a tower bowman of a
-//   computer player only on the tower owner's land, in an attackable job
-//   (idle and walking jobs, WalkToWork, the tower jobs 173/174 (0xad/0xae)
-//   for swordsmen (pikemen at distance 1), the seven-tile part's job 304
-//   (0x130), the geologist and pioneer work jobs 212/213/302/303, job 309
-//   for swordsmen and pikemen), is attacked:
-//   - job 142 (0x8e) (unless 174/140), attack animation by type and
-//     direction (offset entry's sector + 4), base damage by type
-//     (swordsmen 1/2/3: 10/14/20, with flag 0x4 15/21/30 and the counter *
-//     5 / 8; bowmen 1/2/3: 5/6/7 and an arrow (SpawnArrow; from a tower
-//     with an offset from the table 0x659738 by the slot byte); pikemen
-//     1/2/3: 4/5/6);
-//   - outside the own team's land: flag 0x2 doubles, 0x1 halves, then
-//     damage = (player +0x80 * damage + 0x80) / [0x730eec] (256);
-//     pikemen and seven-tile parts (class 41) take half, attacker flag
-//     0x8 3/4; at least 1;
-//   - a tower guard (173) queues event 4; a seven-tile part (job 304)
-//     hands the hit to the catapult nearby (FindNearbyOwnCatapult);
-//     notifications type 3; job 309 targets take no damage (-> 310,
-//     0x136); in campaigns computer players' soldiers take half again;
-//   - health (+3) >= damage: health -= damage. Otherwise the target dies:
-//     towers (guard 173 / garrison 174) are captured when empty (garrison
-//     list +0x8 empty: the building's soldiers are cleared, its land
-//     re-owned from the layout table 0x6aa170 via ClearTileOwner 0x51b640
-//     / SetOwnerOfFreeTile, RecalculateTerritory 0x519a90, the attacker
-//     moves in; events, notifications 7/8, DebugLogs), else the target
-//     gets job 175 (0xaf); a catapult (type 41, seven tiles) is freed with
-//     its parts and a MapEffectTable::Spawn_544f80; others die (event 1,
-//     RemoveSettlerFromLists, job 54 (0x36), animation 70 (0x46)).
-//   Phase 2 (approach), when nothing was attacked and the settler isn't
-//   in a tower job (174/140) or flag 0x20: within distance 18
-//   (IsOtherPlayerNear(x, y, 18, owner)), the first enemy (human players:
-//   another team; computer players: another team, unless both stand on
-//   their own team's land) that is a valid target in an attackable job
-//   (as above, the tower jobs for pikemen at any distance) gets the
-//   settler sent to a free neighbour tile of the same walk region next to
-//   it (bowmen closer than 8 to the target: next to the tile beside
-//   themselves away from it): SetSettlerTarget, job UnitWalk (53, 0x35),
-//   +0x1a = 0.
-//
-//   Not reproduced: other settler classes leave the minimum distance
-//   uninitialized; unknown attacker types leave the damage uninitialized;
-//   after a tower capture the original reads the offset entry indexed by
-//   the soldier count it left in its loop variable (no effect).
-// thiscall (ECX = world).
+// Phase 1 (attack), unless settler flag 0x20 is set: the offset table is walked up to the range; the first settler of
+// another team at least at the minimum distance that is a valid target in an attackable job (a tower bowman of a computer
+// player only hits on the tower owner's land) is attacked:
+// - base damage by type (swordsmen 1/2/3: 10/14/20, with flag 0x4 15/21/30 and the counter * 5 / 8; bowmen 5/6/7 and an
+//   arrow; pikemen 4/5/6);
+// - outside the own team's land: flag 0x2 doubles, 0x1 halves, then the player's soldier strength in 256ths; pikemen and
+//   seven-tile parts take half, attacker flag 0x8 3/4; at least 1;
+// - a tower guard queues event 4; a seven-tile part hands the hit to the catapult nearby; targets in job 309 take no damage;
+//   in campaigns computer players' soldiers take half again;
+// - a target without enough health dies: towers are captured when empty (the building's soldiers are cleared, its land
+//   changes owner, the attacker moves in), else the next one comes out; a catapult is freed with its parts.
+// Phase 2 (approach), when nothing was attacked and the settler isn't in a tower: the first enemy within distance 18 that is
+// a valid target gets the settler sent to a free neighbour tile next to it (bowmen closer than 8 go away from it).
 
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -147,7 +102,7 @@ Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAt
 
 std::int32_t Team(CGameData* world, std::uint32_t player) { return world->players[player].team; }
 
-// The class number of a settler's type (int32, as the original compares ranges of it).
+// The class number of a settler's type.
 std::int32_t ClassNumber(const Settler& s) { return Value(ClassOf(s)); }
 
 bool In(std::int32_t v, std::int32_t low, std::int32_t high) { return v >= low && v <= high; }
@@ -196,8 +151,7 @@ namespace {
 
 void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std::uint32_t victimNumber);
 
-// The attacker hits target `t` (offset entry `entry`); the caller returns 1.
-// 0x50ec6f..0x50f9f6 of UpdateSoldier.
+// The attacker hits target `t` (offset entry `entry`).
 void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapOffset& entry) {
     Settler& s = world->settlers[settler];
     // The direction towards the target: the entry's sector + 4 (mod 6).
@@ -210,7 +164,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
     }
 
     // 1. The hit by soldier type: attack animation and base damage; bowmen shoot an arrow.
-    std::uint32_t damage = 0;  // the original's is uninitialized for other types
+    std::uint32_t damage = 0;
     const Settler& e = world->settlers[t];
     const std::uint32_t tick = g_gameTick;
     auto* const effects = &world->map_effects;
@@ -222,10 +176,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
             s.counter = static_cast<std::uint16_t>((static_cast<std::uint32_t>(s.counter) * 5) / 8);
         }
     };
-    // An arrow from the soldier's place in its tower (table 0x659738: 12
-    // places per race and building, indexed by the slot byte of
-    // EnterBuildingSlot). The screen positions are computed in the
-    // original's order (target first).
+    // An arrow from the soldier's place in its tower (12 places per race and building, by the place EnterBuildingSlot gave it).
     auto towerArrow = [&]() {
         const std::uint32_t slot = s.slot;
         const std::uint32_t place = slot & 7;
@@ -246,7 +197,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
         const std::uint32_t toX = world->TileScreenX(ex, ey);
         const std::uint32_t fromY = world->TileScreenY(sx, sy) - kArrowHeight;
         const std::uint32_t fromX = world->TileScreenX(sx, sy);
-        // Bowmen 2 and 3 pass the target's tile as the arrow's start tile (the original's pushes).
+        // (Bowmen 2 and 3 pass the target's tile as the arrow's start tile.)
         effects->SpawnArrow(tick, fromX, fromY, fromTarget ? ex : sx, fromTarget ? ey : sy, toX, toY, ex, ey);
     };
     switch (s.art) {
@@ -556,7 +507,7 @@ bool ValidTarget(CGameData* world, const Settler& s, Settler& e, std::int32_t di
     return true;
 }
 
-// Whether the tile (tx, ty) lies on the map (the original's signed compares).
+// Whether the tile (tx, ty) lies on the map (signed).
 bool OnMapSigned(std::uint32_t tx, std::uint32_t ty, std::int32_t mapSize) {
     return static_cast<std::int32_t>(tx) >= 0 && static_cast<std::int32_t>(tx) < mapSize &&
            static_cast<std::int32_t>(ty) >= 0 && static_cast<std::int32_t>(ty) < mapSize;
@@ -660,7 +611,6 @@ void ApproachEnemy(CGameData* world, std::uint32_t settler) {
         // tile beside themselves away from it.
         std::uint32_t nearX = tx, nearY = ty;
         if (cls == kBowman && TileDistance(s.x, s.y, e.x, e.y) < kBowmanKeepAway) {
-            // Signed arithmetic on the int32 sector, as in the original.
             const std::uint32_t away = static_cast<std::uint32_t>((entry.sector + 3) % 6);
             nearX = NeighbourX(s.x, away);
             nearY = NeighbourY(s.y, away);
@@ -694,12 +644,11 @@ void ApproachEnemy(CGameData* world, std::uint32_t settler) {
 
 }  // namespace
 
-// Purpose: One step of a soldier: attack an enemy within reach (melee or arrows; killing it, or taking
-// an enemy tower when its last defender falls), otherwise walk towards an enemy nearby. Returns 1 if
-// it attacked.
+// 0x50e9f0: One step of a soldier: attack an enemy within reach (melee or arrows; killing it, or taking an enemy tower
+// when its last defender falls), otherwise walk towards an enemy nearby. Returns 1 if it attacked.
 std::uint32_t CGameData::UpdateSoldier(std::uint32_t settler) {
     Settler& s = settlers[settler];
-    std::int32_t range = 0, minimum = 0;  // minimum: uninitialized in the original for other classes
+    std::int32_t range = 0, minimum = 0;
     switch (ClassOf(s)) {
     case SettlerClass::Swordsman:
         range = kSwordsmanRange;

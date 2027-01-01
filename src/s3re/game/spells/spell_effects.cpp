@@ -1,27 +1,6 @@
-// The map effects shown for a cast spell.
-//
-// CGameData::SpawnSpellEffects (0x005474e0): (a1, x, y, a4, spell), a1 and
-//   a4 unused. Runs when a timed event of type 1 (the Effect table at
-//   world+0x36700, see UpdateEnvironment) comes due. x and y are clamped to
-//   0..size-1 (signed). Then, per spell (jump table 0x548044 / index bytes
-//   0x54808c), map effects are built with the make functions 0x543f70 (a
-//   stationary effect: screen x, screen y, kind), 0x543930 (moving: a0,
-//   screen x, screen y, x, y, graphics) and 0x543e80 (a0, screen x, screen
-//   y, x, y, graphics, 0xff) and added to the effect table (0x5445e0). Each
-//   make function gets g_gameTick + delay as its EDX (the effect's start
-//   tick). Screen positions are TileScreenX (0x519610) / TileScreenY
-//   (0x519640) of a tile; for AddFish and HalveResources (spells 7 and 8)
-//   some effects take the screen x of (x, y) but the screen y of an offset
-//   tile, as in the original. The effects per spell (Spell, enums.h) are in
-//   kSpells below (read off the push sequences). Spells 4, 6 (BurnTrees),
-//   18..23 (ConvertGoods / GodlyGoods of three races) and 26..29 show
-//   nothing. Delays and the moving effects' first argument are decimal; the
-//   effect kinds and graphics ids (0xd00xx: file 0xd, image xx) stay hex.
-//   ret 0x14; EAX not used (the caller overwrites it).
-//   The records' padding bytes come from the make functions' stack
-//   temporaries, in the original as in ours (a known difference without
-//   effect; the determinism trace and the emulator spec leave them out).
-// thiscall (ECX = world).
+// The map effects shown for a cast spell, run by a timed event (UpdateEnvironment). For AddFish and HalveResources some
+// effects take the screen x of (x, y) but the screen y of an offset tile, as in the original. Spells 4, 6 (BurnTrees),
+// 18..23 (ConvertGoods / GodlyGoods of three races) and 26..29 show nothing. Graphics ids: 0xd00xx = file 0xd, image xx.
 
 #include "game/environment/map_effects.h"
 #include "game/call.h"
@@ -44,9 +23,8 @@ using U = std::uint32_t;
 
 enum class Make : std::uint8_t { Stationary, Moving, Moving7 };
 
-// One effect: make function, start delay, first argument (moving kinds),
-// tile offsets for the screen x, the screen y and the tile arguments, and
-// the kind (stationary) or graphics id (moving).
+// One effect: make function, start delay, first argument (moving kinds), tile offsets for the screen x, the screen y and the
+// tile arguments, and the kind (stationary) or graphics id (moving).
 struct Step {
     Make make;
     std::uint8_t delay;
@@ -138,8 +116,8 @@ constexpr Steps kSpells[kSpellCount] = {
 
 }  // namespace
 
-// Purpose: Shows the visual effects of a spell that was cast at a spot (flashes, sparkles, rising
-// lights and the like, different per spell).
+// 0x5474e0: Shows the visual effects of a spell that was cast at a spot (flashes, sparkles, rising lights and the like,
+// different per spell).
 void CGameData::SpawnSpellEffects(U, std::int32_t x, std::int32_t y, U, U spell) {
     const auto size = static_cast<std::int32_t>(map_size);
     if (x < 0) {

@@ -1,36 +1,11 @@
-// Building the region and area numbers of a fresh map.
-//
-// CGameData::BuildRegionsAndAreas (0x0051a580): (), thiscall, ret 0; EAX =
-// mapSize (the last value the loops leave in EAX; CGameData::GenerateRandomMap returns
-// it, nobody reads it). Called at the end of CGameData::GenerateRandomMap (random maps)
-// and by the map loader 0x4fd540. Five passes over the map, each over
-// tile (x, y) at world+0x67444 + (x*0x300 + y)*24 with x and y in
-// [0, mapSize) (unsigned compares, mapSize at +0x2d2d0 re-read per step);
-// the first four passes run with y outer and x inner:
-//   1. every tile gets the temporary mark 0x10 in its flags (+0xa).
-//   2. walk regions: a marked tile that is not blocked (flag 0x01) starts a
-//      new walk region: id = FindFreeId256, in-use byte world+0xe114dc+id
-//      = 1, the start tile's mark cleared, FloodSetByte10MarkedTiles(x, y,
-//      id) (byte +0x10 of the connected marked tiles).
-//   3. every tile is marked again; a tile with terrain (+0x6) <= 7 (water)
-//      and object (+0x7) 0x0d..0x10 sets flag 0x80 on the 61 tiles of the
-//      offset table's entries 0..60 (world+0x110a588, int32 dx, dy; 16-byte
-//      stride) that are on the map (CGameData::IsOnMap). In this pass the
-//      outer loop is y too, the inner x.
-//   4. a marked, unblocked tile with an owner (+0x8 != 0xff) starts a new
-//      economy area: AllocArea(owner), the start's mark cleared,
-//      FloodAssignMarkedTiles(x, y, area, owner). Then (same tile, flags
-//      re-read) a still marked tile with terrain 5, 6 or 7 and no flag 0x80
-//      starts a water body: id = FindFreeId4096, in-use byte
-//      world+0xe115e4+id = 1, mark cleared, FloodMarkAreaTerrain5To7(x, y,
-//      id).
-//   5. every tile is marked again; then (y outer, x inner) a marked tile
-//      whose own tile and 18 tiles of the two rings around it are all
-//      unblocked and none of whose 19 tiles has terrain class 0x20 starts a
-//      wide region: id = FindFreeId8192, in-use byte world+0xe125e8+id = 1,
-//      mark cleared, FloodSetWord16RoomyTiles(x, y, id). The ring tiles are
-//      read even for x or y near 0 (two tiles before the map: other world
-//      fields), like the original.
+// Building the region and area numbers of a fresh map. Five passes over the map:
+// 1. every tile gets the temporary mark 0x10;
+// 2. walk regions: the connected unblocked tiles;
+// 3. water tiles with the objects 0x0d..0x10 set flag 0x80 on the 61 tiles around them;
+// 4. economy areas: the connected unblocked tiles of one owner; and water bodies: connected tiles of terrain 5..7 without
+//    flag 0x80;
+// 5. wide regions: connected tiles with no blocked tile and no terrain class 0x20 within two steps. The tiles around are read
+//    even for x or y near 0 (two tiles before the map: other world fields).
 
 #include "game/call.h"
 #include "game/enums/terrain.h"
@@ -144,9 +119,8 @@ bool HasRoomAround(CGameData* world, std::uint32_t tile) {
 
 }  // namespace
 
-// Purpose: After a map was loaded or generated, numbers its connected walkable regions, splits the
-// players' land into economy areas, numbers the lakes and seas, and numbers the wide open regions used by
-// path finding.
+// 0x51a580: After a map was loaded or generated, numbers its connected walkable regions, splits the players' land into
+// economy areas, numbers the lakes and seas, and numbers the wide open regions used by path finding.
 void CGameData::BuildRegionsAndAreas() {
     MarkAllTiles(this);
     ForEachTile(this, [&](std::uint32_t x, std::uint32_t y) {

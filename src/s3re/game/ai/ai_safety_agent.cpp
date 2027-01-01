@@ -42,7 +42,7 @@ std::uint32_t Random() { return g_aiWorld->Random(); }
 
 bool Has(std::uint32_t bits, int bit) { return ((bits >> bit) & 1) != 0; }
 
-// 0x5869d4..0x586bc3: the danger of one cell's buildings of the player
+// 0x5869d4: the danger of one cell's buildings of the player
 // (low / high dword of its building-type bitset), added to `sum`.
 void AddCellDanger(std::uint32_t low, std::uint32_t high, std::uint16_t race, std::int16_t& sum) {
     const AiPlayerSetup& setup = *g_aiPlayerSetup.get();

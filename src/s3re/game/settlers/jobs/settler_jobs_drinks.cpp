@@ -1,37 +1,18 @@
-// CGameData::UpdateSettlers (0x004e9670), job handlers 0x4f335a..0x4f5f6b of
-// the original (settler_jobs.h):
+// UpdateSettlers: geologists, pioneers, field and drink workers (settler_jobs.h).
 //
-// - The geologist (job GeologistWork 0xd4 / 0xd5): marks the resource of
-//   the tile it stands on with a sign object and tells the local player
-//   about finds.
-// - The pioneer (job PioneerWork 0x12e / 0x12f): takes the tile it stands
-//   on and encloses foreign land that its new border closes off (a wall
-//   walk around the blocked neighbour region, then a flood fill on
-//   tile_ring2).
-// - The rice farmer (0xe2..0xf2) and the winegrower (0xf3..0x104): look
-//   for a field to harvest or a spot to plant around their building's work
-//   point (the offset table), walk there, plant (MakeFieldTile) or
-//   harvest and bring the goods home.
-// - Three two-input workshops (0x105..0x122): the distiller (coal and rice
-//   -> rice liquor), the powder maker (coal and sulfur -> gunpowder) and
-//   the brewer (water and grain -> beer), and the charcoal burner
-//   (0x11a..0x127: five boards -> coal).
+// - The geologist (GeologistWork 0xd4 / 0xd5): marks the resource of the tile it stands on with a sign object and tells the
+//   local player about finds.
+// - The pioneer (PioneerWork 0x12e / 0x12f): takes the tile it stands on and encloses foreign land that its new border
+//   closes off (a wall walk around the blocked neighbour region, then a flood fill on tile_ring2).
+// - The rice farmer (0xe2..0xf2) and the winegrower (0xf3..0x104): look for a field to harvest or a spot to plant around
+//   their building's work point (the offset table), walk there, plant (MakeFieldTile) or harvest and bring the goods home.
+// - Three two-input workshops (0x105..0x122): the distiller (coal and rice -> rice liquor), the powder maker (coal and
+//   sulfur -> gunpowder) and the brewer (water and grain -> beer), and the charcoal burner (0x11a..0x127: five boards ->
+//   coal).
 //
-// Settler fields as used here: +0x15 slot (0 / 1 / 2: what the worker
-// carries out or in), +0x17 a step counter of the harvest animation, +0x10
-// (next) the search cursor into the offset table while it looks for a
-// field. Building +0x19 (kind_bytes[0]) counts the workers that started.
-//
-// Shared tails of other ranges, duplicated here: 0x4ece3b (StartWork),
-// 0x4f8f44 and 0x4ecf12 (StartWorkB), 0x4f73bb (ReleaseTileAndRepeat),
-// 0x4f8b7c (WaitForInputs).
-//
-// Frame slots: the handlers write the original's [esp+20h] / [esp+14h]
-// (search positions) and the low byte of [esp+58h] (0x12e); they are
-// mirrored into ctx.frame. No read here depends on another settler's
-// leftovers: the reads leaks2 lists in this range (0x4f3c0d slot 58,
-// 0x4f3f36.., 0x4f48b7.. slots 14/20) are loop artifacts or use only the
-// byte written in the same handler.
+// Settler fields as used here: +0x15 slot (0 / 1 / 2: what the worker carries out or in), +0x17 a step counter of the
+// harvest animation, +0x10 (next) the search cursor into the offset table while it looks for a field. Building +0x19
+// (kind_bytes[0]) counts the workers that started.
 
 #include "game/enums/objects.h"
 #include "game/enums/resources.h"
@@ -70,8 +51,7 @@ Tile& DoorTile(CGameData* world, const Building& b) { return TileAt(world, b.doo
 std::uint32_t OwnerOf(SettlerContext& ctx) { return ctx.settler.owner; }
 std::int32_t TeamOf(CGameData* world, std::uint32_t player) { return PlayerAt(world, player).team; }
 
-// The tile `dx`, `dy` from the one at `offset`, with the original's 32-bit
-// offset arithmetic.
+// The tile `dx`, `dy` from the one at `offset` (wrapping).
 Tile& TileNear(CGameData* world, std::uint32_t offset, std::int32_t dx, std::int32_t dy) {
     return TileAtOffset(world, offset + static_cast<std::uint32_t>(dx * static_cast<std::int32_t>(kTileRowBytes) +
                                                                    dy * static_cast<std::int32_t>(kTileBytes)));
@@ -82,7 +62,7 @@ JobResult StartWork(SettlerContext& ctx) {
     ++WorkBuilding(ctx).kind_bytes[0];
     SettlerTile(ctx).settler = 0;
     ctx.settler.next = 0;
-    ctx.settler.counter = 0;  // 0x4f91fb with DX = 0
+    ctx.settler.counter = 0;
     return JobResult::Next;
 }
 
@@ -147,7 +127,7 @@ struct GeologistSign {
     int raceA, raceB;          // reported only for these races (-1 = any)
 };
 
-// 0x4f335a..0x4f34f5: resource -> sign. Coal 0x11..0x1f, iron 0x21..0x2f,
+// 0x4f335a: resource -> sign. Coal 0x11..0x1f, iron 0x21..0x2f,
 // gold 0x31..0x3f, then two more kinds reported only for races 1 / 3 and 2 / 3.
 constexpr GeologistSign kSigns[] = {
     {0x11, 0x17, 0xe9, 0xe9, -1, -1}, {0x18, 0x1f, 0xea, 0xe9, -1, -1}, {0x21, 0x27, 0xeb, 0xeb, -1, -1},
@@ -169,14 +149,14 @@ std::uint32_t SignNotification(std::uint32_t found, bool deposit) {
     }
 }
 
-// 0xd4 (0x4f335a): the geologist examines its tile.
+// 0xd4: the geologist examines its tile.
 JobResult GeologistWork(SettlerContext& ctx) {
     CGameData* const world = ctx.world;
     ctx.settler.job = Job::GeologistDone;
     Anim(ctx, 0xd5);
     Tile& tile = SettlerTile(ctx);
     const std::uint32_t resources = tile.resources;
-    std::uint32_t found = 0;  // [esp+28h]
+    std::uint32_t found = 0;
     tile.object = kObjectSignNothing;
     for (const GeologistSign& s : kSigns) {
         if (resources < s.first || resources > s.last) {
@@ -193,7 +173,7 @@ JobResult GeologistWork(SettlerContext& ctx) {
         return JobResult::Next;
     }
     // Count the signs of the same kind within distance 4 (offset table from entry 1).
-    std::uint32_t count = 0;  // [esp+18h]
+    std::uint32_t count = 0;
     bool counted = false;
     if (world->offsets[1].distance <= 4) {
         counted = true;
@@ -235,7 +215,7 @@ JobResult GeologistWork(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0xd5 (0x4f376b) and 0x12f (0x4f3cf3): back to idle.
+// 0xd5 and 0x12f: back to idle.
 JobResult BackToIdle(SettlerContext& ctx) {
     ctx.settler.job = Job::UnitIdle;
     ctx.settler.counter = 0;
@@ -267,7 +247,7 @@ void TakeTile(SettlerContext& ctx, std::uint32_t x, std::uint32_t y, std::uint8_
     ctx.world->SetOwnerOfFreeTile(x, y, ctx.settler.owner);
 }
 
-// 0x4f3ad4..0x4f3cd6: flood fill from (x, y) over the takeable tiles.
+// 0x4f3ad4: flood fill from (x, y) over the takeable tiles.
 void FillEnclosure(SettlerContext& ctx, std::uint32_t x, std::uint32_t y, Tile& start) {
     CGameData* const world = ctx.world;
     world->tile_ring2[0].x = static_cast<std::uint16_t>(x);
@@ -288,7 +268,7 @@ void FillEnclosure(SettlerContext& ctx, std::uint32_t x, std::uint32_t y, Tile& 
             }
             Tile& t = TileAt(world, ex, ey);
             const std::uint8_t owner = t.owner;
-            ctx.frame.slot58 = (ctx.frame.slot58 & 0xffffff00u) | owner;  // byte [esp+58h]
+            ctx.frame.slot58 = (ctx.frame.slot58 & 0xffffff00u) | owner;
             if (SameTeam(ctx, owner)) {
                 continue;
             }
@@ -310,7 +290,7 @@ void FillEnclosure(SettlerContext& ctx, std::uint32_t x, std::uint32_t y, Tile& 
     }
 }
 
-// 0x4f398a..0x4f3ace: walks along the edge of the takeable region that
+// 0x4f398a: walks along the edge of the takeable region that
 // contains (nx, ny), starting towards the pioneer. True when the walk came
 // back to the start three times or turned six times in a row (the region
 // is enclosed); false when it met an edge it cannot pass.
@@ -347,7 +327,7 @@ bool RegionIsEnclosed(SettlerContext& ctx, std::uint32_t nx, std::uint32_t ny, s
     return true;
 }
 
-// 0x12e (0x4f37bd): the pioneer takes its tile and encloses cut-off land.
+// 0x12e: the pioneer takes its tile and encloses cut-off land.
 JobResult PioneerWork(SettlerContext& ctx) {
     CGameData* const world = ctx.world;
     ctx.settler.job = Job::PioneerDone;
@@ -390,9 +370,8 @@ JobResult PioneerWork(SettlerContext& ctx) {
 
 // ------------------------------------------------------------------ fields
 
-// The search of the rice farmer and the winegrower (0x4f3d53, 0x4f4471):
-// up to 50 offset-table entries from the settler's cursor (+0x10) around
-// the building's work point. 2 = a ripe field, 1 = a spot to plant.
+// The search of the rice farmer and the winegrower: up to 50 offset-table entries from the settler's cursor (+0x10)
+// around the building's work point. 2 = a ripe field, 1 = a spot to plant.
 struct FieldSearch {
     std::uint32_t margin;  // positions closer than this to the map edge are skipped
     std::uint8_t ripeFirst, ripeLast;
@@ -419,7 +398,7 @@ bool IsVineTerrain(std::uint8_t terrain) {
     return terrain == kTerrainGrass || terrain == kTerrainGrass24 || terrain == kTerrainField;
 }
 
-// 0x4f466b..0x4f487b / 0x4f4aee..0x4f4d0e: one of three rows of vine
+// 0x4f466b / 0x4f4aee: one of three rows of vine
 // plots around the tile is free of objects and buildings / piles.
 bool VineRowFree(CGameData* world, std::uint32_t offset) {
     auto empty = [&](std::int32_t dx, std::int32_t dy) {
@@ -455,8 +434,8 @@ JobResult SearchField(SettlerContext& ctx, const FieldSearch& s) {
         ctx.settler.counter = kWaitForInputs;
         return JobResult::Next;
     }
-    std::uint32_t found = 0;  // [esp+1Ch]
-    std::uint32_t tries = 0;  // [esp+18h]
+    std::uint32_t found = 0;
+    std::uint32_t tries = 0;
     std::uint32_t x = 0;
     std::uint32_t y = 0;
     while (found == 0 && tries < kSearchTries) {
@@ -528,7 +507,7 @@ constexpr FieldSearch kVineSearchParams{2,
                                         0xe8,
                                         &CanPlantVineAt};
 
-// 0xe6 (0x4f4097): plants rice on the settler's tile (a patch of seven tiles).
+// 0xe6: plants rice on the settler's tile (a patch of seven tiles).
 JobResult PlantRice(SettlerContext& ctx) {
     CGameData* const world = ctx.world;
     const std::uint32_t x = ctx.settler.x;
@@ -554,7 +533,7 @@ JobResult PlantRice(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0xf7 (0x4f4a19): plants a vine on the settler's tile.
+// 0xf7: plants a vine on the settler's tile.
 JobResult PlantVine(SettlerContext& ctx) {
     CGameData* const world = ctx.world;
     const std::uint32_t x = ctx.settler.x;
@@ -571,7 +550,7 @@ JobResult PlantVine(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0xeb (0x4f428d) / 0xfc (0x4f4dbb): at a ripe field: start harvesting.
+// 0xeb / 0xfc: at a ripe field: start harvesting.
 JobResult StartHarvest(SettlerContext& ctx, std::uint8_t first, std::uint8_t last, Job harvest, std::uint32_t animation,
                        Job walkHome) {
     const std::uint8_t object = SettlerTile(ctx).object;
@@ -585,7 +564,7 @@ JobResult StartHarvest(SettlerContext& ctx, std::uint8_t first, std::uint8_t las
     return JobResult::Next;
 }
 
-// 0xec (0x4f42db): two steps of rice harvest.
+// 0xec: two steps of rice harvest.
 JobResult HarvestRice(SettlerContext& ctx) {
     const std::uint8_t step = ++ctx.settler.second_unit;
     if (step == 1) {
@@ -601,7 +580,7 @@ JobResult HarvestRice(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0xfd (0x4f4e09): one step of vine harvest.
+// 0xfd: one step of vine harvest.
 JobResult HarvestVine(SettlerContext& ctx) {
     const std::uint8_t step = ++ctx.settler.second_unit;
     if (step != 1) {
@@ -613,7 +592,7 @@ JobResult HarvestVine(SettlerContext& ctx) {
     return ReturnHome(ctx);
 }
 
-// 0xee (0x4f4383) / 0xf0 (0x4f43a8): back at the rice farm.
+// 0xee / 0xf0: back at the rice farm.
 JobResult RiceEnter(SettlerContext& ctx) {
     ctx.world->MoveSettlerToBuildingTileA(ctx.number);
     ctx.settler.job = Job::RiceFarmerRest;
@@ -630,7 +609,7 @@ JobResult RiceArrive(SettlerContext& ctx) {
     return RiceEnter(ctx);
 }
 
-// 0x104 (0x4f4f4b): back in the winery.
+// 0x104: back in the winery.
 JobResult WineEnter(SettlerContext& ctx) {
     ctx.world->MoveSettlerToBuildingTileA(ctx.number);
     ctx.settler.job = Job::WinegrowerRest;
@@ -638,7 +617,7 @@ JobResult WineEnter(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0xff (0x4f4e5f): at the winery's door.
+// 0xff: at the winery's door.
 JobResult WineArrive(SettlerContext& ctx) {
     if (ctx.settler.slot == 0) {
         return WineEnter(ctx);
@@ -664,13 +643,13 @@ struct TwoInputWorkshop {
     std::uint32_t waitAnimation;
 };
 
-// 0x105.. (0x4f4f7c..0x4f52b8): coal and rice -> rice liquor.
+// 0x105..: coal and rice -> rice liquor.
 constexpr TwoInputWorkshop kDistiller{Job::DistillerTakeCoal, 0xf2, G::RiceLiquor, Job::DistillerTakeCoalAgain, 0xf6,
                                       Job::DistillerEndRound, 0xf5};
-// 0x10c.. (0x4f561a..0x4f5956): water and grain -> beer.
+// 0x10c..: water and grain -> beer.
 constexpr TwoInputWorkshop kBrewer{Job::BrewerTakeWater, 0xf9, G::Beer, Job::BrewerTakeWaterAgain, 0xfd,
                                    Job::BrewerEndRound,  0xfc};
-// 0x113.. (0x4f52cb..0x4f5607): coal and sulfur -> gunpowder.
+// 0x113..: coal and sulfur -> gunpowder.
 constexpr TwoInputWorkshop kPowderMaker{
     Job::PowderMakerTakeCoal, 0x100, G::Gunpowder, Job::PowderMakerTakeCoalAgain, 0x104,
     Job::PowderMakerEndRound, 0x103};
@@ -746,7 +725,7 @@ void ReserveFiveBoards(SettlerContext& ctx, std::uint32_t firstPile) {
     }
 }
 
-// 0x123 (0x4f5969).
+// 0x123.
 JobResult CharcoalCheck(SettlerContext& ctx) {
     const Building& b = WorkBuilding(ctx);
     if ((b.request_flags & kRequestInputs) == 0) {
@@ -763,8 +742,7 @@ JobResult CharcoalCheck(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0x11c (0x4f5abe) / 0x11f (0x4f5eb4): the first board goes in; smoke
-// rises from the building (MapEffects).
+// 0x11c / 0x11f: the first board goes in; smoke rises from the building (MapEffects).
 JobResult CharcoalFirstBoard(SettlerContext& ctx) {
     CGameData* const world = ctx.world;
     const std::uint32_t number = ctx.settler.building;
@@ -783,7 +761,7 @@ JobResult CharcoalFirstBoard(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0x127 (0x4f5ccb): the coal is done.
+// 0x127: the coal is done.
 JobResult CharcoalProduce(SettlerContext& ctx) {
     StoreProduct(ctx, G::Coal);
     const Building& b = WorkBuilding(ctx);
@@ -800,8 +778,8 @@ JobResult CharcoalProduce(SettlerContext& ctx) {
 
 }  // namespace
 
-// Purpose: The jobs of the geologist, the pioneer, the rice farmer, the
-// winegrower and the drink, gunpowder and charcoal workshops.
+// The jobs of the geologist, the pioneer, the rice farmer, the winegrower and the drink, gunpowder and charcoal
+// workshops.
 JobResult RunDrinkJobs(SettlerContext& ctx) {
     switch (static_cast<Job>(ctx.job)) {
     case Job::GeologistWork: return GeologistWork(ctx);

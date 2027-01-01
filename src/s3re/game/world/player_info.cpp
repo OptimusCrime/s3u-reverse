@@ -1,32 +1,5 @@
-// The player info table (g_playerInfo 0x7acfa8: 20 records of 0x44 bytes,
-// globals.h PlayerInfo), filled when a world has been built from a map.
-// Tests in player_info_tests.cpp.
-//
-// CGameData::InitPlayerInfo (0x004fd0d0): () thiscall on the world, no
-//   result; called by InitAfterMapLoad 0x4fd020 only. g_activePlayerCount
-//   (0x7acfa4, the active player count) = 0; then for each player p:
-//   record +0x00, +0x04 = 0; the name +0x08 = "" (std::string::operator=
-//   of the static "" inlined: a local string from it, assign(local, 0,
-//   npos), the local freed); then by the type of g_gameSettings'
-//   setup p (PlayerSetup 0x4351e0, the getter 0x49f350):
-//     1 (the local player): in multiplayer (IsMultiplayer 0x4318d0) the
-//       lobby's player name (0x5db260 into a local, network code called as
-//       the original; assign(name, 0, npos); the local destroyed: erase(0,
-//       npos) 0x407b10, _Tidy(true)); else text 0x900c1 (TextAddress
-//       0x5faaa0, language -1);
-//     3: "(" + the lobby name + ")" (0x408e50, 0x401c70; the temporaries
-//       destroyed in the original's order, one _Tidy(true) inlined);
-//     2 (computer): text 0x90053;
-//     other: the name stays "".
-//   A text that TextAddress doesn't have (null) assigns "" directly
-//   (assign_cstr_n 0x4021c0, once inlined); otherwise through a local as
-//   above. Then +0x18 = the world player's +0x0c (team), +0x1c = p,
-//   +0x20..+0x38 = 0; a playing player (its +0x00 non-zero) gets
-//   LogPlayerLandResources(p) 0x507f60, +0x88 = 1 and one more in
-//   g_activePlayerCount, any other +0x88 = 0. Last g_gameOutcome = -1.
-//
-// Status: verified (in-process test; emulator spec with the setups, lobby
-// names and texts probed, wip/logic-r4).
+// The player info table (g_playerInfo), filled when a world has been built from a map. A player's name is the lobby's or the
+// one from the texts; a computer player has the text's name; other kinds of players have none.
 
 #include "game/strings.h"
 #include "game/call.h"
@@ -65,7 +38,7 @@ const char* Text(std::uint32_t id) { return g_gfxData.get()->TextAddress(id, kCu
 std::string LobbyName(std::uint32_t player) { return SetupOf(player)->Name(); }
 
 void SetName(std::string* name, std::uint32_t player) {
-    const std::uint32_t type = SetupOf(player)->type;  // (the getter 0x49f350)
+    const std::uint32_t type = SetupOf(player)->type;  // (the getter GetMemberDword5C)
     if (type == kTypeLocalPlayer) {
         if ((g_gameSettings->IsMultiplayer() & 0xff) != 0) {
             *name = LobbyName(player);
@@ -83,9 +56,8 @@ void SetName(std::string* name, std::uint32_t player) {
 
 S3RE_METHOD(0x004fd0d0, CGameData::InitPlayerInfo);
 
-// Purpose: Fills the table of player names and values that the statistics
-// and the end-of-game screen show (human, lobby or computer names), and
-// counts the players taking part.
+// 0x4fd0d0: Fills the table of player names and values that the statistics and the end-of-game screen show (human,
+// lobby or computer names), and counts the players taking part.
 void CGameData::InitPlayerInfo() {
     g_activePlayerCount = 0;
     for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
