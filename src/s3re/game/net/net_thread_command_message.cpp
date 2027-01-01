@@ -39,7 +39,7 @@
 #include <cstring>
 
 // Our replacements called here.
-namespace s3re::game {}  // namespace s3re::game
+namespace s3re::game {}     // namespace s3re::game
 namespace s3re::tooling {}  // namespace s3re::tooling
 
 namespace s3re::game {
