@@ -165,8 +165,6 @@ S3RE_METHOD(0x00582400, ai::BlackBoardNote::ResetLinks);
 void ai::BlackBoardNote::ResetLinks() {
     flags = 0;
     type = 0;
-    unk0a = 0;
-    unk0c = 0;
     first_child = kNoNote;
     next_sibling = kNoNote;
     parent = kNoNote;

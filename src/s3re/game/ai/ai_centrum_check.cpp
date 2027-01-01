@@ -108,10 +108,7 @@ S3RE_METHOD(0x00560e00, CentrumCheckAgent::Run);
 
 // 0x560e00: Every 42nd run the computer player looks after its resource buildings (see above).
 void CentrumCheckAgent::Run() {
-    ++unk0a;
     ++waterworks_steps;
-    ++unk0e;
-    ++unk10;
     ++forester_steps;
     ++run_count;
     if (run_count < kRunsPerCheck) {

@@ -565,8 +565,6 @@ S3RE_GLOBAL(g_aiLandEvaluation, 0x7e3134, ai::AiLandEvaluation*);
 S3RE_GLOBAL(g_aiMarkBuildingTypesPending, 0x7312ac, std::uint32_t);
 // AI::CountPlayersTakingPart at the set-up (InitAiGlobals; no reader found).
 S3RE_GLOBAL(g_aiPlayersTakingPart, 0x7e02f0, std::uint32_t);
-// Cleared by InitAiGlobals; no other access found.
-S3RE_GLOBAL(g_aiUnk7e340c, 0x7e340c, std::uint32_t);
 // Per player a std::vector<u32> of the settler ids of its catapults (filled
 // by AI::Census::CountSettlers 0x55b880, read by AI::Army::AttackEnemyCatapults
 // 0x593180; emptied by AI_ResetAgentData). Was g_aiAgentVectors.

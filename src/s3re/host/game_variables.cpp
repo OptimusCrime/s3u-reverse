@@ -146,7 +146,6 @@ constinit const GameVariable<std::uint8_t> g_aiPlayerNumber{0x7e2eb8};  // raw-o
 constinit const GameVariable<ai::ComputerPlayer*> g_aiPlayer{0x7e3130};  // raw-ok
 constinit const GameVariable<ai::AiLandEvaluation*> g_aiLandEvaluation{0x7e3134};  // raw-ok
 constinit const GameVariable<CGameData*> g_aiWorld{0x7e3408};  // raw-ok
-constinit const GameVariable<std::uint32_t> g_aiUnk7e340c{0x7e340c};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_aiMilitaryResetRequest{0x7e3410};  // raw-ok
 constinit const GameVariable<std::uint16_t> g_aiMapSizeY{0x7e3412};  // raw-ok
 constinit const GameVariable<std::uint16_t> g_aiMapSizeX{0x7e3414};  // raw-ok
@@ -331,8 +330,7 @@ static_assert(sizeof(void*) != 4 || 0x7e2eb4 + sizeof(decltype(g_aiPlayerSetup.g
 static_assert(sizeof(void*) != 4 || 0x7e2eb8 + sizeof(decltype(g_aiPlayerNumber.get())) <= 0x7e3130, "g_aiPlayerNumber overlaps g_aiPlayer");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e3130 + sizeof(decltype(g_aiPlayer.get())) <= 0x7e3134, "g_aiPlayer overlaps g_aiLandEvaluation");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e3134 + sizeof(decltype(g_aiLandEvaluation.get())) <= 0x7e3408, "g_aiLandEvaluation overlaps g_aiWorld");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e3408 + sizeof(decltype(g_aiWorld.get())) <= 0x7e340c, "g_aiWorld overlaps g_aiUnk7e340c");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e340c + sizeof(decltype(g_aiUnk7e340c.get())) <= 0x7e3410, "g_aiUnk7e340c overlaps g_aiMilitaryResetRequest");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e3408 + sizeof(decltype(g_aiWorld.get())) <= 0x7e3410, "g_aiWorld overlaps g_aiMilitaryResetRequest");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e3410 + sizeof(decltype(g_aiMilitaryResetRequest.get())) <= 0x7e3412, "g_aiMilitaryResetRequest overlaps g_aiMapSizeY");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e3412 + sizeof(decltype(g_aiMapSizeY.get())) <= 0x7e3414, "g_aiMapSizeY overlaps g_aiMapSizeX");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e3414 + sizeof(decltype(g_aiMapSizeX.get())) <= 0x7e37c8, "g_aiMapSizeX overlaps g_aiMilitaryQueue");  // raw-ok
@@ -565,7 +563,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_aiPlayer", g_aiPlayer.original(), reinterpret_cast<std::uint8_t*>(g_aiPlayer.address()), sizeof(decltype(g_aiPlayer.get())), 4, WidenOf<decltype(g_aiPlayer.get())>()},
         {"g_aiLandEvaluation", g_aiLandEvaluation.original(), reinterpret_cast<std::uint8_t*>(g_aiLandEvaluation.address()), sizeof(decltype(g_aiLandEvaluation.get())), 4, WidenOf<decltype(g_aiLandEvaluation.get())>()},
         {"g_aiWorld", g_aiWorld.original(), reinterpret_cast<std::uint8_t*>(g_aiWorld.address()), sizeof(decltype(g_aiWorld.get())), 4, WidenOf<decltype(g_aiWorld.get())>()},
-        {"g_aiUnk7e340c", g_aiUnk7e340c.original(), reinterpret_cast<std::uint8_t*>(g_aiUnk7e340c.address()), sizeof(decltype(g_aiUnk7e340c.get())), sizeof(decltype(g_aiUnk7e340c.get())), nullptr},
         {"g_aiMilitaryResetRequest", g_aiMilitaryResetRequest.original(), reinterpret_cast<std::uint8_t*>(g_aiMilitaryResetRequest.address()), sizeof(decltype(g_aiMilitaryResetRequest.get())), sizeof(decltype(g_aiMilitaryResetRequest.get())), nullptr},
         {"g_aiMapSizeY", g_aiMapSizeY.original(), reinterpret_cast<std::uint8_t*>(g_aiMapSizeY.address()), sizeof(decltype(g_aiMapSizeY.get())), sizeof(decltype(g_aiMapSizeY.get())), nullptr},
         {"g_aiMapSizeX", g_aiMapSizeX.original(), reinterpret_cast<std::uint8_t*>(g_aiMapSizeX.address()), sizeof(decltype(g_aiMapSizeX.get())), sizeof(decltype(g_aiMapSizeX.get())), nullptr},

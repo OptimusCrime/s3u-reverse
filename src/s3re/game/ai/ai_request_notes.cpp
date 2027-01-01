@@ -51,7 +51,7 @@ void ai::HouseGroundRequestNote::Init(std::uint32_t buildingType, std::uint32_t 
     building_type = static_cast<std::uint16_t>(buildingType);
     this->x = static_cast<std::uint16_t>(x);
     this->y = static_cast<std::uint16_t>(y);
-    value22 = kNoValue;
+    search_radius = kNoValue;
     state = kNoValue;
     reports = kNoValue;
     spiral.SetSize(g_aiMapSizeX, g_aiMapSizeY);
@@ -68,9 +68,6 @@ void ai::HouseGroundRequestNote::Init(std::uint32_t buildingType, std::uint32_t 
 ai::BlackBoardNote::BlackBoardNote() = default;
 ai::BlackBoardNote::~BlackBoardNote() noexcept(false) = default;
 
-void BlackBoardNote::Unknown2(std::uint32_t /*value*/) {}
-void BlackBoardNote::Unknown3(std::uint32_t /*value*/) {}
-
 S3RE_METHOD(0x0057ab20, ai::LocalWareRequestNote::LocalWareRequestNote);
 S3RE_METHOD(0x00578760, ai::HouseRequestNote::HouseRequestNote);
 S3RE_METHOD(0x00565470, ai::DoBuildHouseNote::DoBuildHouseNote);
@@ -85,25 +82,25 @@ ai::LocalWareRequestNote::LocalWareRequestNote(std::uint32_t buildingType, std::
 
 // What a house request and a build order have in common.
 ai::TrackedRequestNote::TrackedRequestNote(NoteType type, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
-                                           std::uint32_t value) {
+                                           std::uint32_t radius) {
     Init(Value(type));
     building_type = static_cast<std::uint16_t>(buildingType);
     this->x = static_cast<std::uint16_t>(x);
     this->y = static_cast<std::uint16_t>(y);
-    value22 = static_cast<std::uint16_t>(value);
+    search_radius = static_cast<std::uint16_t>(radius);
     state = 0;
     reports = 0;
 }
 
 // 0x578760: A building request (made by the build-house agent from its order).
 ai::HouseRequestNote::HouseRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
-                                       std::uint32_t value)
-    : TrackedRequestNote(NoteType::HouseRequest, buildingType, x, y, value) {}
+                                       std::uint32_t radius)
+    : TrackedRequestNote(NoteType::HouseRequest, buildingType, x, y, radius) {}
 
 // 0x565470: An order to build a house (e.g. a small tower to expand the land).
 ai::DoBuildHouseNote::DoBuildHouseNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
-                                       std::uint32_t value)
-    : TrackedRequestNote(NoteType::DoBuildHouse, buildingType, x, y, value) {}
+                                       std::uint32_t radius)
+    : TrackedRequestNote(NoteType::DoBuildHouse, buildingType, x, y, radius) {}
 
 ai::HouseGroundRequestNote::HouseGroundRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
                                                    std::uint32_t radius) {

@@ -224,7 +224,7 @@ void ai::AiArmyState::Reset() {
     start_attack_calls = 0;
     disband_steps = kUnk504;
     recruit_steps = kUnk50c;
-    for (std::uint32_t* value : {&settler_census_steps, &building_census_steps, &unk518}) {
+    for (std::uint32_t* value : {&settler_census_steps, &building_census_steps, &unused_steps}) {
         *value = kFar;
     }
     rebuild_steps = 0;

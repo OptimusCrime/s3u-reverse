@@ -42,14 +42,11 @@ BlackBoardAgent::~BlackBoardAgent() noexcept(false) = default;
 void BlackBoardAgent::TakeNote(BlackBoardNote* /*note*/) {}
 std::uint32_t BlackBoardAgent::WorkOnNote(BlackBoardNote* /*note*/) { return 0; }
 std::uint32_t BlackBoardAgent::IsBusy() { return 0; }
-void BlackBoardAgent::Unknown6(std::uint32_t /*a*/, std::uint32_t /*b*/) {}
 std::uint32_t BlackBoardAgent::WantsToRun() { return 0; }
 void BlackBoardAgent::Run() {}
 void BlackBoardAgent::NoteReported(BlackBoardNote* /*parent*/, BlackBoardNote* /*note*/, std::uint32_t /*result*/,
                                    std::uint32_t /*value*/) {}
 std::uint32_t BlackBoardAgent::Execute(BlackBoardNote* /*note*/) { return 0; }
-void BlackBoardAgent::Unknown11(std::uint32_t /*value*/) {}
-void BlackBoardAgent::Unknown12(std::uint32_t /*value*/) {}
 
 std::uint16_t DoBuildHouseAgent::GetNoteTypes(std::uint16_t* types) {
     return WriteOneType(types, NoteType::DoBuildHouse);
@@ -66,10 +63,5 @@ std::uint16_t LocalWareRequestAgent::GetNoteTypes(std::uint16_t* types) {
 
 void HouseGroundRequestAgent::TakeNote(BlackBoardNote* note) { TakeAsHandler(*this, note); }
 void LocalWareRequestAgent::TakeNote(BlackBoardNote* note) { TakeAsHandler(*this, note); }
-
-void EconomyAgent::Unknown11(std::uint32_t value) {
-    BlackBoardAgent::Unknown11(value);
-    unk14[0] = 0;
-}
 
 }  // namespace s3re::game

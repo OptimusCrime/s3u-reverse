@@ -108,7 +108,7 @@ void ai::AiAgentData::CountSettlers() {
         step = 0;
         first = static_cast<std::int32_t>(cursor + 1);
         end = static_cast<std::int32_t>(g_aiMapWorld.get()->settler_high_water + 1);
-        unk002 = 1;
+        strength_outdated = 1;
         settlers_counted = 1;
         break;
     default:
@@ -127,7 +127,7 @@ void ai::AiAgentData::CountSettlers() {
         step = 0;
         ClearCounts(this);
         first = 1;
-        unk002 = 1;
+        strength_outdated = 1;
         end = static_cast<std::int32_t>(g_aiMapWorld.get()->settler_high_water + 1);
         settlers_counted = 1;
         defined = true;

@@ -65,7 +65,6 @@ void ai::ComputerPlayer::InitAiGlobals() {
     g_aiMarkBuildingTypesPending = 1;
     const std::uint32_t players = AI_CountPlayersTakingPart();
     g_aiPlayersTakingPart = players;
-    g_aiUnk7e340c = 0;
 }
 
 // 0x596330: Writes the computer players' military orders, census and army state into a savegame.

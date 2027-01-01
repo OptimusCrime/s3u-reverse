@@ -86,18 +86,13 @@ constexpr std::uint16_t kNoteDispatched = 0x0001;  // set before the note goes t
 constexpr std::uint16_t kNoteTaken = 0x0002;
 constexpr std::uint16_t kNoteActive = 0x0004;  // in ComputerPlayer::active_notes
 
-#pragma pack(push, 1)
 struct BlackBoardNote {
     BlackBoardNote();                           // 0x5801b0
     virtual ~BlackBoardNote() noexcept(false);  // 0x565590
-    virtual void Unknown2(std::uint32_t value);
-    virtual void Unknown3(std::uint32_t value);
 
     std::uint16_t flags;         // 0x04 kNote* bits
     std::uint16_t type;          // 0x06 indexes ComputerPlayer::handlers; FindChildOfType compares it
     std::uint16_t id;            // 0x08 own index in ComputerPlayer::notes (0xffff after the reset)
-    std::uint16_t unk0a;         // 0x0a 0 after the reset
-    std::uint32_t unk0c;         // 0x0c 0 after the reset
     std::uint16_t parent;        // 0x10 id or kNoNote (then it is a root note)
     std::uint16_t next_sibling;  // 0x12
     std::uint16_t first_child;   // 0x14
@@ -116,7 +111,6 @@ struct BlackBoardNote {
     void ResetLinks();
     std::uint32_t SetFlags(std::uint32_t bits);
 };
-#pragma pack(pop)
 
 // ---------------------------------------------------------------- agents
 // The agent kinds (ComputerPlayer::agents index, word +4), from the factory AI::CreateAgent (jump table 0x56fa68; each
@@ -147,7 +141,6 @@ enum class NoteType : std::uint16_t {
 constexpr std::uint16_t kAgentDone = 100;
 constexpr std::uint16_t kNoAgent = 0xffff;
 
-#pragma pack(push, 1)
 struct BlackBoardAgent {
     explicit BlackBoardAgent(AgentKind agentKind);
     virtual ~BlackBoardAgent() noexcept(false);
@@ -156,38 +149,28 @@ struct BlackBoardAgent {
     virtual void TakeNote(BlackBoardNote* note);             // a new note of a type it handles
     virtual std::uint32_t WorkOnNote(BlackBoardNote* note);  // an active note of its type, when not busy
     virtual std::uint32_t IsBusy();                          // non-zero: WorkOnNote is skipped this time
-    virtual void Unknown6(std::uint32_t a, std::uint32_t b);
-    virtual std::uint32_t WantsToRun();  // non-zero: Run is called
-    virtual void Run();                  // the agent's own work
+    virtual std::uint32_t WantsToRun();                      // non-zero: Run is called
+    virtual void Run();                                      // the agent's own work
     // A note made by it reports back (result 0 or 100).
     virtual void NoteReported(BlackBoardNote* parent, BlackBoardNote* note, std::uint32_t result, std::uint32_t value);
     virtual std::uint32_t Execute(BlackBoardNote* note);  // carry out a note it took; whether it succeeded
-    virtual void Unknown11(std::uint32_t value);
-    virtual void Unknown12(std::uint32_t value);
 
     std::uint16_t kind;  // 0x04
 };
-#pragma pack(pop)
 
 // The request notes' own fields (meanings by their use).
-#pragma pack(push, 1)
 struct RequestNote : BlackBoardNote {  // what the four have in common
-    std::uint16_t unk1a;
-    std::uint16_t building_type;  // 0x1c (G)
-    std::uint16_t x;              // 0x1e (G)
-    std::uint16_t y;              // 0x20 (G)
-    std::uint16_t value22;        // 0x22 not in LOCAL_WARE_REQUEST_NOTE's init
+    std::uint16_t building_type;       // 0x1c (G)
+    std::uint16_t x;                   // 0x1e (G)
+    std::uint16_t y;                   // 0x20 (G)
+    std::uint16_t search_radius;       // 0x22 not set by LOCAL_WARE_REQUEST_NOTE
 };
-#pragma pack(pop)
 
-#pragma pack(push, 1)
 struct LocalWareRequestNote : RequestNote {  // type 0, LOCAL_WARE_REQUEST_NOTE
     LocalWareRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y);
 };
-#pragma pack(pop)
 
 // The three requests that keep track of an answer.
-#pragma pack(push, 1)
 struct TrackedRequestNote : RequestNote {
     TrackedRequestNote() = default;
     TrackedRequestNote(NoteType type, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
@@ -198,49 +181,35 @@ struct TrackedRequestNote : RequestNote {
     std::uint16_t state;
     std::uint16_t reports;  // 0x26 0 after the init; HOUSE_REQUEST_NOTE: its children's reports
 };
-#pragma pack(pop)
 
-#pragma pack(push, 1)
 struct DoBuildHouseNote : TrackedRequestNote {  // type 4, T_DO_BUILD_HOUSE_NOTE
     DoBuildHouseNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // 0x5801c0
 };
-#pragma pack(pop)
 
 // HOUSE_REQUEST_NOTE: + the site its ground request found (x | y << 16, HOUSE_REQUEST_AGENT::NoteReported).
-#pragma pack(push, 1)
 struct HouseRequestNote : TrackedRequestNote {  // type 2, HOUSE_REQUEST_NOTE
     HouseRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);
 
     std::uint32_t site;  // 0x28
 };
-#pragma pack(pop)
 
 // The agents that answer notes (kinds 0, 1, 2, 4; 8 bytes, no fields of
 // their own).
-#pragma pack(push, 1)
 struct LocalWareRequestAgent : BlackBoardAgent {  // kind 0, LOCAL_WARE_REQUEST_AGENT
     LocalWareRequestAgent();
     std::uint16_t GetNoteTypes(std::uint16_t* types) override;  // 0x57ab60
     void TakeNote(BlackBoardNote* note) override;               // 0x576510
     std::uint32_t WorkOnNote(BlackBoardNote* note) override;    // 0x57ab70
-
-    std::uint16_t unk06;
 };
-#pragma pack(pop)
 
-#pragma pack(push, 1)
 struct HouseGroundRequestAgent : BlackBoardAgent {  // kind 1, HOUSE_GROUND_REQUEST_AGENT
     HouseGroundRequestAgent();
     std::uint16_t GetNoteTypes(std::uint16_t* types) override;  // 0x576500
     void TakeNote(BlackBoardNote* note) override;               // 0x576510
     std::uint32_t WorkOnNote(BlackBoardNote* note) override;    // 0x576530
     std::uint32_t Execute(BlackBoardNote* note) override;       // 0x576610
-
-    std::uint16_t unk06;
 };
-#pragma pack(pop)
 
-#pragma pack(push, 1)
 struct HouseRequestAgent : BlackBoardAgent {  // kind 2, HOUSE_REQUEST_AGENT
     HouseRequestAgent();
     std::uint16_t GetNoteTypes(std::uint16_t* types) override;  // 0x5787b0
@@ -248,12 +217,8 @@ struct HouseRequestAgent : BlackBoardAgent {  // kind 2, HOUSE_REQUEST_AGENT
     void NoteReported(BlackBoardNote* parent, BlackBoardNote* note, std::uint32_t result,
                       std::uint32_t value) override;       // 0x578920
     std::uint32_t Execute(BlackBoardNote* note) override;  // 0x5789b0
-
-    std::uint16_t unk06;
 };
-#pragma pack(pop)
 
-#pragma pack(push, 1)
 struct DoBuildHouseAgent : BlackBoardAgent {  // kind 4, T_DO_BUILD_HOUSE_AGENT
     DoBuildHouseAgent();
     std::uint16_t GetNoteTypes(std::uint16_t* types) override;  // 0x5654c0
@@ -262,26 +227,19 @@ struct DoBuildHouseAgent : BlackBoardAgent {  // kind 4, T_DO_BUILD_HOUSE_AGENT
     void NoteReported(BlackBoardNote* parent, BlackBoardNote* note, std::uint32_t result,
                       std::uint32_t value) override;       // 0x5656a0
     std::uint32_t Execute(BlackBoardNote* note) override;  // 0x5656e0
-
-    std::uint16_t unk06;
 };
-#pragma pack(pop)
 
 // The seven agents that run by themselves handle no note types and always want to run.
 
 // COMPUTER_PLAYER_AGENT: + its run counter.
-#pragma pack(push, 1)
 struct ComputerPlayerAgent : BlackBoardAgent {  // kind 5
     ComputerPlayerAgent();
     std::uint16_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
     std::uint32_t WantsToRun() override { return 1; }
     void Run() override;  // 0x5846a0
 
-    std::uint16_t unk06;
     std::uint16_t runs;  // 0x08 runs since the last small tower request
-    std::uint8_t unk0a[6];
 };
-#pragma pack(pop)
 
 // ---------------------------------------------------------------- CComputerPlayer
 // One per computer player. The four id lists are AI_WordListInsert/Remove lists (0xffff = free, packed at the front) with
@@ -312,14 +270,9 @@ struct ComputerPlayer : framework::CObject {
     std::uint16_t doomed_note_count;  // 0x264
     // 0x266 per note type: the kind of the agent that handles it, kNoAgent = none
     std::uint16_t handlers[6];
-    std::uint8_t player_number;  // 0x272
-    std::uint8_t unk273;
-    std::uint16_t timer274;  // 0x274 the three step counters of CComputerPlayer::Step
-    std::uint16_t unk276;
-    std::uint16_t timer278;  // 0x278
-    std::uint16_t unk27a;
-    std::uint16_t timer27c;  // 0x27c
-    std::uint16_t unk27e;
+    std::uint16_t timer274;                            // 0x274 the three step counters of CComputerPlayer::Step
+    std::uint16_t timer278;                            // 0x278
+    std::uint16_t timer27c;                            // 0x27c
     std::unique_ptr<BlackBoardNote> notes[kMaxNotes];  // 0x280 by id
     // 0x730 by kind
     std::unique_ptr<BlackBoardAgent> agents[kAgentKinds];
@@ -374,35 +327,26 @@ struct ComputerPlayer : framework::CObject {
 };
 
 // ---------------------------------------------------------------- expand / map worker agents
-#pragma pack(push, 1)
 struct ExpandEmpireAgent : BlackBoardAgent {  // kind 3
     ExpandEmpireAgent();
     std::uint16_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
     std::uint32_t WantsToRun() override { return 1; }
     void Run() override;  // 0x56cd20
 
-    std::uint16_t unk06;
     std::uint32_t military_cursor;  // 0x08 the garrisoned military building it expanded from last
 };
-#pragma pack(pop)
 
-#pragma pack(push, 1)
 struct MapWorkerAgent : BlackBoardAgent {  // kind 6
     MapWorkerAgent();
     std::uint16_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
     std::uint32_t WantsToRun() override { return 1; }
     void Run() override;  // 0x57cde0
 
-    std::uint16_t unk06;
     std::uint8_t run_count;  // 0x08 T_MAP_WORKER_AGENT::Run works every 14th run
-    std::uint8_t unk09[5];
     // 0x0e the garrisoned military building a small residence went to last (MakeBuildOrders)
     std::uint16_t residence_cursor;
-    std::uint16_t unk10;
-    std::uint16_t unk12;  // (not cleared by the constructor)
     void MakeBuildOrders(std::uint32_t type, std::uint16_t x, std::uint16_t y);
 };
-#pragma pack(pop)
 
 // best[kOrderedCandidates + type]: the candidate taken for building.
 constexpr std::size_t kOrderedCandidates = kBuildingTypeCount;
@@ -411,26 +355,19 @@ constexpr std::size_t kOrderedCandidates = kBuildingTypeCount;
 // Each run takes a snapshot of the current node's area: its population, goods in stock and the node's buildings per type
 // (the race-specific fields hold the race's own building, 0 for other races). Then one condition per building type
 // (ai_economy_conditions.cpp) asks for the type with a priority.
-#pragma pack(push, 1)
 struct EconomyAgent : BlackBoardAgent {  // kind 8
     EconomyAgent();
     std::uint16_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
     std::uint32_t WantsToRun() override { return 1; }
-    void Run() override;                           // 0x567890
-    void Unknown11(std::uint32_t value) override;  // 0x567870
+    void Run() override;  // 0x567890
 
-    std::uint16_t unk06;
-    Race race;           // 0x08 of g_aiPlayerNumber (Player::race)
-    std::uint16_t area;  // 0x0c the node's key (ComputerPlayer::data_key): an economy area
-    std::uint16_t unk0e;
-    std::uint16_t run_count;  // 0x10 +1 per run; past player + 14 reset
-    std::uint16_t unk12;
-    std::uint32_t unk14[6];    // 0x14..0x2b (cleared with run_count by the constructor)
+    Race race;                 // 0x08 of g_aiPlayerNumber (Player::race)
+    std::uint16_t area;        // 0x0c the node's key (ComputerPlayer::data_key): an economy area
+    std::uint16_t run_count;   // 0x10 +1 per run; past player + 14 reset
     std::int32_t stock_ratio;  // 0x2c buildings * 100 / wanted, of the last stage-based condition
     // 0x30 the last priority of the forester, woodcutter, stonecutter, coal/iron mine and iron smelter conditions
     std::uint32_t last_priority;
-    std::uint16_t stage;  // 0x34 population stage 0..3 (g_aiPopulationStages)
-    std::uint16_t unk36;
+    std::uint16_t stage;            // 0x34 population stage 0..3 (g_aiPopulationStages)
     float residence_slope;          // 0x38 g_aiResidenceSlopes[3 - stage]
     std::uint16_t wanted_carriers;  // 0x3c carriers wanted for the population
     // 0x3e settlers of class 0 in the area (CGameData::CountAreaSettlersOfClass0), or a per-player global
@@ -523,24 +460,19 @@ struct EconomyAgent : BlackBoardAgent {  // kind 8
     void ConsiderRiceFarm();
     void ConsiderApiary();
 };
-#pragma pack(pop)
 
 // ---------------------------------------------------------------- the safety agent (ai_safety_agent.cpp)
-#pragma pack(push, 1)
 struct SafetyAgent : BlackBoardAgent {  // kind 9
     SafetyAgent();
     std::uint16_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
     std::uint32_t WantsToRun() override { return 1; }
     void Run() override;  // 0x586850
 
-    std::uint16_t unk06;
     std::uint16_t run_count;  // 0x08 runs since the last check
     std::uint16_t cell_x;     // 0x0a the grid cell checked last (CheckNextGridCell)
     std::uint16_t cell_y;     // 0x0c
-    std::uint8_t unk0e[0x1c - 0x0e];
     void CheckNextGridCell();
 };
-#pragma pack(pop)
 
 // ---------------------------------------------------------------- the military AI
 // Many arrays are per player and per unit group (the world's 10 settler lists per player, CGameData::active_settlers),
@@ -646,8 +578,7 @@ struct AiArmyState {
     std::uint32_t settler_census_steps;
     // 0x514 shared: above 700 AI::Census::CountBuildings
     std::uint32_t building_census_steps;
-    // 0x518 2000000 after the reset (was unk510[2]; no other access found)
-    std::uint32_t unk518;
+    std::uint32_t unused_steps;  // 0x518 2000000 after the reset, not read or counted
     void Reset();
     void TickAttackDelays();
 };
@@ -656,7 +587,7 @@ static_assert(offsetof(AiArmyState, attack_delays) == 0x194);
 static_assert(offsetof(AiArmyState, geologist_timers) == 0x4b4);
 static_assert(offsetof(AiArmyState, disband_steps) == 0x504);
 static_assert(offsetof(AiArmyState, settler_census_steps) == 0x510);
-static_assert(offsetof(AiArmyState, unk518) == 0x518);
+static_assert(offsetof(AiArmyState, unused_steps) == 0x518);
 static_assert(sizeof(AiArmyState) == 0x51c);
 
 // ---------------------------------------------------------------- the census
@@ -669,7 +600,7 @@ struct AiAgentData {
     // per-player figure)
     std::uint8_t settlers_counted;
     std::uint8_t buildings_counted;  // 0x001 0 while AI::Census::CountBuildings counts, then 1
-    std::uint8_t unk002;             // 0x002 set to 1 by AI::Census::CountBuildings
+    std::uint8_t strength_outdated;  // 0x002 set by both counts, cleared when the strengths were worked out from them
     std::uint8_t unk003;
     // 0x004 per player and unit group the target building, 0 = none
     std::uint16_t group_target_buildings[20][10];
@@ -818,8 +749,6 @@ struct WrappedPos {
     std::int16_t y = 0;        // +0x2
     std::uint16_t width = 1;   // +0x4
     std::uint16_t height = 1;  // +0x6
-    std::uint32_t unk08 = 0;   // +0x8 cleared by SetPosition
-    std::uint32_t unk0c = 0;   // +0xc cleared by SetPosition
 
     std::uint32_t Advance(std::uint32_t direction, std::uint32_t countArg);
     std::uint16_t Distance(std::uint32_t x, std::uint32_t y);
@@ -829,15 +758,12 @@ struct WrappedPos {
     void Wrap();
     std::uint32_t WrapCoords(std::int16_t* x, std::int16_t* y);
 };
-static_assert(sizeof(WrappedPos) == 16);
 
 // The request for ground for a building; its agent searches a spiral around (x, y).
-#pragma pack(push, 1)
 struct HouseGroundRequestNote : TrackedRequestNote {  // type 1
     HouseGroundRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t radius);
 
-    std::uint16_t found;  // 0x28 0 after Init; 1 once WorkOnNote found a site
-    std::uint16_t unk2a;
+    std::uint16_t found;        // 0x28 0 after Init; 1 once WorkOnNote found a site
     WrappedPos spiral;          // 0x2c the search position: map-sized, starting at (x, y)
     std::uint16_t spiral_ring;  // 0x3c NextSpiralPosition: the ring (0 after Init: not started)
     std::uint16_t spiral_side;  // 0x3e the ring's side 0..5 (WrappedPos::Step direction)
@@ -853,7 +779,6 @@ struct HouseGroundRequestNote : TrackedRequestNote {  // type 1
     bool NextSpiralPosition();
     std::uint32_t PlaceBuilding();
 };
-#pragma pack(pop)
 
 // ---------------------------------------------------------------- tools
 // Per building type: the tool its worker needs (a goods type, 0 = none) and the worker's settler type.
@@ -865,20 +790,13 @@ struct AiToolAndWorker {
 static_assert(sizeof(AiToolAndWorker) == 4);
 
 // ---------------------------------------------------------------- T_ATTACK_AGENT
-// The attack agent (kind 7, 16 bytes; the constructor T_ATTACK_AGENT::Init clears +8 and
-// +0xc, meanings unknown).
-#pragma pack(push, 1)
+// The attack agent (kind 7).
 struct AttackAgent : BlackBoardAgent {  // kind 7
     AttackAgent();
     std::uint16_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
     std::uint32_t WantsToRun() override { return 1; }
     void Run() override;  // 0x55ec10
-
-    std::uint16_t unk06;
-    std::uint32_t unk08;
-    std::uint32_t unk0c;
 };
-#pragma pack(pop)
 
 // ---------------------------------------------------------------- site trees
 // A place where a building could stand.
@@ -948,22 +866,15 @@ static_assert(kFishSiteTree == 7);
 
 // CCentrumCheckAgent's counters (0x28 bytes; the constructor CCentrumCheckAgent::Init sets +8 to 140 and clears the
 // rest).
-#pragma pack(push, 1)
 struct CentrumCheckAgent : BlackBoardAgent {  // kind 10
     CentrumCheckAgent();
     std::uint16_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
     std::uint32_t WantsToRun() override { return 1; }
     void Run() override;  // 0x560e00
 
-    std::uint16_t unk06;
     std::uint16_t run_count;         // 0x08 checks every 42nd run
-    std::uint16_t unk0a;             // 0x0a counts runs, not read here
     std::uint16_t waterworks_steps;  // 0x0c +1 per run and per waterworks; above 60: its work area is renewed
-    std::uint16_t unk0e;             // 0x0e counts runs
-    std::uint16_t unk10;             // 0x10 counts runs
     std::uint16_t forester_steps;    // 0x12 +1 per run and per forester, back to 0 above 60 (not read otherwise)
-    std::uint16_t unk14[10];         // 0x14 cleared by the constructor
 };
-#pragma pack(pop)
 
 }  // namespace s3re::game::ai

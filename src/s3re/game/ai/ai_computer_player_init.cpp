@@ -94,14 +94,8 @@ ai::ComputerPlayer::ComputerPlayer(s3re::game::CGameData* gameData, MessageQueue
 // 0x550a30: Sets a computer player up: empty blackboard, its agents, the shared land evaluation with a record per
 // economy area it owns, and the starting transport and production settings of those areas.
 void ai::ComputerPlayer::Init() {
-    const auto playerWord = static_cast<std::uint16_t>(player);
     timer274 = 0;
-    // A word store: the player number and the byte after it.
-    player_number = static_cast<std::uint8_t>(playerWord);
-    unk273 = static_cast<std::uint8_t>(playerWord >> 8);
-    unk276 = 0;
     timer278 = 0;
-    unk27a = 0;
     timer27c = 0;
     AI_SetCurrentPlayer(this);
     std::fill(std::begin(handlers), std::end(handlers), kNoAgent);

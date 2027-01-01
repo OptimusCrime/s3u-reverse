@@ -36,29 +36,21 @@ ai::ExpandEmpireAgent::ExpandEmpireAgent() : BlackBoardAgent(AgentKind::GlobalEx
 ai::ComputerPlayerAgent::ComputerPlayerAgent() : BlackBoardAgent(AgentKind::ComputerPlayer), runs(0) {}
 
 // 0x57cda0: The map worker agent (patrols, towers).
-ai::MapWorkerAgent::MapWorkerAgent()
-    : BlackBoardAgent(AgentKind::MapWorker), run_count(0), unk09{}, residence_cursor(0), unk10(0) {}
+ai::MapWorkerAgent::MapWorkerAgent() : BlackBoardAgent(AgentKind::MapWorker), run_count(0), residence_cursor(0) {}
 
 // 0x55ebe0
-ai::AttackAgent::AttackAgent() : BlackBoardAgent(AgentKind::Attack), unk08(0), unk0c(0) {}
+ai::AttackAgent::AttackAgent() : BlackBoardAgent(AgentKind::Attack) {}
 
 // 0x567850
-ai::EconomyAgent::EconomyAgent() : BlackBoardAgent(AgentKind::Economy), run_count(0), unk12(0), unk14{} {}
+ai::EconomyAgent::EconomyAgent() : BlackBoardAgent(AgentKind::Economy), run_count(0) {}
 
 // 0x586830: The safety (defence) agent.
-ai::SafetyAgent::SafetyAgent() : BlackBoardAgent(AgentKind::Safety), run_count(0), cell_x(0), cell_y(0), unk0e{} {}
+ai::SafetyAgent::SafetyAgent() : BlackBoardAgent(AgentKind::Safety), run_count(0), cell_x(0), cell_y(0) {}
 
 // 0x560dd0: The agent that checks the computer player's centre ("Centrum", probably its castle). Its first run does
 // the check at once: the counter starts above the 42 runs between checks.
 ai::CentrumCheckAgent::CentrumCheckAgent()
-    : BlackBoardAgent(AgentKind::CentrumCheck),
-      run_count(140),
-      unk0a(0),
-      waterworks_steps(0),
-      unk0e(0),
-      unk10(0),
-      forester_steps(0),
-      unk14{} {}
+    : BlackBoardAgent(AgentKind::CentrumCheck), run_count(140), waterworks_steps(0), forester_steps(0) {}
 
 // ---------------------------------------------------------------- helpers
 

@@ -91,8 +91,6 @@ ai::WrappedPos::WrappedPos(std::uint32_t x, std::uint32_t y, std::uint32_t width
 void ai::WrappedPos::SetPosition(std::uint32_t x, std::uint32_t y) {
     this->x = static_cast<std::int16_t>(x);
     this->y = static_cast<std::int16_t>(y);
-    unk08 = 0;
-    unk0c = 0;
     Wrap();
 }
 

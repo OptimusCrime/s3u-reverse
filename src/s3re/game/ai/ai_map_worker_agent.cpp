@@ -164,14 +164,9 @@ SitePlace TakeLastSite(SiteTree& tree) {
     return site;
 }
 
-// Two words of the original read as one: the player number and the byte after it.
-std::uint32_t PlayerWord(const ComputerPlayer* player) {
-    return static_cast<std::uint32_t>(player->player_number | player->unk273 << 8);
-}
-
 void RefillSiteList(std::uint32_t type) {
     const ComputerPlayer* player = g_aiPlayer;
-    g_aiLandEvaluation->RefillAreaSiteList(PlayerWord(player), player->area & 0xffff, type);
+    g_aiLandEvaluation->RefillAreaSiteList(player->player, player->area & 0xffff, type);
 }
 
 // True when the check lets the order through.

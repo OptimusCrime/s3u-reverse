@@ -152,7 +152,7 @@ void MarkTaken(const BlackBoardAgent* self, RequestNote* note) {
 void DoBuildHouseAgent::TakeNote(BlackBoardNote* order) {
     auto* const note = static_cast<DoBuildHouseNote*>(order);
     MarkTaken(this, note);
-    auto request = std::make_unique<HouseRequestNote>(note->building_type, note->x, note->y, note->value22);
+    auto request = std::make_unique<HouseRequestNote>(note->building_type, note->x, note->y, note->search_radius);
     AddNoteUnder(std::move(request), note, this);
 }
 
@@ -161,7 +161,7 @@ void DoBuildHouseAgent::TakeNote(BlackBoardNote* order) {
 void HouseRequestAgent::TakeNote(BlackBoardNote* houseRequest) {
     auto* const note = static_cast<HouseRequestNote*>(houseRequest);
     MarkTaken(this, note);
-    auto ground = std::make_unique<HouseGroundRequestNote>(note->building_type, note->x, note->y, note->value22);
+    auto ground = std::make_unique<HouseGroundRequestNote>(note->building_type, note->x, note->y, note->search_radius);
     AddNoteUnder(std::move(ground), note, this);
     auto ware = std::make_unique<LocalWareRequestNote>(note->building_type, note->x, note->y);
     AddNoteUnder(std::move(ware), note, this);

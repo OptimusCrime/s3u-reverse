@@ -44,7 +44,7 @@ void ai::AiAgentData::CountBuildings() {
             world = g_aiMapWorld;
         }
     }
-    unk002 = 1;
+    strength_outdated = 1;
     buildings_counted = 1;
 }
 

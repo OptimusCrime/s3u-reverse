@@ -187,9 +187,9 @@ void Upkeep(std::uint32_t player) {
         return;
     }
     AiAgentData& census = g_aiCensus.get();
-    if (census.buildings_counted != 0 && settlersCounted != 0 && census.unk002 != 0) {
+    if (census.buildings_counted != 0 && settlersCounted != 0 && census.strength_outdated != 0) {
         Census()->ComputeTeamStrength();
-        census.unk002 = 0;
+        census.strength_outdated = 0;
     }
 }
 

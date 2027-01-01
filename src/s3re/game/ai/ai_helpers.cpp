@@ -34,11 +34,10 @@ S3RE_FUNCTION(0x00551a30, AI_SetCurrentPlayer);
 // 0x551a30: Makes a computer player the current one before it takes its turn: the AI code finds "its" player number,
 // settings and working data through globals.
 void AI_SetCurrentPlayer(ai::ComputerPlayer* player) {
-    const auto* computer = player;
     g_aiPlayer = player;
-    g_aiPlayerNumber = computer->player_number;
-    g_aiPlayerSetup = &g_aiPlayerSetups[computer->setup_index];
-    g_aiPlayerData = computer->data;
+    g_aiPlayerNumber = static_cast<std::uint8_t>(player->player);
+    g_aiPlayerSetup = &g_aiPlayerSetups[player->setup_index];
+    g_aiPlayerData = player->data;
 }
 
 S3RE_FUNCTION(0x00551970, AI_WordListInsert);
@@ -319,7 +318,7 @@ void ai::AiAgentData::Reset() {
         catapults.clear();
     }
     settlers_counted = 0;
-    unk002 = 0;
+    strength_outdated = 0;
     team_strength_valid = 0;
     for (std::size_t p = 0; p < layout::kPlayers; ++p) {
         team_strength[p] = 0;
