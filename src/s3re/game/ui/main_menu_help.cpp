@@ -33,7 +33,7 @@ constexpr std::uint32_t kInfoBytes = sizeof(ShellInfo);  // 0x3c
 static_assert(sizeof(ShellInfo) == 0x70);
 constexpr std::int32_t kShowDefault = 10;  // SW_SHOWDEFAULT
 
-std::string InGameFolder(const GameText& text) { return g_gameFolder.get() + text.c_str(); }
+std::string InGameFolder(const GameText& text) { return g_gameFolder + text.c_str(); }
 
 }  // namespace
 

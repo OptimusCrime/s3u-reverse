@@ -47,7 +47,7 @@ const char* AmazonsVideo(std::int32_t mission) {
 // After a campaign mission: the same one again when it was lost, else the
 // next one, with the campaign's video when one belongs there.
 void ContinueCampaign(menus::CDrawThread* self) {
-    if (self->PromptForCD(g_config.get().CampaignMissionCD(self->campaign_mission), 1).empty()) {
+    if (self->PromptForCD(g_config.CampaignMissionCD(self->campaign_mission), 1).empty()) {
         self->SetActualScreen(kStateMainMenu, nullptr);
         return;
     }
@@ -86,7 +86,7 @@ bool menus::CDrawThread::OnGameEnded(std::uint32_t, std::uint32_t) {
     std::string login;
     std::string password;
     std::uint8_t extra = 0;
-    const auto online = static_cast<std::uint8_t>(g_config.get().GetLobbyLogin(&login, &password, &extra));
+    const auto online = static_cast<std::uint8_t>(g_config.GetLobbyLogin(&login, &password, &extra));
     if (online != 0) {
         SetActualScreen(kStateLogon,
                         std::make_unique<CLogonDialog>(graphics.get(), this, shared, static_cast<std::uint8_t>(0),

@@ -8,6 +8,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
+#include "tests/game_settings.h"
 #include "tests/job_world.h"
 
 #include <gtest/gtest.h>
@@ -30,11 +31,11 @@ using Bytes = std::vector<std::uint8_t>;
 class NetworkCommands : public JobWorld {
 protected:
     NetworkCommands() {
-        std::construct_at(&g_gameSettings);
-        g_gameSettings->player_setups.Append(DirkPlayer());
-        g_gameSettings->player_setups.Append(DirkPlayer());
-        g_gameSettings->player_setups.Append(DirkPlayer());
-        g_gameSettings->player_setups[2].name = "Anna";
+        RenewGameSettings();
+        g_gameSettings.player_setups.Append(DirkPlayer());
+        g_gameSettings.player_setups.Append(DirkPlayer());
+        g_gameSettings.player_setups.Append(DirkPlayer());
+        g_gameSettings.player_setups[2].name = "Anna";
         thread.world.reset(world.get());
         thread.toNet = &toNet_;
         thread.message_count = 20;
@@ -66,7 +67,7 @@ protected:
         static_cast<void>(thread.world.release());
         thread.toNet = nullptr;
         g_simulationPaused = 0;
-        std::destroy_at(&g_gameSettings);
+        RenewGameSettings();
     }
 
     void Give(void (&command)(commands::Run&), std::initializer_list<std::uint8_t> contents, std::uint8_t id = 0) {
@@ -212,13 +213,13 @@ TEST_F(NetworkCommands, WhoLeavesIsNamedOnce) {
 class PlayerList : public testing::Test {
 protected:
     PlayerList() {
-        std::construct_at(&g_gameSettings);
+        RenewGameSettings();
         for (std::uint32_t slot = 0; slot < 3; ++slot) {
-            g_gameSettings->player_setups.Append(DirkPlayer());
+            g_gameSettings.player_setups.Append(DirkPlayer());
         }
-        g_gameSettings->teams.Insert(CTeam(0));
+        g_gameSettings.teams.Insert(CTeam(0));
     }
-    ~PlayerList() noexcept override { std::destroy_at(&g_gameSettings); }
+    ~PlayerList() noexcept override { RenewGameSettings(); }
 
     // The list as it comes: a head of 4 bytes, then a record for each slot; 0: nobody there.
     void Receive(std::initializer_list<std::uint32_t> ids) {

@@ -117,7 +117,7 @@ void CGameData::ChooseNewGameObjectives() {
     if (NgoEnabled(this) == 0) {
         return;
     }
-    const std::uint32_t timeout = g_gameSettings->NgoTimeout();
+    const std::uint32_t timeout = g_gameSettings.NgoTimeout();
     objective_timeout = static_cast<std::int32_t>(timeout);
     DebugLog(texts::kNgoTimeoutNew, timeout);
     end_warning_minutes = kEndWarningMinutes;

@@ -69,7 +69,7 @@ void KillJoiningPlayer(net::NetSession* self, std::uint32_t id, std::uint32_t re
 
 void AttachPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id) {
     try {
-        g_gameSettings->AttachNetPlayerToSlot((self)->GetPlayer(id));
+        g_gameSettings.AttachNetPlayerToSlot((self)->GetPlayer(id));
     } catch (...) {
         LogAndPass(texts::kLobGetPlayerFromId1_5);
         throw;
@@ -80,8 +80,8 @@ void AttachPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id) {
 std::uint8_t AddPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id) {
     std::uint8_t added = 1;
     try {
-        if (!g_gameSettings->IsSavegame()) {
-            added = g_gameSettings->AddNetPlayer((self)->GetPlayer(id), kAllPlayers);
+        if (!g_gameSettings.IsSavegame()) {
+            added = g_gameSettings.AddNetPlayer((self)->GetPlayer(id), kAllPlayers);
         }
     } catch (...) {
         LogAndPass(texts::kLobGetPlayerFromId2);
@@ -103,30 +103,30 @@ void SendSetupGuarded(net::NetSession* self, std::uint32_t id, const GameSetupPa
 // The game setup from the settings (0x470610).
 void BuildGameSetup(GameSetupPacket* packet) {
     std::memset(packet, 0, sizeof(*packet));
-    const RandomMapValues values = g_gameSettings->RandomMapParams();
+    const RandomMapValues values = g_gameSettings.RandomMapParams();
     packet->type = kPacketGameSetup;
     packet->to = kToEveryone;
-    if (g_gameSettings->Option2A() != 0) {
-        packet->alliances = static_cast<std::uint8_t>(g_gameSettings->ByClan() != 0 ? 2 : 1);
+    if (g_gameSettings.Option2A() != 0) {
+        packet->alliances = static_cast<std::uint8_t>(g_gameSettings.ByClan() != 0 ? 2 : 1);
     } else {
         packet->alliances = 0;
     }
-    packet->team_count = static_cast<std::uint8_t>(g_gameSettings->TeamCount());
-    packet->start_goods = static_cast<std::uint8_t>(g_gameSettings->StartGoods());
+    packet->team_count = static_cast<std::uint8_t>(g_gameSettings.TeamCount());
+    packet->start_goods = static_cast<std::uint8_t>(g_gameSettings.StartGoods());
     std::memcpy(packet->random_map, &values, sizeof(values));
-    packet->player_count = g_gameSettings->PlayerCount();
-    std::strcpy(packet->map_name, g_gameSettings->MapName().c_str());
-    packet->map_checksum = g_gameSettings->GetMapFile()->GetChecksum();
-    const std::uint8_t savegame = g_gameSettings->IsSavegame() ? 1 : 0;
-    std::memcpy(packet->game_guid, g_gameSettings->game_guid, sizeof(packet->game_guid));
-    packet->saved_tick = g_gameSettings->saved_tick;
-    packet->saved_seed = g_gameSettings->saved_seed;
+    packet->player_count = g_gameSettings.PlayerCount();
+    std::strcpy(packet->map_name, g_gameSettings.MapName().c_str());
+    packet->map_checksum = g_gameSettings.GetMapFile()->GetChecksum();
+    const std::uint8_t savegame = g_gameSettings.IsSavegame() ? 1 : 0;
+    std::memcpy(packet->game_guid, g_gameSettings.game_guid, sizeof(packet->game_guid));
+    packet->saved_tick = g_gameSettings.saved_tick;
+    packet->saved_seed = g_gameSettings.saved_seed;
     std::uint8_t flags =
-        static_cast<std::uint8_t>(static_cast<std::uint8_t>(g_gameSettings->SilenceChoice()) << 3) | savegame;
-    flags = static_cast<std::uint8_t>((flags & ~0x02) | ((g_gameSettings->RandomRaceAmazons() & 1) << 1));
-    flags = static_cast<std::uint8_t>((flags & ~0x04) | ((g_gameSettings->GoodsObjective() & 1) << 2));
+        static_cast<std::uint8_t>(static_cast<std::uint8_t>(g_gameSettings.SilenceChoice()) << 3) | savegame;
+    flags = static_cast<std::uint8_t>((flags & ~0x02) | ((g_gameSettings.RandomRaceAmazons() & 1) << 1));
+    flags = static_cast<std::uint8_t>((flags & ~0x04) | ((g_gameSettings.GoodsObjective() & 1) << 2));
     packet->flags = flags;
-    packet->ngo_timeout = static_cast<std::uint8_t>(g_gameSettings->NgoTimeout());
+    packet->ngo_timeout = static_cast<std::uint8_t>(g_gameSettings.NgoTimeout());
 }
 
 }  // namespace
@@ -139,7 +139,7 @@ S3RE_METHOD(0x00470490, net::NetSession::OnCreatePlayer);
 void net::NetSession::OnCreatePlayer(const host::Player& player) {
     const std::uint32_t id = player.id;
     if (closed != 0) {
-        if (g_gameSettings->IsHost()) {
+        if (g_gameSettings.IsHost()) {
             framework::CGameNetSession::OnCreatePlayer(player);
             DebugLog(texts::kNetKillPlayerDuringGameStart);
             KillJoiningPlayer(this, id, kKillReasonGameStart, texts::kNetGetPlayerFromIdOnAddPlayer1);
@@ -150,7 +150,7 @@ void net::NetSession::OnCreatePlayer(const host::Player& player) {
         if (sync_list.Remove(id)) {
             DebugLog(texts::kNetDeletingAddSync, id);
         }
-        if (!g_gameSettings->IsHost()) {
+        if (!g_gameSettings.IsHost()) {
             AttachPlayerGuarded(this, id);
         } else if (AddPlayerGuarded(this, id) == 0) {
             DebugLog(texts::kNetKillPlayerGameFull);

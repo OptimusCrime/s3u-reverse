@@ -47,7 +47,7 @@ void VerifyThere(bool there, const GameText& name, std::uint32_t line) {
 }
 
 // State 13 with a configured startup map: state 0x14.
-bool HasStartupMap() { return !g_config->StartMap().empty(); }
+bool HasStartupMap() { return !g_config.StartMap().empty(); }
 
 // The first screen by the menu state.
 std::unique_ptr<ui::CDialog> FirstScreen(CDrawThread* thread) {
@@ -62,7 +62,7 @@ std::unique_ptr<ui::CDialog> FirstScreen(CDrawThread* thread) {
         thread->menuState = kStateStartupMap;
     }
     std::unique_ptr<ui::CDialog> screen = NewScreen<CMainMenu>(graphics, thread);
-    if (thread->menuState == kStateStartup && static_cast<std::uint8_t>(g_config.get().ShowsIntro()) == 0) {
+    if (thread->menuState == kStateStartup && static_cast<std::uint8_t>(g_config.ShowsIntro()) == 0) {
         thread->menuState = kStateMainMenu;
     }
     return screen;

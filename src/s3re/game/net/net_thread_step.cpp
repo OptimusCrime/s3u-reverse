@@ -179,7 +179,7 @@ void net::NetThread::ReceivePackets() {
             UpdatePlayerPresence();
             continue;
         }
-        const std::uint32_t index = g_gameSettings->NetIdOfPlayer(sender->id);
+        const std::uint32_t index = g_gameSettings.NetIdOfPlayer(sender->id);
         if (debug_log != 0) {
             DebugLog(texts::kNetReceivedPacket, LocalStep(this), index, size);
         }

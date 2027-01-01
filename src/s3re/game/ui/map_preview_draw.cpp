@@ -86,7 +86,7 @@ void CMapSelectDialog::Draw(framework::CSurface* surface, const PixelRect& a, co
 void CBriefingDialog::Draw(framework::CSurface* surface, const PixelRect& a, const PixelRect& b) {
     PixelRect rect = ScaledRect(kBriefingRect);
     CScreenGroup::Draw(surface, a, b);
-    auto* mapFile = g_gameSettings.get().GetMapFile();
+    auto* mapFile = g_gameSettings.GetMapFile();
     const auto* const chunk = static_cast<const fileformats::MapPreviewChunk*>(mapFile->GetChunk(kPreviewChunk, 0));
     ddraw::SurfaceDesc desc;
     surface->Lock(&rect, &desc, 0);

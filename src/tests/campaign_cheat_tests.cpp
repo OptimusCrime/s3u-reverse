@@ -32,7 +32,7 @@ protected:
     // The mission F8 finds for a map of this name.
     std::int32_t MissionOf(const std::string& map) {
         g_campaignMission = 0;
-        g_gameSettings->map_name = map;
+        g_gameSettings.map_name = map;
         Key(kF8);
         return g_campaignMission;
     }

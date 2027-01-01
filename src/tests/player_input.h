@@ -10,6 +10,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/settlers/settler_groups.h"
 #include "game/ui/game_settings_layout.h"
+#include "tests/game_settings.h"
 #include "tests/job_world.h"
 
 #include <cstdint>
@@ -36,7 +37,7 @@ protected:
     static constexpr std::uint16_t kY = 300;
 
     PlayerInput() {
-        std::construct_at(&g_gameSettings);  // a game alone
+        RenewGameSettings();  // a game alone
         thread.world.reset(world.get());
         thread.ui_events = &input_;
         thread.toNet = &toNet_;
@@ -64,7 +65,7 @@ protected:
     }
     ~PlayerInput() noexcept override {
         static_cast<void>(thread.world.release());
-        std::destroy_at(&g_gameSettings);
+        RenewGameSettings();
         thread.ui_events = nullptr;
         thread.toNet = nullptr;
         ForgetDrawn();

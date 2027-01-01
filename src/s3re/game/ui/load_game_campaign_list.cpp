@@ -68,16 +68,16 @@ void CLoadGameDialog::FillCampaignList() {
     list.Clear();
     list.AddColumnWithTextId(kColumnTitle, 0u, kColumnWidth, kColumnHeight, nullptr);
     indices.Clear();
-    if ((g_config.get().HasMissionCD() & 0xff) != 0) {
+    if ((g_config.HasMissionCD() & 0xff) != 0) {
         missions = kMissionsWithCd;
     }
-    if ((g_config.get().HasAmazons() & 0xff) != 0) {
+    if ((g_config.HasAmazons() & 0xff) != 0) {
         missions = kMissionsWithAmazons;
     }
     std::int32_t mission = 0;
     std::int32_t row = -1;
     for (; mission < missions; ++mission) {
-        if (g_config.get().HasCampaignId(mission)) {
+        if (g_config.HasCampaignId(mission)) {
             ++row;
             AddMission(this, row, mission);
         }

@@ -65,10 +65,10 @@ void AddLocalPlayer(menus::CNetThread* thread, const std::string* playerName, st
 
 // The lobby game's map name (0x46167a).
 void LobbyMapName(std::string* map) {
-    if (g_gameSettings->IsSavegame()) {
-        *map = std::string(texts::kBackslash.c_str()) + g_savedGameName.get();
+    if (g_gameSettings.IsSavegame()) {
+        *map = std::string(texts::kBackslash.c_str()) + g_savedGameName;
     } else {
-        *map = g_gameSettings->MapName();
+        *map = g_gameSettings.MapName();
     }
 }
 
@@ -80,14 +80,14 @@ void HostLobbyGame(menus::CNetThread* thread, std::string* map, const framework:
     }
     LobbyMapName(map);
     std::uint32_t mode = 0;
-    if (g_gameSettings->Option2A() != 0) {
-        mode = g_gameSettings->ByClan() != 0 ? 2 : 1;
+    if (g_gameSettings.Option2A() != 0) {
+        mode = g_gameSettings.ByClan() != 0 ? 2 : 1;
     }
-    const std::uint32_t amazons = g_gameSettings->RandomRaceAmazons();
-    const std::uint32_t teams = g_gameSettings->TeamCount();
-    const std::uint32_t computers = g_gameSettings->ComputerPlayerCount();
-    const std::uint32_t humans = g_gameSettings->HumanPlayerCount();
-    const std::uint32_t layout = g_gameSettings->TeamLayoutKind();
+    const std::uint32_t amazons = g_gameSettings.RandomRaceAmazons();
+    const std::uint32_t teams = g_gameSettings.TeamCount();
+    const std::uint32_t computers = g_gameSettings.ComputerPlayerCount();
+    const std::uint32_t humans = g_gameSettings.HumanPlayerCount();
+    const std::uint32_t layout = g_gameSettings.TeamLayoutKind();
     thread->shared->lobby_manager->HostGame(layout, thread->game_name, guid, *map, humans, computers, teams, mode,
                                             (amazons & 0xff) != 0);
 }

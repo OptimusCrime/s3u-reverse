@@ -70,20 +70,20 @@ S3RE_METHOD(0x0048ddf0, CGameLaunchDialog::OnRaceButton);
 // A race button of the game launch dialog: the local player asks for that race (or a random one), unless the player's
 // choice is locked; then a message says so.
 void CGameLaunchDialog::OnRaceButton(ui::CScreenElement* sender) {
-    if (!g_gameSettings->FirstSetupHasParty()) {
+    if (!g_gameSettings.FirstSetupHasParty()) {
         return;
     }
     const std::uint32_t race = RaceOf(this, sender);
-    if (!g_gameSettings->FirstSetupHasParty()) {
+    if (!g_gameSettings.FirstSetupHasParty()) {
         return;
     }
-    const std::uint32_t local = g_gameSettings->LocalPlayerId();
-    if (!g_gameSettings->PlayerSetupById(local)->RaceLocked()) {
-        g_gameSettings->PlayerSetupById(local)->SetRequestedRace(race);
+    const std::uint32_t local = g_gameSettings.LocalPlayerId();
+    if (!g_gameSettings.PlayerSetupById(local)->RaceLocked()) {
+        g_gameSettings.PlayerSetupById(local)->SetRequestedRace(race);
         return;
     }
     draw_thread->ShowText(kTextRaceLocked);
-    g_gameSettings->PlayerSetupById(local)->Race();
+    g_gameSettings.PlayerSetupById(local)->Race();
 }
 
 }  // namespace s3re::game

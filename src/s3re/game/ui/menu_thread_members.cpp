@@ -185,9 +185,7 @@ bool menus::CDrawThread::OnLoadGameResult(std::uint32_t code, std::uint32_t valu
         campaign_mission = static_cast<std::int32_t>(value);
         SetActualScreen(kStateCampaign, nullptr);
         return true;
-    case kResultStartMission:
-        StartGameIfCD(this, static_cast<std::uint32_t>(g_installedCd & g_installedCdCopy4));
-        return true;
+    case kResultStartMission: StartGameIfCD(this, g_config.cd_copies[2] & g_config.cd_copies[4]); return true;
     default: return false;
     }
 }
@@ -216,7 +214,7 @@ bool menus::CDrawThread::OnCampaignResult(std::uint32_t code, std::uint32_t) {
         return true;
     }
     if (code == kResultNext) {
-        StartGameIfCD(this, static_cast<std::uint32_t>(g_installedCd));
+        StartGameIfCD(this, g_config.cd_copies[2]);
         return true;
     }
     return false;
@@ -225,12 +223,12 @@ bool menus::CDrawThread::OnCampaignResult(std::uint32_t code, std::uint32_t) {
 // The mission briefing closed: the main menu (settings reset), or start the mission.
 bool menus::CDrawThread::OnBriefingResult(std::uint32_t code, std::uint32_t) {
     if (code == kResultBack) {
-        g_gameSettings.get().Reset();
+        g_gameSettings.Reset();
         ShowMainMenu(this);
         return true;
     }
     if (code == kResultNext) {
-        StartGameIfCD(this, static_cast<std::uint32_t>(g_installedCd));
+        StartGameIfCD(this, g_config.cd_copies[2]);
         return true;
     }
     return false;
@@ -282,7 +280,7 @@ bool menus::CDrawThread::OnLogonResult(std::uint32_t code, std::uint32_t) {
 // The game setup closed: the launch screen, or back to where the setup was opened from.
 bool menus::CDrawThread::OnGameSetupResult(std::uint32_t code, std::uint32_t) {
     if (code == kResultNext) {
-        const std::uint32_t single = !g_gameSettings->IsMultiplayer() ? 1 : 0;
+        const std::uint32_t single = !g_gameSettings.IsMultiplayer() ? 1 : 0;
         SetActualScreen(kStateGameLaunch, std::make_unique<CGameLaunchDialog>(graphics.get(), this, shared, single));
         return true;
     }
@@ -369,7 +367,7 @@ std::uint32_t menus::CDrawThread::ShowText(std::uint32_t textId, std::uint32_t b
 }
 
 // Whether the CD with the given value is in a drive.
-bool menus::CDrawThread::IsCDPresent(std::uint32_t value) { return g_config.get().FindCDByValue(value); }
+bool menus::CDrawThread::IsCDPresent(std::uint32_t value) { return g_config.FindCDByValue(value); }
 
 namespace {
 
@@ -396,7 +394,7 @@ void menus::CDrawThread::PlayCDVideo(std::uint32_t directory, const std::string&
     after_video_state = stateAfter;
     menuState = kStateVideo;
     Dialog_Shutdown();
-    const std::uint32_t code = MenuDrawer(this)->PlayVideo(g_config.get().GetCDVideoDirectory(directory) + name);
+    const std::uint32_t code = MenuDrawer(this)->PlayVideo(g_config.GetCDVideoDirectory(directory) + name);
     if (static_cast<std::uint16_t>(code) == 0) {
         return;
     }
@@ -414,9 +412,9 @@ void menus::CDrawThread::SetCursor(std::uint32_t cursor) { MenuDrawer(this)->Set
 // Constructor of the menus' drawer: the menu resolution from the configuration (640 x 480 when the config asks for it).
 CDrawer::CDrawer(const framework::CDirectDraw* other, gfx::CGraphicsData* menuGraphics, sound::CSoundData* menuSound)
     : CGameDrawer(other) {
-    const GameConfig* const config = &g_config.get();
-    width = static_cast<std::int32_t>(g_config.get().GetDisplayWidth());
-    height = static_cast<std::int32_t>(g_config.get().GetDisplayHeight());
+    const GameConfig* const config = &g_config;
+    width = static_cast<std::int32_t>(g_config.GetDisplayWidth());
+    height = static_cast<std::int32_t>(g_config.GetDisplayHeight());
     depth = config->ColorBits();
     graphics = menuGraphics;
     primary = nullptr;

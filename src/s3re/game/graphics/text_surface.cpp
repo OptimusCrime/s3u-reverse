@@ -219,7 +219,7 @@ void CTextSurface::AddFont(std::int32_t font, const std::string* face, std::int3
     std::memset(&logFont, 0, sizeof(logFont));
     // unbounded, as the original
     std::strcpy(logFont.face, face->c_str());
-    const std::uint32_t language = g_config->Language();
+    const std::uint32_t language = g_config.Language();
     logFont.height = height;
     logFont.charset = language == kJapanese ? kShiftJisCharset : kDefaultCharset;
     if (static_cast<std::uint8_t>(bold) != 0) {

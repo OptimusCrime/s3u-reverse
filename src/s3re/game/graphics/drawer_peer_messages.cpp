@@ -34,13 +34,13 @@ constexpr std::uint32_t kPlayerPause = 250;                // ms between the pla
 constexpr std::uint32_t kLobbyPause = 1000;
 
 // (The players are asked for again each time, as in the original.)
-bool HasPlayer(std::uint32_t index) { return index < g_gameSettings->SortedPlayerIdsOfType1().size(); }
+bool HasPlayer(std::uint32_t index) { return index < g_gameSettings.SortedPlayerIdsOfType1().size(); }
 
 // The name of the index-th human player.
 std::string HumanPlayerName(std::uint32_t index) {
     const auto id =
-        static_cast<std::uint32_t>(g_gameSettings->SortedPlayerIdsOfType1().At(static_cast<std::int32_t>(index)));
-    const DirkPlayer* const setup = g_gameSettings->PlayerSetupById(id);
+        static_cast<std::uint32_t>(g_gameSettings.SortedPlayerIdsOfType1().At(static_cast<std::int32_t>(index)));
+    const DirkPlayer* const setup = g_gameSettings.PlayerSetupById(id);
     return setup->Name();
 }
 
@@ -52,7 +52,7 @@ S3RE_METHOD(0x0042de80, CDrawer::ShowPeerConnectionMessages);
 // communication", then the name of each player as it is listed, and in the lobby a closing message.
 void CDrawer::ShowPeerConnectionMessages(framework::CSurface* surface, gfx::CGraphicsData* graphics) {
     std::string message;
-    if (g_gameSettings->IsMultiplayer()) {
+    if (g_gameSettings.IsMultiplayer()) {
         // 1. The heading, then one line per player.
         message = graphics->Text(kTextInitiating) + std::string(texts::kNewline.c_str());
         ShowTextScreen(surface, message);
@@ -64,7 +64,7 @@ void CDrawer::ShowPeerConnectionMessages(framework::CSurface* surface, gfx::CGra
     }
     if (lobby != 0) {
         // 2. The lobby's closing message.
-        if (g_gameSettings->Option2A()) {
+        if (g_gameSettings.Option2A()) {
             PauseThread(kLobbyPause);
             const char* text = graphics->TextAddress(kTextLobbyReady);
             message += std::string(texts::kNewline.c_str()) + OrEmpty(text) + texts::kNewline.c_str();

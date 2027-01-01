@@ -28,15 +28,15 @@ void net::NetSession::OnSessionLost() {
     containers::SortedVector<int> ids;
     if (closed != 0 && became_host == 0) {
         remote_player = nullptr;
-        g_gameSettings->is_host = 1;
-        ids = g_gameSettings->SortedPlayerIdsOfType1();
+        g_gameSettings.is_host = 1;
+        ids = g_gameSettings.SortedPlayerIdsOfType1();
         for (std::uint32_t i = 0; i < ids.size(); ++i) {
-            const std::uint32_t local = g_gameSettings->LocalPlayerId();
+            const std::uint32_t local = g_gameSettings.LocalPlayerId();
             const auto id = static_cast<std::uint32_t>(ids[i]);
             if (id == local) {
                 continue;
             }
-            g_gameSettings->DestroyPlayer(id, kMarkGone);
+            g_gameSettings.DestroyPlayer(id, kMarkGone);
         }
     }
     became_host = 1;

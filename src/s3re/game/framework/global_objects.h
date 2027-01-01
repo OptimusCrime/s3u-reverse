@@ -2,8 +2,8 @@
 
 namespace s3re::game {
 
-// The game's global objects, which host/game_start.cpp makes before the game starts.
-void CreateGlobalObjects();
-void DestroyGlobalObjects();
+// Prepares those global objects that need the game's data or random numbers, before the game starts
+// (host/game_start.cpp).
+void PrepareGlobalObjects();
 
 }  // namespace s3re::game

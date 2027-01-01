@@ -28,7 +28,7 @@ constexpr std::uint32_t kCancelCommand = 1;      // PostCommand(1, 0)
 // is cancelled (the stored serial cleared, the answer "").
 std::string PromptForSerial(CLogonDialog* owner) {
     std::string serial;
-    GameConfig* const config = &g_config.get();
+    GameConfig* const config = &g_config;
     menus::CDrawThread* const drawThread = owner->draw_thread;
     for (;;) {
         const std::string prompt = owner->graphics->Text(kPromptText);
@@ -53,7 +53,7 @@ std::string PromptForSerial(CLogonDialog* owner) {
 // Returns the CD-key serial for logging on to the lobby: the stored one, or one the player is asked for (an invalid
 // entry is refused and asked again; cancelling closes the dialog and leaves it empty).
 std::string CLogonDialog::AskSerial() {
-    std::string serial = g_config->SerialNumber();
+    std::string serial = g_config.SerialNumber();
     if (serial.empty()) {
         serial = PromptForSerial(this);
     }
@@ -73,7 +73,7 @@ void CLogonDialog::ForgetLogin(bool close) {
     }
     Element()->PostCommand(kCloseCommand, 0u);
     const std::string none;
-    g_config->SetLobbyLogin(0u, &none, &none, 0u);
+    g_config.SetLobbyLogin(0u, &none, &none, 0u);
 }
 
 S3RE_METHOD(0x00439540, CLogonDialog::AskSerial);

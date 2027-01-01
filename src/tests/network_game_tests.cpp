@@ -9,6 +9,7 @@
 #include "game/net/net_session_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
+#include "tests/game_settings.h"
 
 #include <gtest/gtest.h>
 
@@ -102,7 +103,7 @@ std::optional<host::Message> WirePlayer::Receive(std::size_t) {
 class NetworkGame : public testing::Test {
 protected:
     NetworkGame() {
-        std::construct_at(&g_gameSettings);
+        RenewGameSettings();
         session = std::make_unique<NetSession>();
         for (std::uint32_t k = 0; k < kComputers; ++k) {
             Computer& computer = *computers.emplace_back(std::make_unique<Computer>());
@@ -116,14 +117,14 @@ protected:
             setup.player_id = k;
             setup.net_player = &computer.player;
             setup.id04 = computer.player.id;
-            g_gameSettings->player_setups.Append(setup);
+            g_gameSettings.player_setups.Append(setup);
             Start(computer.thread, k);
         }
     }
     ~NetworkGame() noexcept override {
         computers.clear();
         session.reset();
-        std::destroy_at(&g_gameSettings);
+        RenewGameSettings();
     }
 
     // (as NetThread::OnStart, which needs the program's threads)
@@ -190,7 +191,7 @@ protected:
     // NetThread::Step with the test's clock.
     void RunNet(std::uint32_t k) {
         NetThread& thread = computers[k]->thread;
-        g_gameSettings->is_host = k == host ? 1 : 0;  // (the settings are every computer's own)
+        g_gameSettings.is_host = k == host ? 1 : 0;  // (the settings are every computer's own)
         thread.now = wire.now;
         thread.ReceivePackets();
         thread.ProcessLogicMessages();
@@ -229,8 +230,8 @@ protected:
     // The player's computer is gone, as the session tells all others.
     void Leave(std::uint32_t k) {
         computers[k]->present = false;
-        g_gameSettings->player_setups[k].type = 0;
-        g_gameSettings->player_setups[k].player_id = 0xffffffff;
+        g_gameSettings.player_setups[k].type = 0;
+        g_gameSettings.player_setups[k].player_id = 0xffffffff;
     }
 
     void ExpectTheSameGame(std::uint32_t a, std::uint32_t b) const {

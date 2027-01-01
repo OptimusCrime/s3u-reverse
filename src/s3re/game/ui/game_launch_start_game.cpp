@@ -33,15 +33,14 @@ constexpr std::int32_t kNetStateStartGame = 6;
 
 // The CD to ask for.
 std::uint32_t RequiredCd() {
-    if (g_gameSettings.get().IsMultiplayer()) {
+    if (g_gameSettings.IsMultiplayer()) {
         return kCdMultiplayer;
     }
     bool amazons = false;
-    for (std::int32_t i = 0; i < static_cast<std::int32_t>(g_gameSettings.get().PlayerCount()); ++i) {
-        if (g_gameSettings.get().PlayerSetup(i)->Race() == static_cast<std::uint32_t>(Race::Amazon)) {
+    for (std::int32_t i = 0; i < static_cast<std::int32_t>(g_gameSettings.PlayerCount()); ++i) {
+        if (g_gameSettings.PlayerSetup(i)->Race() == static_cast<std::uint32_t>(Race::Amazon)) {
             amazons = true;
-        } else if (g_gameSettings.get().PlayerSetup(i)->Race() == kRandomRace &&
-                   (g_config.get().HasAmazons() & 0xff) != 0) {
+        } else if (g_gameSettings.PlayerSetup(i)->Race() == kRandomRace && (g_config.HasAmazons() & 0xff) != 0) {
             amazons = true;
         }
     }

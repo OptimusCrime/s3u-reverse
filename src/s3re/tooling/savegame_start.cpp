@@ -68,7 +68,7 @@ bool g_handled = false;  // only touched by the menu thread
 
 void LoadSave(menus::CDrawThread* self, const std::string& path) {
     const std::string& name = path;
-    const int result = g_gameSettings->LoadSaveGame(name, 0);
+    const int result = g_gameSettings.LoadSaveGame(name, 0);
     if (result != 0) {
         S3RE_LOG("load-save: GameSettings::LoadSaveGame(%s) failed with %d; ending the game", path.c_str(), result);
         KillProgram(4);
@@ -78,7 +78,7 @@ void LoadSave(menus::CDrawThread* self, const std::string& path) {
     self->campaign_mission = -1;
     self->menuState = kMenuStartGame;
     self->ExitMenus(1);
-    g_config->ClearStartMap();
+    g_config.ClearStartMap();
 }
 
 }  // namespace

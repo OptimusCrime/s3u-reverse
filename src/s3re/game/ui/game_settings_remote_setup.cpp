@@ -43,7 +43,7 @@ bool OpenSavegame(GameSettings* self) {
     char* guidText = nullptr;
     TextOfUniqueNumber(&self->game_guid, &guidText);
     const std::string path =
-        g_gameFolder.get() + texts::kSaveMultiPath.c_str() + guidText + texts::kMultiplayerSaveExtension.c_str();
+        g_gameFolder + texts::kSaveMultiPath.c_str() + guidText + texts::kMultiplayerSaveExtension.c_str();
     self->map_file->Open(&path, fileformats::kOpenRead);
     FreeUniqueNumberText(&guidText);
 
@@ -97,7 +97,7 @@ void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t fiel
 
 // A map file. Returns whether it failed.
 bool OpenMap(GameSettings* self, std::uint32_t checksum) {
-    const std::string path = g_gameFolder.get() + texts::kMapFolder.c_str() + self->map_name;
+    const std::string path = g_gameFolder + texts::kMapFolder.c_str() + self->map_name;
     self->map_file->Open(&path, fileformats::kOpenRead);
     if (self->map_file->GetChecksum() != checksum) {
         self->map_file->Close();

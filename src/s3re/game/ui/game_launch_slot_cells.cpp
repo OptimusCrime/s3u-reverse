@@ -46,12 +46,12 @@ bool Show(CGameLaunchDialog* self, std::uint32_t textId, std::uint32_t buttons =
 }
 
 void SetPlayerType(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t type) {
-    g_gameSettings.get().SetPlayerType(self->PlayerIdForRow(row), type);
+    g_gameSettings.SetPlayerType(self->PlayerIdForRow(row), type);
 }
 
 // Whether the host can change the slots now, and whether in the lobby.
 bool CanChangeSlots(CGameLaunchDialog* self, bool& inLobby) {
-    if (!g_gameSettings->FirstSetupHasParty()) {
+    if (!g_gameSettings.FirstSetupHasParty()) {
         return false;
     }
     lobby::Group group;
@@ -74,7 +74,7 @@ bool CanChangeSlots(CGameLaunchDialog* self, bool& inLobby) {
 void UpdateLobby(CGameLaunchDialog* self, bool inLobby) {
     const GameLock locked(self->shared->GetLock());
     if (inLobby) {
-        GameSettings& settings = g_gameSettings.get();
+        GameSettings& settings = g_gameSettings;
         std::string name = settings.MapName();
         self->shared->lobby_manager->UpdateGameGroup(name, settings.HumanPlayerCount(), settings.ComputerPlayerCount(),
                                                      settings.TeamCount(), settings.Option2A());
@@ -94,15 +94,15 @@ void CGameLaunchDialog::OnRemovePlayerCell(ui::CScreenElement*, std::uint32_t ro
     if (!CanChangeSlots(this, inLobby)) {
         return;
     }
-    DirkPlayer setup(*g_gameSettings->PlayerSetup(PlayerIdForRow(row)));
-    if (setup.PlayerId() == g_gameSettings->LocalPlayerId()) {
+    DirkPlayer setup(*g_gameSettings.PlayerSetup(PlayerIdForRow(row)));
+    if (setup.PlayerId() == g_gameSettings.LocalPlayerId()) {
         Show(this, kTextSelfKick);
         return;
     }
     if (setup.Type() == kTypeOpen) {
-        if (g_gameSettings->Option2A()) {
+        if (g_gameSettings.Option2A()) {
             Show(this, kTextLadder);
-        } else if (g_gameSettings->GoodsObjective() != 0) {
+        } else if (g_gameSettings.GoodsObjective() != 0) {
             Show(this, kTextEconomicWar);
         } else {
             SetPlayerType(this, row, kTypeComputer);
@@ -126,12 +126,12 @@ void CGameLaunchDialog::OnCloseSlotCell(ui::CScreenElement*, std::uint32_t row, 
     if (!CanChangeSlots(this, inLobby)) {
         return;
     }
-    const DirkPlayer setup(*g_gameSettings->PlayerSetup(PlayerIdForRow(row)));
-    if (setup.PlayerId() == g_gameSettings->LocalPlayerId()) {
+    const DirkPlayer setup(*g_gameSettings.PlayerSetup(PlayerIdForRow(row)));
+    if (setup.PlayerId() == g_gameSettings.LocalPlayerId()) {
         Show(this, kTextSelfKick);
         return;
     }
-    if (g_gameSettings->Option2A()) {
+    if (g_gameSettings.Option2A()) {
         Show(this, kTextLadder);
         return;
     }

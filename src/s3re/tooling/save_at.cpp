@@ -93,10 +93,10 @@ const char* Text(const std::string& s) { return s.c_str(); }
 class RedirectedGameFolder {
 public:
     explicit RedirectedGameFolder(const std::string& folder) {
-        saved_ = std::move(game::g_gameFolder.get());
-        game::g_gameFolder.get() = folder;
+        saved_ = std::move(game::g_gameFolder);
+        game::g_gameFolder = folder;
     }
-    ~RedirectedGameFolder() { game::g_gameFolder.get() = std::move(saved_); }
+    ~RedirectedGameFolder() { game::g_gameFolder = std::move(saved_); }
     RedirectedGameFolder(const RedirectedGameFolder&) = delete;
     RedirectedGameFolder& operator=(const RedirectedGameFolder&) = delete;
 

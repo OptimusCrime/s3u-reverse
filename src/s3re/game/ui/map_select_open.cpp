@@ -47,7 +47,7 @@ template <typename T>
 const T* Chunk(CMapSelectDialog* self, std::uint32_t id) {
     return static_cast<const T*>(self->map_file->GetChunk(id, 0u));
 }
-bool AmazonsInstalled() { return static_cast<std::uint8_t>(g_config.get().HasAmazons()) != 0; }
+bool AmazonsInstalled() { return static_cast<std::uint8_t>(g_config.HasAmazons()) != 0; }
 
 // The random map tab: a map in memory with the generator's settings.
 void OpenRandom(CMapSelectDialog* self) {
@@ -70,7 +70,7 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self) {
     if (self->map_name.empty()) {
         return kResultDone;
     }
-    const std::string path = g_gameFolder.get() + texts::kSaveMultiPath.c_str() + self->map_name;
+    const std::string path = g_gameFolder + texts::kSaveMultiPath.c_str() + self->map_name;
     self->map_file->Open(&path, kReadOnly);
 
     const auto* const players = Chunk<fileformats::SaveSetupPlayersChunk>(self, kChunkSavePlayers);
@@ -120,7 +120,7 @@ std::uint32_t OpenMap(CMapSelectDialog* self) {
         return kResultDone;
     }
     const std::string name = self->directory + texts::kBackslash.c_str() + self->map_name;
-    const std::string path = g_gameFolder.get() + texts::kMapFolder.c_str() + name;
+    const std::string path = g_gameFolder + texts::kMapFolder.c_str() + name;
     self->map_file->Open(&path, kReadOnly);
     const std::uint32_t checksum = self->map_file->GetChecksum();
     DebugLog(texts::kMapLogFormat.c_str(), name.c_str(), checksum);

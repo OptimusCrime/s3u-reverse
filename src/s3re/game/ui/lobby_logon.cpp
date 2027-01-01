@@ -43,8 +43,8 @@ void LogOnBody(CLogonDialog* d, const ui::CScreenElement* sender) {
         d->name = dialog->name_edit.GetText();
         d->password = dialog->password_edit.GetText();
     }
-    g_config->SetPlayerName(&d->name);
-    g_config.get().SetClanFlag(remember);
+    g_config.SetPlayerName(&d->name);
+    g_config.SetClanFlag(remember);
     std::uint32_t result = 0;
     {
         const auto dialog = std::make_unique<CLogonStatusDialog>(d->graphics, d->draw_thread, d->shared, d->name,
@@ -52,7 +52,7 @@ void LogOnBody(CLogonDialog* d, const ui::CScreenElement* sender) {
         result = d->draw_thread->RunModalDialog(dialog.get());
     }
     if (result == kModalOk) {
-        g_config.get().SetLobbyLogin(1, &d->name, &d->password, remember);
+        g_config.SetLobbyLogin(1, &d->name, &d->password, remember);
     } else if (result == kModalCancel) {
         return;
     }

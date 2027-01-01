@@ -57,7 +57,7 @@ void CloseAndForgetErrors(net::NetSession* self) {
 // CloseSession's work under the lock.
 void CloseUnderLock(net::NetSession* self) {
     DebugLog(texts::kNetCloseSession);
-    g_gameSettings.get().Reset();
+    g_gameSettings.Reset();
     ResetPlayerFields(self);
     self->sync_list.Clear();
     CloseAndForgetErrors(self);
@@ -66,7 +66,7 @@ void CloseUnderLock(net::NetSession* self) {
 }  // namespace
 
 void net::NetSession::CloseSession() {
-    const GameLock locked(&g_gameSettings->lock);
+    const GameLock locked(&g_gameSettings.lock);
     CloseUnderLock(this);
 }
 

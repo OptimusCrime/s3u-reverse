@@ -46,7 +46,7 @@ void RenamePair(const std::string& folder, const char* from, const char* to) {
 // At startup, renames the multiplayer maps of an installation older than version 1.58 to their new file names
 // (Map\Multi\), logging each step.
 void CConsoleThread::RenameOldMultiplayerMaps() {
-    const std::string folder = g_gameFolder.get() + texts::kMultiMapFolder.c_str();
+    const std::string folder = g_gameFolder + texts::kMultiMapFolder.c_str();
     DebugLog(texts::kMapRenamingStart);
     for (int pair = 0; pair < kMapPairs; ++pair) {
         RenamePair(folder, kMapNames[2 * pair]->c_str(), kMapNames[2 * pair + 1]->c_str());

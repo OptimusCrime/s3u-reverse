@@ -49,7 +49,7 @@ void CMainMenu::OnCampaignButton(ui::CScreenElement* sender) {
     if (sender == ElementOf(campaign_button)) {
         StartWithCd(this, kCdCampaign, kCommandCampaign);
     } else if (sender == ElementOf(mission_cd_button)) {
-        if (static_cast<std::uint8_t>(g_config.get().HasMissionCD()) != 0) {
+        if (static_cast<std::uint8_t>(g_config.HasMissionCD()) != 0) {
             StartWithCd(this, kCdMissionCd, kCommandMissionCd);
         } else {
             draw_thread->ShowText(kTextNeedsMissionCd);

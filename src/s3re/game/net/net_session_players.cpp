@@ -37,15 +37,15 @@ S3RE_METHOD(0x00470980, net::NetSession::OnDestroyPlayer);
 // sync entry.
 void net::NetSession::OnDestroyPlayer(std::uint32_t id) {
     Log(texts::kNetOnDeletePlayer, id);
-    const std::uint32_t index = g_gameSettings->NetIdOfPlayer(id);
+    const std::uint32_t index = g_gameSettings.NetIdOfPlayer(id);
     if (GetPlayerGuarded(this, id) == remote_player) {
         remote_player = nullptr;
         if (closed == 0) {
             became_host = 1;
         }
     }
-    if (index != kNoIndex && g_gameSettings->HasPlayerId(index)) {
-        g_gameSettings->DestroyPlayer(index, closed);
+    if (index != kNoIndex && g_gameSettings.HasPlayerId(index)) {
+        g_gameSettings.DestroyPlayer(index, closed);
     }
     framework::CGameNetSession::OnDestroyPlayer(id);
     if (!sync_list.Remove(id)) {

@@ -37,7 +37,7 @@ void CGameData::NotifyLocalPlayer(std::uint32_t player, Notice notice, std::uint
     }
     const std::uint32_t type = Value(notice);
     const NotificationKind& kind = g_notificationKinds[type];
-    const auto setting = static_cast<std::int32_t>(g_config->NotificationLevel());
+    const auto setting = static_cast<std::int32_t>(g_config.NotificationLevel());
     if (kind.level < 9 - setting) {
         return;
     }

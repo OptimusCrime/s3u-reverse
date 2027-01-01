@@ -39,7 +39,7 @@ void net::NetThread::ReportSilentPlayers() {
         return;
     }
     const std::uint32_t now = this->now;
-    players = g_gameSettings->SortedPlayerIdsOfType1();
+    players = g_gameSettings.SortedPlayerIdsOfType1();
     for (std::uint32_t i = 0; i < players.size(); ++i) {
         if (player_active[players[i]] == 0 || static_cast<std::uint32_t>(players[i]) == local_index) {
             continue;

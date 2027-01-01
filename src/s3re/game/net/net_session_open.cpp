@@ -20,12 +20,12 @@ S3RE_METHOD(0x0046ff80, net::NetSession::CreateGame);
 void net::NetSession::CreateGame(const std::string& name, const std::string& password) {
     framework::CRunningSession game;
     game.flags = framework::session_flags::kSessionMigrateHost | framework::session_flags::kSessionKeepAlive;
-    game.max_players = g_gameSettings->HumanPlayerCount();
+    game.max_players = g_gameSettings.HumanPlayerCount();
     game.name = name;
     game.build[0] = net::OwnNetworkBuild()[0];
     game.build[1] = net::OwnNetworkBuild()[1];
     game.version = static_cast<std::uint32_t>(g_versionNumber.get());
-    game.options = (static_cast<std::uint32_t>(g_gameSettings->RandomRaceAmazons()) & 0xff) != 0 ? 1 : 0;
+    game.options = (static_cast<std::uint32_t>(g_gameSettings.RandomRaceAmazons()) & 0xff) != 0 ? 1 : 0;
     Host(game, password);
 }
 

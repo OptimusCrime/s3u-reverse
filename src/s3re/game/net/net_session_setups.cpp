@@ -48,11 +48,11 @@ struct SetupsPacket {
 };
 static_assert(sizeof(SetupsPacket) == kPacketBytes);
 
-std::int32_t PlayerCount() { return static_cast<std::int32_t>(g_gameSettings->PlayerCount()); }
+std::int32_t PlayerCount() { return static_cast<std::int32_t>(g_gameSettings.PlayerCount()); }
 
 // One player's entry.
 void FillEntry(SetupEntry* entry, std::int32_t index) {
-    DirkPlayer setup(*g_gameSettings->PlayerSetup(index));
+    DirkPlayer setup(*g_gameSettings.PlayerSetup(index));
     entry->member4 = setup.NetPlayerId();
     entry->member10 = static_cast<std::uint8_t>(setup.PlayerId());
     entry->index = static_cast<std::uint8_t>(index);
@@ -73,14 +73,14 @@ S3RE_METHOD(0x004718b0, net::NetSession::SendPlayerSetups);
 void net::NetSession::SendPlayerSetups(bool closed) {
     SetupsPacket packet{};
     {
-        const GameLock locked(&g_gameSettings->lock);
+        const GameLock locked(&g_gameSettings.lock);
         packet.header[0] = closed ? kMessageClosed : kMessageSetups;
         packet.header[1] = 0;
         packet.header[2] = kHeaderByte2;
         for (std::int32_t i = 0; i < PlayerCount(); ++i) {
             FillEntry(&packet.entries[i], i);
         }
-        g_gameSettings->ClearSlotInfosRequested();
+        g_gameSettings.ClearSlotInfosRequested();
     }
     const std::uint32_t size = static_cast<std::uint32_t>(PlayerCount()) * kEntryBytes + kSizeExtra;
     local_player->Send(kSendToAll, AsBytes(&packet, size));

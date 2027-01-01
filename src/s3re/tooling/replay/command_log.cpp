@@ -106,7 +106,7 @@ recording::Header CurrentGame() {
     header.hasSetup = true;
     const std::int32_t seed = game::LastSeed();
     header.seed = seed < 0 ? 0xFFFFFFFFu : static_cast<std::uint32_t>(seed);
-    header.settings = game::g_gameSettings->randomRaceAmazons != 0 ? recording::kSettingAmazons : 0;
+    header.settings = game::g_gameSettings.randomRaceAmazons != 0 ? recording::kSettingAmazons : 0;
     header.map = MapArgument();
     header.setup = tooling::AppliedGameSetup();
     return header;

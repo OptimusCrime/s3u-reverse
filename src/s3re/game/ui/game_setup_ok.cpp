@@ -29,8 +29,8 @@ constexpr std::uint32_t kCommandClose = 2;
 
 // "Save\Multi": continues a saved multiplayer game; true when it can't be loaded.
 bool LoadSavedGame(const CGameSetupDialog& dialog) {
-    const std::string path = g_gameFolder.get() + texts::kSaveMultiPath.c_str() + dialog.map_name;
-    return g_gameSettings.get().LoadSaveGame(path, 1u) != 0;
+    const std::string path = g_gameFolder + texts::kSaveMultiPath.c_str() + dialog.map_name;
+    return g_gameSettings.LoadSaveGame(path, 1u) != 0;
 }
 
 void StartNewGame(CGameSetupDialog& dialog) {
@@ -39,7 +39,7 @@ void StartNewGame(CGameSetupDialog& dialog) {
                                    : kNoTeamValue;
     const std::string path = dialog.map_folder + texts::kBackslash.c_str() + dialog.map_name;
     tooling::GameSettings_NewGameWithTooling(
-        &g_gameSettings.get(), dialog.single_player == 0 ? 1 : 0, dialog.ladder, dialog.by_clan, dialog.humans_per_team,
+        &g_gameSettings, dialog.single_player == 0 ? 1 : 0, dialog.ladder, dialog.by_clan, dialog.humans_per_team,
         dialog.computers_per_team, std::move(dialog.map_file), &path, setup, dialog.goods_choice, dialog.timeout_choice,
         dialog.random_amazons, dialog.goods_objective, dialog.ngo_minutes);
 }

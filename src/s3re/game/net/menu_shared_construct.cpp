@@ -25,7 +25,7 @@ MenuSharedData::MenuSharedData(lobby::LobbyClient* lobbyClient, CLobbyManager* l
     net_from_event = std::make_unique<framework::CEvent>();
     net_from_event->Create(nullptr, 0, 0, nullptr);
     if (lobby_client != nullptr && lobby_client->IsLoggedIn()) {
-        lobby_manager->Start(player_name, g_config->Language(), false);
+        lobby_manager->Start(player_name, g_config.Language(), false);
         online = 1;
         lobby_group.Clear();
     }

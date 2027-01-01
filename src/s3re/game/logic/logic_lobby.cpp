@@ -32,7 +32,7 @@ constexpr std::uint32_t kPlayers = 20;
 constexpr std::uint8_t kConnectedToLobby = 1;
 constexpr std::uint32_t kMessageBytes = 0x400;
 
-bool IsLadderGame() { return static_cast<std::uint8_t>(g_gameSettings->Option2A()) != 0; }
+bool IsLadderGame() { return static_cast<std::uint8_t>(g_gameSettings.Option2A()) != 0; }
 
 // Shows the text `id` in a line of its own, in the player's colour.
 void ShowMessageText(CLogicThread* thread, std::uint32_t id) {
@@ -74,7 +74,7 @@ bool IsMilitary(const layout::Building& building) {
 // A player's record of the game setup (looked up again for every question,
 // as the original does).
 const DirkPlayer* SetupOf(std::uint32_t player) {
-    return g_gameSettings->PlayerSetup(static_cast<std::int32_t>(player));
+    return g_gameSettings.PlayerSetup(static_cast<std::int32_t>(player));
 }
 
 // Adds every playing player's record; true when a ladder game has a player
@@ -140,7 +140,7 @@ void ShowInvalidLadderGame(CLogicThread* self) {
 
 void SendResult(CLogicThread* self, lobby::GameStatuses& players, std::uint32_t flags, std::int32_t winner) {
     DebugLog(texts::kLogicSendGameStatus, winner);
-    self->lobby_client->SendGameStatus(g_gameSettings->MapName(), players, flags, static_cast<std::uint32_t>(winner),
+    self->lobby_client->SendGameStatus(g_gameSettings.MapName(), players, flags, static_cast<std::uint32_t>(winner),
                                        static_cast<std::uint32_t>(g_gameTick));
 }
 

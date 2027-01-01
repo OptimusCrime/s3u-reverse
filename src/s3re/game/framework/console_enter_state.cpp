@@ -54,12 +54,12 @@ constexpr std::uint32_t kBoxError = 0x10;  // MB_ICONHAND
 }
 
 void CheckDevices(CConsoleThread* self) {
-    g_config.get().DetectDirectX();
-    if (!g_config.get().HasDirectDraw() || !g_config.get().HasDirectInput()) {
+    g_config.DetectDirectX();
+    if (!g_config.HasDirectDraw() || !g_config.HasDirectInput()) {
         FailWithoutDirectX();
     }
-    g_config.get().CheckWinsock();
-    self->network_works = static_cast<std::uint8_t>(g_config.get().NetworkWorks());
+    g_config.CheckWinsock();
+    self->network_works = static_cast<std::uint8_t>(g_config.NetworkWorks());
 }
 
 void CreateConsoleQueue(CConsoleThread* self) {
@@ -95,9 +95,9 @@ void CreateDirectDraw(CConsoleThread* self) {
     const auto directDraw = [self] { return self->direct_draw->directDraw; };
     DirectX_ThrowIfDDFailed(directDraw()->SetCooperativeLevel(window, kDDSCLFullscreenExclusive),
                             texts::kDDSetCooperativeLevel.c_str());
-    const std::uint32_t bits = g_config.get().ColorBits();
-    const std::uint32_t height = g_config.get().GetDisplayHeight();
-    const std::uint32_t width = g_config.get().GetDisplayWidth();
+    const std::uint32_t bits = g_config.ColorBits();
+    const std::uint32_t height = g_config.GetDisplayHeight();
+    const std::uint32_t width = g_config.GetDisplayWidth();
     DirectX_ThrowIfDDFailed(directDraw()->SetDisplayMode(width, height, bits, 0, 0), texts::kDDSetDisplayMode.c_str());
 }
 
@@ -131,7 +131,7 @@ namespace {
 
 // The lobby and its manager, which know the index servers of the settings.
 void CreateLobby(CConsoleThread* self) {
-    containers::Vector<std::string> servers(g_config->IndexServers());
+    containers::Vector<std::string> servers(g_config.IndexServers());
     if (self->lobby == nullptr) {
         self->lobby = std::make_unique<lobby::LobbyClient>(servers, &g_applicationGuid.get());
     }
@@ -143,7 +143,7 @@ void CreateLobby(CConsoleThread* self) {
 void CreateNetSession(CConsoleThread* self) {
     self->net_session = std::make_unique<net::NetSession>();
     self->net_session->Startup();
-    g_gameSettings.get().SetNetSession(self->net_session.get());
+    g_gameSettings.SetNetSession(self->net_session.get());
 }
 
 }  // namespace

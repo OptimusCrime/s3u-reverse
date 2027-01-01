@@ -12,7 +12,6 @@
 //
 //   S3RE_GLOBAL(g_gameTick, 0x7dfd48, std::uint32_t);            a variable
 //   S3RE_GLOBAL_PART(g_part, 0x7dfd4c, g_whole, std::uint16_t);  a name for a part of one
-//   S3RE_GLOBAL_MEMBER(g_part, 0x7dfd4c, g_whole, offsetof(Whole, part), std::uint16_t);  a member of a struct with pointers
 //   S3RE_CONSTANT(g_table, 0x6586ac, const std::int32_t[6][4]);  a constant (`T[]`: length unknown)
 //   S3RE_TEXT(kNewline, 0x699000, "\n");                         a string (game/texts.h)
 //
@@ -243,11 +242,8 @@ struct GameVariableRow {
 };
 
 // A variable that is a part of another one (S3RE_GLOBAL_PART): shares its
-// storage. `Whole` is the GameVariable, Address the part's in S3.EXE. For a
-// member after pointers (S3RE_GLOBAL_MEMBER) Offset is its place in ours,
-// which a 64-bit build moves.
-inline constexpr std::size_t kOriginalOffset = static_cast<std::size_t>(-1);
-template <typename T, const auto& Whole, std::uintptr_t Address, std::size_t Offset = kOriginalOffset>
+// storage. `Whole` is the GameVariable, Address the part's in S3.EXE.
+template <typename T, const auto& Whole, std::uintptr_t Address>
 class GameVariablePart {
 public:
     constexpr GameVariablePart() = default;
@@ -257,13 +253,7 @@ public:
     T& get() const { return *reinterpret_cast<T*>(address()); }
     operator T&() const { return get(); }
     T* operator&() const { return reinterpret_cast<T*>(address()); }
-    std::uintptr_t address() const {
-        if constexpr (Offset != kOriginalOffset) {
-            return Whole.address() + Offset;
-        } else {
-            return Whole.address() + (Address - Whole.original());
-        }
-    }
+    std::uintptr_t address() const { return Whole.address() + (Address - Whole.original()); }
     constexpr std::uintptr_t original() const { return Address; }
 
     // Member access: a struct global, or a global that holds a pointer.
@@ -314,8 +304,6 @@ public:
     inline constexpr GameConstant<__VA_ARGS__, name##_storage, address> name {}
 #define S3RE_GLOBAL_PART(name, address, whole, ...) \
     inline constexpr GameVariablePart<__VA_ARGS__, whole, address> name {}
-#define S3RE_GLOBAL_MEMBER(name, address, whole, offset, ...) \
-    inline constexpr GameVariablePart<__VA_ARGS__, whole, address, offset> name {}
 
 // The strings of S3.EXE's data (DebugLog formats, texts, file names),
 // declared in game/texts.h:

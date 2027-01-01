@@ -2,8 +2,6 @@
 
 What is left of steps 6 to 8 of `docs/cleanup_plan.md`, by place (2027-01-01).
 
-- **Start-up objects** (`framework/global_objects.cpp`): `g_config` and `g_gameSettings` (their constructors read texts of the game's data and
-  seed `Rand`, hundreds of uses), `g_gameFolder`, and the seven texts that `net/ftp_thread_main.cpp` and `net/menu_net_thread_create.cpp` use.
 - **Freed by hand** (`python tools/cleanup.py --list ownership`): 12 places are left, each for a reason (2027-01-01):
   - destructors that can throw (a thread that still runs after the wait): the lobby session and its helper thread, `CFTPThread::Delete`,
     the bags of waited-for objects; the application's threads, where one is left alive on purpose;

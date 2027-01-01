@@ -111,7 +111,7 @@ void CheckCurrentPatch(Runner* r) {
         r->patch.SetDword(ValueName(g_patchDoneValueName), 1);
         r->patches.SetDword(ValueName(g_patchInPatchValueName), 0);
         SetText(&r->patches, g_patchKeyNameValueName, texts::kEmpty);
-        std::string path = g_gameFolder.get() + r->fileName;
+        std::string path = g_gameFolder + r->fileName;
         RemoveFile(path.c_str());
         r->inPatch = 0;
         return;
@@ -196,7 +196,7 @@ std::string QuotedPath(const std::string* folder, const std::string* name) {
     SetText(&r->patches, g_patchConvertValueName, text);
     r->patches.Close();
     DebugLog(texts::kPatchStartConvert);
-    r->folder = g_gameFolder.get();
+    r->folder = g_gameFolder;
     char number[kNumberBytes];
     InheritableProcessHandle(number, kLineConvertHandle);
     const char* const mode = g_convertGfxArgument.c_str();
@@ -216,7 +216,7 @@ std::string QuotedPath(const std::string* folder, const std::string* name) {
     SetString(&r->patches, g_patchKeyNameValueName, r->keyName);
     SetText(&r->patches, g_patchConvertValueName, texts::kOneText);
     r->patches.Close();
-    r->folder = g_gameFolder.get();
+    r->folder = g_gameFolder;
     std::string target = r->folder + r->fileName;
     std::string patchesFolder = r->folder + texts::kPatchesFolder.c_str();
     std::string source = patchesFolder + r->fileName;

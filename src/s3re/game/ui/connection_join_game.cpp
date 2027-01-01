@@ -69,7 +69,7 @@ void RequestJoin(CConnectionDialog* self, const CRunningSession& session) {
 // Everything between the session's construction and its destruction.
 void JoinGame(CConnectionDialog* self, CRunningSession& session) {
     const std::string name = Name(self);
-    g_config->SetPlayerName(&name);
+    g_config.SetPlayerName(&name);
     if (self->shared->busy != 0) {
         self->draw_thread->ShowText(kTextBusy);
         return;
@@ -87,7 +87,7 @@ void JoinGame(CConnectionDialog* self, CRunningSession& session) {
         self->draw_thread->ShowText(kTextOtherBuild);
         return;
     }
-    if (AmazonsGame(session) && (g_config.get().HasAmazons() & 0xff) == 0) {
+    if (AmazonsGame(session) && (g_config.HasAmazons() & 0xff) == 0) {
         self->draw_thread->ShowText(kTextNoAmazons);
         return;
     }

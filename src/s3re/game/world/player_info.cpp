@@ -29,7 +29,7 @@ constexpr std::uint32_t kTextComputer = 0x90053;     // a computer player's name
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 constexpr std::int32_t kOutcomeUndecided = -1;
 
-const DirkPlayer* SetupOf(std::uint32_t player) { return g_gameSettings->PlayerSetup(player); }
+const DirkPlayer* SetupOf(std::uint32_t player) { return g_gameSettings.PlayerSetup(player); }
 
 // The lobby's name of setup `player`.
 std::string LobbyName(std::uint32_t player) { return SetupOf(player)->Name(); }
@@ -37,7 +37,7 @@ std::string LobbyName(std::uint32_t player) { return SetupOf(player)->Name(); }
 void SetName(std::string* name, std::uint32_t player) {
     const std::uint32_t type = SetupOf(player)->type;  // (the getter GetMemberDword5C)
     if (type == kTypeLocalPlayer) {
-        if ((g_gameSettings->IsMultiplayer() & 0xff) != 0) {
+        if ((g_gameSettings.IsMultiplayer() & 0xff) != 0) {
             *name = LobbyName(player);
         } else {
             *name = OrEmpty(g_gfxData->TextAddress(kTextLocalPlayer));

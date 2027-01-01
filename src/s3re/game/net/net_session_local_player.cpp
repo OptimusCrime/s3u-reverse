@@ -34,8 +34,8 @@ framework::CLocalPlayer* net::NetSession::CreateLocalPlayer(const std::string* n
     local_player = new framework::CGameLocalPlayer();
     local_player->SetSession(this);
     local_player->Create(*name, *name, {playerdata.GetData()->GetData(), playerdata.GetSize()});
-    if (g_gameSettings->IsHost()) {
-        g_gameSettings->SetupLocalPlayer(local_player, clan);
+    if (g_gameSettings.IsHost()) {
+        g_gameSettings.SetupLocalPlayer(local_player, clan);
     }
     return local_player;
 }

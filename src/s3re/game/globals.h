@@ -151,6 +151,7 @@ struct GameConfig {
     // menu thread sets all to -1 (0x493ae6: any CD), and every use combines two or three copies with & and |,
     // which gives that number back. The constructor's 0, 5, -2, 0x1c, 16 don't: probably so that a start that
     // skips PromptForCD never finds its CD. (Was cd_found, dwords120.)
+    // 3 is the mission CD, 4 and 5 are the Gold Edition's CD 1 and 2, anything else is the original CD.
     std::uint32_t cd_copies[5] = {0, 5, 0xfffffffeu, 0x1c, 16};
     std::string font_name;             // +0x134 "MS Sans Serif" (GameConfig::FontName 0x413070 copies it out)
     std::uint32_t font_size = 15;      // +0x144 15 from the constructor; the dialog fonts' base height (Dialog::Init
@@ -418,13 +419,9 @@ S3RE_GLOBAL(g_unk7dfd28, 0x7dfd28, std::int32_t);
 
 // settings
 // The settings of the current game.
-S3RE_GLOBAL(g_gameSettings, 0x7a7a18, GameSettings);
+extern GameSettings g_gameSettings;  // 0x7a7a18 (framework/global_objects.cpp)
 // The configuration from the registry.
-S3RE_GLOBAL(g_config, 0x7a7af0, GameConfig);
-// The installed CD (3 the mission CD, 4 Gold Edition CD 1, 5 Gold CD 2,
-// anything else the original CD); written by 0x493af0 / 0x4976ad, chooses
-// the music track table (CLogicThread::PlayNextMusicTrack).
-S3RE_GLOBAL_MEMBER(g_installedCd, 0x7a7c18, g_config, offsetof(GameConfig, cd_copies[2]), std::int32_t);
+extern GameConfig g_config;  // 0x7a7af0 (framework/global_objects.cpp)
 // The game's draw thread (DirectX::CGameDrawThread; RequestFullRedraw
 // 0x5b6730); null before it exists.
 S3RE_GLOBAL(g_drawThread, 0x7e8bec, framework::CGameDrawThread*);
@@ -433,10 +430,10 @@ extern framework::CCDAudio g_cdAudio;  // framework/win32_cdaudio.cpp
 // The folder the game's files are found in (a prefix of "Save\" and
 // "Save\Multi"; empty or ending in a backslash). CLogicThread::SaveGame
 // builds its paths from it; the tests point it at a temporary folder.
-S3RE_GLOBAL(g_gameFolder, 0x7a7c80, std::string);
+extern std::string g_gameFolder;  // 0x7a7c80
 // "Saved Game" (a static string, StaticInit_7a8f38 0x45eea0): the map name
 // of a loaded game in a lobby game's description (CreateSession 0x4611e0).
-S3RE_GLOBAL(g_savedGameName, 0x7a8f38, std::string);
+extern const std::string g_savedGameName;  // 0x7a8f38
 // The game's version x100 (0xa0: 1.60), written as the savegame version.
 S3RE_GLOBAL(g_versionNumber, 0x6970f0, std::int32_t);
 // The game's number among network games (the sessions' guidApplication;
@@ -720,15 +717,6 @@ S3RE_GLOBAL(g_buildHelp, 0x7acf80,
             std::int32_t);  // GameConfig::BuildHelp at game start (read by PrepareDrawData 0x52233d)
 S3RE_GLOBAL(g_flag7deb48, 0x7deb48, std::uint8_t);       // 1 at game start (no other use found)
 S3RE_GLOBAL(g_soundData, 0x7a8014, sound::CSoundData*);  // the CSoundData (the drawer's +0x5f6bc, stored by 0x42edc2)
-// CD numbers (the menu's -map start sets all of them to -1, 0x493ae6):
-S3RE_GLOBAL_MEMBER(g_installedCdCopy0, 0x7a7c10, g_config, offsetof(GameConfig, cd_copies[0]),
-                   std::int32_t);  // OnStart waits up to 5 s for this CD
-S3RE_GLOBAL_MEMBER(g_installedCdCopy1, 0x7a7c14, g_config, offsetof(GameConfig, cd_copies[1]),
-                   std::int32_t);  // a loaded game: (copy 1 & copy 3) | copy 4
-S3RE_GLOBAL_MEMBER(g_installedCdCopy3, 0x7a7c1c, g_config, offsetof(GameConfig, cd_copies[3]),
-                   std::int32_t);  // copy 3 | copy 0: 1 "insert CD 2", 2 "the Mission CD"
-S3RE_GLOBAL_MEMBER(g_installedCdCopy4, 0x7a7c20, g_config, offsetof(GameConfig, cd_copies[4]),
-                   std::int32_t);  // copy 4 & g_installedCd (copy 2): 0 "insert CD 1"
 
 // Set by RecordExceptionInfo 0x61b990: the report is written only once.
 S3RE_GLOBAL(g_crashReportWritten, 0x7e9224, std::uint32_t);
@@ -770,7 +758,7 @@ extern const std::string g_settingsKeyPath;  // 0x7a7fb8
 // source files that build key paths from it (static initializers only).
 extern const std::string g_settingsBaseKey;  // 0x7a7fc8
 extern const std::string g_patchBaseKey;     // 0x7a7838
-S3RE_GLOBAL(g_ftpBaseKey, 0x7a91e8, std::string);
+extern const std::string g_ftpBaseKey;       // 0x7a91e8
 // An empty 16-bit text: Dirk::CPlayer::SetType 0x49f360 and AttachNetPlayer
 // 0x49f190 reset the setup's 16-bit string +0x28 to it, chat inputs are
 // compared with it (0x419065, 0x48d7a0 and the lobby).
@@ -880,9 +868,9 @@ extern const std::string g_patchInPatchValueName;  // 0x7a7778 "InPatch" (a dwor
 extern const std::string g_patchesKeyPath;         // 0x7a7808 the registry path of the patch key (+ "\Patches")
 // Dirk\MenuNetThread.cpp's own copies (CFTPThread::Main 0x465520
 // records a downloaded patch in the registry).
-S3RE_GLOBAL(g_ftpPatchesKeyPath, 0x7a91b8, std::string);      // the registry path + "\Patches"
-S3RE_GLOBAL(g_ftpPatchIdValueName, 0x7a9158, std::string);    // "PatchId" (a dword value)
-S3RE_GLOBAL(g_ftpFileNameValueName, 0x7a9148, std::string);   // "FileName" (a string value)
-S3RE_GLOBAL(g_ftpInstalledValueName, 0x7a9138, std::string);  // "Installed" (a dword value)
-S3RE_GLOBAL(g_ftpVersionValueName, 0x7a9108, std::string);    // "Version" (a dword value)
+extern const std::string g_ftpPatchesKeyPath;      // 0x7a91b8 the registry path + "\Patches"
+extern const std::string g_ftpPatchIdValueName;    // 0x7a9158 "PatchId" (a dword value)
+extern const std::string g_ftpFileNameValueName;   // 0x7a9148 "FileName" (a string value)
+extern const std::string g_ftpInstalledValueName;  // 0x7a9138 "Installed" (a dword value)
+extern const std::string g_ftpVersionValueName;    // 0x7a9108 "Version" (a dword value)
 }  // namespace s3re::game

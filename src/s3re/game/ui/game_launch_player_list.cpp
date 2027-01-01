@@ -132,7 +132,7 @@ void SetOtherCells(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t ro
     const auto chat = static_cast<std::uint32_t>(kChat);
     list->GetCellEdit(row, chat)->Element()->MakeTransparent();
     list->GetCellEdit(row, chat)->clear_on_delete = 1;
-    const std::uint32_t local = g_gameSettings.get().LocalPlayerId();
+    const std::uint32_t local = g_gameSettings.LocalPlayerId();
     if (player.PlayerId() == local) {
         list->GetCellEdit(row, chat)->cursor_keys = 0;
         list->GetCellEdit(row, chat)->SetEnabled(true);
@@ -148,12 +148,12 @@ void SetOtherCells(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t ro
     }
     list->SetCellImage(row, static_cast<std::uint32_t>(kReady), player.IsReady() ? kReadyImage : kNotReadyImage);
     SetFunctors(self, row, kReady);
-    if (!g_gameSettings.get().IsHost()) {
+    if (!g_gameSettings.IsHost()) {
         return;
     }
     list->SetCellImage(row, static_cast<std::uint32_t>(kKick), player.Type() == kHuman ? kHumanImage : kOtherImage);
     SetFunctors(self, row, kKick);
-    if (g_gameSettings.get().IsSavegame()) {
+    if (g_gameSettings.IsSavegame()) {
         return;
     }
     list->SetCellImage(row, static_cast<std::uint32_t>(kSlot), player.Type() == kClosed ? kClosedImage : kOpenImage);
@@ -163,14 +163,14 @@ void SetOtherCells(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t ro
 void RebuildRows(CGameLaunchDialog* self) {
     auto* list = &self->player_list;
     const std::int32_t wanted =
-        static_cast<std::int32_t>(g_gameSettings.get().TeamCount() + g_gameSettings.get().PlayerCount() - 1);
+        static_cast<std::int32_t>(g_gameSettings.TeamCount() + g_gameSettings.PlayerCount() - 1);
     if (static_cast<std::int32_t>(list->GetLineCount()) == wanted) {
         return;
     }
     list->RemoveAllLines();
     std::uint32_t team = 0;
-    for (std::int32_t i = 0; i < static_cast<std::int32_t>(g_gameSettings.get().PlayerCount()); ++i) {
-        const DirkPlayer& player = *g_gameSettings.get().PlayerSetup(i);
+    for (std::int32_t i = 0; i < static_cast<std::int32_t>(g_gameSettings.PlayerCount()); ++i) {
+        const DirkPlayer& player = *g_gameSettings.PlayerSetup(i);
         if (player.Party() != kNone && player.Party() != team) {
             list->AddLine(kSeparatorHeight, 1u);
             ++team;
@@ -189,8 +189,8 @@ void Fill(CGameLaunchDialog* self) {
     RebuildRows(self);
     std::uint32_t row = 0;
     std::uint32_t team = 0;
-    for (std::int32_t slot = 0; slot < static_cast<std::int32_t>(g_gameSettings.get().PlayerCount()); ++slot) {
-        DirkPlayer player(*g_gameSettings.get().PlayerSetup(slot));
+    for (std::int32_t slot = 0; slot < static_cast<std::int32_t>(g_gameSettings.PlayerCount()); ++slot) {
+        DirkPlayer player(*g_gameSettings.PlayerSetup(slot));
         if (player.Party() != kNone && player.Party() != team) {
             ++team;
             ++row;
@@ -211,7 +211,7 @@ S3RE_METHOD(0x0048fb30, CGameLaunchDialog::UpdatePlayerList);
 // race, colour, connection quality, chat line and the host's buttons.
 void CGameLaunchDialog::UpdatePlayerList() {
     const GameLock locked(shared->GetLock());
-    if (g_gameSettings.get().FirstSetupHasParty()) {
+    if (g_gameSettings.FirstSetupHasParty()) {
         Fill(this);
     }
 }
