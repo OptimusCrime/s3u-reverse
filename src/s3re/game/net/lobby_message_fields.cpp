@@ -132,7 +132,6 @@ std::string TextField(framework::CLMGeneric* self, const SizeCheck& check, std::
 }
 
 using lobby::GroupRecord;
-using lobby::SocketAddress;
 
 lobby::SocketAddress* AddressField(framework::CLMGeneric* self, lobby::SocketAddress* result, const SizeCheck& check,
                                    std::uint32_t offset) {

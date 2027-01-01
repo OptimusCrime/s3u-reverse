@@ -128,7 +128,6 @@ namespace s3re::game {
 
 namespace {
 
-using layout::Area;
 using layout::Building;
 using layout::Pile;
 using layout::Player;

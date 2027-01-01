@@ -84,7 +84,7 @@ std::uint32_t GameSettings::TeamLayoutKind() {
         return std::all_of(teams.begin(), teams.end(),
                            [&](CTeam& team) { return team.FitsPlayerCounts(least, most, 0, 0); });
     };
-    if (teams.size() == 0) {
+    if (teams.empty()) {
         return team_layout::kSinglesOrNone;
     }
     if (teams.size() == 2) {

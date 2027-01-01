@@ -65,7 +65,6 @@ namespace {
 // The constructors, called through their S3.EXE addresses (ours through the
 // hooks) as the throwers call them.
 
-using framework::CAssertmentFailed;
 using framework::CException;
 
 }  // namespace

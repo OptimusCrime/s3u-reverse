@@ -206,7 +206,7 @@ S3RE_METHOD(0x0046f6f0, net::BounceThread::Step);
 // Purpose: Builds the single-player network thread and opens the event file
 // of the -record / -play options.
 net::BounceThread::BounceThread() {
-    event_file = 0;
+    event_file = nullptr;
     netmon = g_optionNetMon.get();
     recording = 0;
     playing = 0;

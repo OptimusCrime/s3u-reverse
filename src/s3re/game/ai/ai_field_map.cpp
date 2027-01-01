@@ -210,8 +210,6 @@ void AI_FieldMap_EraseSubtree(SiteTree* self, SiteTreeNode* node);
 SiteTreeNode** AI_FieldMap_InsertBelow(SiteTree* self, SiteTreeNode** out, SiteTreeNode* x, SiteTreeNode* y,
                                        const SiteValue* value);
 SiteTreeNode* AI_FieldMap_BuyNode(ai::SiteTree* self, SiteTreeNode* parent, std::uint32_t color);
-void AI_FieldMap_iterator_Dec(SiteTreeNode** self);
-void AI_FieldMap_iterator_Inc(SiteTreeNode** self);
 
 S3RE_FUNCTION(0x0059cb70, AI_FieldMap_Init);
 S3RE_FUNCTION(0x0059c330, AI_FieldMap_insert);

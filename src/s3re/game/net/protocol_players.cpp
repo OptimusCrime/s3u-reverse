@@ -77,11 +77,8 @@ namespace s3re::game {
 namespace {
 
 using framework::CLMGeneric;
-using lobby_protocol::PlayerIndex;
 
 using lobby_protocol::PlayerProtocol;
-
-using lobby_protocol::LobbyProtocol;
 
 // The connection states (+0x278) the members here test (names from what
 // they do; 1..4 are the states in which messages are sent).
@@ -103,7 +100,6 @@ lobby_protocol::TimeStamp* Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self)
 std::uint32_t Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self, std::uint32_t t);
 std::uint32_t Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, std::uint32_t t);
 void Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self, const std::uint32_t* key);
-s3re::watcom::SLink* WCIsvSListBase_Find(s3re::watcom::IsvSList* self, std::uint32_t index);
 
 // --- a time stamp -------------------------------------------------------------
 

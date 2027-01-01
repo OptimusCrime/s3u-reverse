@@ -129,7 +129,7 @@ Next NormalEvent(Run& run) {
 
 }  // namespace
 
-void Feedback(Run& run, std::uint32_t value) { static_cast<CLogicThread*>(run.thread)->PushUiFeedback(value); }
+void Feedback(Run& run, std::uint32_t value) { run.thread->PushUiFeedback(value); }
 
 void PushCommand(Run& run, std::uint32_t dwords, std::uint32_t signal) {
     replay::Hooked_MessageQueue_Push(run.thread->toNet, run.frame->command, static_cast<int>(dwords),

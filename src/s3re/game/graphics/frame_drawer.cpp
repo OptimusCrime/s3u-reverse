@@ -107,11 +107,6 @@ namespace s3re::game::framework {
 struct CLandscapeSurface;
 }  // namespace s3re::game::framework
 
-namespace s3re::game::gfx {
-// Types of the declarations below.
-using ddraw::SurfaceDesc;
-}  // namespace s3re::game::gfx
-
 namespace s3re::game {
 
 // Our replacements called here.
@@ -421,7 +416,7 @@ void QueueExtraSprites(CDrawer* self, const DrawDataView* data) {
                 self->QueueSpriteWithColour(queueRow, x, y, image, static_cast<std::uint32_t>(e.param), 0);
             }
         }
-        if (e.sound != 0xffffffffu && static_cast<std::uint8_t>(self->sound->IsEnabled()) != 0) {
+        if (e.sound != 0xffffffffu && self->sound->IsEnabled() != 0) {
             framework::CSoundEffect* const effect = self->sound->GetEffect(e.sound, kAnyVariant);
             (effect)->Play(0, 0, 0);
         }

@@ -49,8 +49,6 @@ void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line
 
 namespace {
 
-using framework::CSimpleSurface;
-
 constexpr std::int32_t kTransparent = 1;      // TRANSPARENT
 constexpr std::uint32_t kWordBreak = 0x10;    // DT_WORDBREAK
 constexpr std::uint32_t kLineSetBkMode = 28;  // DrawInitSurfaces.cpp

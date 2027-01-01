@@ -93,7 +93,6 @@ namespace framework {}  // namespace framework
 
 namespace {
 
-using framework::CDirectPlay;
 using framework::CLocalPlayer;
 using framework::CPlayer;
 using framework::DirectPlayName;
@@ -127,7 +126,7 @@ void DestroyIfExists(CPlayer* player) {
 // ThrowOutOfMemory), then CEvent::Create (an auto-reset event).
 void CreateMessageEvent(CLocalPlayer* local) {
     local->messageEvent = new framework::CEvent();
-    local->messageEvent->Create(0, 0, 0, 0);
+    local->messageEvent->Create(nullptr, 0, 0, nullptr);
 }
 
 // The destructor's first part: Clear when the player exists, then the

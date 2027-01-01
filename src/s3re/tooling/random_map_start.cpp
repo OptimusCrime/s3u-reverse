@@ -250,7 +250,7 @@ void GameSettings_NewGameWithTooling(game::GameSettings* self, std::uint32_t a1,
                 // A start position is looked up by its party in the map's team setup (chunk 3):
                 // for a party the setup doesn't have NewGame reads behind the positions.
                 constexpr std::uint32_t kNoSetup = 0xffffffff;
-                if (a8 != kNoSetup && playersPerParty.size() != 0 && params.computers >= playersPerParty.size()) {
+                if (a8 != kNoSetup && !playersPerParty.empty() && params.computers >= playersPerParty.size()) {
                     S3RE_LOG("map-options: %u computer players instead of %u: the map's setup has %u parties",
                              playersPerParty.size() - 1, params.computers, playersPerParty.size());
                     params.computers = playersPerParty.size() - 1;

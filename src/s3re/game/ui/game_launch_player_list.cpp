@@ -125,7 +125,7 @@ void SetNameCell(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t row)
             SetText(self, row, kName, GameText(self, kTextPlayer));
             return;
         }
-        std::string name = player.Name();
+        const std::string& name = player.Name();
         if (name.empty()) {
             SetText(self, row, kName, texts::kDPlaySync.c_str());
         } else {

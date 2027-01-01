@@ -79,7 +79,7 @@ namespace menus {
 CFTPThread::CFTPThread(const std::string* url, const containers::Vector<std::string>& filesToLoad,
                        const containers::Vector<std::uint32_t>& sizes, std::uint32_t threadOwner)
     : CThread(0, 0),
-      CMessageQueue(0u),
+      CMessageQueue(nullptr),
       CMessagedThread(0, 0),
       session(nullptr),
       owner(threadOwner),
@@ -97,7 +97,7 @@ CFTPThread::CFTPThread(const std::string* url, const containers::Vector<std::str
 
 CFTPThread::CFTPThread(const std::string* url, std::uint32_t value, std::uint32_t threadOwner)
     : CThread(0, 0),
-      CMessageQueue(0u),
+      CMessageQueue(nullptr),
       CMessagedThread(0, 0),
       session(nullptr),
       owner(threadOwner),
@@ -108,7 +108,6 @@ CFTPThread::CFTPThread(const std::string* url, std::uint32_t value, std::uint32_
       error(0),
       status() {
     status = texts::kFtpNoProblems.c_str();
-    std::string directory;
     std::string file;
     versions.Append(value);
     SplitUrl(this, url);

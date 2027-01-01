@@ -104,8 +104,6 @@ std::string Win32_PlaceMessage(const char* text, const char* file, std::int32_t 
 
 namespace {
 
-using framework::CHResult;
-
 // The constructors, called through their S3.EXE addresses (ours through the
 // hooks) as the throwers call them.
 
@@ -182,7 +180,7 @@ std::string framework::CHResult::Describe() {
     return buffer;
 }
 
-framework::CHResult::~CHResult() noexcept(false) {}
+framework::CHResult::~CHResult() noexcept(false) = default;
 
 namespace {
 
@@ -284,7 +282,7 @@ void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, 
 // frees the message
 // ---------------------------------------------------------------------------
 
-framework::CException::~CException() noexcept(false) {}
+framework::CException::~CException() noexcept(false) = default;
 
 S3RE_METHOD(0x00610800, framework::CObject::CObject);
 

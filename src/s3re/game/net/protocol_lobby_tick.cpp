@@ -31,13 +31,6 @@
 // Our replacements called here.
 namespace s3re::game {
 
-namespace {
-
-using lobby_protocol::LobbyProtocol;
-using lobby_protocol::PlayerIndex;
-
-}  // namespace
-
 // Purpose: The lobby protocol's periodic step over its players: updates
 // each player's connection with the current time and drops the players
 // whose connection closed (telling the listener how it closed).

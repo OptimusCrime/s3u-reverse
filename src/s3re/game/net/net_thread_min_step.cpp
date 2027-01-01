@@ -32,8 +32,6 @@ namespace s3re::game {
 
 namespace {
 
-using net::NetThread;
-
 constexpr std::uint32_t kNoStep = 0xFFFFFFFFu;
 
 }  // namespace

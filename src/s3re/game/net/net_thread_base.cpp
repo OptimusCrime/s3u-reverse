@@ -50,9 +50,9 @@ using net::NetThreadBase;
 
 }  // namespace
 
-net::NetThreadBase::NetThreadBase() {}
+net::NetThreadBase::NetThreadBase() = default;
 
-net::NetThreadBase::~NetThreadBase() noexcept(false) {}
+net::NetThreadBase::~NetThreadBase() noexcept(false) = default;
 
 // Purpose: Hands a network thread the session and the message queues it
 // connects (set when a game starts).

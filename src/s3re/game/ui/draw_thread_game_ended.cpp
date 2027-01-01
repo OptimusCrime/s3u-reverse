@@ -117,11 +117,11 @@ const char* AmazonsVideo(std::int32_t mission) {
 // next one, with the campaign's video when one belongs there.
 void ContinueCampaign(menus::CDrawThread* self) {
     if (self->PromptForCD(g_config.get().CampaignMissionCD(self->unk144), 1).empty()) {
-        self->SetActualScreen(kStateMainMenu, 0);
+        self->SetActualScreen(kStateMainMenu, nullptr);
         return;
     }
     if (g_gameOutcome.get() != 1) {
-        self->SetActualScreen(kStateCampaign, 0);
+        self->SetActualScreen(kStateCampaign, nullptr);
         return;
     }
     const std::int32_t mission = self->unk144;
@@ -131,18 +131,18 @@ void ContinueCampaign(menus::CDrawThread* self) {
     const std::int32_t next = ++self->unk144;
     if (mission < kGroupSize) {
         if (next % 2 != 0) {
-            self->SetActualScreen(kStateCampaign, 0);
+            self->SetActualScreen(kStateCampaign, nullptr);
             return;
         }
         self->unk108 = next % 8 == 0 ? 0 : kVideoOriginCampaign;
         PlayCampaignVideo(self, kSettlersVideos, g_campaignVideos.get()[next / 2 - 1]);
     } else if (mission < 2 * kGroupSize) {
-        self->SetActualScreen(next % 8 != 0 ? kStateCampaign : kStateCampaignEnd, 0);
+        self->SetActualScreen(next % 8 != 0 ? kStateCampaign : kStateCampaignEnd, nullptr);
     } else if (const char* const video = AmazonsVideo(next); video != nullptr && *video != '\0') {
         self->unk108 = next == 60 || next == 72 ? 0 : kVideoOriginCampaign;
         PlayCampaignVideo(self, kAmazonsVideos, video);
     } else {
-        self->SetActualScreen(kStateCampaign, 0);
+        self->SetActualScreen(kStateCampaign, nullptr);
     }
 }
 
@@ -163,7 +163,7 @@ std::uint32_t menus::CDrawThread::OnGameEnded(std::uint32_t, std::uint32_t, std:
                                               &password, static_cast<std::uint32_t>(extra));
         SetActualScreen(kStateLogon, dialog);
     } else if (menuState != kStateCampaignGame) {
-        SetActualScreen(kStateNotCampaign, 0);
+        SetActualScreen(kStateNotCampaign, nullptr);
     } else if (unk144 == kNoMission || unk144 == kMissionSpecialB || unk144 == kMissionSpecialA) {
         unk144 = kNoMission;
         SetActualScreen(kStateMainMenu, new CMainMenu(graphics, this));

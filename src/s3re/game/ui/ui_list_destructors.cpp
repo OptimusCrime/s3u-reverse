@@ -58,11 +58,11 @@ namespace s3re::game {
 using namespace ui;
 
 // Its items; then the scroll bar and the control, by their destructors.
-ui::CListBox::~CListBox() noexcept(false) {}
+ui::CListBox::~CListBox() noexcept(false) = default;
 
 // The list box, the arrow button, the edit field, then the control, by their
 // destructors.
-CDropdown::~CDropdown() noexcept(false) {}
+CDropdown::~CDropdown() noexcept(false) = default;
 
 // Its cells; then the header group, the scroll bar, the cell dictionary, the
 // line and column vectors and the control, by their destructors.

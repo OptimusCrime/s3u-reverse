@@ -54,7 +54,7 @@ void lobby::LobbySession::SendPrivateChatMessage(const lobby::PrivateChat* key, 
 void lobby::LobbySession::AnswerPrivateChat(const lobby::PrivateChat* key, std::uint32_t accept) {
     const GameLock locked(lock);
     lobby::PrivateChat* chat = FindSame(privateChats, *key);
-    if (chat == nullptr && privateChats.size() != 0) {
+    if (chat == nullptr && !privateChats.empty()) {
         chat = &privateChats[0];  // (the original's list clamps the index -1)
     }
     const bool accepted = (accept & 0xff) != 0;

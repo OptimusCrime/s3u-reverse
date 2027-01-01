@@ -34,8 +34,6 @@
 
 namespace s3re::game {
 
-using lobby::Player;
-
 namespace {
 
 constexpr std::uint32_t kDescribeBytes = 0x400;

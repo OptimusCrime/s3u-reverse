@@ -56,15 +56,13 @@ namespace {
 constexpr std::uint32_t kDefaultFormat = 36;  // DT_VCENTER | DT_SINGLELINE
 constexpr std::uint32_t kDefaultFontType = 5;
 
-using ui::CStaticText;
-
 }  // namespace
 
 S3RE_METHOD(0x0041c580, ui::CStaticText::~CStaticText);
 
 // Purpose: Destructor of a text label: releases its text, then destroys
 // the element part.
-ui::CStaticText::~CStaticText() noexcept(false) {}
+ui::CStaticText::~CStaticText() noexcept(false) = default;
 
 S3RE_METHOD(0x0041c3e0, ui::CStaticText::CStaticText);
 

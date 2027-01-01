@@ -99,7 +99,7 @@ std::uint32_t ui::CScreen::OnMessage(Message message) {
         result = Dispatch(Element(), queued);
     }
     result = Dispatch(Element(), message);
-    return static_cast<std::uint32_t>(result);
+    return result;
 }
 
 // Purpose: Ends a modal child (dialog): restores the input capture and

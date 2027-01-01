@@ -87,7 +87,7 @@ void net::NetThread::SendStepMessages() {
         } else {
             message.step = MinActivePlayerStep() + ping_steps228;
         }
-        if (pending.size() != 0 && message.step >= FirstPendingValue(this) - 1) {
+        if (!pending.empty() && message.step >= FirstPendingValue(this) - 1) {
             message.step = FirstPendingValue(this) - 1;
         }
         bool overdue = false;

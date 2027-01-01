@@ -110,7 +110,6 @@
 namespace s3re::watcom {
 struct SkipListIterBase;
 struct SkipNonTempBase;
-std::uint32_t SkipListIter_Increment(SkipListIterBase* self);  // ../watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 
 // The values of the dictionary of duplicates (watcom/dictionary_values.h).
@@ -143,7 +142,6 @@ std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirect
 
 namespace {
 
-using framework::CDirectSoundBuffer;
 using framework::CSoundEffect;
 using framework::CSoundEffectBuffer;
 using framework::EffectBufferDict;
@@ -210,7 +208,7 @@ CSoundEffectBuffer* CurrentBuffer(const SkipListIterBase& iter) { return Node::O
 
 // The key of the iterator's node (0 and the error hook without one).
 std::int32_t CurrentKey(SkipListIterBase* iter) {
-    if (iter->current == 0) {
+    if (iter->current == nullptr) {
         watcom::ErrorHook(iter);
         return 0;
     }

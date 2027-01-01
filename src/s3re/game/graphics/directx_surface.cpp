@@ -70,7 +70,6 @@ constexpr std::uint32_t kDDBltWaitAsync = 0x01000200;  // raw-ok: DDBLT flag bit
 constexpr std::uint32_t kDDBltFastWait = 0x10;
 
 using framework::CLandscapeSurface;
-using framework::CSimpleSurface;
 
 }  // namespace
 

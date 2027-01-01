@@ -34,8 +34,6 @@ namespace s3re::game {
 
 namespace {
 
-using net::NetThread;
-
 // The members of CNetThread used here besides net_thread_layout.h's.
 
 using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);

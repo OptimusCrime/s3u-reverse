@@ -172,7 +172,7 @@ void ai::ComputerPlayer::Init() {
         ai::BlackBoardAgent* const agent = AI_CreateAgent(g_aiAgentKinds[k]);
         AddAgent(agent);
     }
-    land_evaluation = static_cast<ai::AiLandEvaluation*>(AI_CEvaLand_Acquire());
+    land_evaluation = AI_CEvaLand_Acquire();
 
     // 0x550b3e: the player's areas (the high-water mark re-read each time;
     // none at all for 0xffffffff).

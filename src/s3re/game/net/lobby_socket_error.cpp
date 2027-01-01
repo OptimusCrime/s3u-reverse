@@ -65,11 +65,7 @@ namespace s3re::game {
 
 namespace {
 
-using lobby::CSocketError;
-
 constexpr std::int32_t kLineResolve = 2348;  // Dirk\Lobby.cpp, ASSERT(host != NULL)
-
-using lobby::SocketAddress;
 
 }  // namespace
 

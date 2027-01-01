@@ -124,7 +124,7 @@ void menus::CNetThread::SendTypedKeys() {
         }
         keys = g_gameSettings->PlayerSetupById(static_cast<std::uint32_t>(player))->TakeTypedKeys();
     }
-    if (keys.size() != 0) {
+    if (!keys.empty()) {
         session->SendTypedKeys(keys);
     }
 }
@@ -137,7 +137,7 @@ void menus::CNetThread::ResetSessions(std::uint32_t state) {
     const GameLock locked(thread->shared->GetLock());
     thread->shared->net_state = static_cast<std::int32_t>(state);
     thread->shared->ForgetSessions();
-    thread->shared->unk074 = 0;
+    thread->shared->unk074 = nullptr;
     thread->shared->last_error = 0;
     thread->shared->status_text = kStatusSessionsReset;
     thread->shared->session = framework::CRunningSession();

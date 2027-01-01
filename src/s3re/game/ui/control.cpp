@@ -59,9 +59,7 @@ ui::CControl::CControl(PixelRect place) : CScreenElement(&place) {
 
 // Closes the tooltip and frees its text.
 ui::CControl::~CControl() noexcept(false) {
-    if (tooltip != nullptr) {
-        delete tooltip;  // its scalar deleting destructor
-    }
+    delete tooltip;  // its scalar deleting destructor
 }
 
 // Purpose: A control's periodic tick: opens the tooltip once the mouse has
@@ -70,14 +68,14 @@ ui::CControl::~CControl() noexcept(false) {
 std::uint32_t ui::CControl::OnTimer() {
     if (Element()->mouse_inside != 0) {
         const auto offScreen = static_cast<std::uint8_t>(Element()->IsOffScreen());
-        if (offScreen == 0 && tooltip == 0) {
+        if (offScreen == 0 && tooltip == nullptr) {
             const std::uint32_t now = Milliseconds();
             if (static_cast<std::int32_t>(now - last_move_time) >= static_cast<std::int32_t>(kTooltipDelay)) {
                 ShowTooltip();
             }
         }
     }
-    if (timer_functor == 0) {
+    if (timer_functor == nullptr) {
         return 0;
     }
     return (timer_functor->Invoke(Element()) & ~0xffu) | 1;

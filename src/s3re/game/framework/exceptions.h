@@ -26,7 +26,7 @@ enum UnhandledKind : std::uint32_t {
 // base of the exceptions, without a vtable. It lies at the object's end and
 // takes no room. Not copied with an object: a copy builds its own.
 struct CTrace {
-    CTrace() {}
+    CTrace() = default;
     CTrace(const CTrace&) = delete;
     CTrace& operator=(const CTrace&) = delete;
 };
@@ -35,7 +35,7 @@ struct CTrace {
 struct CException : CObject, virtual CTrace {
     explicit CException(const std::string& message);  // 0x611a20
     CException(const CException& other);              // 0x610690
-    virtual ~CException() noexcept(false);            // 0x610830; slot 0: 0x610810
+    ~CException() noexcept(false) override;           // 0x610830; slot 0: 0x610810
     virtual std::string Describe();                   // slot 1: 0x611b90
 
     std::string message;  // +0x08 (the virtual-base pointer is at +0x04)

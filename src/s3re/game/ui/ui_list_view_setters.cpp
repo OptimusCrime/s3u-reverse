@@ -105,9 +105,9 @@ void HighlightLine(ui::CListView* self, std::uint32_t column, std::uint32_t on) 
 // The cell's dictionary entry deleted: the cell (if any) and the entry.
 void DeleteCell(ui::CListView* self, std::uint32_t key) {
     ui::CScreenElement* const cell = LookUpCell(self, key);
-    if (cell != nullptr) {
-        delete cell;
-    }
+
+    delete cell;
+
     self->cells.last.key = static_cast<int>(key);
     self->cells.Plain()->BaseRemove(&self->cells.last);
 }

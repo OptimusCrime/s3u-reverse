@@ -21,7 +21,7 @@ static_assert(sizeof(TextRect) == 16);
 struct CTextSurface : framework::CObject {
     CTextSurface();  // 0x4a77c0
     CTextSurface(const CTextSurface&) = delete;
-    virtual ~CTextSurface() noexcept(false);  // 0x4a7860; slot 0: 0x4a7840
+    ~CTextSurface() noexcept(false) override;  // 0x4a7860; slot 0: 0x4a7840
 
     // vptr +0x00 (CObject's; vtable 0x6587f0)
     using FontDict = watcom::WCValSkipListDict<int, SystemFont*>;

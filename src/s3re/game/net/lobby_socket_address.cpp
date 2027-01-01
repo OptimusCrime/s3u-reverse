@@ -85,7 +85,7 @@ constexpr std::uint32_t kGamePlayerStatusBytes = 0x18;
 
 }  // namespace
 
-lobby::CAddress::CAddress() {}
+lobby::CAddress::CAddress() = default;
 
 // Purpose: Makes a lobby socket address from a WinSock sockaddr (e.g. the
 // sender of a received packet).

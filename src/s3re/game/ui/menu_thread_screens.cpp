@@ -152,7 +152,7 @@ ui::CDialog* DefaultScreen(CDrawThread* self) {
         return NewScreen<CCampaignEndDialog>(self->graphics, self, static_cast<std::uint32_t>(self->unk144));
     default:
         Win32_ThrowAssertmentFailed(texts::kNoDefaultForState.c_str(), texts::kNetdialogsFile.c_str(), kNoDefaultLine);
-        return 0;
+        return nullptr;
     }
 }
 
@@ -384,12 +384,12 @@ std::uint32_t menus::CDrawThread::OnMainMenuResult(std::uint32_t, std::uint32_t,
         return 1;
     case kMainLoadGame:
         unk144 = kNoMission;
-        SetActualScreen(kStateLoadGame, 0);
+        SetActualScreen(kStateLoadGame, nullptr);
         return 1;
     case kMainAmazonsCampaign:
         StartIfCD(this, static_cast<std::uint32_t>(g_installedCd & g_installedCdCopy4), kAmazonsCampaignMission);
         return 1;
-    case kMainCredits: SetActualScreen(kStateCredits, 0); return 1;
+    case kMainCredits: SetActualScreen(kStateCredits, nullptr); return 1;
     default: return (code - 1) & 0xffffff00u;
     }
 }

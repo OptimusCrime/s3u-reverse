@@ -15,7 +15,7 @@ namespace s3re::game::net {
 struct CEventFile : framework::CObject {  // RTTI base Win32::CObject (re/classes.json)
     CEventFile();                         // 0x49da20
     CEventFile(const CEventFile&) = delete;
-    virtual ~CEventFile() noexcept(false);  // 0x49dab0; slot 0: 0x49da90
+    ~CEventFile() noexcept(false) override;  // 0x49dab0; slot 0: 0x49da90
 
     // vptr +0x00 (CObject's; vtable 0x658578)
     framework::GameFile stream;  // +0x04

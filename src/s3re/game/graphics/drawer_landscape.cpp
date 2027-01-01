@@ -565,7 +565,8 @@ void CDrawer::QueueLandscapeObject(const DrawDataView* data, std::uint32_t colum
                                    std::uint32_t y, std::uint32_t object) {
     // 32-bit cell address arithmetic, as the original.
     const DrawCell* const cell = &data->cells[0][0] + (column * kDrawCellRows + row);
-    Drawing d{this, data, cell, column, row, x, y, static_cast<std::uint32_t>(cell->direction & kNoParamMask) * 4, 0};
+    Drawing d{this,   data, cell, column, row, x, y, static_cast<std::uint32_t>(cell->direction & kNoParamMask) * 4,
+              nullptr};
     QueueObject(d, object);
     QueueMarkers(d);
 }

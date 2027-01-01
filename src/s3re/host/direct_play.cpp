@@ -848,7 +848,7 @@ std::int32_t OwnDirectPlay::Send(std::uint32_t from, std::uint32_t to, std::uint
         play_.Notify(message, from);
         transport_->Send(from, to, guaranteed, data, size);
     } else if (LocalPlayer* const local = play_.FindLocal(to)) {
-        play_.Queue(local, message);
+        s3re::host::PlaySession::Queue(local, message);
     } else {
         transport_->Send(from, to, guaranteed, data, size);
     }

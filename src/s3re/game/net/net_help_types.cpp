@@ -106,7 +106,6 @@ namespace s3re::game {
 namespace {
 
 using net::CAnnounceType;
-using net::CEventFile;
 using net::CExecuteType;
 using net::CRequestType;
 
@@ -327,7 +326,7 @@ net::CEventFile::CEventFile() {
 }
 
 // Purpose: Destructor of the event file (closes the stream).
-net::CEventFile::~CEventFile() noexcept(false) {}
+net::CEventFile::~CEventFile() noexcept(false) = default;
 
 S3RE_METHOD(0x0049ca80, lobby::CLMPlayerdata::CLMPlayerdata);
 S3RE_METHOD(0x0049cb70, lobby::CLMPlayerdata::CLMPlayerdata);
