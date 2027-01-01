@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <string>
+#include <memory>
 
 namespace s3re::game {
 struct CLogicThread;
@@ -36,10 +37,11 @@ namespace s3re::tooling {
 // GameSettings::NewGame (0x431ab0) with --random-map and the races (random_map_start.cpp).
 void GameSettings_NewGameWithTooling(game::GameSettings* self, std::uint32_t multiplayer, std::uint32_t option2a,
                                      std::uint32_t byClan, containers::Vector<int>& playersPerParty,
-                                     containers::Vector<int>& computersPerParty, game::fileformats::CMapFile* mapFile,
-                                     const std::string* mapName, std::int32_t setupIndex, std::uint32_t startGoods,
-                                     std::uint32_t valueC8, std::uint32_t randomRaceAmazons,
-                                     std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
+                                     containers::Vector<int>& computersPerParty,
+                                     std::unique_ptr<game::fileformats::CMapFile> mapFile, const std::string* mapName,
+                                     std::int32_t setupIndex, std::uint32_t startGoods, std::uint32_t valueC8,
+                                     std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective,
+                                     std::uint32_t ngoTimeout);
 
 // GameConfig::ReadSettings (0x40d700) with the options of a network game (lobby_start.cpp).
 void GameConfig_ReadSettingsWithTooling(game::GameConfig* self);

@@ -49,15 +49,15 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <memory>
+#include <utility>
 
 namespace s3re::game {
 
 // framework/win32_errors.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 
 namespace {
 
-constexpr std::int32_t kLineNewMap = 626;
 constexpr std::uint32_t kCdPromptMode = 2;
 constexpr std::uint32_t kCdPromptFlag = 1;
 constexpr std::uint32_t kOpenMode = 1;
@@ -69,8 +69,6 @@ std::string* TutorialMapName() { return &g_tutorialMapName.get(); }
 
 // The CD is there (PromptForCD returned a non-empty string).
 bool CdPresent(const CMainMenu* menu) { return !menu->draw_thread->PromptForCD(kCdPromptMode, kCdPromptFlag).empty(); }
-
-fileformats::CMapFile* NewMapFile() { return new fileformats::CMapFile(0); }
 
 // map->Open(g_gameFolder + "\Map\" + "Tutorial\t1.map", 1).
 void OpenTutorialMap(fileformats::CMapFile* map) {
@@ -89,16 +87,13 @@ void StartTutorial(CMainMenu* self, containers::Vector<int>& listA, containers::
     if (static_cast<std::uint8_t>(self->CheckSerialNumber()) == 0) {
         return;
     }
-    fileformats::CMapFile* map = NewMapFile();
-    if (map == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(), kLineNewMap);
-    }
-    OpenTutorialMap(map);
+    auto map = std::make_unique<fileformats::CMapFile>(0);
+    OpenTutorialMap(map.get());
     std::uint8_t flag = 0;  // never read back (an uninitialized stack byte in the original)
-    (map)->ReadPartySetup(0, listA, listB, &flag);
+    map->ReadPartySetup(0, listA, listB, &flag);
     const std::uint32_t race = (&g_config.get())->HasAmazons();
-    tooling::GameSettings_NewGameWithTooling(settings, 0, 0, 0, listA, listB, map, TutorialMapName(), 0, 0, 0, race, 0,
-                                             kNewGameLast);
+    tooling::GameSettings_NewGameWithTooling(settings, 0, 0, 0, listA, listB, std::move(map), TutorialMapName(), 0, 0,
+                                             0, race, 0, kNewGameLast);
     watcom::ErrorHook(settings);
     self->Element()->PostCommand(kCommandStartGame, 0);
 }

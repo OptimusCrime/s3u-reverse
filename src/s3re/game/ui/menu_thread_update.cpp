@@ -96,6 +96,8 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <memory>
+#include <utility>
 
 namespace s3re::game {
 
@@ -161,14 +163,17 @@ bool PromptForCD(CDrawThread* self, std::uint32_t cd) { return !self->PromptForC
 
 using IntVector = containers::Vector<int>;
 
-fileformats::CMapFile* NewMapFile() { return new fileformats::CMapFile(0); }
-
 // 0x4938ee..0x493bfb with the vectors built.
 void StartStartupMapWith(CDrawThread* self, IntVector& players, IntVector& computers) {
-    fileformats::CMapFile* const mapFile = NewMapFile();
+    auto mapFile = std::make_unique<fileformats::CMapFile>(0);
     mapFile->Open(&g_config->StartMap(), 1);
     std::uint8_t hasComputer = 0;
     mapFile->ReadPartySetup(0, players, computers, &hasComputer);
+    // (The original asks for this chunk after NewGame.)
+    const bool special = mapFile->GetChunk(kSpecialChunk, 0) != nullptr;
+    if (special) {
+        mapFile->ReleaseChunk(kSpecialChunk, 0);
+    }
 
     // Every player is a computer but the human in party 0.
     computers.At(0) = players.At(0) - 1;
@@ -179,14 +184,13 @@ void StartStartupMapWith(CDrawThread* self, IntVector& players, IntVector& compu
     const std::string* const mapName = &g_config->StartMap();
     const std::uint32_t amazons = g_config.get().HasAmazons();
     g_inStartupMapNewGame = true;  // tooling only (IsStartupMapNewGameCall)
-    tooling::GameSettings_NewGameWithTooling(&g_gameSettings.get(), 0, 0, 0, players, computers, mapFile, mapName, 0, 0,
-                                             0, amazons, 0, kGoodsObjectiveMinutes);
+    tooling::GameSettings_NewGameWithTooling(&g_gameSettings.get(), 0, 0, 0, players, computers, std::move(mapFile),
+                                             mapName, 0, 0, 0, amazons, 0, kGoodsObjectiveMinutes);
     g_inStartupMapNewGame = false;
     // (0x493a9d: the containers' empty error hook 0x59f200 on g_gameSettings.)
 
-    if (mapFile->GetChunk(kSpecialChunk, 0) != nullptr) {
+    if (special) {
         self->unk144 = kSpecialMission;
-        mapFile->ReleaseChunk(kSpecialChunk, 0);
         self->menuState = kStateStartGame;
         ExitMenus(self, kExitStart);
         g_installedCdCopy0 = -1;

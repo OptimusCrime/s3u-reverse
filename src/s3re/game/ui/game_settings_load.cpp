@@ -80,6 +80,7 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <memory>
 
 namespace s3re::game {
 
@@ -195,7 +196,7 @@ void TakePlayers(GameSettings* self, const fileformats::SaveSetupPlayersChunk* c
 
 // The loading proper (steps 2..7); the result.
 std::uint32_t ReadSetup(GameSettings* self, std::uint32_t multiplayer) {
-    CMapFile* file = self->map_file;
+    CMapFile* file = self->map_file.get();
     self->local_player_id = kNoValue;
     self->multiplayer = static_cast<std::uint8_t>(multiplayer);
     self->is_host = 1;
@@ -253,7 +254,7 @@ S3RE_METHOD(0x004318d0, GameSettings::IsMultiplayer);
 // so that the game can then be started from it.
 std::uint32_t GameSettings::LoadSaveGame(const std::string* path, std::uint32_t multiplayer) {
     is_savegame = 1;
-    map_file = new CMapFile(0);
+    map_file = std::make_unique<CMapFile>(0);
     map_file->Open(path, fileformats::kOpenRead);
     std::uint32_t result = kUnreadable;
     if (static_cast<std::int32_t>(map_file->GetError()) >= 0) {
@@ -261,8 +262,7 @@ std::uint32_t GameSettings::LoadSaveGame(const std::string* path, std::uint32_t 
     }
     if (result != kLoaded) {
         map_file->Close();
-        delete map_file;
-        map_file = nullptr;
+        map_file.reset();
     }
     for (std::uint32_t i = 0; i < net_ids.size(); ++i) {
         const auto id = static_cast<std::uint32_t>(net_ids[i]);

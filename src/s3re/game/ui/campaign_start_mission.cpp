@@ -55,15 +55,15 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <memory>
+#include <utility>
 
 namespace s3re::game {
 
 // framework/win32_errors.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 
 namespace {
 
-constexpr std::int32_t kLineNewMap = 1235;
 constexpr std::uint32_t kCdPromptFlag = 1;
 constexpr std::uint32_t kOpenMode = 1;
 constexpr std::uint32_t kCommandNoCd = 1;          // PostCommand(1, 0): no CD, back
@@ -79,8 +79,6 @@ bool CdPresent(const CCampaignDialog* dialog) {
     return !dialog->draw_thread->PromptForCD(MissionCd(dialog->mission), kCdPromptFlag).empty();
 }
 
-fileformats::CMapFile* NewMapFile() { return new fileformats::CMapFile(0); }
-
 const char* MissionMapName(std::int32_t mission) { return (&g_missionMapNames.get()[0])[mission]; }
 
 // map->Open(PathString(mission's CD) + g_missionMapNames[mission], 1).
@@ -91,11 +89,11 @@ void OpenMissionMap(fileformats::CMapFile* map, std::int32_t mission) {
     map->Open(&path, kOpenMode);
 }
 
-void StartGame(GameSettings* settings, fileformats::CMapFile* map, std::int32_t mission, containers::Vector<int>& listA,
-               containers::Vector<int>& listB) {
+void StartGame(GameSettings* settings, std::unique_ptr<fileformats::CMapFile> map, std::int32_t mission,
+               containers::Vector<int>& listA, containers::Vector<int>& listB) {
     const std::string name(MissionMapName(mission));
     const std::uint32_t race = (&g_config.get())->HasAmazons();
-    tooling::GameSettings_NewGameWithTooling(settings, 0, 0, 0, listA, listB, map, &name, 0, 0, 0, race, 0,
+    tooling::GameSettings_NewGameWithTooling(settings, 0, 0, 0, listA, listB, std::move(map), &name, 0, 0, 0, race, 0,
                                              kNewGameLast);
 }
 
@@ -109,14 +107,11 @@ void StartMission(CCampaignDialog* self, containers::Vector<int>& listA, contain
         PostToElement(dialog, kCommandNoCd);
         return;
     }
-    fileformats::CMapFile* map = NewMapFile();
-    if (map == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(), kLineNewMap);
-    }
-    OpenMissionMap(map, dialog->mission);
+    auto map = std::make_unique<fileformats::CMapFile>(0);
+    OpenMissionMap(map.get(), dialog->mission);
     std::uint8_t flag = 0;  // (not read)
     map->ReadPartySetup(0, listA, listB, &flag);
-    StartGame(settings, map, dialog->mission, listA, listB);
+    StartGame(settings, std::move(map), dialog->mission, listA, listB);
     watcom::ErrorHook(settings);
     PostToElement(dialog, kCommandStartMission);
 }

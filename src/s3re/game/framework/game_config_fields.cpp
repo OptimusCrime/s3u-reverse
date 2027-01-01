@@ -76,7 +76,7 @@ std::uint32_t GameConfig::GetSoundFormat() const {
 }
 
 // Purpose: The map or savegame the game settings start.
-s3re::game::fileformats::CMapFile* GameSettings::GetMapFile() const { return map_file; }
+s3re::game::fileformats::CMapFile* GameSettings::GetMapFile() const { return map_file.get(); }
 
 // Purpose: Reads a dword field of an object (the same code serves the configuration, the game
 // settings and menu objects).

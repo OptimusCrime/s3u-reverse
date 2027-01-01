@@ -60,6 +60,7 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include <utility>
 
 namespace s3re::game {
 
@@ -83,7 +84,7 @@ void StartNewGame(CGameSetupDialog& dialog) {
     const std::string path = dialog.map_folder + texts::kBackslash.c_str() + dialog.map_name;
     tooling::GameSettings_NewGameWithTooling(
         &g_gameSettings.get(), dialog.single_player == 0 ? 1 : 0, dialog.ladder, dialog.by_clan, dialog.humans_per_team,
-        dialog.computers_per_team, dialog.map_file.get(), &path, setup, dialog.goods_choice, dialog.timeout_choice,
+        dialog.computers_per_team, std::move(dialog.map_file), &path, setup, dialog.goods_choice, dialog.timeout_choice,
         dialog.random_amazons, dialog.goods_objective, dialog.ngo_minutes);
 }
 
@@ -120,9 +121,6 @@ void CGameSetupDialog::OnOk(ui::CScreenElement*) {
         }
     } else {
         StartNewGame(*this);
-    }
-    if (static_cast<std::uint8_t>(g_gameSettings.get().IsSavegame()) == 0) {
-        map_file.release();  // (the settings own it now)
     }
     if (single_player == 0) {
         CreateSession(*this);

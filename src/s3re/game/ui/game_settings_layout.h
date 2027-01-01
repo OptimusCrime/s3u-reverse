@@ -10,6 +10,7 @@
 #include "containers/vector.h"
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
+#include "game/fileformats/map_file.h"
 
 namespace s3re::game::framework {
 struct CPlayer;
@@ -22,6 +23,7 @@ struct CMapFile;
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <memory>
 
 namespace s3re::game::lobby {
 struct Group;
@@ -186,7 +188,7 @@ struct GameSettings {
     // +0x80 set by GameSettings::SetValue80 0x435a70 (from CConsoleThread::vf04)
     net::NetSession* value80 = nullptr;
     // +0x84 the map or savegame being started (a random map: a memory file
-    fileformats::CMapFile* map_file = nullptr;
+    std::unique_ptr<fileformats::CMapFile> map_file;
     //       with chunk 5, re/game_setup.md)
     std::uint16_t seed = 0;                 // +0x88 the game's random seed (CGameData::SeedRandom; re/globals.csv)
     std::uint8_t slot_infos_requested = 0;  // +0x8c set by GameSettings::RequestSlotInfos 0x437060 ("NET:
@@ -267,7 +269,7 @@ struct GameSettings {
     std::uint32_t LoadSaveGame(const std::string* path, std::uint32_t multiplayer);
     void NewGame(std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan,
                  const containers::Vector<int>& playersPerParty, const containers::Vector<int>& computersPerParty,
-                 fileformats::CMapFile* mapFile, const std::string* mapName, std::int32_t setupIndex,
+                 std::unique_ptr<fileformats::CMapFile> mapFile, const std::string* mapName, std::int32_t setupIndex,
                  std::uint32_t startGoods, std::uint32_t valueC8, std::uint32_t randomRaceAmazons,
                  std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
 

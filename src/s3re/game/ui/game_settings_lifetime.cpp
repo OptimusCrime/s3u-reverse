@@ -75,8 +75,7 @@ void GameSettings::Reset() {
     local_player_id = kNoPlayer;
     is_host = 0;
     slot_infos_requested = 0;
-    delete map_file;  // slot 0, the deleting destructor, with flags 1
-    map_file = nullptr;
+    map_file.reset();
     net_ids.Clear();
     local_net_id = kNoPlayer;
     std::memcpy(game_guid, &g_guidNull.get(), sizeof(game_guid));

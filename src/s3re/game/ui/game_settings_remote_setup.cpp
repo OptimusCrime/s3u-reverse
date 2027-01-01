@@ -84,6 +84,7 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <memory>
 
 namespace s3re::game {
 
@@ -114,7 +115,7 @@ bool OpenSavegame(GameSettings* self) {
 
     const auto* chunk = static_cast<const GameChunk*>(self->map_file->GetChunk(kChunkGame, 0));
     if (chunk == nullptr) {
-        static_cast<fileformats::CMapFile*>(self->map_file)->Close();
+        self->map_file->Close();
         return true;
     }
     bool failed = false;
@@ -213,7 +214,7 @@ std::uint8_t GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t 
     DebugLog(texts::kNetRemoteSetupAmazons2, amazonsByte, amazonsByte);
 
     // Step 2.
-    map_file = new fileformats::CMapFile(0);
+    map_file = std::make_unique<fileformats::CMapFile>(0);
 
     // Step 3.
     bool failed = false;

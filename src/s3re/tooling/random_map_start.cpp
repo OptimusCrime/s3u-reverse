@@ -91,6 +91,8 @@
 
 #include <atomic>
 #include <string>
+#include <memory>
+#include <utility>
 
 namespace s3re::tooling {
 
@@ -98,9 +100,8 @@ namespace {
 
 using game::fileformats::CMapFile;
 
-constexpr std::uint32_t kMapFileSize = sizeof(game::fileformats::CMapFile);  // 0x134
-constexpr std::uint32_t kHumanType = 0;                                      // DirkPlayer type of a human player
-constexpr std::uint32_t kComputerType = 2;                                   // DirkPlayer type of a computer player
+constexpr std::uint32_t kHumanType = 0;     // DirkPlayer type of a human player
+constexpr std::uint32_t kComputerType = 2;  // DirkPlayer type of a computer player
 
 // A number from the environment variable `name`, or `fallback` if unset.
 std::uint32_t EnvironmentNumber(const char* name, std::uint32_t fallback) {
@@ -165,14 +166,8 @@ recording::GameSetup ReadParams() {
 }
 
 // What the map dialog builds for a random map (0x4808d0, 0x483816, 0x481fa6).
-CMapFile* MakeRandomMapFile(const recording::GameSetup& params) {
-    void* memory = msvc6::GameOperatorNew(kMapFileSize);
-    if (memory == nullptr) {
-        return nullptr;
-    }
-    std::memset(memory, 0, kMapFileSize);
-    CMapFile* file = static_cast<CMapFile*>(memory);
-    ::new (file) game::fileformats::CMapFile(0);
+std::unique_ptr<CMapFile> MakeRandomMapFile(const recording::GameSetup& params) {
+    auto file = std::make_unique<CMapFile>(0);
     file->SetMemoryOnly();
 
     RandomMapChunk random;
@@ -216,7 +211,7 @@ std::atomic<bool> g_appliedReady{false};
 
 void GameSettings_NewGameWithTooling(game::GameSettings* self, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3,
                                      containers::Vector<int>& playersPerParty,
-                                     containers::Vector<int>& computersPerParty, CMapFile* mapFile,
+                                     containers::Vector<int>& computersPerParty, std::unique_ptr<CMapFile> mapFile,
                                      const std::string* a7, std::int32_t a8, std::uint32_t startGoods,
                                      std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, std::uint32_t a13) {
     bool applied = false;
@@ -234,17 +229,9 @@ void GameSettings_NewGameWithTooling(game::GameSettings* self, std::uint32_t a1,
         g_computerRaceDuringNewGame = EnvironmentNumber("S3RE_COMPUTER_RACE", recording::kRandomRace);
         if (params.Applies()) {
             if (params.IsRandomMap()) {
-                CMapFile* random = MakeRandomMapFile(params);
-                if (random == nullptr) {
-                    S3RE_LOG("random-map: out of memory; ending the game");
-                    KillProgram(4);
-                    return;
-                }
+                mapFile = MakeRandomMapFile(params);  // instead of the -map file
                 S3RE_LOG("random-map: size %u, symmetry %u, field0c %u, seed %u", params.size, params.symmetry,
                          params.field0c, params.mapSeed);
-                // The -map file stays allocated (the menu thread still reads its
-                // chunk 0x40 after this call); it is not freed, a small leak.
-                mapFile = random;
             } else {
                 S3RE_LOG("map-options: the -map file's own map with the options below");
                 // A start position is looked up by its party in the map's team setup (chunk 3):
@@ -271,7 +258,8 @@ void GameSettings_NewGameWithTooling(game::GameSettings* self, std::uint32_t a1,
             applied = true;
         }
     }
-    self->NewGame(a1, a2, a3, playersPerParty, computersPerParty, mapFile, a7, a8, startGoods, a10, a11, a12, a13);
+    self->NewGame(a1, a2, a3, playersPerParty, computersPerParty, std::move(mapFile), a7, a8, startGoods, a10, a11, a12,
+                  a13);
     g_humanRaceDuringNewGame = recording::kRandomRace;
     g_computerRaceDuringNewGame = recording::kRandomRace;
     if (applied) {

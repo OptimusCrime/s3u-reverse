@@ -144,10 +144,7 @@ void GameSettings::RandomMapParams(std::uint32_t* mapSize, std::uint32_t* field0
 }
 
 // Purpose: Frees the map or savegame file once the world has been built from it.
-void GameSettings::DeleteMapFile() {
-    delete map_file;  // slot 0, the deleting destructor, with flags 1
-    map_file = nullptr;
-}
+void GameSettings::DeleteMapFile() { map_file.reset(); }
 
 // Purpose: A value of the settings the network code reads (unknown).
 std::uint32_t GameSettings::ValueC8() { return valueC8; }

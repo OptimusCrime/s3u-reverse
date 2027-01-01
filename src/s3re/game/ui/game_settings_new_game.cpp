@@ -86,6 +86,8 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <memory>
+#include <utility>
 
 namespace s3re::game {
 
@@ -199,10 +201,11 @@ void AddPlayer(NewGameState& s, CTeam& team, std::int32_t party, std::int32_t pl
 
 // Step 2's stores (0x431b30..0x431cf4).
 void StoreOptions(GameSettings* self, std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan,
-                  CMapFile* mapFile, const std::string* mapName, std::uint32_t startGoods, std::uint32_t valueC8,
-                  std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
+                  std::unique_ptr<CMapFile> mapFile, const std::string* mapName, std::uint32_t startGoods,
+                  std::uint32_t valueC8, std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective,
+                  std::uint32_t ngoTimeout) {
     self->is_host = 1;
-    self->map_file = mapFile;
+    self->map_file = std::move(mapFile);
     self->multiplayer = static_cast<std::uint8_t>(multiplayer);
     self->map_name = *mapName;
     self->option2a = static_cast<std::uint8_t>(option2a);
@@ -225,30 +228,31 @@ void StoreOptions(GameSettings* self, std::uint32_t multiplayer, std::uint32_t o
 // teams.
 void GameSettings::NewGame(std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan,
                            const containers::Vector<int>& playersPerParty,
-                           const containers::Vector<int>& computersPerParty, CMapFile* mapFile,
+                           const containers::Vector<int>& computersPerParty, std::unique_ptr<CMapFile> mapFile,
                            const std::string* mapName, std::int32_t setupIndex, std::uint32_t startGoods,
                            std::uint32_t valueC8, std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective,
                            std::uint32_t ngoTimeout) {
     GameLock lock(&this->lock);
     NewGameState s{this, multiplayer, playersPerParty, computersPerParty, 0, kDefaultStartPositions, nullptr, nullptr};
     DebugLog(texts::kGameParamGameSetup);
-    StoreOptions(this, multiplayer, option2a, byClan, mapFile, mapName, startGoods, valueC8, randomRaceAmazons,
-                 goodsObjective, ngoTimeout);
+    StoreOptions(this, multiplayer, option2a, byClan, std::move(mapFile), mapName, startGoods, valueC8,
+                 randomRaceAmazons, goodsObjective, ngoTimeout);
 
     for (const int players : playersPerParty) {
         s.total += players;
     }
-    if (const auto* const info = GetChunk<fileformats::MapInfoChunk>(map_file, kChunkMapInfo, 0); info != nullptr) {
+    if (const auto* const info = GetChunk<fileformats::MapInfoChunk>(map_file.get(), kChunkMapInfo, 0);
+        info != nullptr) {
         s.startPositions = info->slot_count;
         if (start_goods == 0) {
             start_goods = info->start_goods;
         }
         map_file->ReleaseChunk(kChunkMapInfo, 0);
     }
-    s.positions = GetChunk<fileformats::MapSlotsChunk>(map_file, kChunkStartPositions, 0);
+    s.positions = GetChunk<fileformats::MapSlotsChunk>(map_file.get(), kChunkStartPositions, 0);
     if (setupIndex != kNoSetup) {
-        s.setups =
-            GetChunk<fileformats::MapTeamSetupChunk>(map_file, kChunkSetups, static_cast<std::uint32_t>(setupIndex));
+        s.setups = GetChunk<fileformats::MapTeamSetupChunk>(map_file.get(), kChunkSetups,
+                                                            static_cast<std::uint32_t>(setupIndex));
     }
 
     for (std::uint32_t p = 0; p < playersPerParty.size(); ++p) {
