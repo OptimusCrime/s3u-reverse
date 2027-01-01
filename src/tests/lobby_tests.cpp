@@ -2,11 +2,17 @@
 // the tests hand in the messages themselves and look at what the session would send.
 
 #include "game/framework/framework_layout.h"
+#include "game/globals.h"
+#include "game/logic/logic_thread_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_errors_layout.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/net/protocol_layout.h"
 #include "game/net/socket_address.h"
+#include "game/ui/game_settings_layout.h"
+#include "game/ui/lobby_manager_layout.h"
+#include "game/world.h"
+#include "tests/empty_world.h"
 
 #include <gtest/gtest.h>
 
@@ -609,6 +615,328 @@ TEST_F(Lobby, LosingTheServerIsReported) {
     EXPECT_EQ((Statuses3{6, 2, 0}), Statuses());
     EXPECT_EQ(nullptr, session.server);
     EXPECT_TRUE(session.IsConnectionLost());
+}
+
+// --- the lobby's pages
+
+using ui::LobbyState;
+
+// The server's fixed groups (0x451160) and the first of the nine options' lists.
+constexpr std::uint32_t kLobbyPage = 1;
+constexpr std::uint32_t kZonesPage = 2;
+constexpr std::uint32_t kGameListPage = 3;
+constexpr std::uint32_t kInfoPage = 4;
+constexpr std::uint32_t kPrivateRooms = 5;
+constexpr std::uint32_t kFirstOption = 30;
+
+constexpr std::uint8_t kJoin = 12;  // the messages' numbers
+constexpr std::uint8_t kLeave = 13;
+constexpr std::uint8_t kTimeout = 254;  // the connection's own: after how many ms it is lost
+
+class LobbyPages : public Lobby {
+protected:
+    LobbyPages() {
+        LogOn();
+        client.session = &session;
+        Statuses();
+    }
+    ~LobbyPages() noexcept override { client.session = nullptr; }  // (the client would delete it)
+
+    static Group WithId(std::uint32_t id) {
+        Group group;
+        group.id = id;
+        return group;
+    }
+
+    // What was asked of the server since the last call: each message's number and its first number, the group.
+    using Request = std::pair<std::uint32_t, std::uint32_t>;
+    std::vector<Request> Asked() {
+        std::vector<Request> requests;
+        for (CLMGeneric& message : ToServer()) {
+            requests.emplace_back(message.GetId() & 0xff, message.FirstDword());
+        }
+        session.connection->GetPlayer(&server)->sendQueue.Clear();
+        return requests;
+    }
+
+    void GiveTexts(std::uint32_t group, const std::vector<std::uint32_t>& ids) {
+        CLMGeneric message(20);
+        message.WriteDword(group);
+        message.WriteDword(static_cast<std::uint32_t>(ids.size()));
+        for (const std::uint32_t id : ids) {
+            message.WriteDword(id);
+        }
+        session.OnMessage20(&server, &message);
+    }
+
+    void SendText(std::uint32_t id, const std::string& title) {
+        CLMGeneric message(21);
+        message.WriteDword(id);
+        message.WriteString(&title);
+        message.WriteDword(0);
+        session.OnMessage21(&server, &message);
+    }
+
+    // The player goes through the zones into a chat room.
+    void EnterRoom(const std::string& password = "") {
+        manager.Start("Me", 1, false);
+        manager.ChangeState(LobbyState::kZones, Group(), "");
+        manager.ChangeState(LobbyState::kChat, WithId(kHall), password);
+        Asked();
+    }
+
+    framework::Guid game{};
+    containers::Vector<std::string> noServers;
+    lobby::LobbyClient client{noServers, &game};
+    CLobbyManager manager{&client};
+};
+
+TEST_F(LobbyPages, EachPageJoinsItsGroupAndLeavesTheLastOnes) {
+    manager.Start("Me", 1, false);
+    EXPECT_EQ((std::vector<Request>{{kJoin, kLobbyPage}}), Asked());
+    manager.ChangeState(LobbyState::kZones, Group(), "");
+    EXPECT_EQ((std::vector<Request>{{kLeave, kLobbyPage}, {kJoin, kZonesPage}}), Asked());
+
+    manager.JoinStateGroup(WithId(40), "");  // a zone
+    manager.JoinStateGroup(WithId(40), "");  // (again: nothing to do)
+    manager.JoinStateGroup(WithId(41), "");
+    EXPECT_EQ((std::vector<Request>{{kJoin, 40}, {kLeave, 40}, {kJoin, 41}}), Asked());
+
+    manager.ChangeState(LobbyState::kInfo, Group(), "");
+    EXPECT_EQ((std::vector<Request>{{kLeave, 41}, {kLeave, kZonesPage}, {kJoin, kInfoPage}}), Asked());
+    manager.ChangeState(LobbyState::kZones, Group(), "");  // the last zone again
+    EXPECT_EQ((std::vector<Request>{{kLeave, kInfoPage}, {kJoin, kZonesPage}, {kJoin, 41}}), Asked());
+}
+
+TEST_F(LobbyPages, BackGoesWhereThePlayerCameFrom) {
+    constexpr std::uint32_t kBack = 0xffffffff;
+    EnterRoom("secret");
+    manager.ChangeState(LobbyState::kGame, WithId(kGame), "");
+    Asked();
+    manager.ChangeState(kBack, Group(), "");
+    EXPECT_EQ(LobbyState::kChat, manager.state);  // the game was opened in the room
+    EXPECT_EQ((std::vector<Request>{{kLeave, kGame}, {kTimeout, 60000}, {kJoin, kHall}}), Asked());
+    EXPECT_EQ("secret", manager.last_chat_password);
+    for (const std::uint32_t expected : {LobbyState::kZones, LobbyState::kLobby, LobbyState::kNone}) {
+        manager.ChangeState(kBack, Group(), "");
+        EXPECT_EQ(expected, manager.state);
+    }
+}
+
+TEST_F(LobbyPages, StayWhereTheyAreAfterAnError) {
+    manager.Start("Me", 1, false);
+    manager.suspended = 1;
+    manager.ChangeState(LobbyState::kZones, Group(), "");
+    EXPECT_EQ(LobbyState::kLobby, manager.state);
+    manager.ClearSuspended();
+    manager.ChangeState(LobbyState::kZones, Group(), "");
+    EXPECT_EQ(LobbyState::kZones, manager.state);
+}
+
+TEST_F(LobbyPages, AnOptionOfTheGameListIsAGroupOfItsOwn) {
+    manager.Start("Me", 1, false);
+    manager.SetOptionMask(0b101);  // (only remembered: the list isn't shown)
+    Asked();
+    manager.ChangeState(LobbyState::kGameList, Group(), "");
+    EXPECT_EQ((std::vector<Request>{
+                  {kLeave, kLobbyPage}, {kJoin, kGameListPage}, {kJoin, kFirstOption}, {kJoin, kFirstOption + 2}}),
+              Asked());
+    manager.SetOptionMask(0b110);
+    EXPECT_EQ((std::vector<Request>{{kLeave, kFirstOption}, {kJoin, kFirstOption + 1}}), Asked());
+
+    AddGroup(0, kFirstOption + 1, "one");
+    AddGroup(0, kFirstOption + 2, "two");
+    AddGroup(kFirstOption + 1, 72, "B");
+    AddGroup(kFirstOption + 2, 71, "A");
+    AddGroup(kFirstOption + 2, 73, "C");
+    manager.Update();
+    const lobby::Groups games = manager.MergeGroupLists();
+    ASSERT_EQ(3u, games.size());
+    EXPECT_EQ("A", games[0].name);  // by their ids
+    EXPECT_EQ("B", games[1].name);
+    EXPECT_EQ("C", games[2].name);
+}
+
+TEST_F(LobbyPages, ARoomWithAPasswordBelongsToThePrivateOnes) {
+    manager.Start("Me", 1, false);
+    manager.ChangeState(LobbyState::kZones, Group(), "");
+    manager.JoinStateGroup(WithId(40), "");
+    Asked();
+    manager.CreateChatGroup("Room", "for friends", "secret");
+    std::vector<CLMGeneric> sent = ToServer();
+    ASSERT_LE(3u, sent.size());
+    EXPECT_EQ(kPrivateRooms, sent[1].FirstDword());
+    const auto& bytes = sent[2].block.bytes;
+    const std::string title = "(Me) for friends";  // whose it is
+    EXPECT_NE(bytes.end(), std::search(bytes.begin(), bytes.end(), title.begin(), title.end()));
+    EXPECT_EQ(kPrivateRooms, sent[2].FirstDword());
+    EXPECT_EQ(LobbyState::kChat, manager.state);
+}
+
+TEST_F(LobbyPages, AGroupThatRefusesUsIsLeftOrShown) {
+    EnterRoom();
+    manager.chat_group.Clear();  // (a room of our own: its number comes with the answer)
+    session.statusList.push_back({1, 0, 50});
+    lobby::StatusMessage status;
+    EXPECT_TRUE(manager.TakeStatusMessage(&status));
+    EXPECT_EQ(50u, manager.chat_group.id);
+    EXPECT_TRUE(Asked().empty());
+
+    session.statusList.push_back({1, 0, 51});  // another one
+    EXPECT_TRUE(manager.TakeStatusMessage(&status));
+    EXPECT_EQ(50u, manager.chat_group.id);
+    EXPECT_EQ((std::vector<Request>{{kLeave, 51}}), Asked());
+    EXPECT_FALSE(manager.TakeStatusMessage(&status));
+}
+
+TEST_F(LobbyPages, AClosedRoomLeadsBackToTheZones) {
+    EnterRoom();
+    lobby::StatusMessage status;
+    session.statusList.push_back({2, 1, 99});  // not ours
+    manager.TakeStatusMessage(&status);
+    EXPECT_EQ(LobbyState::kChat, manager.state);
+    session.statusList.push_back({2, 1, kHall});
+    manager.TakeStatusMessage(&status);
+    EXPECT_EQ(LobbyState::kZones, manager.state);
+}
+
+TEST_F(LobbyPages, OnlyTheRoomsAndTheServersLinesAreShown) {
+    EnterRoom();
+    AddGroup(0, kHall, "Hall");
+    AddGroup(0, 21, "Cellar");
+    AddPlayer(kHall, 8, "Anna");
+    AddPlayer(21, 9, "Bert");
+    Hear(kHall, 8, "hello");
+    Hear(21, 9, "from the cellar");
+    manager.Update();
+    EXPECT_EQ("Hall", manager.chat_group.name);
+    const lobby::ChatMessages shown = manager.TakeChatMessages();
+    ASSERT_EQ(1u, shown.size());
+    EXPECT_EQ("hello", shown[0].text);
+    EXPECT_EQ(0u, manager.TakeChatMessages().size());
+}
+
+TEST_F(LobbyPages, TheWelcomeTextIsInThePlayersLanguage) {
+    manager.Start("Me", 1, false);  // English: text 0x92; German: 0x91
+    AddGroup(0, kLobbyPage, "Lobby");
+    GiveTexts(kLobbyPage, {0x90, 0x91, 0x92, 0x95});
+    manager.Update();
+    EXPECT_EQ(2u, manager.GetSelection().index);
+    EXPECT_EQ(4u, manager.GetSelection().count);
+    EXPECT_FALSE(manager.FindSelectedEntry());  // asked for, not there yet
+    SendText(0x92, "Welcome");
+    manager.Update();
+    EXPECT_TRUE(manager.FindSelectedEntry());
+    EXPECT_EQ("Welcome", manager.GetSelectedText());
+    EXPECT_TRUE(manager.TakeSelectionChanged());
+    EXPECT_FALSE(manager.TakeSelectionChanged());
+}
+
+TEST_F(LobbyPages, TheNewsAreReadOneByOne) {
+    constexpr std::uint32_t kUp = 1;
+    constexpr std::uint32_t kDown = 2;
+    constexpr std::uint32_t kToLast = 4;
+    manager.Start("Me", 3, false);  // French: the server has no themes in it, the English ones are shown
+    manager.ChangeState(LobbyState::kInfo, Group(), "");
+    AddGroup(0, kInfoPage, "Info");
+    AddGroup(kInfoPage, 60, "MessageThemesGerman");
+    AddGroup(kInfoPage, 61, "MessageThemesEnglish");
+    Asked();
+    manager.Update();
+    EXPECT_EQ((std::vector<Request>{{kJoin, 61}}), Asked());
+
+    manager.JoinStateGroup(WithId(65), "");
+    AddGroup(0, 65, "Patches");
+    GiveTexts(65, {500, 501, 502});
+    manager.Update();
+    EXPECT_EQ(2u, manager.GetSelection().index);  // the newest first
+    EXPECT_EQ(kUp, manager.GetSelectionPosition());
+    SendText(502, "third");
+    manager.Update();
+    EXPECT_EQ("third", manager.GetSelectedText());
+
+    manager.MoveSelection(kUp);
+    EXPECT_EQ(1u, manager.GetSelection().index);
+    EXPECT_EQ(kUp | kDown | kToLast, manager.GetSelectionPosition());
+    manager.Update();
+    manager.MoveSelection(kUp);  // 501 isn't there yet: 500 waits for it
+    EXPECT_EQ(1u, manager.GetSelection().index);
+    EXPECT_EQ(kDown | kToLast, manager.GetSelectionPosition());
+    SendText(501, "second");
+    manager.Update();
+    EXPECT_EQ(0u, manager.GetSelection().index);
+}
+
+// --- a game's result
+
+class GameResult : public LobbyPages {
+protected:
+    GameResult() {
+        std::construct_at(&g_gameSettings);
+        thread.world.reset(world.get());
+        thread.lobby = &client;
+        thread.lobby_client = &manager;
+        client.loggedIn = 1;
+        manager.game_group = WithId(kGame);
+        Player(0, 3);
+        Player(1, 3);
+        Player(4, 6);
+    }
+    ~GameResult() noexcept override {
+        static_cast<void>(thread.world.release());
+        std::destroy_at(&g_gameSettings);
+    }
+
+    void Player(std::uint32_t player, std::uint32_t team) {
+        world->players[player].active = 1;
+        world->players[player].team = static_cast<std::uint8_t>(team);
+        world->lobby_ids[player] = 100 + player;
+    }
+    layout::Building& Tower(std::uint32_t number, std::uint8_t owner) {
+        layout::Building& tower = world->buildings[number];
+        tower.owner = owner;
+        tower.art = BuildingType::SmallTower;
+        world->building_high_water = std::max(world->building_high_water + 0u, number);
+        return tower;
+    }
+    // The winners' teams that were reported since the last call.
+    std::vector<std::int32_t> Reported() {
+        std::vector<std::int32_t> winners;
+        for (CLMGeneric& message : ToServer()) {
+            EXPECT_EQ(kGame, message.FirstDword());
+            std::int32_t cursor = 8;  // behind the group and the flags
+            winners.push_back(static_cast<std::int32_t>(message.ReadDword(&cursor)));
+        }
+        session.connection->GetPlayer(&server)->sendQueue.Clear();
+        return winners;
+    }
+
+    World world = EmptyWorld();
+    CLogicThread thread;
+};
+using Winners = std::vector<std::int32_t>;
+
+TEST_F(GameResult, TheLastTeamWithATowerHasWon) {
+    Tower(1, 0);
+    Tower(2, 1);
+    layout::Building& last = Tower(3, 4);
+    thread.SendGameStatusToLobby(false);
+    EXPECT_EQ(Winners{}, Reported());
+    last.buildup = 1;  // a building site doesn't count
+    thread.SendGameStatusToLobby(false);
+    EXPECT_EQ(Winners{3}, Reported());  // the team, not a player
+    thread.SendGameStatusToLobby(false);
+    EXPECT_EQ(Winners{}, Reported());  // said once
+}
+
+TEST_F(GameResult, TheStartIsReportedWithoutAWinner) {
+    Tower(1, 0);
+    Tower(2, 4);
+    thread.SendGameStatusToLobby(true);
+    EXPECT_EQ(Winners{-1}, Reported());
+    client.loggedIn = 0;
+    thread.SendGameStatusToLobby(true);
+    EXPECT_EQ(Winners{}, Reported());
 }
 
 }  // namespace
