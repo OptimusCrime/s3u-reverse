@@ -25,7 +25,7 @@ constexpr std::uint32_t kComputer = 2;
 class GameSetup : public testing::Test {
 protected:
     GameSetup() { std::construct_at(&g_gameSettings); }
-    ~GameSetup() override { std::destroy_at(&g_gameSettings); }
+    ~GameSetup() noexcept override { std::destroy_at(&g_gameSettings); }
 
     // Adds a team with players of these kinds.
     static void AddTeam(std::initializer_list<std::uint32_t> kinds) {

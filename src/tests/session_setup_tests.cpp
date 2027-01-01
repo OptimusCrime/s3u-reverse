@@ -100,7 +100,7 @@ protected:
         std::construct_at(&g_gameSettings);
         BeHost();
     }
-    ~SessionSetup() override { std::destroy_at(&g_gameSettings); }
+    ~SessionSetup() noexcept override { std::destroy_at(&g_gameSettings); }
 
     static void BeHost() {
         g_gameSettings->is_host = 1;

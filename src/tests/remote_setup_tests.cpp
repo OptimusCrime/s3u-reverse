@@ -41,7 +41,7 @@ protected:
         std::construct_at(&g_gameFolder, folder_.string() + "/");
         std::construct_at(&g_gameSettings);
     }
-    ~RemoteSetup() override {
+    ~RemoteSetup() noexcept override {
         std::destroy_at(&g_gameSettings);
         std::destroy_at(&g_gameFolder);
         std::filesystem::remove_all(folder_);

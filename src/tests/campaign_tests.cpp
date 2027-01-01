@@ -40,7 +40,7 @@ protected:
         thread.last_game_end_check = 0;
         g_worldUpdateDisabled = 0;
     }
-    ~Campaign() override {
+    ~Campaign() noexcept override {
         g_gameOutcome = kUndecided;
         g_gameTick = 0;
         g_campaignMission = 0;

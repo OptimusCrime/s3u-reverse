@@ -120,7 +120,7 @@ protected:
             Start(computer.thread, k);
         }
     }
-    ~NetworkGame() override {
+    ~NetworkGame() noexcept override {
         computers.clear();
         session.reset();
         std::destroy_at(&g_gameSettings);

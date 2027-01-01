@@ -63,7 +63,7 @@ protected:
         }
         file_.SetMemoryOnly();
     }
-    ~LoadMap() override {
+    ~LoadMap() noexcept override {
         std::destroy_at(&g_gameSettings);
         g_campaignMission = 0;
         g_worldUpdateDisabled = 0;

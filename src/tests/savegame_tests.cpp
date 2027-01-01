@@ -76,7 +76,7 @@ protected:
         saved_.world = std::make_unique<CGameData>();
         loaded_.world = std::make_unique<CGameData>();
     }
-    ~SaveGames() override {
+    ~SaveGames() noexcept override {
         std::destroy_at(&g_gameSettings);
         std::destroy_at(&g_gameFolder);
         std::filesystem::remove_all(folder_);

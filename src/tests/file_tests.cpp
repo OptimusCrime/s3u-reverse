@@ -137,7 +137,7 @@ protected:
         : path_((std::filesystem::temp_directory_path() /
                  (std::string("s3re-") + testing::UnitTest::GetInstance()->current_test_info()->name() + ".sav"))
                     .string()) {}
-    ~MapFileOnDisk() override { std::filesystem::remove(path_); }
+    ~MapFileOnDisk() noexcept override { std::filesystem::remove(path_); }
 
     std::vector<std::uint8_t> Bytes() const {
         std::ifstream file(path_, std::ios::binary);

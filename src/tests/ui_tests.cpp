@@ -50,6 +50,7 @@ protected:
         }
         screen.AddChild(dialog.Element());
     }
+    ~Dialogs() noexcept override {}  // (the elements' own destructors may throw)
 
     // The command that waits for the screen; 0: none.
     std::uint32_t Command() {
@@ -172,6 +173,7 @@ class ScrollBar : public testing::Test {
 protected:
     // A list of 100 lines of which 10 are seen.
     ScrollBar() { bar.SetRange(0, 100, 10); }
+    ~ScrollBar() noexcept override {}  // (the elements' own destructors may throw)
 
     std::uint32_t ClickAt(std::int32_t y) {
         bar.OnLButtonDown(

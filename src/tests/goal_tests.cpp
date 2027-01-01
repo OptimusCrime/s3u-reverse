@@ -46,7 +46,7 @@ protected:
         g_campaignMission = 0;
         g_gameTick = 0;
     }
-    ~Goals() override { g_gameTick = 0; }
+    ~Goals() noexcept override { g_gameTick = 0; }
 
     CGameData& world() const { return *thread.world; }
     layout::VictoryConditions& goals() const { return world().victory_conditions; }
@@ -177,7 +177,7 @@ protected:
         g_gfxData = &graphics_;
         thread.message_count = 20;
     }
-    ~Tutorial() override {
+    ~Tutorial() noexcept override {
         g_gfxData = before_;
         graphics_.views[0] = nullptr;  // (nothing to unmap)
     }

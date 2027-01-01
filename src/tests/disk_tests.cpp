@@ -36,7 +36,7 @@ protected:
         fs::remove_all(folder_);
         fs::create_directory(folder_);
     }
-    ~Disk() override {
+    ~Disk() noexcept override {
         std::error_code error;
         fs::permissions(folder_ / "locked", fs::perms::owner_write, fs::perm_options::add, error);
         fs::remove_all(folder_, error);

@@ -59,7 +59,7 @@ protected:
         thread.local_index = 0;
         thread.last_overdue = thread.now;
     }
-    ~Lockstep() override { std::destroy_at(&g_gameSettings); }
+    ~Lockstep() noexcept override { std::destroy_at(&g_gameSettings); }
 
     void BeHost() {
         thread.is_host = 1;

@@ -29,7 +29,7 @@ constexpr std::uint8_t kWholeCommand = 4;  // the contents start here
 class Commands : public JobWorld {
 protected:
     Commands() { thread.world.reset(world.get()); }
-    ~Commands() override { static_cast<void>(thread.world.release()); }
+    ~Commands() noexcept override { static_cast<void>(thread.world.release()); }
 
     void Give(void (&command)(commands::Run&), std::initializer_list<std::uint8_t> contents) {
         frame = {};

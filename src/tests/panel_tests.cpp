@@ -56,7 +56,7 @@ protected:
             SetTable(g_panelGoods, static_cast<std::size_t>(i), {static_cast<std::int8_t>(i + 1)});
         }
     }
-    ~Panel() override {
+    ~Panel() noexcept override {
         static_cast<void>(thread.world.release());
         thread.draw_slot = nullptr;
         thread.draw_event = nullptr;

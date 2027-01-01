@@ -36,7 +36,7 @@ public:
     }
     AnimationLengths(const AnimationLengths&) = delete;
     AnimationLengths& operator=(const AnimationLengths&) = delete;
-    ~AnimationLengths() {
+    ~AnimationLengths() noexcept {
         g_gfxData = before_;
         graphics_.views[0] = nullptr;  // (nothing to unmap)
     }
