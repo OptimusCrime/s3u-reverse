@@ -128,6 +128,8 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <utility>
+#include <memory>
 
 namespace s3re::game {
 
@@ -544,14 +546,14 @@ void sound::CSoundData::Open(WindowHandle window, const std::string* basePath, s
 
     // Map both files.
     for (std::size_t index = 0; index < sound::kFiles; ++index) {
-        framework::CFile* const fileObject = new framework::CFile();
+        auto fileObject = std::make_unique<framework::CFile>();
         const std::string path = sound->folder + SndFileName(groups[index]);
-        Win32_CFile_Open(fileObject, path.c_str(), static_cast<std::uint32_t>(kFileReadAccess),
+        Win32_CFile_Open(fileObject.get(), path.c_str(), static_cast<std::uint32_t>(kFileReadAccess),
                          static_cast<std::uint32_t>(kFileShareRead), nullptr,
                          static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
-        sound->fileSizes[index] = Win32_CFile_GetSize(fileObject, nullptr);
+        sound->fileSizes[index] = Win32_CFile_GetSize(fileObject.get(), nullptr);
         framework::CFileMapping* const mapping = &sound->mappings[index];
-        mapping->Create(fileObject, nullptr, detach ? kPagePrivateCopy : kPageReadOnly, 0, 0, nullptr);
+        mapping->Create(std::move(fileObject), nullptr, detach ? kPagePrivateCopy : kPageReadOnly, 0, 0, nullptr);
         std::uint8_t* const view = mapping->MapView(detach ? kViewPrivateCopy : kViewRead, 0, 0, 0);
         sound->views[index] = view;
         const auto* const header = AtFileOffset<SndFileHeader>(view, 0);

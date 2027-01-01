@@ -169,7 +169,6 @@ constexpr std::uint32_t kLockFlagsVersion1 = 0x33;    // the DDLOCK flags of IDi
 constexpr std::uint32_t kLockFlagsVersion3 = 0x833;   // ... and of IDirectDrawSurface3
 constexpr std::uint32_t kOverlayHide = 0x200;         // DDOVER_HIDE
 // Ddraw.cpp lines of the error reports.
-constexpr std::uint32_t kLineBackBuffer = 627;       // 0x273
 constexpr std::uint32_t kLineTripleBuffering = 734;  // 0x2de
 
 void ThrowIfDDFailed(std::int32_t hr, const char* where) { DirectX_ThrowIfDDFailed(hr, where); }
@@ -532,13 +531,9 @@ S3RE_METHOD(0x005bf5c0, framework::CFlipSurface::CFlipSurface);
 
 // Purpose: Constructor of the flip-chain part of a surface (the number of
 // back buffers); the most derived object also builds the CSurface base.
-framework::CFlipSurface::CFlipSurface(std::uint32_t backBuffers)
-    : backBufferCount(backBuffers), unk08(nullptr), backBuffer(nullptr) {}
+framework::CFlipSurface::CFlipSurface(std::uint32_t backBuffers) : backBufferCount(backBuffers) {}
 
-framework::CFlipSurface::~CFlipSurface() noexcept(false) {
-    delete unk08;
-    delete backBuffer;
-}
+framework::CFlipSurface::~CFlipSurface() noexcept(false) = default;
 
 S3RE_FUNCTION(0x005bf670, DirectX_CFlipSurface_GetBackBuffer);
 
@@ -548,13 +543,9 @@ S3RE_FUNCTION(0x005bf670, DirectX_CFlipSurface_GetBackBuffer);
 CSimpleSurface* DirectX_CFlipSurface_GetBackBuffer(CFlipSurface* flip) {
     if (flip->backBuffer == nullptr) {
         const CSurface& front = *flip;
-        auto* const backBuffer = new CSimpleSurface(front.owner, front.surface, front.surface, front.version);
-        flip->backBuffer = backBuffer;
-        if (backBuffer == nullptr) {
-            Win32_ThrowOutOfMemory(texts::kLpBackBuffer.c_str(), texts::kDdrawCppFile.c_str(), kLineBackBuffer);
-        }
+        flip->backBuffer = std::make_unique<CSimpleSurface>(front.owner, front.surface, front.surface, front.version);
     }
-    return flip->backBuffer;
+    return flip->backBuffer.get();
 }
 
 S3RE_FUNCTION(0x005bf740, DirectX_CFlipSurface_DDFlip);

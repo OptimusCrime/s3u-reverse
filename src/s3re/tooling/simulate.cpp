@@ -47,6 +47,7 @@
 #include <new>
 #include <string>
 #include <utility>
+#include <memory>
 
 namespace s3re::game {
 void CNetThreadBase_SetConnections(net::NetThreadBase* self, net::NetSession* session, MessageQueue* toNetQueue,
@@ -162,9 +163,8 @@ int RunSimulation(void* instance, char* commandLine) {
     auto* const uiEvents = new MessageQueue(kConsoleQueueDwords);
     auto* const toNet = new MessageQueue(kNetQueueDwords);
     auto* const fromNet = new MessageQueue(kNetQueueDwords);
-    auto* const lock = new framework::CSemaphore;
-    Win32_CSemaphore_Create(lock, nullptr, 1, 1, nullptr);
-    g_graphicsDataLock = lock;
+    g_graphicsDataLock = std::make_unique<framework::CSemaphore>();
+    Win32_CSemaphore_Create(g_graphicsDataLock.get(), nullptr, 1, 1, nullptr);
     DrawDataSlot drawData;
 
     auto* const echo = new net::BounceThread();

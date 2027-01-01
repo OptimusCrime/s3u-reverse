@@ -60,6 +60,7 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include <memory>
 
 namespace s3re::msvc6 {}  // namespace s3re::msvc6
 
@@ -88,8 +89,8 @@ void CreateSynchronization(CConsoleThread* thread) {
     g_buildInfo[1] = static_cast<std::uint32_t>(checksum >> 32);
     Win32_CMutex_Create(&thread->mutex_c0, nullptr, 1u, g_appMutexName.get().c_str());
 
-    g_mouseTypeChanged = new framework::CEvent();
-    g_mouseTypeChanged.get()->Create(0u, 0u, 0u, 0u);
+    g_mouseTypeChanged = std::make_unique<framework::CEvent>();
+    g_mouseTypeChanged->Create(0u, 0u, 0u, 0u);
 }
 
 // 5. (0x40b4b6..0x40b61e)

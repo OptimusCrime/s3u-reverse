@@ -38,13 +38,13 @@ namespace s3re::game {
 struct CConsoleThread : framework::CGameAppDraw {
     CConsoleThread(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x4043d0
     virtual ~CConsoleThread() noexcept(false);                                           // 0x40a860; slot 0: 0x40a820
-    std::uint32_t Initialize() override;                                // own slot 4: 0x404b60 (EnterState)
-    std::uint32_t Shutdown() override;                                  // own slot 5: 0x405380 (LeaveState)
-    framework::CWindow* CreateMainWindow(std::uint8_t* owns) override;  // own slot 6: 0x405b00
-    framework::CGameDrawThread* GetDrawThread() override;               // own slot 7: 0x405b10
-    void OnStart() override;                                            // slot 4: 0x40b3f0
-    std::uint32_t Main() override;                                      // slot 5: 0x404860
-    void OnExit() override;                                             // slot 6: 0x404b10
+    std::uint32_t Initialize() override;                   // own slot 4: 0x404b60 (EnterState)
+    std::uint32_t Shutdown() override;                     // own slot 5: 0x405380 (LeaveState)
+    framework::CWindow* CreateMainWindow() override;       // own slot 6: 0x405b00
+    framework::CGameDrawThread* GetDrawThread() override;  // own slot 7: 0x405b10
+    void OnStart() override;                               // slot 4: 0x40b3f0
+    std::uint32_t Main() override;                         // slot 5: 0x404860
+    void OnExit() override;                                // slot 6: 0x404b10
     // slot 2: 0x405c20
     std::uint32_t OnThreadMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;
 
@@ -106,7 +106,6 @@ struct CConsoleThread : framework::CGameAppDraw {
     void RunPatches();
     std::uint32_t SetDisplayMode(std::uint32_t mode);
     std::uint32_t SetGameState(std::uint32_t state, std::uint32_t flag);
-    CSiedlerMainWindow* vf06(std::uint8_t* out) const;
     framework::CGameDrawThread* vf07() const;
 
     void DeleteDonePatchKeys(framework::CRegistryKey* key);

@@ -69,7 +69,6 @@ constinit const GameVariable<std::string> g_appMutexName{0x7a7870};  // raw-ok
 constinit const GameVariable<GameSettings> g_gameSettings{0x7a7a18};  // raw-ok
 constinit const GameVariable<GameConfig> g_config{0x7a7af0};  // raw-ok
 constinit const GameVariable<std::string> g_gameFolder{0x7a7c80};  // raw-ok
-constinit const GameVariable<framework::CEvent*> g_mouseTypeChanged{0x7a7c90};  // raw-ok
 constinit const GameVariable<std::string> g_defaultIndexServer{0x7a7c98};  // raw-ok
 constinit const GameVariable<std::string> g_newbieValueName{0x7a7ca8};  // raw-ok
 constinit const GameVariable<std::string> g_clanFlagValueName{0x7a7cb8};  // raw-ok
@@ -114,7 +113,6 @@ constinit const GameVariable<std::uint8_t> g_drawSetupByte{0x7a8008};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_optionNetMon{0x7a8009};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_optionRecord{0x7a800a};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_optionPlay{0x7a800b};  // raw-ok
-constinit const GameVariable<framework::CWin32Waitable*> g_graphicsDataLock{0x7a800c};  // raw-ok
 constinit const GameVariable<gfx::CGraphicsData*> g_gfxData{0x7a8010};  // raw-ok
 constinit const GameVariable<sound::CSoundData*> g_soundData{0x7a8014};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_optionDemo{0x7a8018};  // raw-ok
@@ -316,8 +314,7 @@ static_assert(sizeof(void*) != 4 || 0x7a7838 + sizeof(decltype(g_patchBaseKey.ge
 static_assert(sizeof(void*) != 4 || 0x7a7870 + sizeof(decltype(g_appMutexName.get())) <= 0x7a7a18, "g_appMutexName overlaps g_gameSettings");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a7a18 + sizeof(decltype(g_gameSettings.get())) <= 0x7a7af0, "g_gameSettings overlaps g_config");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a7af0 + sizeof(decltype(g_config.get())) <= 0x7a7c80, "g_config overlaps g_gameFolder");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7c80 + sizeof(decltype(g_gameFolder.get())) <= 0x7a7c90, "g_gameFolder overlaps g_mouseTypeChanged");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7c90 + sizeof(decltype(g_mouseTypeChanged.get())) <= 0x7a7c98, "g_mouseTypeChanged overlaps g_defaultIndexServer");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7c80 + sizeof(decltype(g_gameFolder.get())) <= 0x7a7c98, "g_gameFolder overlaps g_defaultIndexServer");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a7c98 + sizeof(decltype(g_defaultIndexServer.get())) <= 0x7a7ca8, "g_defaultIndexServer overlaps g_newbieValueName");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a7ca8 + sizeof(decltype(g_newbieValueName.get())) <= 0x7a7cb8, "g_newbieValueName overlaps g_clanFlagValueName");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a7cb8 + sizeof(decltype(g_clanFlagValueName.get())) <= 0x7a7cc8, "g_clanFlagValueName overlaps g_tipsAndTricksValueName");  // raw-ok
@@ -361,8 +358,7 @@ static_assert(sizeof(void*) != 4 || 0x7a8000 + sizeof(decltype(g_buildInfo.get()
 static_assert(sizeof(void*) != 4 || 0x7a8008 + sizeof(decltype(g_drawSetupByte.get())) <= 0x7a8009, "g_drawSetupByte overlaps g_optionNetMon");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8009 + sizeof(decltype(g_optionNetMon.get())) <= 0x7a800a, "g_optionNetMon overlaps g_optionRecord");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a800a + sizeof(decltype(g_optionRecord.get())) <= 0x7a800b, "g_optionRecord overlaps g_optionPlay");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a800b + sizeof(decltype(g_optionPlay.get())) <= 0x7a800c, "g_optionPlay overlaps g_graphicsDataLock");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a800c + sizeof(decltype(g_graphicsDataLock.get())) <= 0x7a8010, "g_graphicsDataLock overlaps g_gfxData");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a800b + sizeof(decltype(g_optionPlay.get())) <= 0x7a8010, "g_optionPlay overlaps g_gfxData");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8010 + sizeof(decltype(g_gfxData.get())) <= 0x7a8014, "g_gfxData overlaps g_soundData");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8014 + sizeof(decltype(g_soundData.get())) <= 0x7a8018, "g_soundData overlaps g_optionDemo");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8018 + sizeof(decltype(g_optionDemo.get())) <= 0x7a8019, "g_optionDemo overlaps g_optionNoPatch");  // raw-ok
@@ -533,7 +529,6 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_appMutexName.get())) == 16
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gameSettings.get())) == 212);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_config.get())) == 394);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gameFolder.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_mouseTypeChanged.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_defaultIndexServer.get())) == 16);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_newbieValueName.get())) == 16);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_clanFlagValueName.get())) == 16);
@@ -572,7 +567,6 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_serialValueName.get())) ==
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_indexServerKeyPath.get())) == 16);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_settingsKeyPath.get())) == 16);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_settingsBaseKey.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_graphicsDataLock.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gfxData.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_soundData.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dialogFonts.get())) == 56);
@@ -674,7 +668,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_gameSettings", g_gameSettings.original(), reinterpret_cast<std::uint8_t*>(g_gameSettings.address()), sizeof(decltype(g_gameSettings.get())), 212, WidenOf<decltype(g_gameSettings.get())>()},
         {"g_config", g_config.original(), reinterpret_cast<std::uint8_t*>(g_config.address()), sizeof(decltype(g_config.get())), 394, WidenOf<decltype(g_config.get())>()},
         {"g_gameFolder", g_gameFolder.original(), reinterpret_cast<std::uint8_t*>(g_gameFolder.address()), sizeof(decltype(g_gameFolder.get())), 16, WidenOf<decltype(g_gameFolder.get())>()},
-        {"g_mouseTypeChanged", g_mouseTypeChanged.original(), reinterpret_cast<std::uint8_t*>(g_mouseTypeChanged.address()), sizeof(decltype(g_mouseTypeChanged.get())), 4, WidenOf<decltype(g_mouseTypeChanged.get())>()},
         {"g_defaultIndexServer", g_defaultIndexServer.original(), reinterpret_cast<std::uint8_t*>(g_defaultIndexServer.address()), sizeof(decltype(g_defaultIndexServer.get())), 16, WidenOf<decltype(g_defaultIndexServer.get())>()},
         {"g_newbieValueName", g_newbieValueName.original(), reinterpret_cast<std::uint8_t*>(g_newbieValueName.address()), sizeof(decltype(g_newbieValueName.get())), 16, WidenOf<decltype(g_newbieValueName.get())>()},
         {"g_clanFlagValueName", g_clanFlagValueName.original(), reinterpret_cast<std::uint8_t*>(g_clanFlagValueName.address()), sizeof(decltype(g_clanFlagValueName.get())), 16, WidenOf<decltype(g_clanFlagValueName.get())>()},
@@ -719,7 +712,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_optionNetMon", g_optionNetMon.original(), reinterpret_cast<std::uint8_t*>(g_optionNetMon.address()), sizeof(decltype(g_optionNetMon.get())), sizeof(decltype(g_optionNetMon.get())), nullptr},
         {"g_optionRecord", g_optionRecord.original(), reinterpret_cast<std::uint8_t*>(g_optionRecord.address()), sizeof(decltype(g_optionRecord.get())), sizeof(decltype(g_optionRecord.get())), nullptr},
         {"g_optionPlay", g_optionPlay.original(), reinterpret_cast<std::uint8_t*>(g_optionPlay.address()), sizeof(decltype(g_optionPlay.get())), sizeof(decltype(g_optionPlay.get())), nullptr},
-        {"g_graphicsDataLock", g_graphicsDataLock.original(), reinterpret_cast<std::uint8_t*>(g_graphicsDataLock.address()), sizeof(decltype(g_graphicsDataLock.get())), 4, WidenOf<decltype(g_graphicsDataLock.get())>()},
         {"g_gfxData", g_gfxData.original(), reinterpret_cast<std::uint8_t*>(g_gfxData.address()), sizeof(decltype(g_gfxData.get())), 4, WidenOf<decltype(g_gfxData.get())>()},
         {"g_soundData", g_soundData.original(), reinterpret_cast<std::uint8_t*>(g_soundData.address()), sizeof(decltype(g_soundData.get())), 4, WidenOf<decltype(g_soundData.get())>()},
         {"g_optionDemo", g_optionDemo.original(), reinterpret_cast<std::uint8_t*>(g_optionDemo.address()), sizeof(decltype(g_optionDemo.get())), sizeof(decltype(g_optionDemo.get())), nullptr},

@@ -242,9 +242,8 @@ void menus::CDrawThread::OnExit() {
 
 // Purpose: Creates the menus' drawer.
 framework::CGameDrawer* menus::CDrawThread::CreateDrawer() {
-    menus::CDrawer* const drawer = new menus::CDrawer(direct_draw, graphics, sound);
-    this->drawer = drawer;
-    return drawer;
+    drawer = std::make_unique<menus::CDrawer>(direct_draw, graphics, sound);
+    return drawer.get();
 }
 
 // ---------------------------------------------------------------------------
@@ -525,7 +524,7 @@ std::uint32_t menus::CDrawThread::IsCDPresent(std::uint32_t value) { return g_co
 
 namespace {
 
-menus::CDrawer* MenuDrawer(CDrawThread* self) { return dynamic_cast<menus::CDrawer*>(self->drawer); }
+menus::CDrawer* MenuDrawer(CDrawThread* self) { return dynamic_cast<menus::CDrawer*>(self->drawer.get()); }
 
 }  // namespace
 
@@ -534,7 +533,7 @@ menus::CDrawer* MenuDrawer(CDrawThread* self) { return dynamic_cast<menus::CDraw
 std::uint32_t menus::CDrawThread::OnVideoFinished() {
     MenuDrawer(this)->StopVideo();
     gfx::CGraphicsData* const graphics = this->graphics;
-    framework::CSurface* const surface = static_cast<menus::CDrawer*>(drawer)->GetBackSurface();
+    framework::CSurface* const surface = static_cast<menus::CDrawer*>(drawer.get())->GetBackSurface();
     InitDialogs(surface, graphics);
     CNationSelectDialog* dialog = nullptr;
     if (unk108 == kStateNationSelect) {

@@ -107,11 +107,10 @@ void framework::CThread::OnStart() {}
 void framework::CMessagedThread::OnStart() {
     framework::CThread::OnStart();
     CreateMessageQueue();
-    framework::CEvent* const started = startedEvent;
-    if (started == nullptr) {
+    if (startedEvent.handle == nullptr) {  // (not started by CMessagedThread::Start)
         return;
     }
-    started->Set();
+    startedEvent.Set();
 }
 
 // Purpose: the body of a thread with a message queue: its message loop.

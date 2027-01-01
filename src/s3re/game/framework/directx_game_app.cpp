@@ -204,25 +204,12 @@ std::uint32_t DirectX_CGameApp_AddThread(framework::CGameApp* self, s3re::game::
     return SetThreadActive(thread, IsActive(self));
 }
 
-// Purpose: start-up of the drawing application's thread: no main window of
-// its own yet (Initialize decides); then CGameApp's start-up.
-void framework::CGameAppDraw::OnStart() {
-    ownsWindow = 0;  // (Initialize sets it)
-    framework::CGameApp::OnStart();
-}
+// Purpose: start-up of the drawing application's thread.
+void framework::CGameAppDraw::OnStart() { framework::CGameApp::OnStart(); }
 
-// Purpose: shuts the drawing application down: stops the threads, then
-// destroys and deletes the main window if it is the application's own.
-std::uint32_t framework::CGameAppDraw::Shutdown() {
-    const std::uint32_t eax = framework::CGameApp::Shutdown();
-    if (ownsWindow != 0 && mainWindow != nullptr) {
-        mainWindow->Destroy();
-        delete mainWindow;
-        mainWindow = nullptr;
-        ownsWindow = 1;
-    }
-    return eax;  // not used by the caller
-}
+// Purpose: shuts the drawing application down: stops the threads (the main
+// window is CConsoleThread's; the original also destroyed one of its own here).
+std::uint32_t framework::CGameAppDraw::Shutdown() { return framework::CGameApp::Shutdown(); }
 
 // Purpose: stops every game thread (asks each to quit, waits for each, a
 // wait that times out is logged and ignored) and deletes them; used when
@@ -265,12 +252,11 @@ std::uint32_t framework::CGameApp::StopThreads() {
     return 0;  // (EAX not used by the callers)
 }
 
-// Purpose: start-up of the drawing application: gets (and if it is its
-// own, creates) the main window, shows it, starts the draw thread on it,
+// Purpose: start-up of the drawing application: gets the main window, shows it, starts the draw thread on it,
 // and adds the thread to the application's threads.
 std::uint32_t framework::CGameAppDraw::Initialize() {
     if (mainWindow == nullptr) {
-        mainWindow = CreateMainWindow(&ownsWindow);
+        mainWindow = CreateMainWindow();
         if (mainWindow == nullptr) {
             Win32_ThrowOutOfMemory(texts::kLpMainWindow.c_str(), texts::kGamebaseFile.c_str(), kLineMainWindow);
         }
@@ -278,10 +264,6 @@ std::uint32_t framework::CGameAppDraw::Initialize() {
     framework::CGameDrawThread* const drawThread = GetDrawThread();
     if (drawThread == nullptr) {
         Win32_ThrowOutOfMemory(texts::kLpDrawThread.c_str(), texts::kGamebaseFile.c_str(), kLineDrawThread);
-    }
-    if (ownsWindow != 0) {
-        std::string title = texts::kGameWindowTitle.c_str();
-        mainWindow->Create(&title);
     }
     mainWindow->Show();
     drawThread->StartWithWindow(mainWindow->GetHandle());

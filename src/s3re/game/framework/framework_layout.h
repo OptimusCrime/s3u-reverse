@@ -23,6 +23,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <memory>
 
 namespace s3re::game::framework {
 
@@ -51,11 +52,11 @@ struct CFileMapping : CWin32Handle {
     ~CFileMapping() noexcept(false) override;  // 0x61a460; slot 0: 0x61a440
     std::uint32_t Close() override;            // slot 1: 0x61a7a0 (deletes the file too; EAX: not used)
 
-    CFile* file;       // +0x0c the file or null (a mapping of the paging file)
-    ViewVector views;  // +0x10 addresses returned by MapView
+    std::unique_ptr<CFile> file;  // +0x0c the file or null (a mapping of the paging file)
+    ViewVector views;             // +0x10 addresses returned by MapView
 
-    void* Create(CFile* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow,
-                 const char* name);
+    void* Create(std::unique_ptr<CFile> mapped, void* security, std::uint32_t protect, std::uint32_t sizeHigh,
+                 std::uint32_t sizeLow, const char* name);
     std::uint8_t* MapView(std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);
     std::uint32_t UnmapView(std::uint8_t* view);
 };
@@ -285,8 +286,8 @@ struct CFlipSurface : virtual CSurface {
     virtual ~CFlipSurface() noexcept(false);           // 0x5bf640; slot 0: 0x5bf610
 
     std::uint32_t backBufferCount;  // +0x04 1 or 2 (CPrimaryFlipSurface::Create)
-    void* unk08;                    // +0x08 an object deleted (slot 0) by the destructor; never set here
-    CSimpleSurface* backBuffer;     // +0x0c made by GetBackBuffer 0x5bf670
+    // (+0x08 an object the original's destructor deletes; nothing set it)
+    std::unique_ptr<CSimpleSurface> backBuffer;  // +0x0c made by GetBackBuffer 0x5bf670
 };
 // DirectX::CPrimaryFlipSurface: the screen as a flip chain (the flip part at
 // +4, CSurface at +0x14).
@@ -712,7 +713,7 @@ struct CTimer : CWin32Waitable {
 
     std::uint32_t resolution;  // +0x14 the constructor's argument: timeBeginPeriod's (multimedia timers)
     std::uint32_t timer_id;    // +0x18 timeSetEvent's id, 0 when stopped
-    CEvent* event;             // +0x1c the Win32::CEvent the multimedia timer sets
+    CEvent event;              // +0x1c the Win32::CEvent the multimedia timer sets
     CreateWaitableTimerFn create_waitable_timer;  // +0x20 CreateWaitableTimerA, or null (then multimedia timers)
     OpenWaitableTimerFn open_waitable_timer;      // +0x24 OpenWaitableTimerA
     SetWaitableTimerFn set_waitable_timer;        // +0x28 SetWaitableTimer

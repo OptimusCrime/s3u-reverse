@@ -82,7 +82,7 @@ struct S3RE_NO_VTABLE GameDrawThreadPart : CGameDrawThread {
 
 // 0x5b6641, in the catch block.
 void CleanUpFailedStart(CGameDrawThread* thread) {
-    delete thread->drawer;
+    thread->drawer.reset();
     thread->framework::CGameThread::OnExit();
 }
 
@@ -127,9 +127,7 @@ void framework::CGameThread::OnActivate(std::uint32_t active_) { active = static
 
 // Purpose: constructor of the draw thread's framework part; registers it
 // as the game's draw thread.
-framework::CGameDrawThread::CGameDrawThread() : drawer(nullptr), window(nullptr), frames(0), full_redraw(1) {
-    g_drawThread = this;
-}
+framework::CGameDrawThread::CGameDrawThread() : window(nullptr), frames(0), full_redraw(1) { g_drawThread = this; }
 
 framework::CGameDrawThread::~CGameDrawThread() noexcept(false) { g_drawThread = nullptr; }
 
@@ -152,8 +150,7 @@ void framework::CGameDrawThread::OnExit() {
         return;
     }
     drawer->Shutdown();
-    delete drawer;
-    drawer = nullptr;
+    drawer.reset();
     framework::CGameThread::OnExit();
 }
 

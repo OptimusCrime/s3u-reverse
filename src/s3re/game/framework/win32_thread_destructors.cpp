@@ -88,8 +88,6 @@ framework::CGameThread::~CGameThread() noexcept(false) {
     if (com_count != 0) {
         DebugLog(texts::kGameThreadCoInitOpen);
     }
-    delete event;
-    delete section;
 }
 
 S3RE_METHOD(0x0060d660, framework::CCriticalSection::~CCriticalSection);

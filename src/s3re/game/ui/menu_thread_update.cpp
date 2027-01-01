@@ -221,7 +221,7 @@ void PlayIntroVideo(CDrawThread* self) {
     self->unk108 = 0;
     Dialog_Shutdown(self->Element());
     const std::string file = g_config.get().GetCDVideoDirectory(kIntroVideoDirectory) + texts::kIntroVideoFile.c_str();
-    const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer)->PlayVideo(&file);
+    const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer.get())->PlayVideo(&file);
     if (static_cast<std::uint16_t>(code) == 0) {
         return;
     }
@@ -348,7 +348,7 @@ std::uint32_t MenuDrawThread_Update(CDrawThread* self, std::uint32_t redraw) {
     if (self->menuState == kStateVideo) {
         return result;
     }
-    return static_cast<menus::CDrawer*>(self->drawer)
+    return static_cast<menus::CDrawer*>(self->drawer.get())
         ->DrawAndFlip(ScreenElement(self));  // (the element looked up again)
 }
 

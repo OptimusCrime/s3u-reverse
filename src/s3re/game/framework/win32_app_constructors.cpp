@@ -88,8 +88,7 @@ using framework::CWindowedApp;
 namespace framework {
 
 // Purpose: constructor of a thread with a message queue.
-CMessagedThread::CMessagedThread(std::uint32_t a, std::uint32_t b)
-    : CThread(a, b), CMessageQueue(nullptr), startedEvent(nullptr) {}
+CMessagedThread::CMessagedThread(std::uint32_t a, std::uint32_t b) : CThread(a, b), CMessageQueue(nullptr) {}
 
 // Purpose: constructor of the (one) application object: remembers it in
 // the application pointer and makes the current thread its thread.
@@ -122,7 +121,7 @@ CGameApp::CGameApp(void* programInstance, const char* programCommandLine, std::u
     : CThread(0, 0), CMessageQueue(nullptr), CDirectXApplication(programInstance, programCommandLine, show) {}
 
 CGameAppDraw::CGameAppDraw(void* programInstance, const char* programCommandLine, std::uint32_t show)
-    : CGameApp(programInstance, programCommandLine, show), mainWindow(nullptr), ownsWindow(1) {}
+    : CGameApp(programInstance, programCommandLine, show), mainWindow(nullptr) {}
 
 // A complete CGameAppDraw. C++ has no such object, the class is abstract, and
 // its compiled constructor ignores the hidden "most derived" argument; the
@@ -130,8 +129,8 @@ CGameAppDraw::CGameAppDraw(void* programInstance, const char* programCommandLine
 struct CGameAppDrawAlone final : CGameAppDraw {
     CGameAppDrawAlone(void* programInstance, const char* programCommandLine, std::uint32_t show)
         : CThread(0, 0), CMessageQueue(nullptr), CGameAppDraw(programInstance, programCommandLine, show) {}
-    CWindow* CreateMainWindow(std::uint8_t*) override { return nullptr; }  // (pure in CGameAppDraw)
-    CGameDrawThread* GetDrawThread() override { return nullptr; }          // (pure in CGameAppDraw)
+    CWindow* CreateMainWindow() override { return nullptr; }       // (pure in CGameAppDraw)
+    CGameDrawThread* GetDrawThread() override { return nullptr; }  // (pure in CGameAppDraw)
 };
 static_assert(sizeof(CGameAppDrawAlone) == sizeof(CGameAppDraw));
 

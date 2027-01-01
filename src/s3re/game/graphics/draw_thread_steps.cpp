@@ -129,8 +129,8 @@ void gfx::CDrawThread::OnExit() {
 }
 
 framework::CGameDrawer* gfx::CDrawThread::CreateDrawer() {
-    drawer = new CDrawer(this, drawer_arg, lobby);
-    return drawer;
+    drawer = std::make_unique<CDrawer>(this, drawer_arg, lobby);
+    return drawer.get();
 }
 
 // Purpose: one frame of the draw thread: takes the newest draw data and
@@ -147,7 +147,7 @@ std::uint32_t gfx::CDrawThread::Draw(std::uint32_t fullRedraw) {
     }
     FetchDrawData();
     if (draw_data != nullptr) {
-        return static_cast<CDrawer*>(drawer)->DrawFrame(draw_data.get(), fullRedraw);
+        return static_cast<CDrawer*>(drawer.get())->DrawFrame(draw_data.get(), fullRedraw);
     }
     LogNoDrawData();
     return 0;

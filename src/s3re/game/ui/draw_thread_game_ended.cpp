@@ -88,7 +88,7 @@ void PlayCampaignVideo(menus::CDrawThread* self, std::uint32_t which, const char
     self->menuState = kStateVideo;
     Dialog_Shutdown(self->Element());
     const std::string file = g_config.get().GetCDVideoDirectory(which) + video;
-    const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer)->PlayVideo(&file);
+    const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer.get())->PlayVideo(&file);
     if (static_cast<std::uint16_t>(code) == 0) {
         return;
     }

@@ -141,7 +141,6 @@ framework::CTimer::CTimer(std::uint32_t resolution_)
     : CWin32Waitable(nullptr, 0),
       resolution(resolution_),
       timer_id(0),
-      event(nullptr),
       create_waitable_timer(nullptr),
       open_waitable_timer(nullptr),
       set_waitable_timer(nullptr),
@@ -163,16 +162,12 @@ framework::CTimer::CTimer(std::uint32_t resolution_)
             ThrowMMError(texts::kErrorCheck, kLineBeginPeriod, result);
         }
     }
-    event = new framework::CEvent();
 }
 
 framework::CTimer::~CTimer() noexcept(false) {
     if (create_waitable_timer == nullptr) {
         if (timer_id != 0) {
             Win32_CTimer_Stop(this);
-        }
-        if (event != nullptr) {
-            delete event;
         }
         if (resolution != 0) {
             const std::uint32_t result = EndFineTimers(resolution);

@@ -109,7 +109,7 @@ using Link = watcom::SLink;
 
 namespace framework {
 
-CMessagedThread::~CMessagedThread() noexcept(false) { delete startedEvent; }
+CMessagedThread::~CMessagedThread() noexcept(false) {}
 
 CWindowedApp::~CWindowedApp() noexcept(false) {}
 

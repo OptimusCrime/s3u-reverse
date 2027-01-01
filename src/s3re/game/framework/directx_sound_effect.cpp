@@ -106,6 +106,9 @@
 
 #include <cstdint>
 #include <cstring>
+#include <memory>
+#include <utility>
+#include <vector>
 
 namespace s3re::watcom {
 struct SkipListIterBase;
@@ -152,9 +155,7 @@ using Node = EffectBufferDict::Node;
 
 constexpr std::uint32_t kDictProbability = 3;
 constexpr std::uint32_t kDictLevels = 8;
-constexpr std::uint32_t kStaticBuffer = 8;     // DSBCAPS_STATIC
-constexpr std::uint32_t kLineLoadBlock = 787;  // Dsound.cpp lines of the ThrowOutOfMemory calls
-constexpr std::uint32_t kLineRestoreBlock = 827;
+constexpr std::uint32_t kStaticBuffer = 8;      // DSBCAPS_STATIC
 constexpr std::uint32_t kPurgeInterval = 2500;  // ms between duplicate purges
 constexpr std::int32_t kNewKey = -1;
 std::int32_t CheckResult(framework::CDirectSoundBuffer* buffer, std::int32_t hr, const char* where) {
@@ -187,13 +188,10 @@ void UnlockBuffer(framework::CSoundEffectBuffer* buffer, const LockedParts& part
     CheckResult(buffer, hr, texts::kDSUnlock);
 }
 
-// The sample read from the effect's file into a new block (Load, Restore).
-std::uint8_t* ReadSample(CSoundEffect* effect, std::uint32_t line) {
-    auto* const block = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(effect->bytes));
-    if (block == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kTempBuffer.c_str(), texts::kDsoundCppFile.c_str(), line);
-    }
-    effect->file->Read(effect->bytes, block);
+// The sample read from the effect's file (Load, Restore).
+std::vector<std::uint8_t> ReadSample(CSoundEffect* effect) {
+    std::vector<std::uint8_t> block(effect->bytes);
+    effect->file->Read(effect->bytes, block.data());
     effect->file->Close();
     return block;
 }
@@ -271,8 +269,7 @@ S3RE_METHOD(0x005c2ce0, framework::CSoundEffect::Unload);
 void framework::CSoundEffect::Unload() {
     duplicates.Clear();
     master.Release();
-    delete file;
-    file = nullptr;
+    file.reset();
     bytes = 0;
 }
 
@@ -280,19 +277,18 @@ S3RE_METHOD(0x005c2ba0, framework::CSoundEffect::Load);
 
 // Purpose: loads a sample from a sound file into the effect's own
 // DirectSound buffer (the effect keeps the file for restoring).
-void framework::CSoundEffect::Load(framework::CSoundFile* file, std::uint32_t /*unused*/) {
+void framework::CSoundEffect::Load(std::unique_ptr<CSoundFile> soundFile, std::uint32_t /*unused*/) {
     CSoundEffect* const effect = this;
-    effect->file = file;
+    effect->file = std::move(soundFile);
     effect->file->Open();
     effect->file->GetFormat(&effect->format, &effect->bytes);
-    std::uint8_t* const block = ReadSample(effect, kLineLoadBlock);
+    const std::vector<std::uint8_t> block = ReadSample(effect);
     effect->master.SetCreateFlags(kStaticBuffer);
     effect->master.Create(&effect->format, effect->bytes);
     LockedParts parts{nullptr, 0, nullptr, 0};
     LockBuffer(&effect->master, effect->bytes, &parts);
-    CopyIntoParts(parts, block);
+    CopyIntoParts(parts, block.data());
     UnlockBuffer(&effect->master, parts);
-    msvc6::GameOperatorDelete(block);
 }
 
 S3RE_METHOD(0x005c2d20, framework::CSoundEffect::Restore);
@@ -304,20 +300,19 @@ std::uint32_t framework::CSoundEffect::Restore() {
     SkipListIterBase iter;
     StartIterator(&iter, effect);
     effect->file->Open();
-    std::uint8_t* const block = ReadSample(effect, kLineRestoreBlock);
+    const std::vector<std::uint8_t> block = ReadSample(effect);
     effect->master.DSRestore();
     LockedParts parts{nullptr, 0, nullptr, 0};  // uninitialized in the original
     LockBuffer(&effect->master, effect->bytes, &parts);
-    CopyIntoParts(parts, block);
+    CopyIntoParts(parts, block.data());
     UnlockBuffer(&effect->master, parts);
     while (Next(&iter)) {
         CSoundEffectBuffer* const duplicate = CurrentBuffer(iter);
         duplicate->DSRestore();
         LockBuffer(duplicate, effect->bytes, &parts);
-        CopyIntoParts(parts, block);
+        CopyIntoParts(parts, block.data());
         UnlockBuffer(duplicate, parts);
     }
-    msvc6::GameOperatorDelete(block);
     return 0;  // callers ignore EAX
 }
 

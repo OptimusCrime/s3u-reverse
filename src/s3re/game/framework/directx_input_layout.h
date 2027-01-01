@@ -77,7 +77,7 @@ struct CDIMouse : CDirectInputDevice {
     CDIMouse();                            // 0x5ba0d0
     ~CDIMouse() noexcept(false) override;  // 0x5ba1c0; slot 0: 0x5ba1a0 (the handle part's: 0x5ba2f0)
 
-    CEvent* event;  // +0x20 Win32::CEvent (0x14 bytes; its CWin32Handle at +4)
+    CEvent event;  // +0x20 Win32::CEvent (0x14 bytes; its CWin32Handle at +4)
 
     std::uint32_t HasBufferedData();
     std::uint32_t Initialize();

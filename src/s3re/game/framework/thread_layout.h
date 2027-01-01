@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
+#include <memory>
 
 namespace s3re::game::framework {
 
@@ -206,7 +207,7 @@ struct CMessagedThread : virtual CThread, virtual CMessageQueue {
     void OnStart() override;                     // slot 4: 0x60f430
     std::uint32_t Main() override;               // slot 5: 0x60f470
 
-    CEvent* startedEvent;  // +0x04
+    CEvent startedEvent;  // +0x04 (each Start makes its handle and closes it)
 
     std::uint32_t Post(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
     std::uint32_t Start(void* parent);
@@ -229,8 +230,8 @@ struct CGameThread : CThread {
     std::uint32_t requests;         // +0x2c bit 1 quit, 2 activation change, 4 stop
     std::uint8_t requested_active;  // +0x30 the activation SetActive asked for
     std::uint8_t unk31[3];
-    CCriticalSection* section;  // +0x34 guards requests (owned)
-    CEvent* event;              // +0x38 set while active (owned)
+    CCriticalSection section;   // +0x34 guards requests
+    CEvent event;               // +0x38 set while active
     std::uint32_t stop_result;  // +0x3c what Main returns after a stop request
     std::int32_t com_count;     // +0x40 iCoInitOpen: COM initializations not undone yet
 
@@ -255,10 +256,10 @@ struct CGameDrawThread : CGameThread {
     virtual CGameDrawer* CreateDrawer() = 0;                   // slot 12: makes `drawer`
     virtual std::uint32_t Draw(std::uint32_t fullRedraw) = 0;  // slot 13: one frame
 
-    CGameDrawer* drawer;        // +0x44 (made by slot 12, CreateDrawer)
-    void* window;               // +0x48
-    std::uint32_t frames;       // +0x4c Step count
-    std::uint32_t full_redraw;  // +0x50 the next frame is drawn completely
+    std::unique_ptr<CGameDrawer> drawer;  // +0x44 (made by slot 12, CreateDrawer)
+    void* window;                         // +0x48
+    std::uint32_t frames;                 // +0x4c Step count
+    std::uint32_t full_redraw;            // +0x50 the next frame is drawn completely
 
     std::uint32_t RequestFullRedraw();
 };
@@ -337,14 +338,12 @@ struct CGameAppDraw : CGameApp {
     virtual ~CGameAppDraw() noexcept(false);                                           // 0x5b59d0; slot 0: 0x5b8830
     std::uint32_t Initialize() override;                                               // own slot 4: 0x5b5a40
     std::uint32_t Shutdown() override;                                                 // own slot 5: 0x5b5cb0
-    virtual CWindow* CreateMainWindow(std::uint8_t* owns) = 0;  // own slot 6; `owns`: Shutdown destroys the window
-    virtual CGameDrawThread* GetDrawThread() = 0;               // own slot 7
-    void OnStart() override;                                    // slot 4: 0x5b5a30
+    // own slot 6: the main window (the class above keeps it; the original's could also hand it over)
+    virtual CWindow* CreateMainWindow() = 0;
+    virtual CGameDrawThread* GetDrawThread() = 0;  // own slot 7
+    void OnStart() override;                       // slot 4: 0x5b5a30
 
-    CWindow* mainWindow;      // +0x3c
-    std::uint8_t ownsWindow;  // +0x40 the application made the window (1 after construction;
-                              //       Shutdown destroys it)
-    std::uint8_t unk41[3];
+    CWindow* mainWindow;  // +0x3c
 };
 
 }  // namespace s3re::game::framework

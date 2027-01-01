@@ -165,7 +165,7 @@ void menus::CDrawThread::OnStart() {
     VerifyThere(this->sound != nullptr, texts::kSoundDataNotNull, kLineSoundData);
     framework::CGameDrawThread::OnStart();
     gfx::CGraphicsData* const graphics = this->graphics;
-    InitDialogs(static_cast<menus::CDrawer*>(this->drawer)->GetBackSurface(), graphics);
+    InitDialogs(static_cast<menus::CDrawer*>(this->drawer.get())->GetBackSurface(), graphics);
 
     current_screen = FirstScreen(this);
     VerifyThere(current_screen != nullptr, texts::kActualScreenPtr, kLineActualScreen);
@@ -176,7 +176,7 @@ void menus::CDrawThread::OnStart() {
     Win32_CTimer_StartPeriodic(timer, kTimerPeriod);
     AddWaitables(this);
 
-    auto* drawer = dynamic_cast<menus::CDrawer*>(this->drawer);
+    auto* drawer = dynamic_cast<menus::CDrawer*>(this->drawer.get());
     static_cast<menus::CDrawer*>(drawer)->SetCursor(static_cast<std::uint32_t>(kDefaultCursor));
     DebugLog(texts::kMenuDrawInitDone);
 }

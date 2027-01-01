@@ -98,6 +98,8 @@
 #include <cstring>
 #include <new>
 #include <string>
+#include <utility>
+#include <memory>
 
 namespace s3re::msvc6 {
 // Our replacements called here.
@@ -138,7 +140,6 @@ constexpr std::uint32_t kPathBuffer = 0x400;       // the folder buffers (MAX_PA
 constexpr std::uint32_t kBadHeaderMagic = 0x1404;  // "Falsche Gfx-Datei" (wrong graphics file)
 
 // Source lines (Dirk\graphicsdata.cpp).
-constexpr std::uint32_t kLineNewMapping = 278;
 constexpr std::uint32_t kLineSaveDirectory = 309;
 constexpr std::uint32_t kLineRestoreDirectory = 317;
 constexpr std::uint32_t kLineFoundDirectory = 334;
@@ -233,28 +234,16 @@ gfx::CGraphicsData::CGraphicsData() {
     languageCount = 0;
     language = 0;
     for (std::size_t group = 0; group < gfx::kGroups; ++group) {
-        framework::CFileMapping* const mapping = new framework::CFileMapping();
-        mappings[group] = mapping;
-        if (mapping == nullptr) {
-            Win32_ThrowOutOfMemory(texts::kLpMapping, texts::kGraphicsDataFile, kLineNewMapping);
-        }
         views[group] = nullptr;
     }
 }
 
 S3RE_METHOD(0x005f68b0, gfx::CGraphicsData::~CGraphicsData);
 
-// Purpose: destructor of the graphics data: unmaps the files and deletes
-// the mapping objects.
+// Purpose: destructor of the graphics data: unmaps the files.
 gfx::CGraphicsData::~CGraphicsData() noexcept(false) {
     if (views[0] != nullptr) {
         Close();
-    }
-    for (std::size_t group = 0; group < gfx::kGroups; ++group) {
-        framework::CFileMapping* const mapping = mappings[group];
-        if (mapping != nullptr) {
-            delete mapping;
-        }
     }
 }
 
@@ -393,16 +382,17 @@ void gfx::CGraphicsData::Open(const void* format, const std::string* basePath, s
         if (names[group].empty()) {
             continue;
         }
-        framework::CFile* const fileObject = new framework::CFile();
+        auto fileObject = std::make_unique<framework::CFile>();
         file = GroupFileName(names[group], formatName);
         std::string path = gfx->name + file;
-        Win32_CFile_Open(fileObject, path.c_str(), static_cast<std::uint32_t>(kFileReadAccess),
+        Win32_CFile_Open(fileObject.get(), path.c_str(), static_cast<std::uint32_t>(kFileReadAccess),
                          static_cast<std::uint32_t>(kFileShareRead), nullptr,
                          static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
-        gfx->fileSizes[group] = Win32_CFile_GetSize(fileObject, nullptr);
-        gfx->mappings[group]->Create(fileObject, nullptr, detach ? kPagePrivateCopy : kPageReadOnly, 0, 0, nullptr);
+        gfx->fileSizes[group] = Win32_CFile_GetSize(fileObject.get(), nullptr);
+        gfx->mappings[group].Create(std::move(fileObject), nullptr, detach ? kPagePrivateCopy : kPageReadOnly, 0, 0,
+                                    nullptr);
         std::uint8_t* const view =
-            gfx->mappings[group]->MapView(static_cast<std::uint32_t>(detach ? kViewPrivateCopy : kViewRead), 0, 0, 0);
+            gfx->mappings[group].MapView(static_cast<std::uint32_t>(detach ? kViewPrivateCopy : kViewRead), 0, 0, 0);
         gfx->views[group] = view;
         const auto* const header = AtFileOffset<GfxFileHeader>(view, 0);
         if (header->magic == kBadHeaderMagic) {

@@ -152,7 +152,7 @@ void LogSurface(void* surface, const char* label) {
 }  // namespace
 
 void LogMenuScreen(const game::menus::CDrawThread* thread, const char* label) {
-    const auto* drawer = reinterpret_cast<const game::menus::CDrawer*>(thread->drawer);
+    const auto* drawer = reinterpret_cast<const game::menus::CDrawer*>(thread->drawer.get());
     LogSurface(drawer != nullptr && drawer->back != nullptr ? drawer->back->surface : nullptr, label);
 }
 

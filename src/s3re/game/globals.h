@@ -27,6 +27,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include <memory>
 
 namespace s3re::game {
 
@@ -475,13 +476,13 @@ S3RE_GLOBAL(g_gfxData, 0x7a8010, gfx::CGraphicsData*);
 // Dirk::Globals::lpGraphicsDataLock (re/ui_classes.md): a Win32::CSemaphore
 // (created in 0x405630); CDrawer::ReleaseSurfaces 0x42caa0 waits on it
 // (slot 0, Wait(5000, 1)) before closing the graphics data.
-S3RE_GLOBAL(g_graphicsDataLock, 0x7a800c, framework::CWin32Waitable*);
+extern std::unique_ptr<framework::CSemaphore> g_graphicsDataLock;  // framework/console_thread_small.cpp
 // A byte CConsoleThread::EnterGame passes to CDrawThread::Setup (read only
 // there; no code writes it).
 S3RE_GLOBAL(g_drawSetupByte, 0x7a8008, std::uint8_t);
 // Dirk::Globals::lpMouseTypeChanged: a Win32::CEvent* CConsoleThread::OnStart
 // creates and OnExit 0x404b10 deletes.
-S3RE_GLOBAL(g_mouseTypeChanged, 0x7a7c90, framework::CEvent*);
+extern std::unique_ptr<framework::CEvent> g_mouseTypeChanged;  // framework/console_thread_small.cpp; 0x7a7c90
 // The screen's pixel format (shifts at 0x7dfba0, scales at 0x7dfbac).
 S3RE_GLOBAL(g_pixelFormat, 0x7dfba0, PixelFormat);
 // The landscape surface's colour masks (CLandscapeSurface::Create 0x54bec0).

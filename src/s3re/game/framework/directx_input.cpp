@@ -336,15 +336,15 @@ S3RE_METHOD(0x005ba0d0, framework::CDIMouse::CDIMouse);
 
 // Purpose: constructor of the DirectInput mouse: the device and the event
 // DirectInput signals for new mouse input.
-framework::CDIMouse::CDIMouse() : event(new framework::CEvent()) {
-    event->Create(0, 0, 0, 0);
-    Set(event->GetHandle(), 0);
+framework::CDIMouse::CDIMouse() {
+    event.Create(0, 0, 0, 0);
+    Set(event.GetHandle(), 0);
 }
 
 S3RE_METHOD(0x005ba1c0, framework::CDIMouse::~CDIMouse);
 
-// Purpose: destructor of the DirectInput mouse (deletes its event).
-framework::CDIMouse::~CDIMouse() noexcept(false) { delete event; }
+// Purpose: destructor of the DirectInput mouse (and of its event).
+framework::CDIMouse::~CDIMouse() noexcept(false) = default;
 
 S3RE_METHOD(0x005ba230, framework::CDIMouse::Initialize);
 
@@ -354,7 +354,7 @@ std::uint32_t framework::CDIMouse::Initialize() {
     CDIMouse* const mouse = this;
     Create(&g_guidSysMouse.get());
     DISetDataFormat(&g_mouseDataFormat.get());
-    return static_cast<std::uint32_t>(DISetEventNotification(mouse->event->GetHandle()));
+    return static_cast<std::uint32_t>(DISetEventNotification(mouse->event.GetHandle()));
 }
 
 S3RE_METHOD(0x005ba260, framework::CDIMouse::HasBufferedData);

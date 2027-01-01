@@ -176,18 +176,14 @@ void* Win32_CSemaphore_Create(framework::CWin32Waitable* self, SecurityAttribute
                               std::uint32_t maximum,
                               const char* name);  // framework/win32_synchronize.cpp
 
+std::unique_ptr<framework::CSemaphore> g_graphicsDataLock;
+std::unique_ptr<framework::CEvent> g_mouseTypeChanged;
+
 namespace {
 constexpr std::int32_t kInvalidGameStateLine = 0x251;
 constexpr std::uint32_t kStateZero = 0;
 constexpr std::uint32_t kStateOne = 1;
 }  // namespace
-
-// Purpose: A console-thread virtual returning a value of the thread and a
-// "false" flag (meaning unknown).
-CSiedlerMainWindow* CConsoleThread::vf06(std::uint8_t* out) const {
-    *out = 0;
-    return main_window.get();
-}
 
 // Purpose: A console-thread virtual returning one of two values by the
 // thread's state (meaning unknown).
@@ -203,7 +199,8 @@ s3re::game::framework::CGameDrawThread* CConsoleThread::vf07() const {
     }
 }
 
-framework::CWindow* CConsoleThread::CreateMainWindow(std::uint8_t* owns) { return vf06(owns); }
+// Purpose: The application's main window (made by EnterState).
+framework::CWindow* CConsoleThread::CreateMainWindow() { return main_window.get(); }
 framework::CGameDrawThread* CConsoleThread::GetDrawThread() { return vf07(); }
 
 namespace {
@@ -215,9 +212,6 @@ constexpr std::uint32_t kStateClosing = 2;
 constexpr std::uint32_t kWmClose = 16;
 constexpr std::uint32_t kValueFromStateOneWithFlag = 14;
 constexpr std::uint32_t kValueFromStateOne = 15;
-
-// Deletes a waitable object (through its handle part, as the compiler does).
-void DeleteWaitable(framework::CWin32Waitable* object) { delete object; }
 
 }  // namespace
 
@@ -273,11 +267,7 @@ void CConsoleThread::LeaveGame() {
     ready_b0 = 0;
     main_window->SetActiveMode(game_state, 0);
     framework::CGameAppDraw::Shutdown();
-    framework::CWin32Waitable*& graphicsLock = g_graphicsDataLock.get();
-    if (graphicsLock != nullptr) {
-        DeleteWaitable(graphicsLock);
-    }
-    graphicsLock = nullptr;
+    g_graphicsDataLock.reset();
     object4c.reset();
     object50.reset();
     draw_slot.Exchange(nullptr);
@@ -361,9 +351,8 @@ void CConsoleThread::EnterGame() {
     event78.Create(0, 0, 1, 0);
     event64.Create(0, 0, 0, 0);
     const std::uint32_t localPlayer = g_gameSettings.get().LocalPlayerId() & 0xff;
-    framework::CWin32Waitable*& graphicsLock = g_graphicsDataLock.get();
-    graphicsLock = new framework::CSemaphore();
-    Win32_CSemaphore_Create(graphicsLock, 0, 0, 1, nullptr);
+    g_graphicsDataLock = std::make_unique<framework::CSemaphore>();
+    Win32_CSemaphore_Create(g_graphicsDataLock.get(), 0, 0, 1, nullptr);
     const bool multiplayer = (g_gameSettings.get().IsMultiplayer() & 0xff) != 0;
     // Both threads are CNetThreadBase.
     net::NetThreadBase* netThread = nullptr;
@@ -399,11 +388,7 @@ void CConsoleThread::OnExit() {
     exiting_b1 = 1;
     framework::CGameApp::OnExit();
     g_config.get().WriteSettings();
-    framework::CEvent*& mouseEvent = g_mouseTypeChanged.get();
-    if (mouseEvent != nullptr) {
-        DeleteWaitable(mouseEvent);
-    }
-    mouseEvent = nullptr;
+    g_mouseTypeChanged.reset();
     RunPatches();
 }
 
@@ -426,7 +411,7 @@ S3RE_METHOD(0x00405c20, CConsoleThread::OnThreadMessage);
 S3RE_METHOD(0x00405990, CConsoleThread::LeaveGame);
 S3RE_METHOD(0x00405600, CConsoleThread::LeaveMenus);
 
-S3RE_METHOD(0x00405b00, CConsoleThread::vf06);
+S3RE_METHOD(0x00405b00, CConsoleThread::CreateMainWindow);
 S3RE_METHOD(0x00405b10, CConsoleThread::vf07);
 
 }  // namespace s3re::game

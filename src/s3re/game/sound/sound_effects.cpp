@@ -59,6 +59,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 
 namespace s3re::game {
 
@@ -168,9 +169,9 @@ CSoundEffect* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t v
     if (sound->effects.Plain()->BaseFind(&sound->effects.last) == nullptr) {
         const auto* const sample = AtFileOffset<SndSample>(sound->views[file], entry->variants[variant]);
         auto* const effect = new framework::CSoundEffect();
-        auto* const soundFile =
-            new framework::CMemorySoundFile(sample->format, sample->data, sample->size - 0x16, sound->format);
-        effect->Load(soundFile, 1);
+        effect->Load(std::make_unique<framework::CMemorySoundFile>(sample->format, sample->data, sample->size - 0x16,
+                                                                   sound->format),
+                     1);
         *sound->effects.ValueOf(key) = effect;
     }
     CSoundEffect* const effect = *sound->effects.ValueOf(key);

@@ -315,7 +315,7 @@ void PlayAmazonsIntro(CDrawThread* self) {
     self->menuState = kStateVideo;
     Dialog_Shutdown(self->Element());
     const std::string file = g_config.get().GetCDVideoDirectory(kAmazonsVideos) + g_amazonsCampaignVideos.get()[0];
-    const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer)->PlayVideo(&file);
+    const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer.get())->PlayVideo(&file);
     if (static_cast<std::uint16_t>(code) == 0) {
         return;
     }

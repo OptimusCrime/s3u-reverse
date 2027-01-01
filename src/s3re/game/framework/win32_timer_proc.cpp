@@ -20,8 +20,8 @@ namespace s3re::game {
 // Purpose: Runs on the multimedia timer's thread when a timer started with
 // timeSetEvent fires: wakes whoever waits on the timer by setting its event.
 std::uint32_t Win32_CTimer_TimeProc(std::uint32_t, std::uint32_t, std::uintptr_t user, std::uintptr_t, std::uintptr_t) {
-    const auto* timer = framework::TimerUserObject<const framework::CTimer>(user);
-    return timer->event->Set();
+    auto* timer = framework::TimerUserObject<framework::CTimer>(user);
+    return timer->event.Set();
 }
 
 S3RE_FUNCTION(0x0060d640, Win32_CTimer_TimeProc);

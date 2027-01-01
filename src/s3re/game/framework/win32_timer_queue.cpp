@@ -80,8 +80,8 @@ void* Win32_CTimer_Create(s3re::game::framework::CTimer* self, SecurityAttribute
         void* const handle = self->create_waitable_timer(security, manualReset, name);
         return handlePart->Set(handle, 1);
     }
-    self->event->Create(security, manualReset, 0, name);
-    return handlePart->Set(self->event->GetHandle(), 0);
+    self->event.Create(security, manualReset, 0, name);
+    return handlePart->Set(self->event.GetHandle(), 0);
 }
 
 // Purpose: Starts the timer to fire every `ms` milliseconds (the first time

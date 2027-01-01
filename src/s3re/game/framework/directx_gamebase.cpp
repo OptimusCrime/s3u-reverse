@@ -63,8 +63,8 @@ constexpr std::uint32_t kScMask = 0xfff0;
 constexpr std::uint32_t kScKeyMenu = 0xf100;
 constexpr std::uint32_t kPaintStructBytes = sizeof(WindowPainting);  // 0x40
 
-std::uint32_t Enter(CGameThread* thread) { return thread->section->Enter(); }
-std::uint32_t Leave(CGameThread* thread) { return thread->section->Leave(); }
+std::uint32_t Enter(CGameThread* thread) { return thread->section.Enter(); }
+std::uint32_t Leave(CGameThread* thread) { return thread->section.Leave(); }
 
 std::uint32_t MakeLong(std::uint32_t low, std::uint32_t high) { return ((high & 0xffff) << 16) | (low & 0xffff); }
 
@@ -92,7 +92,7 @@ std::uint32_t framework::CGameThread::SetActive(std::uint32_t active) {
     requested_active = flag;
     requests |= kRequestActivation;
     Leave(this);
-    return flag != 0 ? event->Set() : event->Reset();
+    return flag != 0 ? event.Set() : event.Reset();
 }
 
 S3RE_METHOD(0x005b64f0, framework::CGameThread::RequestStop);
@@ -126,7 +126,7 @@ std::uint32_t framework::CGameThread::Main() {
         }
         Leave(this);
         if (active == 0 && wait_inactive != 0) {
-            event->Wait(DirectX_GetTimeout(kTimeoutKind), 0);
+            event.Wait(DirectX_GetTimeout(kTimeoutKind), 0);
         } else {
             Step();
         }

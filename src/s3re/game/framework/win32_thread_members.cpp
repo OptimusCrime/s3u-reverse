@@ -69,12 +69,6 @@ S3RE_FUNCTION(0x0060edb0, Win32_CApplication_DetachFromMedium);
 
 namespace {
 
-// 0x5b5ff2..0x5b603b, the try block: Create, the critical section.
-void CreateEventAndSection(framework::CGameThread* thread) {
-    thread->event->Create(0, 1, 1, 0);
-    thread->section = new framework::CCriticalSection();
-}
-
 // CGameThread as its hooked constructor builds it: with the class's own
 // vtable (Step is pure), so this class's isn't stored.
 struct S3RE_NO_VTABLE GameThreadPart : framework::CGameThread {
@@ -87,27 +81,20 @@ struct S3RE_NO_VTABLE GameThreadPart : framework::CGameThread {
 // network): not active, no requests, the event it waits on while inactive
 // and the critical section that guards the requests.
 framework::CGameThread::CGameThread()
-    : CThread(0, 0), active(0), wait_inactive(0), requests(0), section(nullptr), stop_result(0), com_count(0) {
-    event = new framework::CEvent();
-    try {
-        CreateEventAndSection(this);
-    } catch (...) {  // 0x5b6053
-        delete event;
-        throw;
-    }
+    : CThread(0, 0), active(0), wait_inactive(0), requests(0), stop_result(0), com_count(0) {
+    event.Create(0, 1, 1, 0);
 }
 
 // Purpose: starts a thread that has a message queue and waits until the
 // new thread has created it (so that messages can be posted to it at once).
 std::uint32_t framework::CMessagedThread::Start(void* parent) {
     auto* const thread = this;
-    thread->startedEvent = new framework::CEvent();
-    thread->startedEvent->Create(0, 0, 0, 0);
+    thread->startedEvent.Create(0, 0, 0, 0);
     framework::CThread* const threadPart = thread;
     threadPart->Start(static_cast<framework::CThread*>(parent));
     const std::uint32_t timeout = Win32_GetTimeout(kTimeoutStart);
-    thread->startedEvent->Wait(timeout, 1);
-    return thread->startedEvent->Close();
+    thread->startedEvent.Wait(timeout, 1);
+    return thread->startedEvent.Close();
 }
 
 // Purpose: copies the game's executable into memory (all of it, or only

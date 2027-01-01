@@ -82,6 +82,7 @@
 
 #include <cstdint>
 #include <string>
+#include <utility>
 
 namespace s3re::game {
 
@@ -210,7 +211,7 @@ S3RE_METHOD(0x0061a3a0, framework::CFileMapping::CFileMapping);
 
 // Purpose: constructor of a file mapping (no mapping object yet, an empty
 // list of views).
-framework::CFileMapping::CFileMapping() : CWin32Handle(nullptr, 0), file(nullptr) {}
+framework::CFileMapping::CFileMapping() : CWin32Handle(nullptr, 0) {}
 
 S3RE_METHOD(0x0061a460, framework::CFileMapping::~CFileMapping);
 
@@ -227,8 +228,7 @@ std::uint32_t framework::CFileMapping::Close() {
         return 0;
     }
     framework::CWin32Handle::Close();  // the base class's
-    delete file;                       // (EAX: what it returns)
-    file = nullptr;
+    file.reset();
     return 0;
 }
 
@@ -236,10 +236,10 @@ S3RE_METHOD(0x0061a520, framework::CFileMapping::Create);
 
 // Purpose: creates the mapping object of a file (or of the paging file
 // without one); the mapping owns the file from now on.
-void* framework::CFileMapping::Create(framework::CFile* file, void* security, std::uint32_t protect,
+void* framework::CFileMapping::Create(std::unique_ptr<framework::CFile> mapped, void* security, std::uint32_t protect,
                                       std::uint32_t sizeHigh, std::uint32_t sizeLow, const char* name) {
     CFileMapping* const mapping = this;
-    mapping->file = file;
+    mapping->file = std::move(mapped);
     // The file's handle (LobbyIdObject::GetId 0x618250), or the paging file.
     void* const fileHandle = file != nullptr ? file->handle : NoFile();
     void* const object = MapFileIntoMemory(fileHandle, security, protect, sizeHigh, sizeLow, name);

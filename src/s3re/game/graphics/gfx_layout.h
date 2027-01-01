@@ -20,6 +20,7 @@
 #include "game/graphics/direct_draw.h"
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
+#include "game/framework/framework_layout.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -96,7 +97,7 @@ struct CGraphicsData : framework::CObject {
     std::string name;  // +0x024 probably the GFX folder or file name
     // +0x034 size of each group's file (CFile::GetSize); not cleared by Close
     std::uint32_t fileSizes[kGroups];
-    framework::CFileMapping* mappings[kGroups];   // +0x14c Win32::CFileMapping* per group (new 0x2c, ctor 0x61a3a0)
+    framework::CFileMapping mappings[kGroups];    // +0x14c a mapping per group
     std::uint8_t* views[kGroups];                 // +0x264 the group's mapped file view (null: not loaded); every
                                                   //        table offset is relative to it
     const TextTable* textTables[kGroups];         // +0x37c texts (8 languages)
