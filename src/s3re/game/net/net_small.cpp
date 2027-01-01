@@ -350,9 +350,6 @@ framework::CLocalPlayer* net::NetSession::LocalPlayer() { return local_player; }
 // Purpose: Marks our game as the session's host.
 void GameSettings_SetIsHost(GameSettings* self, std::uint32_t) { self->is_host = 1; }
 
-// Purpose: Net_sub_5bb910 with 0 (probably a session query or close).
-std::uint32_t Net_CallSession5bb910(s3re::game::framework::CGameNetSession* self) { return self->OpenFromLobby(0); }
-
 // Purpose: The record of a list's link (its link at +0xc), or none.
 const s3re::game::net::SyncInfoNode* Net_IsvListFirst0c(const s3re::watcom::SkipListIterBase* self) {
     return self->current == nullptr ? nullptr : net::SyncInfoNode::Of(self->current);
@@ -460,7 +457,6 @@ S3RE_METHOD(0x00471800, net::NetSession::SendKillPlayer);
 S3RE_METHOD(0x004717e0, net::NetSession::KillPlayer);
 S3RE_FUNCTION(0x00471590, NetPlayerOfId);
 S3RE_FUNCTION(0x00470440, Net_IsLocalPlayerId);
-S3RE_FUNCTION(0x00470160, Net_CallSession5bb910);
 S3RE_FUNCTION(0x00473110, Net_IsvListFirst0c);
 S3RE_FUNCTION(0x00473270, Net_LinkInit);
 S3RE_FUNCTION(0x004619d0, Menu_LeaveSessionState);

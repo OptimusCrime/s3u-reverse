@@ -34,12 +34,11 @@ struct NetSession;
 namespace s3re::game::menus {
 
 struct CNetThread : framework::CGameThread {
-    // (fromSession: the thread starts with a session)
-    CNetThread(net::NetSession* session, MenuSharedData* shared, std::uint32_t fromSession);  // 0x45eee0
-    ~CNetThread() noexcept(false) override;  // 0x45f170; the handle part's slot 0: 0x45f030
-    void OnStart() override;                 // slot 4: 0x45f380
-    void OnExit() override;                  // slot 6: 0x45f4a0
-    void Step() override;                    // slot 9: 0x45f4c0
+    CNetThread(net::NetSession* session, MenuSharedData* shared);  // 0x45eee0
+    ~CNetThread() noexcept(false) override;                        // 0x45f170; the handle part's slot 0: 0x45f030
+    void OnStart() override;                                       // slot 4: 0x45f380
+    void OnExit() override;                                        // slot 6: 0x45f4a0
+    void Step() override;                                          // slot 9: 0x45f4c0
 
     s3re::game::MenuSharedData* shared;                 // +0x44 MenuSharedData*
     s3re::game::net::NetSession* session;               // +0x48 net::NetSession*
@@ -49,13 +48,10 @@ struct CNetThread : framework::CGameThread {
     framework::CRunningSession chosen;                  // +0x70 the chosen session
     std::string game_name;                              // +0xd0
     std::string password;                               // +0xe0
-    std::uint8_t in_session;  // +0xf0 the thread starts with a session (OnStart calls EnterSession)
-    std::uint8_t unk0f1[3];
-    std::int32_t poll_countdown;  // +0xf4 PollSession: polls left without waiting
-    std::uint32_t poll_time;      // +0xf8 PollSession: the last poll
+    std::int32_t poll_countdown;                        // +0xf4 PollSession: polls left without waiting
+    std::uint32_t poll_time;                            // +0xf8 PollSession: the last poll
 
     void CreateSession(const std::string* playerName, const std::string* sessionName, const std::string* password);
-    void EnterSession();
     void LeaveSession(std::uint32_t state, std::uint32_t setRequest);
     void PollSession();
     void RefreshConnectionShortcuts();

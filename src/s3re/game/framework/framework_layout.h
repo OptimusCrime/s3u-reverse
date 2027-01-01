@@ -510,12 +510,9 @@ struct CDirectPlay {
     std::uint32_t DPGetSessionDesc(SessionDescription* description, std::uint32_t* size);
     std::uint32_t DPInitializeConnection(const void* connection, std::uint32_t flags);
     std::uint32_t DPLConnect();
-    std::uint32_t DPLConnectApplication(std::uint32_t flags);
     std::uint32_t DPLCreateCompoundAddress(const void* elements, std::uint32_t count, void* address,
                                            std::uint32_t* size);
     std::uint32_t DPLDisconnect();
-    std::uint32_t DPLGetConnectionSettings(std::uint32_t application, void* settings, std::uint32_t* size);
-    std::uint32_t DPLSetConnectionSettings(std::uint32_t flags, std::uint32_t application, const void* settings);
     std::uint32_t DPSetPlayerData(std::uint32_t player, const void* data, std::uint32_t size, std::uint32_t flags);
     std::uint32_t DPSetSessionDesc(const SessionDescription* description, std::uint32_t flags);
     void Disconnect();

@@ -602,7 +602,6 @@ set(S3RE_SOURCES
     game/net/net_thread_send_steps.cpp
     game/net/net_thread_bundle_server.cpp
     game/net/net_thread_bundle_client.cpp
-    game/net/menu_net_thread_enter.cpp
     game/net/menu_net_thread_leave.cpp
     game/net/net_help_types.cpp
     game/net/protocol_lists.cpp

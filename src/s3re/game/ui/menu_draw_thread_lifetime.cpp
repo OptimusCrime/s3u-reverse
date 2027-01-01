@@ -16,7 +16,8 @@
 //   vbptr at +0x58 with its vtordisp d - 0xf8); +0x29 = 1; the timer: new
 //   Win32::CTimer(0) (0x30 bytes, 0x60cc70; 0 when operator new fails) at
 //   +0xfc, Win32::ThrowOutOfMemory (0x610960: "lpTimer", the file, line 5052) when
-//   there is none; with startInSetup the menu state is 3. EAX = this.
+//   there is none; with startInSetup the menu state is 3 (a
+//   DirectPlay lobby program's start, left out). EAX = this.
 //   When a step throws, the original's unwinding destroys the parts built
 //   so far; ours doesn't model that (nothing here throws in the game but
 //   the out-of-memory error).
@@ -58,14 +59,12 @@ using menus::CDrawThread;
 using Member0 = std::uint32_t (*)(std::uintptr_t);
 using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 
-constexpr std::uint32_t kStateSetup = 3;  // start in the game setup (startInSetup)
-
 }  // namespace
 
 // The complete object also constructs the CScreen's virtual base. Everything
 // is destroyed again when the timer can't be made.
 menus::CDrawThread::CDrawThread(MessageQueue* eventQueue, framework::CDirectDraw* directDraw,
-                                MenuSharedData* sharedData, std::uint32_t startInSetup, std::uint32_t firstState)
+                                MenuSharedData* sharedData, std::uint32_t firstState)
     : event_queue(eventQueue),
       direct_draw(directDraw),
       shared(sharedData),
@@ -73,7 +72,6 @@ menus::CDrawThread::CDrawThread(MessageQueue* eventQueue, framework::CDirectDraw
       timer(nullptr),
       current_screen(nullptr),
       menuState(firstState),
-      unk110(static_cast<std::uint8_t>(startInSetup)),
       message_box(nullptr),
       unk134(0),
       modal_depth(0),
@@ -82,9 +80,6 @@ menus::CDrawThread::CDrawThread(MessageQueue* eventQueue, framework::CDirectDraw
       unk148(0) {
     wait_inactive = 1;
     timer = new framework::CTimer(0);
-    if (unk110 != 0) {
-        menuState = kStateSetup;
-    }
 }
 
 // Then the list of objects it waits for, its screen's parts and the game

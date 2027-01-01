@@ -50,7 +50,6 @@ struct CGameNetSession : CDirectPlay {
     containers::Vector<CConnectionShortcut> shortcuts;         // +0x2c
     const Guid* application;       // +0x48 the constructor's argument: whose connections GetConnections asks for
     std::uint8_t open;             // +0x4c a session is open (DPOpen / connected), DPClose clears it
-    std::uint8_t lobbyConnected;   // +0x4d set when the lobby's connection settings were taken
     CConnectionShortcut shortcut;  // +0x50 the connection in use
     // +0x90 the list GetPlayers fills (EnumPlayers callback 0x5bc770)
     containers::SortedPointerVector<CPlayer>* playerList;
@@ -68,11 +67,9 @@ struct CGameNetSession : CDirectPlay {
     CPlayer* GetPlayer(std::uint32_t id);
     containers::SortedPointerVector<CPlayer> GetPlayers(CRunningSession* runningSession);
     CRunningSession GetSessionDesc();
-    std::uint8_t IsLobbyConnected();
     void OnSystemMessage(const std::uint32_t* message, std::uint32_t arg2);
     std::uint32_t Open(SessionDescription* desc, std::uint32_t flags);
-    std::uint32_t OpenFromLobby(std::uint32_t value);
-    bool Startup();
+    void Startup();
 
     void DPClose();
 };

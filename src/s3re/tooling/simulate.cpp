@@ -140,7 +140,7 @@ bool ChooseGame(const char* commandLine) {
     const std::string line = commandLine;
     g_config->ParseCommandLine(&line);
     auto* const events = new MessageQueue(kConsoleQueueDwords);
-    auto* const menu = new game::menus::CDrawThread(events, nullptr, nullptr, 0, kStartupMap);
+    auto* const menu = new game::menus::CDrawThread(events, nullptr, nullptr, kStartupMap);
     const bool started = StartGameFromStartMap(menu);
     S3RE_LOG("simulate: new game (%s): %s", commandLine, started ? "set up" : "refused (the game's CD?)");
     return started;

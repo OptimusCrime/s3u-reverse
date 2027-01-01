@@ -100,29 +100,14 @@ constexpr std::uint32_t kMaxExecuteToDwords = 3;
 constexpr std::uint32_t kPacketBytes = 16;  // CRC + the message
 constexpr std::uint32_t kSendGuaranteed = 1;
 constexpr std::uint32_t kSessionDescBytes = 0x190;
-constexpr std::uint32_t kConnectionBytes = 0x400;
 constexpr std::uint32_t kSessionFlagsClosed = 0x21;  // DPSESSION_NEWPLAYERSDISABLED | DPSESSION_JOINDISABLED
-constexpr std::uint32_t kSessionFlagsLobby = 0x44;   // DPSESSION_KEEPALIVE | DPSESSION_MIGRATEHOST
-constexpr std::uint32_t kLobbyMaxPlayers = 20;
 constexpr std::uint32_t kLineRemotePlayer = 2722;
 
 static_assert(offsetof(framework::SessionDescription, max_players) == 0x28);
-// DPLCONNECTION (the part used).
-struct ConnectionSettings {
-    std::uint32_t size;                            // +0x00
-    std::uint32_t flags;                           // +0x04
-    framework::SessionDescription* session_desc;   // +0x08 a framework::SessionDescription
-    const framework::DirectPlayName* player_name;  // +0x0c
-};
-
 // DirectPlay writes the record and the texts it points to into one buffer.
 union SessionDescBuffer {
     std::uint8_t bytes[kSessionDescBytes];
     framework::SessionDescription desc;
-};
-union ConnectionBuffer {
-    std::uint8_t bytes[kConnectionBytes];
-    ConnectionSettings settings;
 };
 
 // A node of a skip list of unsigned ints: the pair's 8 bytes, then the links.
@@ -185,23 +170,6 @@ void net::NetSession::SetMaxPlayers(std::uint32_t count) {
     const std::uint32_t floor = playerIndex.size();
     desc->max_players = floor > count ? floor : count;
     DPSetSessionDesc(&buffer.desc, 0);
-}
-
-// Purpose: Takes the lobby's connection settings (a game launched from a
-// lobby, probably): the player's names, then the session made a 20-player
-// session that keeps alive and migrates its host.
-std::uint32_t net::NetSession::ReadConnectionSettings() {
-    ConnectionBuffer buffer;
-    std::uint32_t size = kConnectionBytes;
-    DPLGetConnectionSettings(0, buffer.bytes, &size);
-    const auto* const settings = &buffer.settings;
-    net::NetSession* const session = this;
-    session->short_name = OrEmpty(settings->player_name->shortName);
-    session->long_name = OrEmpty(settings->player_name->longName);
-    auto* const desc = settings->session_desc;
-    desc->flags = kSessionFlagsLobby;
-    desc->max_players = kLobbyMaxPlayers;
-    return DPLSetConnectionSettings(0, 0, buffer.bytes);
 }
 
 // Purpose: Closes the session to new players (the game is starting,
@@ -274,7 +242,6 @@ std::uint32_t net::NetSession::CombinedSyncFlags() {
 S3RE_METHOD(0x0046d7c0, net::NetThread::OnMaxExecuteTo);
 S3RE_METHOD(0x0046d6a0, net::NetThread::OnNetNewHost);
 S3RE_METHOD(0x00471850, net::NetSession::SetMaxPlayers);
-S3RE_METHOD(0x004700e0, net::NetSession::ReadConnectionSettings);
 S3RE_METHOD(0x00471510, net::NetSession::CloseJoining);
 S3RE_FUNCTION(0x00470aa0, CNetSession_SetPlayerData);
 S3RE_METHOD(0x00470d50, net::NetSession::CreateRemotePlayer);

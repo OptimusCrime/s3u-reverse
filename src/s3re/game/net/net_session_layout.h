@@ -57,12 +57,9 @@ struct NetSession : framework::CGameNetSession {
     std::uint8_t complete;               // +0x105 the final player list arrived
     std::uint8_t setup_refused;          // +0x106
     std::uint8_t save_refused;           // +0x107
-    std::string long_name;               // +0x108
-    std::string short_name;              // +0x118
     char short_text[kSessionNameBytes];  // +0x128
     char long_text[kSessionNameBytes];   // +0x528
-    // +0x928; bytes, since the original destroys it before the two names
-    // (~NetSession).
+    // +0x928
     SyncInfoDictionary sync_list;
 
     // The player with this id, null when there is none (0x471590; a static
@@ -77,9 +74,7 @@ struct NetSession : framework::CGameNetSession {
     framework::CLocalPlayer* CreateLocalPlayer(const std::string* name, std::uint32_t clan, std::string* text);
     containers::Vector<framework::CConnectionShortcut> GetUsableConnections();
     void KillPlayer(std::uint32_t target, std::uint32_t reason);
-    std::uint32_t OpenGame(framework::CRunningSession* session, const std::string* name, const std::string* password,
-                           std::uint32_t isPrivate);
-    std::uint32_t ReadConnectionSettings();
+    std::uint32_t OpenGame(framework::CRunningSession* session, const std::string* name, const std::string* password);
     std::uint32_t ReceiveSetupMessage();
     void RememberRemotePlayer(framework::CPlayer* player);
     framework::CPlayer* RemotePlayer();

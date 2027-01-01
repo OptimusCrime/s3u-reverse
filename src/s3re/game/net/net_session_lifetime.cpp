@@ -73,7 +73,7 @@ constexpr std::uint32_t kSkipListLevels = 8;
 void ResetPlayerFields(net::NetSession* session) {
     session->local_player = nullptr;
     session->remote_player = nullptr;
-    std::memset(&session->closed, 0, offsetof(net::NetSession, long_name) - offsetof(net::NetSession, closed));
+    std::memset(&session->closed, 0, offsetof(net::NetSession, short_text) - offsetof(net::NetSession, closed));
 }
 
 }  // namespace
@@ -92,8 +92,7 @@ net::NetSession::NetSession()
 
 namespace {}  // namespace
 
-// Purpose: destroys the game's network session object (frees the player
-// names and the sync table, then the DirectPlay session part).
+// Purpose: destroys the game's network session object.
 net::NetSession::~NetSession() noexcept(false) {}
 
 // Purpose: closes the network session when a multiplayer game is left:

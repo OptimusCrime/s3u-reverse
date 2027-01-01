@@ -210,12 +210,6 @@ bool framework::CRunningSession::operator==(const CRunningSession& other) const 
 // Purpose: the order of the session list: by name.
 bool framework::CRunningSession::operator<(const CRunningSession& other) const { return name < other.name; }
 
-// Purpose: whether the session's connection came from the DirectPlay lobby
-// (probably; set by 0x5bb630).
-std::uint8_t framework::CGameNetSession::IsLobbyConnected() {
-    return lobbyConnected;  // the byte as stored
-}
-
 S3RE_METHOD(0x0045ffd0, framework::CRunningSession::CRunningSession);  // the copy
 S3RE_METHOD(0x005bb040, framework::CRunningSession::CRunningSession);
 S3RE_METHOD(0x005bb060, framework::CRunningSession::CRunningSession);
@@ -224,6 +218,5 @@ S3RE_METHOD(0x005be000, framework::CRunningSession::operator=);
 S3RE_METHOD(0x005bb200, framework::CRunningSession::GetInstance);
 S3RE_METHOD(0x005bb340, framework::CRunningSession::operator==);
 S3RE_METHOD(0x005bb3a0, framework::CRunningSession::operator<);
-S3RE_METHOD(0x005bb800, framework::CGameNetSession::IsLobbyConnected);
 
 }  // namespace s3re::game

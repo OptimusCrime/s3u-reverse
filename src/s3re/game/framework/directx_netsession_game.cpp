@@ -275,7 +275,6 @@ using framework::CGameNetSession;
 using framework::CPlayer;
 using PlayerIndex = framework::SessionPlayerIndex;
 
-constexpr std::uint32_t kDPErrNotLobbied = 0x8877042Eu;   // DPERR_NOTLOBBIED
 constexpr std::uint32_t kDPErrUnavailable = 0x887700FAu;  // DPERR_UNAVAILABLE (a connection that cannot be used)
 constexpr std::uint32_t kEnumConnectionsFlags = 1;        // DPCONNECTION_DIRECTPLAY
 constexpr std::uint32_t kEnumSessionsAsync = 0x10;        // DPENUMSESSIONS_ASYNC
@@ -400,13 +399,6 @@ std::uint32_t framework::CGameNetSession::Open(s3re::game::framework::SessionDes
     CGameNetSession* const session = this;
     ThrowIfFailed(session->play->Open(desc, flags), texts::kDPOpen);
     return EnumPlayers(session);
-}
-
-// Purpose: opens the session the DirectPlay lobby launched the game for and
-// enumerates its players.
-std::uint32_t framework::CGameNetSession::OpenFromLobby(std::uint32_t value) {
-    DPLConnectApplication(value);
-    return EnumPlayers(this);
 }
 
 std::uint32_t framework::CGameNetSession::ReportError(std::uint32_t code) {
@@ -619,7 +611,6 @@ S3RE_METHOD(0x005bb520, framework::CGameNetSession::~CGameNetSession);
 S3RE_METHOD(0x005bb790, framework::CGameNetSession::Close);
 S3RE_METHOD(0x005bb810, framework::CGameNetSession::Connect);
 S3RE_METHOD(0x005bb840, framework::CGameNetSession::Open);
-S3RE_METHOD(0x005bb910, framework::CGameNetSession::OpenFromLobby);
 S3RE_METHOD(0x005bc950, framework::CGameNetSession::OnCreatePlayer);
 S3RE_METHOD(0x005bd080, framework::CGameNetSession::GetPlayer);
 S3RE_METHOD(0x005bd270, framework::CGameLocalPlayer::CGameLocalPlayer);
@@ -664,44 +655,12 @@ void framework::CGameNetSession::DPClose() {
     DebugLog(texts::kNetCloseEnd);
 }
 
-namespace {
-
-// DPLGetConnectionSettings: true when the game was started by a lobby.
-bool TakeConnectionSettings(CGameNetSession* session) {
-    std::uint8_t settings[kConnectionSettingsBytes];
-    std::uint32_t size = kConnectionSettingsBytes;
-    try {
-        session->DPLGetConnectionSettings(0, settings, &size);
-        return true;
-    } catch (framework::CDirectPlayException* exception) {
-        if (CodeOf(exception) != kDPErrNotLobbied) {
-            throw;
-        }
-        delete exception;
-    }
-    return false;
-}
-
-}  // namespace
-
 // Purpose: prepares the session for a new game: empties the player index
-// and the connection list, connects the DirectPlay lobby and takes its
-// connection settings when a lobby started the game, else creates
-// DirectPlay.
-bool framework::CGameNetSession::Startup() {
-    CGameNetSession* const session = this;
-    session->playerIndex.Clear();
-    session->shortcuts.Clear();
-    DPLConnect();
-    if (TakeConnectionSettings(session)) {
-        session->lobbyConnected = 1;
-    } else {
-        session->lobbyConnected = 0;
-    }
-    if (session->lobbyConnected == 0) {
-        DPConnect();
-    }
-    return true;
+// and the connection list and creates DirectPlay.
+void framework::CGameNetSession::Startup() {
+    playerIndex.Clear();
+    shortcuts.Clear();
+    DPConnect();
 }
 
 // Purpose: the description of the open session.

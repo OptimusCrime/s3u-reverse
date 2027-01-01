@@ -2446,6 +2446,7 @@
 0x0045f4a0 MenuCNetThread_OnExit
 0x0045f4c0 MenuCNetThread_Step
 0x00460110 JmpThunk_460110
+0x00460e80 Menus::CNetThread::EnterSession
 0x004627b0 WCValOrderedVector_DirectX_CConnectionShortcut::~WCValOrderedVector_DirectX_CConnectionShortcut
 0x00462850 UShortVectorEquivalent
 0x00462870 VectorDestructor_462870
@@ -2878,6 +2879,8 @@
 0x0046f6a0 CNetBounceThread_OnStart
 0x0046f6b0 CNetBounceThread_OnExit
 0x0046fab0 CNetSession::scalar_deleting_destructor
+0x004700e0 CNetSession::ReadConnectionSettings
+0x00470160 Net_CallSession5bb910
 0x00472020 Net_EqualsKey20
 0x00472040 Net_LessKey20
 0x00472060 SkipListDestructor_472060
@@ -13349,6 +13352,8 @@
 0x005bac90 DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor
 0x005bb210 DirectX::CRunningSession::GetName
 0x005bb500 DirectX::CGameNetSession::scalar_deleting_destructor
+0x005bb800 DirectX::CGameNetSession::IsLobbyConnected
+0x005bb910 DirectX::CGameNetSession::OpenFromLobby
 0x005bc8e0 DirectX_CGameNetSession_CreateRemotePlayer
 0x005bcd80 DirectX_CGameNetSession_OnSessionLost
 0x005bcda0 DirectX_CGameNetSession_OnHost
@@ -13403,6 +13408,9 @@
 0x005c0010 DirectX_CDirectPlayException_Destroy
 0x005c0720 ScalarDeletingDestructor_5c0720
 0x005c0740 DirectX::CDirectPlay::~CDirectPlay
+0x005c0a90 DirectX::CDirectPlay::DPLGetConnectionSettings
+0x005c0ac0 DirectX::CDirectPlay::DPLSetConnectionSettings
+0x005c0af0 DirectX::CDirectPlay::DPLConnectApplication
 0x005c0b90 ScalarDeletingDestructor_5c0b90
 0x005c0bb0 DirectX::CPlayer::CPlayer_IdNames
 0x005c0d20 DirectX::CPlayer::~CPlayer

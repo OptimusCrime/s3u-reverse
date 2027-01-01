@@ -29,12 +29,12 @@ namespace s3re::game::menus {
 // 0x6583d8 is stored). Update 0x493880 runs the menu state machine.
 struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
     CDrawThread(MessageQueue* eventQueue, framework::CDirectDraw* directDraw, MenuSharedData* sharedData,
-                std::uint32_t startInSetup, std::uint32_t firstState);  // 0x492f50
-    ~CDrawThread() noexcept(false) override;                            // 0x493140; the handle part's slot 0: 0x493110
-    void OnStart() override;                                            // slot 4: 0x4932e0
-    void OnExit() override;                                             // slot 6: 0x493750
-    framework::CGameDrawer* CreateDrawer() override;                    // slot 12: 0x493800
-    std::uint32_t Draw(std::uint32_t fullRedraw) override;              // slot 13: 0x493880
+                std::uint32_t firstState);                  // 0x492f50
+    ~CDrawThread() noexcept(false) override;                // 0x493140; the handle part's slot 0: 0x493110
+    void OnStart() override;                                // slot 4: 0x4932e0
+    void OnExit() override;                                 // slot 6: 0x493750
+    framework::CGameDrawer* CreateDrawer() override;        // slot 12: 0x493800
+    std::uint32_t Draw(std::uint32_t fullRedraw) override;  // slot 13: 0x493880
     // One handler per screen for the message (five dwords) with the result of its dialog.
     // slot 14: 0x494990
     virtual std::uint32_t OnMainMenuResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4,
@@ -104,8 +104,6 @@ struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
     std::uint32_t menuState;      // +0x104 0x14: start the startup map, 4: start the game
     std::uint32_t unk108;         // +0x108 the state the video started from (0x11: the nation selection)
     std::uint32_t lobby_origin;   // +0x10c 2: the dialogs were opened from the connection dialog, 7: the lobby
-    std::uint8_t unk110;          // +0x110 constructor argument 4 (set: start in state 3)
-    std::uint8_t unk111[3];
     // +0x114 what the thread's loop waits for: the timer, the event queue, shared->event
     framework::CWaitableBag waits;
     s3re::game::CMessageBox* message_box;  // +0x130 the one being shown (ShowMessageBox)

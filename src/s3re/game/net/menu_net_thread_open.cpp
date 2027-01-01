@@ -120,7 +120,7 @@ std::int32_t CheckLobbySession(const menus::CNetThread* thread, RunningSession* 
 // 0x460945..0x460985: OpenGame (the first try block).
 std::int32_t OpenGame(menus::CNetThread* thread, const std::string* name) {
     try {
-        thread->session->OpenGame(&thread->chosen, name, &thread->password, 0);
+        thread->session->OpenGame(&thread->chosen, name, &thread->password);
         return 0;
     } catch (framework::CDirectPlayException* caught) {
         return TakeHResult(caught);

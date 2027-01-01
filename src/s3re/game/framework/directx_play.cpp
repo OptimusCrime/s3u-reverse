@@ -216,21 +216,6 @@ std::uint32_t framework::CDirectPlay::DPLDisconnect() {
     return result;
 }
 
-S3RE_METHOD(0x005c0af0, framework::CDirectPlay::DPLConnectApplication);
-
-// Purpose: connects to the session a lobby application launched the game
-// for (IDirectPlayLobby::Connect) and keeps its IDirectPlay4A.
-std::uint32_t framework::CDirectPlay::DPLConnectApplication(std::uint32_t flags) {
-    CDirectPlay* const play = this;
-    framework::IUnknownVirtuals* connection = nullptr;
-    ThrowIfFailed(play->lobby->Connect(flags, &connection, nullptr), texts::kDPLConnect1.c_str());
-    void* local = nullptr;
-    ThrowIfFailed(connection->QueryInterface(g_iidDirectPlay4A.get(), &local), texts::kDPLConnect2.c_str());
-    const std::uint32_t result = connection->Release();
-    play->play = static_cast<framework::DirectPlay4*>(local);
-    return result;
-}
-
 S3RE_METHOD(0x005c0890, framework::CDirectPlay::DPEnumConnections);
 
 // Purpose: lists the available connection types (TCP/IP, IPX, modem, ...).
@@ -302,24 +287,6 @@ std::uint32_t framework::CDirectPlay::DPLCreateCompoundAddress(const void* eleme
                                                                std::uint32_t* size) {
     return ThrowIfFailed(lobby->CreateCompoundAddress(elements, count, address, size),
                          texts::kDPLCreateCompoundAddress.c_str());
-}
-
-S3RE_METHOD(0x005c0a90, framework::CDirectPlay::DPLGetConnectionSettings);
-
-// Purpose: reads the connection settings a lobby launch passed.
-std::uint32_t framework::CDirectPlay::DPLGetConnectionSettings(std::uint32_t application, void* settings,
-                                                               std::uint32_t* size) {
-    return ThrowIfFailed(lobby->GetConnectionSettings(application, settings, size),
-                         texts::kDPLGetConnectionSettings.c_str());
-}
-
-S3RE_METHOD(0x005c0ac0, framework::CDirectPlay::DPLSetConnectionSettings);
-
-// Purpose: changes the connection settings of a lobby launch.
-std::uint32_t framework::CDirectPlay::DPLSetConnectionSettings(std::uint32_t flags, std::uint32_t application,
-                                                               const void* settings) {
-    return ThrowIfFailed(lobby->SetConnectionSettings(flags, application, settings),
-                         texts::kDPLSetConnectionSettings.c_str());
 }
 
 // ---------------------------------------------------------------------------

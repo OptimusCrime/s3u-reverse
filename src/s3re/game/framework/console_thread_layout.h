@@ -96,7 +96,7 @@ struct CConsoleThread : framework::CGameAppDraw {
 
     std::uint32_t CountStartupStep(std::uint32_t value);
     void EnterGame();
-    void EnterMenus(std::uint32_t flag);
+    void EnterMenus();
     void EnterState();
     void LeaveGame();
     void LeaveMenus();

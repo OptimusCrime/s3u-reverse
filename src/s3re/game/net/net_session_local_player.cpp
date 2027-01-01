@@ -54,23 +54,15 @@ void CopyText(char* to, const char* from) { std::memcpy(to, from, std::strlen(fr
 S3RE_METHOD(0x00470250, net::NetSession::CreateLocalPlayer);
 
 // Purpose: creates the local player in the DirectPlay session under the
-// player's name (or the lobby's names), with the player data the others
+// player's name, with the player data the others
 // receive; the host also sets up its own player slot.
 framework::CLocalPlayer* net::NetSession::CreateLocalPlayer(const std::string* name, std::uint32_t clan,
                                                             std::string* text) {
     lobby::CLMPlayerdata playerdata(0, 0, kNoParty, kNoParty, 0, 0, clan, text);
     framework::DirectPlayName dpname{};
     dpname.size = kDpNameBytes;
-    const char* longText = nullptr;
-    if (lobbyConnected != 0) {
-        CopyText(short_text, short_name.c_str());
-        longText = long_name.c_str();
-    } else {
-        const auto* const given = name;
-        CopyText(short_text, given->c_str());
-        longText = given->c_str();
-    }
-    CopyText(long_text, longText);
+    CopyText(short_text, name->c_str());
+    CopyText(long_text, name->c_str());
     dpname.shortName = short_text;
     dpname.longName = long_text;
     DebugLog(texts::kNetNames, short_text, long_text);

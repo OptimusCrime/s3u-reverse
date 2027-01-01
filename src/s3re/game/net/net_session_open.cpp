@@ -46,7 +46,6 @@ constexpr std::uint32_t kGetCapsFlags = 1;
 constexpr std::uint32_t kCapsGuaranteedSupported = 0x40;      // DPCAPS_GUARANTEEDSUPPORTED
 constexpr std::uint32_t kSessionMigrateHost = 0x04;           // DPSESSION_MIGRATEHOST
 constexpr std::uint32_t kSessionKeepAlive = 0x40;             // DPSESSION_KEEPALIVE
-constexpr std::uint32_t kSessionPrivate = 0x200;              // DPSESSION_PRIVATE
 constexpr std::uint32_t kSessionDirectPlayProtocol = 0x2000;  // DPSESSION_DIRECTPLAYPROTOCOL
 constexpr std::uint32_t kOpenJoin = 1;                        // DPOPEN_JOIN
 constexpr std::uint32_t kOpenCreate = 2;                      // DPOPEN_CREATE
@@ -66,7 +65,7 @@ S3RE_METHOD(0x0046ff80, net::NetSession::OpenGame);
 // Purpose: Creates the game's DirectPlay session (as the host) or joins a
 // listed one, with the game's application GUID, name, password and version.
 std::uint32_t net::NetSession::OpenGame(s3re::game::framework::CRunningSession* session, const std::string* name,
-                                        const std::string* password, std::uint32_t isPrivate) {
+                                        const std::string* password) {
     DpCaps caps{};
     caps.size = kCapsBytes;
     DPGetCaps(&caps, kGetCapsFlags);
@@ -85,9 +84,6 @@ std::uint32_t net::NetSession::OpenGame(s3re::game::framework::CRunningSession* 
     if (static_cast<std::int32_t>(netSession->version) >= kProtocolVersion &&
         (caps.flags & kCapsGuaranteedSupported) == 0) {
         desc.flags |= kSessionDirectPlayProtocol;
-    }
-    if ((isPrivate & 0xff) != 0) {
-        desc.flags |= kSessionPrivate;
     }
     if (session == 0) {
         return Open(&desc, kOpenCreate);
