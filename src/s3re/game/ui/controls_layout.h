@@ -29,7 +29,7 @@ struct CDialog : CGroupControl {
     CDialog(PixelRect place, gfx::GfxDword image);                                               // 0x427850
     ~CDialog() noexcept(false) override;                                                         // 0x42a0a0
     std::uint32_t SetParent(CScreenGroup* newParent) override;                                   // 0x427d20
-    std::uint32_t FillBackground(framework::CSurface* surface, const PixelRect* rect) override;  // 0x427b80
+    std::uint32_t FillBackground(framework::CSurface* surface, const PixelRect& rect) override;  // 0x427b80
     std::uint32_t OnKeyDown(Message message) override;                                           // 0x427940
 
     gfx::GfxDword background;             // 0xb4 a GUI image, or a colour fill (no valid image)
@@ -42,10 +42,10 @@ struct CDialog : CGroupControl {
 
 // A button drawn from the GUI images.
 struct CImageButton : CButton {
-    CImageButton(const PixelRect* place, std::uint32_t isToggle, std::uint32_t gfxFile, std::uint32_t normalFrame,
+    CImageButton(const PixelRect& place, std::uint32_t isToggle, std::uint32_t gfxFile, std::uint32_t normalFrame,
                  std::uint32_t pressedFrame, std::uint32_t hoverFrame);  // 0x41abe0
     // 0x41ad70
-    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
     std::uint32_t OnMouseEnter(Message message) override;  // 0x41acf0
     std::uint32_t OnMouseLeave(Message message) override;  // 0x41ad30
 
@@ -60,10 +60,10 @@ struct CImageButton : CButton {
 
 // A button that cycles through its images.
 struct CAnimatedButton : CButton {
-    CAnimatedButton(const PixelRect* place, std::uint32_t isToggle, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+    CAnimatedButton(const PixelRect& place, std::uint32_t isToggle, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                     std::uint32_t d);  // 0x41b0a0
     // 0x41b2b0
-    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
     std::uint32_t OnTimer() override;  // 0x41b1b0
 
     std::int32_t state;          // 0x4c the current sequence: 0 idle, 1 pressed, 2 / 3 the changes to them
@@ -73,28 +73,28 @@ struct CAnimatedButton : CButton {
 
 // The static controls without a text: an element and what it draws.
 struct CStaticImage : CStaticControl {
-    CStaticImage(const PixelRect* place, std::uint32_t picture);  // 0x41d7a0
+    CStaticImage(const PixelRect& place, std::uint32_t picture);  // 0x41d7a0
     // 0x41d7d0
-    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
 
     std::uint32_t image;  // 0x20
 
     void SetImage(std::uint32_t image);
 };
 struct CStaticSurface : CStaticControl {
-    explicit CStaticSurface(const PixelRect* place);  // 0x41dd60
+    explicit CStaticSurface(const PixelRect& place);  // 0x41dd60
     ~CStaticSurface() noexcept(false) override;       // 0x41dea0
     // 0x41df40
-    std::uint32_t Draw(framework::CSurface* target, const PixelRect* clip, const PixelRect* b) override;
+    std::uint32_t Draw(framework::CSurface* target, const PixelRect& clip, const PixelRect& b) override;
 
     std::unique_ptr<framework::COffscreenSurface> surface;  // 0x20 its off-screen surface
 
     framework::CSurface* GetSurface();
 };
 struct CStaticFrame : CStaticControl {
-    CStaticFrame(const PixelRect* place, std::uint32_t gfxFile, std::uint32_t gfxFrame);  // 0x41d960
+    CStaticFrame(const PixelRect& place, std::uint32_t gfxFile, std::uint32_t gfxFrame);  // 0x41d960
     // 0x41d9e0
-    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
 
     std::uint32_t file;   // 0x20 the GFX file
     std::uint32_t frame;  // 0x24
@@ -102,10 +102,10 @@ struct CStaticFrame : CStaticControl {
     void SetFrame(std::uint32_t file, std::uint32_t frame);
 };
 struct CStaticColorIndexedFrame : CStaticControl {
-    CStaticColorIndexedFrame(const PixelRect* place, std::uint32_t gfxFile, std::uint32_t gfxFrame,
+    CStaticColorIndexedFrame(const PixelRect& place, std::uint32_t gfxFile, std::uint32_t gfxFrame,
                              std::uint32_t palette);  // 0x41db90
     // 0x41dbe0
-    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
 
     std::uint32_t file;    // 0x20
     std::uint32_t frame;   // 0x24
@@ -120,13 +120,13 @@ namespace s3re::game {
 
 // CVScrollBar: a vertical scroll bar.
 struct CVScrollBar : ui::CGroupControl {
-    CVScrollBar(const PixelRect* place, std::uint32_t unused);  // 0x41df70
+    CVScrollBar(const PixelRect& place, std::uint32_t unused);  // 0x41df70
     ~CVScrollBar() noexcept(false) override;                    // 0x41f010
     // 0x41e580
-    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
-    std::uint32_t OnLButtonDown(ui::Message message) override;                           // 0x41e470
-    std::uint32_t OnMoved(const PixelRect* rect, const std::int32_t* delta) override;    // 0x41e9e0
-    std::uint32_t OnResized(const PixelRect* rect, const std::int32_t* delta) override;  // 0x41e940
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
+    std::uint32_t OnLButtonDown(ui::Message message) override;                // 0x41e470
+    std::uint32_t OnMoved(const PixelRect& rect, PixelPoint delta) override;  // 0x41e9e0
+    std::uint32_t OnResized(const PixelRect& rect) override;                  // 0x41e940
 
     // A CImageButton with the displacement correction and element of its own
     // most derived object.
@@ -157,10 +157,10 @@ namespace s3re::game::ui {
 
 // CProgressBar: a bar with a text.
 struct CProgressBar : CGroupControl {
-    explicit CProgressBar(const PixelRect* place);  // 0x422ef0
+    explicit CProgressBar(const PixelRect& place);  // 0x422ef0
     ~CProgressBar() noexcept(false) override;       // 0x429c70
     // 0x4232f0
-    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
 
     CStaticText text;           // 0x0b4
     std::uint32_t bar_colour;   // 0x0f8
@@ -176,11 +176,11 @@ struct CListBox : CGroupControl {
     CListBox(PixelRect place, std::uint32_t flags);  // 0x41ea20
     ~CListBox() noexcept(false) override;            // 0x421fc0
     // 0x41f700
-    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
     // 0x420340
-    std::uint32_t FillBackground(framework::CSurface* surface, const PixelRect* rect) override;
-    std::uint32_t OnLButtonDown(Message message) override;                               // 0x4203f0
-    std::uint32_t OnResized(const PixelRect* rect, const std::int32_t* delta) override;  // 0x4204d0
+    std::uint32_t FillBackground(framework::CSurface* surface, const PixelRect& rect) override;
+    std::uint32_t OnLButtonDown(Message message) override;    // 0x4203f0
+    std::uint32_t OnResized(const PixelRect& rect) override;  // 0x4204d0
 
     using ItemVector = containers::Vector<std::string>;
 
@@ -204,11 +204,11 @@ struct CListBox : CGroupControl {
     ItemVector items;            // 0x420
     std::uint8_t pad43c[4];
 
-    void AddItem(const std::string* item, std::uint32_t scrollTo);
+    void AddItem(const std::string& item, std::uint32_t scrollTo);
     std::uint32_t Clear();
     ItemVector& GetItems();
     std::uint32_t GetSelection();
-    void SelectString(const std::string* text, std::uint32_t ensureVisible);
+    void SelectString(const std::string& text, std::uint32_t ensureVisible);
     void SetItems(const ItemVector& items);
     void SetSelection(std::uint32_t index, std::uint32_t ensureVisible);
     std::uint32_t UpdateLayout();
@@ -218,13 +218,13 @@ struct CListBox : CGroupControl {
 
 // CTextView: several lines of text with a scroll bar.
 struct CTextView : CGroupControl {
-    CTextView(const PixelRect* place, std::uint32_t flags);  // 0x420510
+    CTextView(const PixelRect& place, std::uint32_t flags);  // 0x420510
     ~CTextView() noexcept(false) override;                   // 0x42a380
     // 0x4212b0
-    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
     // 0x421a20
-    std::uint32_t FillBackground(framework::CSurface* surface, const PixelRect* rect) override;
-    std::uint32_t OnResized(const PixelRect* rect, const std::int32_t* delta) override;  // 0x421bb0
+    std::uint32_t FillBackground(framework::CSurface* surface, const PixelRect& rect) override;
+    std::uint32_t OnResized(const PixelRect& rect) override;  // 0x421bb0
 
     ui::IndexCallback* scroll_listener;  // 0x0b4 told (view, first line)
     std::uint32_t background_colour;     // 0x0b8
@@ -244,12 +244,12 @@ struct CTextView : CGroupControl {
     std::uint32_t format;  // 0x428 DrawTextA's
     std::uint8_t pad42c[4];
 
-    void AppendLine(const std::string* line, std::uint32_t scroll);
+    void AppendLine(const std::string& line, std::uint32_t scroll);
     std::uint32_t Clear();
     std::string GetText();
     std::int32_t Reflow();
     void SetMaxLines(std::uint32_t maxLines);
-    std::uint32_t SetText(const std::string* text);
+    std::uint32_t SetText(const std::string& text);
     std::uint32_t UpdateLayout();
 
     std::uint32_t OnScrollBarMoved(ui::CScreenElement* arg1, std::uint32_t line);
@@ -258,15 +258,15 @@ struct CTextView : CGroupControl {
 
 // CListView: a table with typed cells.
 struct CListView : CGroupControl {
-    CListView(const PixelRect* place, std::uint32_t flags, std::uint32_t lineHeight);  // 0x423540
+    CListView(const PixelRect& place, std::uint32_t flags, std::uint32_t lineHeight);  // 0x423540
     ~CListView() noexcept(false) override;                                             // 0x423870
     // 0x4267c0
-    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
     // 0x4273f0
-    std::uint32_t FillBackground(framework::CSurface* surface, const PixelRect* rect) override;
-    std::uint32_t OnLButtonDown(Message message) override;                               // 0x4268d0
-    std::uint32_t OnMessage13(Message message) override;                                 // 0x426bb0
-    std::uint32_t OnResized(const PixelRect* rect, const std::int32_t* delta) override;  // 0x4268c0
+    std::uint32_t FillBackground(framework::CSurface* surface, const PixelRect& rect) override;
+    std::uint32_t OnLButtonDown(Message message) override;    // 0x4268d0
+    std::uint32_t OnMessage13(Message message) override;      // 0x426bb0
+    std::uint32_t OnResized(const PixelRect& rect) override;  // 0x4268c0
 
     ui::IndexCallback* selection_listener;                                        // 0x0b4
     ui::IndexCallback* activate_listener;                                         // 0x0b8
@@ -320,7 +320,7 @@ struct CListView : CGroupControl {
     void SetCellFrame(std::uint32_t line, std::uint32_t column, std::uint32_t a, std::uint32_t b, std::uint32_t c);
     void SetCellImage(std::uint32_t line, std::uint32_t column, std::uint32_t image);
     void SetCellProgress(std::uint32_t line, std::uint32_t column, std::uint32_t maximum, std::uint32_t value);
-    void SetCellText(std::uint32_t line, std::uint32_t column, const std::string* text);
+    void SetCellText(std::uint32_t line, std::uint32_t column, const std::string& text);
     void SetCellTextColor(std::uint32_t line, std::uint32_t column, std::uint32_t colour);
     void SetCellUpDown(std::uint32_t line, std::uint32_t column, std::uint32_t minimum, std::uint32_t maximum,
                        std::uint32_t value);
@@ -335,10 +335,10 @@ struct CListView : CGroupControl {
 
 // A line of text the player can edit.
 struct CEditControl : CControl {
-    CEditControl(PixelRect place, const std::string* startText);  // 0x418820
+    CEditControl(PixelRect place, const std::string& startText);  // 0x418820
     ~CEditControl() noexcept(false) override;                     // 0x421f50
     // 0x419b80
-    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
     std::uint32_t OnLButtonDown(Message message) override;         // 0x419b30
     std::uint32_t OnKeyDown(Message message) override;             // 0x418fe0
     std::uint32_t OnChar(Message message) override;                // 0x419280
@@ -364,25 +364,25 @@ struct CEditControl : CControl {
     void NotifyRejectedChar();
     void ScrollToCursor();
     void SetMaxLength(std::uint32_t n);
-    std::uint32_t SetText(const std::string* text);
-    std::uint32_t SetTextW(const std::u16string* text);
+    std::uint32_t SetText(const std::string& text);
+    std::uint32_t SetTextW(const std::u16string& text);
 };
 
 // An image button with a text on it.
 struct CTextButton : CImageButton {
-    CTextButton(const PixelRect* place, const std::string* label, std::uint32_t isToggle,
+    CTextButton(const PixelRect& place, const std::string& label, std::uint32_t isToggle,
                 std::uint32_t gfxFile);  // 0x41b470
     // 0x41b640
-    CTextButton(const PixelRect* place, std::uint32_t textId, std::uint32_t isToggle, std::uint32_t gfxFile);
+    CTextButton(const PixelRect& place, std::uint32_t textId, std::uint32_t isToggle, std::uint32_t gfxFile);
     ~CTextButton() noexcept(false) override;  // 0x42ab70
     // 0x41b980
-    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
 
     std::string text;     // 0x5c
     std::uint32_t style;  // 0x6c
 
     void SetStyle(std::uint32_t style);
-    std::uint32_t SetText(const std::string* text);
+    std::uint32_t SetText(const std::string& text);
 };
 
 }  // namespace s3re::game::ui
@@ -391,9 +391,9 @@ namespace s3re::game {
 
 // CUpDown: a number with two buttons.
 struct CUpDown : ui::CGroupControl {
-    CUpDown(const PixelRect* place, std::uint32_t minimum, std::uint32_t maximum);       // 0x422830
-    ~CUpDown() noexcept(false) override;                                                 // 0x42b100
-    std::uint32_t OnResized(const PixelRect* rect, const std::int32_t* delta) override;  // 0x422d90
+    CUpDown(const PixelRect& place, std::uint32_t minimum, std::uint32_t maximum);  // 0x422830
+    ~CUpDown() noexcept(false) override;                                            // 0x42b100
+    std::uint32_t OnResized(const PixelRect& rect) override;                        // 0x422d90
 
     ui::SenderCallback* listener;                  // 0x0b4 told about a new value
     ui::CStaticText text;                          // 0x0b8 the value
@@ -415,14 +415,14 @@ struct CUpDown : ui::CGroupControl {
 // CDropdown: a combo box, a field that opens a list. (In s3re::game like the
 // controls of ui_control_fields.h.)
 struct CDropdown : ui::CGroupControl {
-    explicit CDropdown(const PixelRect* place);                // 0x421c90
+    explicit CDropdown(const PixelRect& place);                // 0x421c90
     ~CDropdown() noexcept(false) override;                     // 0x42b380
     std::uint32_t SetEnabled(std::uint32_t enabled) override;  // 0x422460
     std::uint32_t SetFlag1F(std::uint32_t flag) override;      // 0x422490
     // 0x4227d0
-    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
-    std::uint32_t OnFocusChanged(std::uint32_t focused) override;                        // 0x422770
-    std::uint32_t OnResized(const PixelRect* rect, const std::int32_t* delta) override;  // 0x4224c0
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
+    std::uint32_t OnFocusChanged(std::uint32_t focused) override;  // 0x422770
+    std::uint32_t OnResized(const PixelRect& rect) override;       // 0x4224c0
 
     ui::IndexCallback* listener;              // 0x0b4 told (dropdown, index) about a selection
     ui::WithElement<ui::CEditControl> edit;   // 0x0b8 the field

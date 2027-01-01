@@ -45,8 +45,8 @@ bool PastShownLines(ui::CTextView* self) { return self->line_count >= Wrapped(se
 }  // namespace
 
 // Replaces a text view's text (briefings, descriptions) and shows its end when that is out of view.
-std::uint32_t ui::CTextView::SetText(const std::string* text) {
-    this->text = *text;
+std::uint32_t ui::CTextView::SetText(const std::string& text) {
+    this->text = text;
     ReflowAndRange(this);
     if (WrappedSub(line_count, kEndMargin) < first_line || PastShownLines(this)) {
         ScrollToEnd(this);
@@ -55,10 +55,10 @@ std::uint32_t ui::CTextView::SetText(const std::string* text) {
 }
 
 // Appends a line to a text view (the lobby chat) and keeps following the end when it was shown.
-void ui::CTextView::AppendLine(const std::string* line, std::uint32_t scroll) {
+void ui::CTextView::AppendLine(const std::string& line, std::uint32_t scroll) {
     const bool endShown = WrappedSub(line_count, first_line) < visible_lines;
     std::string& text = this->text;
-    text += *line;
+    text += line;
     text += static_cast<char>(kLineSeparator);
     ReflowAndRange(this);
     if (static_cast<std::uint8_t>(scroll) != 0 && endShown) {

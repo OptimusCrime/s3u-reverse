@@ -96,7 +96,7 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self) {
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(players->count); ++i) {
             if (players->players[i].type != kPlayerKindNone) {
                 const std::string name(general->players[i].name);
-                self->player_list.AddItem(&name, 0u);
+                self->player_list.AddItem(name, 0u);
             }
         }
     }
@@ -130,7 +130,7 @@ std::uint32_t OpenMap(CMapSelectDialog* self) {
     self->map_file->Open(&path, kReadOnly);
     const std::uint32_t checksum = self->map_file->GetChecksum();
     DebugLog(texts::kMapLogFormat.c_str(), name.c_str(), checksum);
-    const bool accepted = static_cast<std::uint8_t>(game::ui::CheckMapChecksum(nullptr, &name, checksum, 0u)) != 0;
+    const bool accepted = static_cast<std::uint8_t>(game::ui::CheckMapChecksum(nullptr, name, checksum, 0u)) != 0;
     if (!accepted) {
         return kResultUnreadable;
     }

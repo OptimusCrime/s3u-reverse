@@ -37,11 +37,11 @@ CLoadGameDialog::CLoadGameDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
       draw_thread(drawThread),
       graphics(graphicsData),
       campaign_tab(0),
-      list(Place{Scaled(50, 25, 150, 135)}, kListFlags, kDefaultLineHeight),
-      load_button(Place{Scaled(170, 139, 195, 145)}, kLoadText, 0, kButtonStyle),
-      title(Place{Scaled(78, 7, 130, 13)}, kTitleText, kTitleFont),
-      saved_games_button(Place{Scaled(160, 25, 185, 31)}, kSavedGamesText, 1, kButtonStyle),
-      campaigns_button(Place{Scaled(160, 35, 185, 41)}, kCampaignsText, 1, kButtonStyle),
+      list(Scaled(50, 25, 150, 135), kListFlags, kDefaultLineHeight),
+      load_button(Scaled(170, 139, 195, 145), kLoadText, 0, kButtonStyle),
+      title(Scaled(78, 7, 130, 13), kTitleText, kTitleFont),
+      saved_games_button(Scaled(160, 25, 185, 31), kSavedGamesText, 1, kButtonStyle),
+      campaigns_button(Scaled(160, 35, 185, 41), kCampaignsText, 1, kButtonStyle),
       select_functor(this, ui::On<&CLoadGameDialog::OnEntryChosen>),
       tab_functor(this, ui::On<&CLoadGameDialog::OnTabButton>) {
     load_button.command_id = kLoadResult;

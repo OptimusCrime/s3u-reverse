@@ -24,7 +24,7 @@ constexpr PixelRect kScreen{0, 0, 800, 600};
 namespace build = ui::build;
 
 // A text view's text, scrolled to the top, transparent.
-void FillView(ui::CTextView& view, const std::string* text) {
+void FillView(ui::CTextView& view, const std::string& text) {
     view.SetText(text);
     view.ScrollTo(0);
     view.Element()->SetFlag1F(1);
@@ -35,14 +35,14 @@ void FillView(ui::CTextView& view, const std::string* text) {
 // Builds the mission briefing screen: the briefing text and its title in two text views over the briefing background,
 // with two buttons (start and back, probably).
 CBriefingDialog::CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
-                                 const std::string* text, const std::string* title)
+                                 const std::string& text, const std::string& title)
     : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
       draw_thread(drawThread),
       graphics(graphicsData),
-      text_view(Place{Scaled(21, 15, 175, 72)}, 1),
-      title_view(Place{Scaled(83, 83, 175, 135)}, 0),
-      ok_button(Place{Scaled(170, 139, 195, 145)}, kOkText, 0, kButtonStyle),
-      back_button(Place{Scaled(140, 139, 165, 145)}, kBackText, 0, kButtonStyle) {
+      text_view(Scaled(21, 15, 175, 72), 1),
+      title_view(Scaled(83, 83, 175, 135), 0),
+      ok_button(Scaled(170, 139, 195, 145), kOkText, 0, kButtonStyle),
+      back_button(Scaled(140, 139, 165, 145), kBackText, 0, kButtonStyle) {
     FillView(text_view, text);
     FillView(title_view, title);
     back_button.command_id = kBackResult;

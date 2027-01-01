@@ -35,12 +35,11 @@ constexpr PixelRect kScreen{0, 0, 800, 600};
 
 // A button or label with one of the game's texts; null without memory.
 std::unique_ptr<ui::CTextButton> NewButton(gfx::CGraphicsData* graphics, std::uint32_t textId, PixelRect place) {
-    return std::make_unique<ui::CTextButton>(Place{place}, TextCopy(graphics->TextAddress(textId, kAnyVariant)).get(),
-                                             0, kButtonStyle);
+    return std::make_unique<ui::CTextButton>(place, OrEmpty(graphics->TextAddress(textId, kAnyVariant)), 0,
+                                             kButtonStyle);
 }
 std::unique_ptr<ui::CStaticText> NewLabel(gfx::CGraphicsData* graphics, std::uint32_t textId, PixelRect place) {
-    return std::make_unique<ui::CStaticText>(Place{place}, TextCopy(graphics->TextAddress(textId, kAnyVariant)).get(),
-                                             kFont);
+    return std::make_unique<ui::CStaticText>(place, OrEmpty(graphics->TextAddress(textId, kAnyVariant)), kFont);
 }
 
 // 0x47d5d4: under the shared data's lock: a net thread that does nothing yet
@@ -52,7 +51,7 @@ void WakeNetThread(CConnectionDialog* dialog) {
     if (shared->net_state == static_cast<std::int32_t>(MenuNetState::kNone)) {
         shared->requested_state = static_cast<std::int32_t>(MenuNetState::kIdle);
     }
-    dialog->address_edit->SetText(&shared->text_bc);
+    dialog->address_edit->SetText(shared->text_bc);
     shared->net_to_event->Pulse();
     shared->net_from_event->Pulse();
 }
@@ -67,8 +66,8 @@ CConnectionDialog::CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CD
       shared(sharedData),
       draw_thread(drawThread),
       graphics(graphicsData),
-      background(Place{Scaled(0, 0, 200, 150)}, kPicture),
-      title(Place{Scaled(78, 7, 129, 13)}, kTitleText, kTitleFont),
+      background(Scaled(0, 0, 200, 150), kPicture),
+      title(Scaled(78, 7, 129, 13), kTitleText, kTitleFont),
       provider_functor(this, ui::On<&CConnectionDialog::OnProviderSelected>),
       game_functor(this, ui::On<&CConnectionDialog::OnGameSelected>),
       idle_functor(this, ui::On<&CConnectionDialog::OnIdle>),
@@ -86,8 +85,8 @@ CConnectionDialog::CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CD
     new_game_button = NewButton(graphics, 0x90006, Scaled(170, 139, 195, 145));
     join_button = NewButton(graphics, 0x90007, Scaled(140, 139, 165, 145));
     cancel_button = NewButton(graphics, 0x90008, Scaled(110, 139, 135, 145));
-    name_edit = std::make_unique<ui::CEditControl>(Scaled(114, 30, 180, 36), g_config.get().String14());
-    address_edit = std::make_unique<ui::CEditControl>(Scaled(114, 49, 180, 55), &kNoCaption);
+    name_edit = std::make_unique<ui::CEditControl>(Scaled(114, 30, 180, 36), *g_config.get().String14());
+    address_edit = std::make_unique<ui::CEditControl>(Scaled(114, 49, 180, 55), kNoCaption);
     captions[0] = NewLabel(graphics, 0x90009, Scaled(32, 22, 98, 28));
     captions[1] = NewLabel(graphics, 0x9000a, Scaled(32, 71, 98, 77));
     captions[2] = NewLabel(graphics, 0x9000b, Scaled(114, 71, 180, 77));

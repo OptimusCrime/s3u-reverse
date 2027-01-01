@@ -49,26 +49,26 @@ void CheckMemory(bool allocated, const GameText& expression, std::uint32_t line)
 
 // Builds the menus' message box: a title text, optionally an OK and a Cancel button and an input field whose text OK
 // writes back into the caller's string (flags 1, 2, 4; flags 8..32 are input field options).
-CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const std::string* title, std::string* callersText,
+CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const std::string& title, std::string* callersText,
                          std::uint32_t flags)
     : CDialog(Scaled(50, 40, 150, 90), build::GuiImage(graphics, kBoxImage)),
       text(callersText),
       ok_functor(this, ui::On<&CMessageBox::OnOk>) {
     if ((flags & kFlagOk) != 0) {  // 0x492909
-        ok_button = std::make_unique<ui::CTextButton>(Place{Scaled(120, 79, 145, 85)}, kOkText, 0, kButtonFile);
+        ok_button = std::make_unique<ui::CTextButton>(Scaled(120, 79, 145, 85), kOkText, 0, kButtonFile);
         ok_button->click_functor = &ok_functor;
         CScreenGroup::AddChild(ok_button->Element());
         SetDefaultButton(ok_button.get());
     }
     if ((flags & kFlagCancel) != 0) {  // 0x49299d
-        cancel_button = std::make_unique<ui::CTextButton>(Place{Scaled(90, 79, 115, 85)}, kCancelText, 0, kButtonFile);
+        cancel_button = std::make_unique<ui::CTextButton>(Scaled(90, 79, 115, 85), kCancelText, 0, kButtonFile);
         cancel_button->command_id = kCancelResult;
         CScreenGroup::AddChild(cancel_button->Element());
         SetCancelButton(cancel_button.get());
     }
-    Place label{Scaled(55, 45, 145, 75)};
+    PixelRect label = Scaled(55, 45, 145, 75);
     if ((flags & kFlagInput) != 0) {  // 0x492a32
-        input_field = std::make_unique<ui::CEditControl>(Scaled(55, 69, 145, 75), callersText);
+        input_field = std::make_unique<ui::CEditControl>(Scaled(55, 69, 145, 75), *callersText);
         CScreenGroup::AddChild(input_field->Element());
         background = gfx::GuiImage(graphics, kInputImage);
         if ((flags & kFlagAsciiOnly) != 0) {
@@ -81,7 +81,7 @@ CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const std::string* title,
             input_field->password = 1;
         }
         input_field->Element()->SetFlag1F(0);
-        label = Place{Scaled(55, 45, 145, 65)};  // above the input field
+        label = Scaled(55, 45, 145, 65);  // above the input field
     }
     text_control = std::make_unique<ui::CStaticText>(label, title, kTextFont);
     text_control->SetFormat(kTextFormat);

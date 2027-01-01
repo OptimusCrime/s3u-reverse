@@ -45,7 +45,7 @@ constexpr Dword kCommandLeave = 1;  // PostCommand(1, 0)
 
 void ShowMessage(CLobbyDialog* self, const char* text) {
     const std::string message = OrEmpty(text);
-    self->menu_thread->ShowMessageBox(&message, kMessageBoxOk);
+    self->menu_thread->ShowMessageBox(message, kMessageBoxOk);
 }
 
 bool TakeMessage(CLobbyDialog* self, StatusMessage* message) {

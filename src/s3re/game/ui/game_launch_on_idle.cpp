@@ -116,7 +116,7 @@ std::uint32_t ErrorTextId(NetworkError error) {
     }
 }
 
-void ShowBox(CGameLaunchDialog* self, const std::string& text) { self->draw_thread->ShowMessageBox(&text, kButtonsOk); }
+void ShowBox(CGameLaunchDialog* self, const std::string& text) { self->draw_thread->ShowMessageBox(text, kButtonsOk); }
 
 void ReportError(CGameLaunchDialog* self, NetworkError error) {
     if (error == NetworkError::kCancelled) {

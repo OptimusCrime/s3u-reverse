@@ -63,7 +63,7 @@ GameSettings& Settings() { return g_gameSettings.get(); }
 
 void SetText(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t column, const char* text) {
     const std::string cell = text != nullptr ? std::string(text) : std::string();
-    self->player_list.SetCellText(row, column, &cell);
+    self->player_list.SetCellText(row, column, cell);
 }
 
 const char* GameText(CGameLaunchDialog* self, std::uint32_t id) { return self->graphics->TextAddress(id, kAnyRace); }
@@ -80,7 +80,7 @@ void SetNameCell(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t row)
         if (name.empty()) {
             SetText(self, row, kName, texts::kDPlaySync.c_str());
         } else {
-            self->player_list.SetCellText(row, kName, &name);
+            self->player_list.SetCellText(row, kName, name);
         }
     } else if (player.Type() == kComputer) {
         SetText(self, row, kName, GameText(self, kTextComputer));
@@ -136,7 +136,7 @@ void SetOtherCells(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t ro
 
     std::u16string line = player.ChatLine();
     const std::string narrow = WideToNarrowString(line);
-    list->SetCellText(row, static_cast<std::uint32_t>(kChat), &narrow);
+    list->SetCellText(row, static_cast<std::uint32_t>(kChat), narrow);
     const auto chat = static_cast<std::uint32_t>(kChat);
     list->GetCellEdit(row, chat)->Element()->SetFlag1F(1);
     list->GetCellEdit(row, chat)->clear_on_delete = 1;

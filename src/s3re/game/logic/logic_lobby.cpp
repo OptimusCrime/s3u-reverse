@@ -268,7 +268,7 @@ void ShowInvalidLadderGame(CLogicThread* self) {
 
 void SendResult(CLogicThread* self, lobby::GameStatuses& players, std::uint32_t flags, std::int32_t winner) {
     DebugLog(texts::kLogicSendGameStatus, winner);
-    self->lobby_client->SendGameStatus(&g_gameSettings->MapName(), players, flags, static_cast<std::uint32_t>(winner),
+    self->lobby_client->SendGameStatus(g_gameSettings->MapName(), players, flags, static_cast<std::uint32_t>(winner),
                                        static_cast<std::uint32_t>(g_gameTick));
 }
 

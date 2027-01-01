@@ -37,7 +37,7 @@ void ShowText(CGameLaunchDialog* self, std::uint32_t textId) {
     if (text != nullptr) {
         message = text;
     }
-    self->draw_thread->ShowMessageBox(&message, kMessageBoxOk);
+    self->draw_thread->ShowMessageBox(message, kMessageBoxOk);
 }
 
 // The local player joins the row's player's team (leaving "ready" when the

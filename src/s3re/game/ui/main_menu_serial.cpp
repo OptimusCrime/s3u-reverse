@@ -39,7 +39,7 @@ bool Valid(const std::string* serial) { return static_cast<std::uint8_t>(Config(
 bool AskForSerial(const CMainMenu* menu, std::string* serial) {
     for (;;) {
         const std::string prompt = TextOf(menu, kTextPrompt);
-        const bool ok = (menu->draw_thread)->ShowMessageBox3(&prompt, serial, kSerialLength) == kBoxOk;
+        const bool ok = (menu->draw_thread)->ShowMessageBox3(prompt, serial, kSerialLength) == kBoxOk;
         if (!ok) {
             const std::string empty;
             Config()->SetSerial(&empty);
@@ -50,7 +50,7 @@ bool AskForSerial(const CMainMenu* menu, std::string* serial) {
             return true;
         }
         const std::string message = TextOf(menu, kTextInvalid);
-        (menu->draw_thread)->ShowMessageBox(&message, kMessageBoxOk);
+        (menu->draw_thread)->ShowMessageBox(message, kMessageBoxOk);
     }
 }
 

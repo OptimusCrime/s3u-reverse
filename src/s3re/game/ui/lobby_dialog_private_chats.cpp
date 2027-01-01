@@ -87,7 +87,7 @@ void CLobbyDialog::OpenPrivateChat(std::uint32_t partner, std::uint32_t waiting)
         if (slot_ids[k] == kNone) {
             slot_ids[k] = partner;
             const std::string text = waiting != 0 ? texts::kWaitingForAnswer.c_str() : "";
-            View(*this, k).SetText(&text);
+            View(*this, k).SetText(text);
             slot_flags[k] = waiting == 0 ? 1 : 0;
             return;
         }
@@ -106,7 +106,7 @@ std::uint32_t CLobbyDialog::OnPrivateChatSend(ui::CScreenElement* sender) {
     }
     const std::string text = TextOf(private_edits[slot]);
     const std::string empty;
-    private_edits[slot].SetText(&empty);
+    private_edits[slot].SetText(empty);
     if (!text.empty()) {
         const GameLock locked(shared->GetLock());
         const game::lobby::PrivateChat chat(slot_ids[slot]);
@@ -123,14 +123,14 @@ void CLobbyDialog::UpdatePrivateChatSlots() {
             if (private_chats[index].flag174 != 0 && slot_flags[k] != 0) {
                 slot_flags[k] = 0;
                 const std::string empty;
-                View(*this, k).SetText(&empty);
+                View(*this, k).SetText(empty);
             }
         } else if (k + 1 < kSlots) {
             slot_ids[k] = slot_ids[k + 1];
             const std::string text = View(*this, k + 1).GetText();
-            View(*this, k).SetText(&text);
+            View(*this, k).SetText(text);
             const std::string typed = TextOf(private_edits[k + 1]);
-            private_edits[k].SetText(&typed);
+            private_edits[k].SetText(typed);
             slot_ids[k + 1] = kNone;
         }
     }

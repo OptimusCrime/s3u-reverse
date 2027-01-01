@@ -8,9 +8,9 @@
 namespace s3re::game {
 
 // Builds a button drawn with GFX frames (normal, pressed, hover).
-ui::CImageButton::CImageButton(const PixelRect* place, std::uint32_t isToggle, std::uint32_t gfxFile,
+ui::CImageButton::CImageButton(const PixelRect& place, std::uint32_t isToggle, std::uint32_t gfxFile,
                                std::uint32_t normalFrame, std::uint32_t pressedFrame, std::uint32_t hoverFrame)
-    : CButton(*place, isToggle) {
+    : CButton(place, isToggle) {
     file = gfxFile;
     normal = normalFrame;
     pressed = pressedFrame;

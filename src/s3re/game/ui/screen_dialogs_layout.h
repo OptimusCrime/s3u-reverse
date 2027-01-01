@@ -131,11 +131,11 @@ struct CCampaignDialog : ui::CDialog {
 
 // CBriefingDialog: the briefing of a map.
 struct CBriefingDialog : ui::CDialog {
-    CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, const std::string* text,
-                    const std::string* title);    // 0x479de0
+    CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, const std::string& text,
+                    const std::string& title);    // 0x479de0
     ~CBriefingDialog() noexcept(false) override;  // 0x49b1c0
     // 0x47a0c0
-    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
 
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;     // 0x00c4
@@ -174,7 +174,7 @@ struct CCreditsDialog : ui::CDialog {
     explicit CCreditsDialog(gfx::CGraphicsData* graphics);  // 0x4923d0
     ~CCreditsDialog() noexcept(false) override;             // 0x492620
     // 0x492790
-    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
     std::uint32_t OnMessage20(ui::Message message) override;  // 0x492750
 
     credits::CreditsView view;  // 0x00c0
@@ -183,7 +183,7 @@ struct CCreditsDialog : ui::CDialog {
 
 // CMessageBox: a text with OK and Cancel, or an input field.
 struct CMessageBox : ui::CDialog {
-    CMessageBox(gfx::CGraphicsData* graphics, const std::string* title, std::string* callersText,
+    CMessageBox(gfx::CGraphicsData* graphics, const std::string& title, std::string* callersText,
                 std::uint32_t flags);         // 0x4927e0
     ~CMessageBox() noexcept(false) override;  // 0x492c50
 

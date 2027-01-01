@@ -27,15 +27,15 @@ constexpr std::uint32_t kTitleFormat = 0x25;
 constexpr std::uint32_t kTitleFont = 7;
 
 // The user name of the last log-on.
-const std::string* StoredLoginName() { return g_config.get().String14(); }
+const std::string& StoredLoginName() { return *g_config.get().String14(); }
 
 }  // namespace
 
 // Builds the internet lobby's log-on dialog (name, password, "remember me", log-on and two other buttons), filled in
 // from the configuration or, when asked to, from the caller's name and password.
 CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                           std::uint32_t unknown, std::uint32_t fillIn, const std::string* nameText,
-                           const std::string* passwordText, std::uint32_t remember)
+                           std::uint32_t unknown, std::uint32_t fillIn, const std::string& nameText,
+                           const std::string& passwordText, std::uint32_t remember)
     : CDialog(kScreen, ui::build::GuiImage(graphicsData, kBackground)),
       shared(sharedData),
       graphics(graphicsData),
@@ -44,15 +44,15 @@ CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       prefill(static_cast<std::uint8_t>(fillIn)),
       name(),
       password(),
-      title(Place{PixelRect{220, 150, 580, 200}}, 0x900a5, kTextFlags),
-      name_caption(Place{PixelRect{220, 200, 340, 224}}, 0x900a3, kTextFlags),
-      password_caption(Place{PixelRect{220, 234, 340, 258}}, 0x900a4, kTextFlags),
+      title(PixelRect{220, 150, 580, 200}, 0x900a5, kTextFlags),
+      name_caption(PixelRect{220, 200, 340, 224}, 0x900a3, kTextFlags),
+      password_caption(PixelRect{220, 234, 340, 258}, 0x900a4, kTextFlags),
       name_edit(PixelRect{348, 200, 472, 224}, StoredLoginName()),
-      password_edit(PixelRect{348, 234, 580, 258}, &kNoCaption),
-      log_on_button(Place{PixelRect{220, 270, 320, 294}}, 0x900a0, 0, kButtonGfx),
-      button370(Place{PixelRect{480, 270, 580, 294}}, 0x900a1, 0, kButtonGfx),
-      cancel_button(Place{PixelRect{372, 270, 472, 294}}, 0x900a2, 0, kButtonGfx),
-      remember_box(Place{PixelRect{480, 200, 580, 224}}, 0x9013c, 1, kButtonGfx),
+      password_edit(PixelRect{348, 234, 580, 258}, kNoCaption),
+      log_on_button(PixelRect{220, 270, 320, 294}, 0x900a0, 0, kButtonGfx),
+      button370(PixelRect{480, 270, 580, 294}, 0x900a1, 0, kButtonGfx),
+      cancel_button(PixelRect{372, 270, 472, 294}, 0x900a2, 0, kButtonGfx),
+      remember_box(PixelRect{480, 200, 580, 224}, 0x9013c, 1, kButtonGfx),
       log_on_functor(this, ui::On<&CLogonDialog::LogOn>),
       cancel_functor(this, ui::On<&CLogonDialog::OnCancel>),
       edit_functor(this, ui::On<&Lobby_ShowMessage90159>),

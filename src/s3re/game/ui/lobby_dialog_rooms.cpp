@@ -35,7 +35,7 @@ constexpr std::int32_t kInvalidSenderLine = 1675;
 void ChangeState(CLobbyDialog& dialog, std::uint32_t state) {
     const game::lobby::Group none;
     const std::string noPassword;
-    dialog.shared->lobby_manager->ChangeState(state, &none, &noPassword);
+    dialog.shared->lobby_manager->ChangeState(state, none, noPassword);
 }
 
 }  // namespace
@@ -80,7 +80,7 @@ void CLobbyDialog::OnRoomListCell(ui::CScreenElement*, std::uint32_t index) {
         const GameLock locked(shared->GetLock());
         const game::lobby::Group zone = zones.ValueAt(static_cast<std::int32_t>(index));
         const std::string noPassword;
-        shared->lobby_manager->JoinStateGroup(&zone, &noPassword);
+        shared->lobby_manager->JoinStateGroup(zone, noPassword);
     }
 }
 
@@ -90,7 +90,7 @@ void CLobbyDialog::OnGroupListCell(ui::CScreenElement*, std::uint32_t index) {
         const GameLock locked(shared->GetLock());
         const game::lobby::Group subject = groups.ValueAt(static_cast<std::int32_t>(index));
         const std::string noPassword;
-        shared->lobby_manager->JoinStateGroup(&subject, &noPassword);
+        shared->lobby_manager->JoinStateGroup(subject, noPassword);
     }
 }
 
@@ -107,14 +107,14 @@ std::uint32_t CLobbyDialog::JoinGroupAt(ui::CScreenElement*, std::uint32_t index
     std::string password;
     if ((room.flags & kGroupFlagPassword) != 0) {
         const std::string question = TextOf(*this, kTextPassword);
-        if (menu_thread->ShowMessageBox3(&question, &password, kPasswordBox) != kAnswerYes) {
+        if (menu_thread->ShowMessageBox3(question, &password, kPasswordBox) != kAnswerYes) {
             return 0;
         }
     }
     const GameLock locked(shared->GetLock());
     // (the list may have changed while the password was typed)
     const game::lobby::Group now = channels.ValueAt(static_cast<std::int32_t>(index));
-    shared->lobby_manager->ChangeState(LobbyState::kChat, &now, &password);
+    shared->lobby_manager->ChangeState(LobbyState::kChat, now, password);
     return 0;
 }
 
@@ -137,7 +137,7 @@ void CLobbyDialog::CreateGroup(ui::CScreenElement*) {
         std::string password;
         dialog->GetTexts(&name, &description, &password);
         const GameLock locked(shared->GetLock());
-        shared->lobby_manager->CreateChatGroup(&name, &description, &password);
+        shared->lobby_manager->CreateChatGroup(name, description, password);
     }
 }
 
@@ -189,7 +189,7 @@ void CLobbyDialog::SetZone(std::uint32_t state) {
     if (state != LobbyState::kChat) {
         chat_view.Clear();
         const std::string empty;
-        chat_edit.SetText(&empty);
+        chat_edit.SetText(empty);
     }
     const auto press = [](CImageButton& button, bool pressed) {
         constexpr std::uint32_t kImages = 0x2002b;  // raw-ok: a picture's id

@@ -17,8 +17,6 @@
 
 namespace s3re::game::ui::list_view {
 
-constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;  // __RTDynamicCast (CRT)
-
 constexpr std::uint32_t kNoLine = 0xffffffffu;  // the selection / a hit test's "none"
 
 // Column types (re/ui_classes.md).

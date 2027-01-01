@@ -89,7 +89,7 @@ S3RE_METHOD(0x0043c460, CCreatePlayerDialog::GetTexts);
 S3RE_METHOD(0x0043c440, CCreatePlayerDialog::SetNameText);
 
 // Puts a text into the "create player" dialog's name field.
-void CCreatePlayerDialog::SetNameText(const std::string* text) { name_edit.SetText(text); }
+void CCreatePlayerDialog::SetNameText(const std::string& text) { name_edit.SetText(text); }
 
 S3RE_METHOD(0x0043e2c0, CCreateGroupDialog::GetTexts);
 S3RE_METHOD(0x0043aa30, CLogonStatusDialog::Close);

@@ -115,7 +115,7 @@ void CMapSelectDialog::FillMapList() {
     }
     map_list.Clear();
     for (const std::string& name : shown_names) {
-        map_list.AddItem(&name, 0u);
+        map_list.AddItem(name, 0u);
     }
     CListBox_ScrollTo(&map_list, 0u);
     owner->SetCursor(kNormalCursor);

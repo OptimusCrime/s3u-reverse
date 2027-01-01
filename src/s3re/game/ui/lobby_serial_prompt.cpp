@@ -43,7 +43,7 @@ void PromptForSerial(CLogonDialog* owner, std::string* serial) {
     menus::CDrawThread* const drawThread = owner->draw_thread;
     for (;;) {
         const std::string prompt = TextOf(owner, kPromptText);
-        const bool ok = drawThread->ShowMessageBox3(&prompt, serial, kInputFlags) == kInputOk;
+        const bool ok = drawThread->ShowMessageBox3(prompt, serial, kInputFlags) == kInputOk;
         if (!ok) {
             break;
         }
@@ -52,7 +52,7 @@ void PromptForSerial(CLogonDialog* owner, std::string* serial) {
             return;
         }
         const std::string message = TextOf(owner, kInvalidText);
-        drawThread->ShowMessageBox(&message, kShowFlag);
+        drawThread->ShowMessageBox(message, kShowFlag);
     }
     owner->Element()->PostCommand(kCancelCommand, 0u);
     const std::string cleared;

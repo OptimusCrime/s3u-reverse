@@ -185,10 +185,10 @@ S3RE_METHOD(0x004318d0, GameSettings::IsMultiplayer);
 
 // The first step of loading a savegame: opens the file and takes the game's setup from it (map name, players, teams,
 // network ids, options), so that the game can then be started from it.
-std::uint32_t GameSettings::LoadSaveGame(const std::string* path, std::uint32_t multiplayer) {
+std::uint32_t GameSettings::LoadSaveGame(const std::string& path, std::uint32_t multiplayer) {
     is_savegame = 1;
     map_file = std::make_unique<CMapFile>(0);
-    map_file->Open(path, fileformats::kOpenRead);
+    map_file->Open(&path, fileformats::kOpenRead);
     std::uint32_t result = kUnreadable;
     if (static_cast<std::int32_t>(map_file->GetError()) >= 0) {
         result = ReadSetup(this, multiplayer);

@@ -16,7 +16,7 @@
 namespace s3re::game {
 
 // Builds a control that is also a group.
-ui::CGroupControl::CGroupControl(PixelRect place) : CScreenElement(&place), CControl(place), CScreenGroup(&place) {}
+ui::CGroupControl::CGroupControl(PixelRect place) : CScreenElement(place), CControl(place), CScreenGroup(place) {}
 
 // The periodic tick of a control that is also a group (list boxes, dropdowns, scroll bars): the control's, then the
 // group's.

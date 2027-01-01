@@ -34,8 +34,8 @@ void FillPlayers(CLobbyDialog& dialog) {
     std::uint32_t line = 0;
     for (const game::lobby::Player& player : dialog.players) {
         list.AddLine(kNone, 0);
-        list.SetCellText(line, 0, &player.name);
-        list.SetCellText(line, 1, &player.text1c);
+        list.SetCellText(line, 0, player.name);
+        list.SetCellText(line, 1, player.text1c);
         if ((player.unk50 & 1) != 0) {
             const std::uint32_t colour = player.text1c == texts::kBb.c_str() ? kBlueByteBlue : kGreen;
             list.SetCellTextColor(line, 0, colour);
@@ -77,7 +77,7 @@ void AppendMessage(CLobbyDialog& dialog, const game::lobby::ChatMessage& message
         line = dialog.players[sender].name + std::string(whispered ? texts::kWhispered : texts::kColonSpace) +
                message.text;
     }
-    dialog.chat_view.AppendLine(&line, 1);
+    dialog.chat_view.AppendLine(line, 1);
 }
 
 }  // namespace
@@ -97,10 +97,10 @@ void CLobbyDialog::OnSendChat(ui::CScreenElement*) {
     }
     const std::string text = TextOf(chat_edit);
     if (!text.empty()) {
-        shared->lobby_manager->SendGroupChat(&text);
+        shared->lobby_manager->SendGroupChat(text);
     }
     const std::string empty;
-    chat_edit.SetText(&empty);
+    chat_edit.SetText(empty);
 }
 
 // A click on a player in the chat room's list: the name is appended to the chat line, after a whisper command
@@ -114,7 +114,7 @@ std::uint32_t CLobbyDialog::OnChatPlayerCell(ui::CScreenElement*, std::uint32_t 
     if (IsCommandForPlayer(text)) {
         text = text + std::string(texts::kColonSpace);
     }
-    chat_edit.SetText(&text);
+    chat_edit.SetText(text);
     player_list.SelectLine(kNone, 1);
     return chat_edit.Element()->SetFocus(nullptr);
 }
@@ -126,7 +126,7 @@ std::uint32_t CLobbyDialog::OnChatPlayerSelected(ui::CScreenElement*, std::uint3
     }
     const std::string text = std::string(texts::kChatWhisper) + players.ValueAt(static_cast<std::int32_t>(index)).name +
                              std::string(texts::kColon);
-    chat_edit.SetText(&text);
+    chat_edit.SetText(text);
     player_list.SelectLine(kNone, 1);
     return chat_edit.Element()->SetFocus(nullptr);
 }
@@ -157,7 +157,7 @@ std::uint32_t CLobbyDialog::OnChatCommandButton(ui::CScreenElement* sender) {
     } else if (sender == ignore_button.Element()) {
         text = texts::kChatIgnore;
     }
-    chat_edit.SetText(&text);
+    chat_edit.SetText(text);
     player_list.SelectLine(kNone, 1);
     chat_edit.Element()->SetFocus(nullptr);
     if (sender == help_button.Element()) {

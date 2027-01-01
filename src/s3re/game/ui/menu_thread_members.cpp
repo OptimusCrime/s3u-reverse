@@ -379,13 +379,13 @@ std::uint32_t RunMessageBox(CDrawThread* self, std::unique_ptr<CMessageBox> box)
 }  // namespace
 
 // Shows a message box with two texts and waits for it.
-std::uint32_t menus::CDrawThread::ShowMessageBox3(const std::string* a, std::string* b, std::uint32_t c) {
+std::uint32_t menus::CDrawThread::ShowMessageBox3(const std::string& a, std::string* b, std::uint32_t c) {
     unk134 = 1;
     return RunMessageBox(this, NewScreen<CMessageBox>(graphics.get(), a, b, c));
 }
 
 // Shows a message box with one text and waits for it.
-std::uint32_t menus::CDrawThread::ShowMessageBox(const std::string* a, std::uint32_t c) {
+std::uint32_t menus::CDrawThread::ShowMessageBox(const std::string& a, std::uint32_t c) {
     std::string empty;
     unk134 = 1;
     return RunMessageBox(this, NewScreen<CMessageBox>(graphics.get(), a, &empty, c));
@@ -442,7 +442,7 @@ std::uint32_t menus::CDrawer::DrawAndFlip(s3re::game::ui::CScreenElement* elemen
     CDrawer* const drawer = this;
     PixelRect clip{0, 0, drawer->width, drawer->height};
     PixelRect source{0, 0, drawer->width, drawer->height};
-    element->DrawClipped(drawer->back, &clip);
+    element->DrawClipped(drawer->back, clip);
     framework::CSurface* const primary = drawer->primary;
     return primary->DDBltFast(0, 0, drawer->back, &source, 0);
 }

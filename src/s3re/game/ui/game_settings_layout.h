@@ -251,7 +251,7 @@ struct GameSettings {
 
     std::uint32_t IsHost();
     std::uint32_t IsMultiplayer();
-    std::uint32_t LoadSaveGame(const std::string* path, std::uint32_t multiplayer);
+    std::uint32_t LoadSaveGame(const std::string& path, std::uint32_t multiplayer);
     void NewGame(std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan,
                  const containers::Vector<int>& playersPerParty, const containers::Vector<int>& computersPerParty,
                  std::unique_ptr<fileformats::CMapFile> mapFile, const std::string* mapName, std::int32_t setupIndex,

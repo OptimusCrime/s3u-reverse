@@ -74,10 +74,9 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
 
 // 0x4980c7..0x49815e: the graphics and sound data, the language.
 void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
-    self->graphics->Open(&desc->pixel_format, &g_gameFolder.get(), g_config.get().GetDetachFlags(),
-                         g_gfxGroupSet.get());
+    self->graphics->Open(&desc->pixel_format, g_gameFolder.get(), g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
     const std::uint32_t soundFormat = g_config.get().GetSoundFormat();
-    self->sound->Open(static_cast<WindowHandle>(self->window), &g_gameFolder.get(), g_config.get().GetDetachFlags(),
+    self->sound->Open(static_cast<WindowHandle>(self->window), g_gameFolder.get(), g_config.get().GetDetachFlags(),
                       soundFormat);
     std::uint32_t language = self->sound->GetSetNumber();
     if (language == kNoLanguage ||

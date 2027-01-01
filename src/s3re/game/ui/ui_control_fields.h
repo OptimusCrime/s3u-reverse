@@ -25,7 +25,7 @@ struct CButton : ui::CControl {
     std::uint32_t KillFocus() override;                // 0x41aa40
     // A plain button draws nothing (a shared empty function), not even
     // CControl's background.
-    std::uint32_t Draw(framework::CSurface* /*surface*/, const PixelRect* /*a*/, const PixelRect* /*b*/) override {
+    std::uint32_t Draw(framework::CSurface* /*surface*/, const PixelRect& /*a*/, const PixelRect& /*b*/) override {
         return 0;
     }  // 0x41abd0
     std::uint32_t OnLButtonDown(ui::Message message) override;  // 0x41aaa0
@@ -51,7 +51,7 @@ struct ListColumn {  // CListView::CColumn
     static constexpr std::uint32_t kNoIndex = 0xffffffffu;
 
     ListColumn() = default;  // 0x4274a0
-    ListColumn(std::uint32_t index, const std::string* text, std::uint32_t type, std::uint32_t width,
+    ListColumn(std::uint32_t index, const std::string& text, std::uint32_t type, std::uint32_t width,
                std::uint32_t image);  // 0x4274c0: with its header text
     // It takes the header over (0x4275a0, 0x427600).
     ListColumn(ListColumn&& other) noexcept;

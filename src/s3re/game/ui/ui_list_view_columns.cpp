@@ -23,7 +23,7 @@ using namespace ui::list_view;  // NOLINT: the list view's access helpers
 
 constexpr std::uint32_t kAnyLanguage = 0xffffffffu;  // TextAddress' second argument
 
-std::uint32_t InsertColumn(ui::CListView* self, const std::string* caption, std::uint32_t type, std::uint32_t width,
+std::uint32_t InsertColumn(ui::CListView* self, const std::string& caption, std::uint32_t type, std::uint32_t width,
                            std::uint32_t a) {
     const std::uint32_t index = self->columns.size();
     self->columns.Append(ListColumn(index, caption, type, width, a));
@@ -50,7 +50,7 @@ void FinishColumn(ui::CListView* self, std::uint32_t index, ui::CellCallback* li
 void ui::CListView::AddColumn(std::uint32_t type, std::uint32_t width, std::uint32_t a,
                               s3re::game::ui::CellCallback* listener) {
     const std::string caption;
-    const std::uint32_t index = InsertColumn(this, &caption, type, width, a);
+    const std::uint32_t index = InsertColumn(this, caption, type, width, a);
     FinishColumn(this, index, listener);
 }
 
@@ -58,7 +58,7 @@ void ui::CListView::AddColumn(std::uint32_t type, std::uint32_t width, std::uint
 void ui::CListView::AddColumnWithTextId(std::uint32_t textId, std::uint32_t type, std::uint32_t width, std::uint32_t a,
                                         s3re::game::ui::CellCallback* listener) {
     const std::string caption = OrEmpty(Dialog_GraphicsData()->TextAddress(textId, kAnyLanguage));
-    const std::uint32_t index = InsertColumn(this, &caption, type, width, a);
+    const std::uint32_t index = InsertColumn(this, caption, type, width, a);
     FinishColumn(this, index, listener);
 }
 

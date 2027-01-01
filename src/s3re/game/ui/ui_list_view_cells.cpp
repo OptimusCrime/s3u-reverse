@@ -78,7 +78,7 @@ std::uint32_t ui::CListView::UpdateScrollBar() {
         const std::int32_t right = rect().right;
         const std::int32_t bottom = rect().bottom;
         const PixelRect bar{right - kScrollBarWidth, y, right, bottom};
-        scroll_bar.Element()->SetRect(&bar);
+        scroll_bar.Element()->SetRect(bar);
         scroll_bar_shown = 1;
     }
     return ShowChild(scroll_bar_shown, scroll_bar.Element());

@@ -41,7 +41,7 @@ constexpr std::uint32_t kSelect = 1;
 void ReportError(CConnectionDialog* self, NetworkError error) {
     if (error != NetworkError::kCancelled && error != NetworkError::kSessionLost) {
         const std::string message = texts::kDirectPlayErrorPrefix.c_str() + framework::NameOf(error);
-        self->draw_thread->ShowMessageBox(&message, kButtonsOk);
+        self->draw_thread->ShowMessageBox(message, kButtonsOk);
     }
     const GameLock locked(self->shared->GetLock());
     self->shared->error_flag = 0;
@@ -59,7 +59,7 @@ std::uint32_t Find(const Vector& list, const Value& value) {
 void FillConnections(CConnectionDialog* self) {
     MenuSharedData* const shared = self->shared;
     for (const std::string& connection : shared->connections) {
-        self->provider_list->AddItem(&connection, kScrollTo);
+        self->provider_list->AddItem(connection, kScrollTo);
     }
     if (shared->address) {
         // 0x47e524: the address controls, then the first connection.
@@ -99,7 +99,7 @@ void FillGames(CConnectionDialog* self) {
     self->game_list->Clear();
     for (framework::CRunningSession& session : self->sessions) {
         const std::string line = GameLine(self, session);
-        self->game_list->AddItem(&line, kScrollTo);
+        self->game_list->AddItem(line, kScrollTo);
     }
     self->game_list->SetSelection(Find(self->sessions, self->shared->session), kSelect);
 }
@@ -108,7 +108,7 @@ void FillGames(CConnectionDialog* self) {
 void FillPlayers(CConnectionDialog* self) {
     self->player_list->Clear();
     for (std::uint32_t i = 0; i < self->shared->players.size(); ++i) {
-        self->player_list->AddItem(self->shared->players.At(i)->GetName(), kScrollTo);
+        self->player_list->AddItem(*self->shared->players.At(i)->GetName(), kScrollTo);
     }
     const char* const text = self->graphics->TextAddress(self->shared->status_text, kAnyVariant);
     CStaticText_SetText(self->status_text.get(), text != nullptr ? std::string(text) : std::string());

@@ -8,6 +8,6 @@
 
 namespace s3re::game {
 
-void SetStringMember10_4181f0(ui::CControl* self, const std::string* x);
+void SetStringMember10_4181f0(ui::CControl* self, const std::string& x);
 
 }  // namespace s3re::game

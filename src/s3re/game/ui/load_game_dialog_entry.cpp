@@ -59,7 +59,7 @@ std::uint32_t CLoadGameDialog::OnEntryChosen(ui::CScreenElement*, std::int32_t i
         return 0;
     }
     const std::string path = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str() + names.At(index);
-    switch (g_gameSettings.get().LoadSaveGame(&path, 0)) {
+    switch (g_gameSettings.get().LoadSaveGame(path, 0)) {
     case 0: Element()->PostCommand(kGameLoaded, 0); break;
     case 1: ui::message::ShowTextMessage(graphics, draw_thread, kCannotOpenText); break;
     case 2: ui::message::ShowTextMessage(graphics, draw_thread, kWrongVersionText); break;

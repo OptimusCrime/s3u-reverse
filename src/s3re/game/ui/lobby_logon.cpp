@@ -38,7 +38,7 @@ void LogOnBody(CLogonDialog* d, std::string* serial, const ui::CScreenElement* s
     if (newPlayer) {
         // (The original never frees this dialog.)
         const auto dialog = std::make_unique<CCreatePlayerDialog>(d->graphics, d->draw_thread);
-        dialog->SetNameText(&d->name);
+        dialog->SetNameText(d->name);
         if (d->draw_thread->RunModalDialog(dialog.get()) != kModalOk) {
             return;
         }
@@ -48,8 +48,8 @@ void LogOnBody(CLogonDialog* d, std::string* serial, const ui::CScreenElement* s
     g_config.get().SetByte24(remember);
     std::uint32_t result = 0;
     {
-        const auto dialog = std::make_unique<CLogonStatusDialog>(d->graphics, d->draw_thread, d->shared, &d->name,
-                                                                 &d->password, newPlayer ? 1u : 0u, remember);
+        const auto dialog = std::make_unique<CLogonStatusDialog>(d->graphics, d->draw_thread, d->shared, d->name,
+                                                                 d->password, newPlayer ? 1u : 0u, remember);
         result = d->draw_thread->RunModalDialog(dialog.get());
     }
     if (result == kModalOk) {

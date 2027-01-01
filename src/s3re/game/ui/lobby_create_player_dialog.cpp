@@ -31,14 +31,14 @@ CCreatePlayerDialog::CCreatePlayerDialog(gfx::CGraphicsData* graphicsData, menus
     : CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, kBackground)),
       owner(drawThread),
       graphics(graphicsData),
-      name_edit(Scaled(87, 45, 145, 51), &kNoCaption),
-      password_edit(Scaled(87, 53, 145, 59), &kNoCaption),
-      repeat_edit(Scaled(87, 61, 145, 67), &kNoCaption),
-      name_caption(Place{Scaled(55, 45, 85, 51)}, kNameText, kTextFlags),
-      password_caption(Place{Scaled(55, 53, 85, 59)}, kPasswordText, kTextFlags),
-      repeat_caption(Place{Scaled(55, 61, 85, 67)}, kRepeatText, kTextFlags),
-      ok_button(Place{Scaled(120, 79, 145, 85)}, kOkText, 0, kButtonGfx),
-      cancel_button(Place{Scaled(90, 79, 115, 85)}, kCancelText, 0, kButtonGfx),
+      name_edit(Scaled(87, 45, 145, 51), kNoCaption),
+      password_edit(Scaled(87, 53, 145, 59), kNoCaption),
+      repeat_edit(Scaled(87, 61, 145, 67), kNoCaption),
+      name_caption(Scaled(55, 45, 85, 51), kNameText, kTextFlags),
+      password_caption(Scaled(55, 53, 85, 59), kPasswordText, kTextFlags),
+      repeat_caption(Scaled(55, 61, 85, 67), kRepeatText, kTextFlags),
+      ok_button(Scaled(120, 79, 145, 85), kOkText, 0, kButtonGfx),
+      cancel_button(Scaled(90, 79, 115, 85), kCancelText, 0, kButtonGfx),
       ok_functor(this, ui::On<&CCreatePlayerDialog::OnConfirm>) {
     ok_button.click_functor = &ok_functor;
     cancel_button.command_id = kCancelResult;

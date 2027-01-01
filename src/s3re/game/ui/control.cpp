@@ -21,12 +21,12 @@ constexpr std::uint32_t kTooltipDelay = 600;  // ms without mouse movement
 
 // Builds a control: no tooltip yet, enabled, the movement clock started,
 // placed at `place`. The mouse fields stay as they were.
-ui::CControl::CControl(PixelRect place) : CScreenElement(&place) {
+ui::CControl::CControl(PixelRect place) : CScreenElement(place) {
     timer_functor = nullptr;
     disabled = 0;
     Milliseconds();  // (called twice; the first result is unused)
     last_move_time = Milliseconds();
-    SetRect(&place);
+    SetRect(place);
 }
 
 // (Closes the tooltip and frees its text.)

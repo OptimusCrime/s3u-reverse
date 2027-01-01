@@ -198,9 +198,7 @@ void ui::CEditControl::NotifyRejectedChar() {
 using ScrollFunctor = ui::CFunctor2<ui::CScreenElement*, std::int32_t, ui::CListView>;
 
 // Recomputes a list view's scroll bar after it was resized.
-std::uint32_t ui::CListView::OnResized(const PixelRect* /*rect*/, const std::int32_t* /*delta*/) {
-    return UpdateScrollBar();
-}
+std::uint32_t ui::CListView::OnResized(const PixelRect& /*rect*/) { return UpdateScrollBar(); }
 
 void RemoveLines(ui::CListView* self) {
     for (auto line = static_cast<std::int32_t>(self->lines.size() - 1); line >= 0; --line) {

@@ -151,7 +151,7 @@ struct CMapSelectDialog : ui::CDialog {
     CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::uint32_t showSavedTab);
     ~CMapSelectDialog() noexcept(false) override;  // 0x4816f0
     // 0x484260
-    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
 
     s3re::game::menus::CDrawThread* owner;     // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
@@ -207,7 +207,7 @@ struct CMapSelectDialog : ui::CDialog {
     std::unique_ptr<fileformats::CMapFile> GetSelectedMap(std::string* directory, std::string* name,
                                                           std::uint8_t* isType1);
     std::uint32_t OpenSelectedMap();
-    void SetCurrentMap(const std::string* directory, const std::string* name,
+    void SetCurrentMap(const std::string& directory, const std::string& name,
                        std::unique_ptr<fileformats::CMapFile> map);
     void UpdateMapTypeTabs();
 

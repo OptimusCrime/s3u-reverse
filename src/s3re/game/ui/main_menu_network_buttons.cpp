@@ -32,7 +32,7 @@ void ShowText(const CMainMenu* menu, std::uint32_t textId) {
     if (const char* const text = menu->graphics->TextAddress(textId, kAnyRace)) {
         message = OrEmpty(text);
     }
-    menu->draw_thread->ShowMessageBox(&message, kMessageBoxOk);
+    menu->draw_thread->ShowMessageBox(message, kMessageBoxOk);
 }
 
 // The serial number check, then the menu's command.

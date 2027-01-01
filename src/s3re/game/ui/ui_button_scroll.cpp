@@ -176,11 +176,11 @@ std::uint32_t CVScrollBar::GetPosition() const { return static_cast<std::uint32_
 
 // The dropdown's arrow was clicked: opens the list below the field or closes it.
 void CDropdown::OnArrowClicked(ui::CScreenElement*) {
-    const PixelRect field = *this->Element()->Rect();
+    const PixelRect field = Element()->rect;
     if (open == 0) {
         const PixelRect list{field.left - kListLeftOverhang, field.bottom + kListGap, field.right - kListRightInset,
                              list_height + field.bottom + kListExtra};
-        this->list.Element()->SetRect(&list);
+        this->list.Element()->SetRect(list);
         AddChild(this->list.Element());
         open = 1;
         g_openDropdown.get() = this;
@@ -197,7 +197,7 @@ std::uint32_t CDropdown::OnFocusChanged(std::uint32_t focused) {
 }
 
 // Draws a dropdown (closing a stale open list first).
-std::uint32_t CDropdown::Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) {
+std::uint32_t CDropdown::Draw(framework::CSurface* surface, const PixelRect& a, const PixelRect& b) {
     CloseIfNotCurrent(this);
     return CScreenGroup::Draw(surface, a, b);
 }

@@ -149,7 +149,7 @@ void PlayIntroVideo(CDrawThread* self) {
     self->unk108 = 0;
     Dialog_Shutdown(self->Element());
     const std::string file = g_config.get().GetCDVideoDirectory(kIntroVideoDirectory) + texts::kIntroVideoFile.c_str();
-    const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer.get())->PlayVideo(&file);
+    const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer.get())->PlayVideo(file);
     if (static_cast<std::uint16_t>(code) == 0) {
         return;
     }
@@ -158,7 +158,7 @@ void PlayIntroVideo(CDrawThread* self) {
     msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), self->graphics->TextAddress(kVideoErrorText, kAnyVariant),
                    code);
     const std::string message(text);
-    self->ShowMessageBox(&message, 1);
+    self->ShowMessageBox(message, 1);
 }
 
 // The start (state 13): the CD check and the intro video.

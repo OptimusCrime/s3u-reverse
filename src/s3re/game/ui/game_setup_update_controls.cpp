@@ -109,7 +109,7 @@ std::uint32_t CGameSetupDialog::UpdateControls() {
     computers_updown.SetRange(0u, humans_default);
     computers_updown.SetValue(computers_default);
     Enable(&computers_updown, computers_locked == 0);
-    name_edit.SetText(&game_name);
+    name_edit.SetText(game_name);
 
     // 0x48985a: the team list.
     const bool rebuild = static_cast<std::uint32_t>(team_count) != static_cast<std::uint32_t>(shown_team_count);

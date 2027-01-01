@@ -90,9 +90,9 @@ std::uint32_t ui::CListBox::Clear() {
 }
 
 // Reacts to a list box's new size: how many lines fit, then the layout.
-std::uint32_t ui::CListBox::OnResized(const PixelRect* rect, const std::int32_t* /*delta*/) {
-    text_rect.top = rect->top + kResizedMargin;
-    text_rect.bottom = rect->bottom - kResizedMargin;
+std::uint32_t ui::CListBox::OnResized(const PixelRect& rect) {
+    text_rect.top = rect.top + kResizedMargin;
+    text_rect.bottom = rect.bottom - kResizedMargin;
     const auto height = static_cast<std::int32_t>(static_cast<std::uint32_t>(text_rect.bottom) -
                                                   static_cast<std::uint32_t>(text_rect.top) - 1);
     visible = height / static_cast<std::int32_t>(line_height);

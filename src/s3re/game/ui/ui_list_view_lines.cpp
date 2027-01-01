@@ -45,7 +45,7 @@ std::uint32_t ui::CListView::LayoutLines() {
     const auto topLine = [&] { return static_cast<std::uint32_t>(top_line); };
     for (std::uint32_t line = 0; line < (topLine() < lines.size() ? topLine() : lines.size()); ++line) {
         LineAt(this, line).y = r.top;
-        LineAt(this, line).cells->Element()->SetRect(&r);
+        LineAt(this, line).cells->Element()->SetRect(r);
         ShowLine(this, 0, LineAt(this, line));
     }
 
@@ -58,7 +58,7 @@ std::uint32_t ui::CListView::LayoutLines() {
             r.top = r.bottom;
             r.bottom = LineAt(this, line).height + r.top;
             LineAt(this, line).y = r.top;
-            LineAt(this, line).cells->Element()->SetRect(&r);
+            LineAt(this, line).cells->Element()->SetRect(r);
             const bool hidden = LineAt(this, line).hidden != 0;
             ShowLine(this, hidden ? 0 : 1, LineAt(this, line));
             ++visible;

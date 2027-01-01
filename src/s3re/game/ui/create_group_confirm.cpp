@@ -38,7 +38,7 @@ void CCreateGroupDialog::OnConfirm(ui::CScreenElement*) {
     if (text != nullptr) {
         message = text;
     }
-    (dialog->owner)->ShowMessageBox(&message, kShowFlag);
+    (dialog->owner)->ShowMessageBox(message, kShowFlag);
 }
 
 namespace {
@@ -60,7 +60,7 @@ void ShowEmptyFieldMessage(CCreatePlayerDialog* dialog, std::uint32_t id) {
     if (text != nullptr) {
         message = text;
     }
-    (dialog->owner)->ShowMessageBox(&message, kShowFlag);
+    (dialog->owner)->ShowMessageBox(message, kShowFlag);
 }
 
 // Whether the password and its repetition differ (repetition read first).
@@ -92,7 +92,7 @@ void CCreatePlayerDialog::OnConfirm(ui::CScreenElement*) {
     if (text != nullptr) {
         message = text;
     }
-    (dialog->owner)->ShowMessageBox(&message, kShowFlag);
+    (dialog->owner)->ShowMessageBox(message, kShowFlag);
 }
 
 S3RE_METHOD(0x0043e510, CCreateGroupDialog::OnConfirm);

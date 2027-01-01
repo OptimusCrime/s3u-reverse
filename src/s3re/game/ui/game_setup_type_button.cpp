@@ -49,9 +49,9 @@ void ShowText(CGameSetupDialog* self, std::uint32_t textId, std::string* value) 
         AssignViaCopies(&message, text);
     }
     if (value != nullptr) {
-        self->draw_thread->ShowMessageBox3(&message, value, kAskValue);
+        self->draw_thread->ShowMessageBox3(message, value, kAskValue);
     } else {
-        self->draw_thread->ShowMessageBox(&message, kMessageBoxOk);
+        self->draw_thread->ShowMessageBox(message, kMessageBoxOk);
     }
 }
 

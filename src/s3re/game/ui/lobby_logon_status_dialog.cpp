@@ -36,8 +36,8 @@ std::uint32_t Now() { return Milliseconds(); }
 // Builds the dialog shown while the game logs on to the internet lobby (a status text and Cancel) and starts the
 // connection with the player's name.
 CLogonStatusDialog::CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
-                                       MenuSharedData* sharedData, const std::string* nameText,
-                                       const std::string* passwordText, std::uint32_t newPlayer,
+                                       MenuSharedData* sharedData, const std::string& nameText,
+                                       const std::string& passwordText, std::uint32_t newPlayer,
                                        std::uint32_t rememberLogin)
     : CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, kBackground)),
       shared(sharedData),
@@ -47,10 +47,10 @@ CLogonStatusDialog::CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::
       state_time(Now()),
       new_player(static_cast<std::uint8_t>(newPlayer)),
       remember(static_cast<std::uint8_t>(rememberLogin)),
-      name(*nameText),
-      password(*passwordText),
-      status_text(Place{Scaled(55, 45, 145, 75)}, kStatusText, kTextFlags),
-      cancel_button(Place{Scaled(120, 79, 145, 85)}, kCancelText, 0, kButtonGfx),
+      name(nameText),
+      password(passwordText),
+      status_text(Scaled(55, 45, 145, 75), kStatusText, kTextFlags),
+      cancel_button(Scaled(120, 79, 145, 85), kCancelText, 0, kButtonGfx),
       poll_functor(this, ui::On<&CLogonStatusDialog::OnPoll>),
       cancel_functor(this, ui::On<&CLogonStatusDialog::OnCancel>) {
     cancel_button.click_functor = &cancel_functor;

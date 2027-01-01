@@ -87,7 +87,7 @@ struct CSoundData : framework::CDirectSound {
     std::uint32_t GetSetNumber();
     std::int32_t GetVolume();
     std::uint8_t IsEnabled();
-    void Open(WindowHandle window, const std::string* basePath, std::uint32_t detachMode, std::uint32_t format);
+    void Open(WindowHandle window, const std::string& basePath, std::uint32_t detachMode, std::uint32_t format);
     void PurgeEffects(std::uint32_t id, std::uint32_t variant, std::uint32_t keep);
     void SetVolume(std::int32_t volume);
 

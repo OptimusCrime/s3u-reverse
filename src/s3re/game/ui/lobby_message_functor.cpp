@@ -28,7 +28,7 @@ void Lobby_ShowMessage90159(CLogonDialog* self, ui::CScreenElement* /*sender*/) 
     if (text != nullptr) {
         message = text;
     }
-    (owner->draw_thread)->ShowMessageBox(&message, kShowFlag);
+    (owner->draw_thread)->ShowMessageBox(message, kShowFlag);
 }
 
 S3RE_FUNCTION(0x00439f40, Lobby_ShowMessage90159);

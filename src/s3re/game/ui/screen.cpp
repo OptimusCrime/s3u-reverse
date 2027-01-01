@@ -30,7 +30,7 @@ constexpr PixelRect kWholeScreen{0, 0, kScreenWidth, kScreenHeight};
 }  // namespace
 
 // Builds a screen: an 800 x 600 group with an empty message queue.
-ui::CScreen::CScreen() : CScreenGroup(&kWholeScreen) {}
+ui::CScreen::CScreen() : CScreenGroup(kWholeScreen) {}
 
 // Queues a UI message on a screen (handled on its next update).
 std::uint32_t ui::CScreen::QueueMessage(Message message) {

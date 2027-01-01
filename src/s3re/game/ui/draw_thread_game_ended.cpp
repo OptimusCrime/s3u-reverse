@@ -45,7 +45,7 @@ void PlayCampaignVideo(menus::CDrawThread* self, std::uint32_t which, const char
     self->menuState = kStateVideo;
     Dialog_Shutdown(self->Element());
     const std::string file = g_config.get().GetCDVideoDirectory(which) + video;
-    const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer.get())->PlayVideo(&file);
+    const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer.get())->PlayVideo(file);
     if (static_cast<std::uint16_t>(code) == 0) {
         return;
     }
@@ -54,7 +54,7 @@ void PlayCampaignVideo(menus::CDrawThread* self, std::uint32_t which, const char
     msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), self->graphics->TextAddress(kVideoErrorText, kAnyVariant),
                    code);
     const std::string message(text);
-    self->ShowMessageBox(&message, 1);
+    self->ShowMessageBox(message, 1);
 }
 
 // The Amazons' campaign video before a mission (none: null).
@@ -118,7 +118,7 @@ std::uint32_t menus::CDrawThread::OnGameEnded(std::uint32_t, std::uint32_t, std:
     if (online != 0) {
         SetActualScreen(kStateLogon,
                         std::make_unique<CLogonDialog>(graphics.get(), this, shared, static_cast<std::uint8_t>(0),
-                                                       online, &login, &password, static_cast<std::uint32_t>(extra)));
+                                                       online, login, password, static_cast<std::uint32_t>(extra)));
     } else if (menuState != kStateCampaignGame) {
         SetActualScreen(kStateNotCampaign, nullptr);
     } else if (unk144 == kNoMission || unk144 == kMissionSpecialB || unk144 == kMissionSpecialA) {

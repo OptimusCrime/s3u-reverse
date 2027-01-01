@@ -874,6 +874,8 @@
 0x004155f0 StaticDtor_at_4155f0
 0x00415640 CScreenElement::scalar_deleting_destructor
 0x00415660 CScreenElement_ConstructRect
+0x004156d0 CScreenElement::Rect
+0x00415b20 CScreenElement::IntersectRects
 0x00416da0 CScreenGroup::~CScreenGroup
 0x004180a0 CControl::~CControl
 0x00418800 CControl_AcceptsFocus

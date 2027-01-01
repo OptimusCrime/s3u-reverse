@@ -36,4 +36,7 @@ bool PointInside(const PixelRect& rect, PixelPoint point);
 // of them), all 0 if there is none, and returns whether there is one.
 bool Intersect(PixelRect* common, const PixelRect& a, const PixelRect& b);
 
+// The part two rectangles have in common, empty (all 0) without one.
+PixelRect Overlap(const PixelRect& a, const PixelRect& b);
+
 }  // namespace s3re

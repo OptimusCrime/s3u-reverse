@@ -54,10 +54,8 @@ struct ControlDrawState : DrawState {
 };
 
 void BeginDraw(DrawState& state, ui::CScreenElement* element) {
-    const PixelRect* rect = element->Rect();
-    const auto top = static_cast<std::uint16_t>(rect->top);
-    rect = element->Rect();
-    static_cast<gfx::Point16*>(&state.point)->Construct(static_cast<std::uint16_t>(rect->left), top);
+    static_cast<gfx::Point16*>(&state.point)
+        ->Construct(static_cast<std::uint16_t>(element->rect.left), static_cast<std::uint16_t>(element->rect.top));
 }
 
 void LockSurface(DrawState& state) {
@@ -92,24 +90,12 @@ void DrawAnimationFrame(DrawState& state, std::uint32_t file, std::int32_t frame
     state.sprite.DrawSprite(&state.desc, &state.point, state.clip, kOpaque, kSpriteScale);
 }
 
-std::uint32_t EndStatic(DrawState& state, ui::CScreenElement* element, const PixelRect* b) {
+std::uint32_t EndStatic(DrawState& state, ui::CScreenElement* element, const PixelRect& b) {
     Unlock(state);
     if (!state.nothingDrawn) {
         return 0;
     }
-    return element->CScreenElement::Draw(state.surface, state.clip, b);
-}
-
-// CButton's own Draw: nothing.
-void CButton_DrawNothing(CButton*, framework::CSurface*, const PixelRect*, const PixelRect*) {}
-
-std::uint32_t EndButton(DrawState& state, CButton* button, const PixelRect* b) {
-    Unlock(state);
-    if (!state.nothingDrawn) {
-        return 0;
-    }
-    CButton_DrawNothing(button, state.surface, state.clip, b);
-    return 0;
+    return element->CScreenElement::Draw(state.surface, *state.clip, b);
 }
 
 void StaticImageBody(ControlDrawState<CStaticImage>& state) {
@@ -183,8 +169,8 @@ void ImageButtonBody(ControlDrawState<CImageButton>& state) {
 }  // namespace
 
 // Draws a static GUI image (a picture in a menu or dialog).
-std::uint32_t ui::CStaticImage::Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) {
-    ControlDrawState<CStaticImage> state{{surface, clip}, this};
+std::uint32_t ui::CStaticImage::Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) {
+    ControlDrawState<CStaticImage> state{{surface, &clip}, this};
     BeginDraw(state, this);
     LockSurface(state);
     GuardedBody(state, &StaticImageBody);
@@ -192,8 +178,8 @@ std::uint32_t ui::CStaticImage::Draw(framework::CSurface* surface, const PixelRe
 }
 
 // Draws one frame of a GFX animation as a static picture.
-std::uint32_t ui::CStaticFrame::Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) {
-    ControlDrawState<CStaticFrame> state{{surface, clip}, this};
+std::uint32_t ui::CStaticFrame::Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) {
+    ControlDrawState<CStaticFrame> state{{surface, &clip}, this};
     BeginDraw(state, this);
     LockSurface(state);
     GuardedBody(state, &StaticFrameBody);
@@ -201,9 +187,9 @@ std::uint32_t ui::CStaticFrame::Draw(framework::CSurface* surface, const PixelRe
 }
 
 // The colour-indexed (player-coloured) frame picture; in this build it draws nothing but its fallback.
-std::uint32_t ui::CStaticColorIndexedFrame::Draw(framework::CSurface* surface, const PixelRect* clip,
-                                                 const PixelRect* b) {
-    ControlDrawState<CStaticColorIndexedFrame> state{{surface, clip}, this};
+std::uint32_t ui::CStaticColorIndexedFrame::Draw(framework::CSurface* surface, const PixelRect& clip,
+                                                 const PixelRect& b) {
+    ControlDrawState<CStaticColorIndexedFrame> state{{surface, &clip}, this};
     BeginDraw(state, this);
     state.nothingDrawn = false;
     gfx::GfxDword unused[2];  // two locals of the original, never drawn
@@ -215,21 +201,23 @@ std::uint32_t ui::CStaticColorIndexedFrame::Draw(framework::CSurface* surface, c
 }
 
 // Draws an animated button's current animation frame.
-std::uint32_t ui::CAnimatedButton::Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) {
-    ControlDrawState<CAnimatedButton> state{{surface, clip}, this};
+std::uint32_t ui::CAnimatedButton::Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& /*b*/) {
+    ControlDrawState<CAnimatedButton> state{{surface, &clip}, this};
     BeginDraw(state, Element());
     LockSurface(state);
     GuardedBody(state, &AnimatedButtonBody);
-    return EndButton(state, this, b);
+    Unlock(state);
+    return 0;
 }
 
 // Draws an image button: its pressed, hover or normal frame.
-std::uint32_t ui::CImageButton::Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) {
-    ControlDrawState<CImageButton> state{{surface, clip}, this};
+std::uint32_t ui::CImageButton::Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& /*b*/) {
+    ControlDrawState<CImageButton> state{{surface, &clip}, this};
     BeginDraw(state, Element());
     LockSurface(state);
     GuardedBody(state, &ImageButtonBody);
-    return EndButton(state, this, b);
+    Unlock(state);
+    return 0;
 }
 
 S3RE_METHOD(0x0041d7d0, ui::CStaticImage::Draw);

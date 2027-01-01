@@ -68,8 +68,8 @@ CDownloadDialog::CDownloadDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
       cancel_functor(this, ui::On<&CDownloadDialog::Cancel>) {
     WithSharedLock(shared, [this] { StartDownloadLocked(this); });
 
-    button = std::make_unique<ui::CTextButton>(Place{Scaled(120, 79, 145, 85)}, dld::kButtonTextId, 0, dld::kButtonGfx);
-    text = std::make_unique<ui::CStaticText>(Place{Scaled(55, 45, 145, 75)}, dld::kTextId, dld::kTextFlags);
+    button = std::make_unique<ui::CTextButton>(Scaled(120, 79, 145, 85), dld::kButtonTextId, 0, dld::kButtonGfx);
+    text = std::make_unique<ui::CStaticText>(Scaled(55, 45, 145, 75), dld::kTextId, dld::kTextFlags);
     text->SetFormat(dld::kTextFormat);
     button->timer_functor = &poll_functor;
     button->click_functor = &cancel_functor;

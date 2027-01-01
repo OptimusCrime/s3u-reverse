@@ -109,7 +109,7 @@ struct CGraphicsData : framework::CObject {
     GfxDword* GuiImagePointerAt(GfxDword* out, std::uint32_t id, std::uint32_t add);
     GfxDword* LandscapeTexturePointer(GfxDword* out, std::uint32_t id);
     std::uint32_t LanguageCount();
-    void Open(const void* format, const std::string* basePath, std::uint32_t detachMode, std::uint32_t groupSet);
+    void Open(const void* format, const std::string& basePath, std::uint32_t detachMode, std::uint32_t groupSet);
     const std::uint16_t* PalettePointer(std::uint32_t id, std::uint32_t brightness);
     std::uint16_t SequenceFrameCount(std::uint32_t id);
     void SetLanguage(std::uint32_t language);

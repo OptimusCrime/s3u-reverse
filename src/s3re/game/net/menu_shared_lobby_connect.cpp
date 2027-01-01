@@ -46,7 +46,7 @@ S3RE_METHOD(0x004676e0, MenuSharedData::ConnectToLobby);
 void MenuSharedData::ConnectToLobby() {
     const GameLock locked(GetLock());
     lobby_client->NewSession();
-    lobby_manager->Start(&player_name, g_config->Dword28(), true);
+    lobby_manager->Start(player_name, g_config->Dword28(), true);
     online = 1;
     lobby_group.Clear();
 }

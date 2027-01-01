@@ -77,7 +77,7 @@ bool LadderMapRejected(CGameSetupDialog* self) {
     }
     const std::uint32_t checksum = self->map_file->GetChecksum();
     std::uint32_t unusedThis = 0;
-    return (game::ui::CheckMapChecksum(&unusedThis, &path, checksum, kKnownMapKind) & 0xff) == 0;
+    return (game::ui::CheckMapChecksum(&unusedThis, path, checksum, kKnownMapKind) & 0xff) == 0;
 }
 
 // The ladder rules: two teams of equal size without computer players (with the Option flag at least 2 players each), no

@@ -131,7 +131,7 @@ void HostLobbyGame(menus::CNetThread* thread, std::string* map, const framework:
     const std::uint32_t computers = g_gameSettings->ComputerPlayerCount();
     const std::uint32_t humans = g_gameSettings->HumanPlayerCount();
     const std::uint32_t layout = g_gameSettings->TeamLayoutKind();
-    thread->shared->lobby_manager->HostGame(layout, &thread->game_name, guid, map, humans, computers, teams, mode,
+    thread->shared->lobby_manager->HostGame(layout, thread->game_name, guid, *map, humans, computers, teams, mode,
                                             (amazons & 0xff) != 0);
 }
 

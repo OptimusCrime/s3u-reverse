@@ -58,9 +58,9 @@ void ui::CListBox::SetItems(const ItemVector& items) {
 
 // Appends an item to a list box (chat lines, messages), dropping the oldest beyond its maximum, and optionally scrolls
 // it into view.
-void ui::CListBox::AddItem(const std::string* item, std::uint32_t scrollTo) {
+void ui::CListBox::AddItem(const std::string& item, std::uint32_t scrollTo) {
     auto index = static_cast<std::int32_t>(items.size());
-    items.Append(*item);
+    items.Append(item);
     const std::uint32_t maximum = max_items;
     if (maximum != kNoMaximum && items.size() > maximum) {
         items.RemoveAt(0);
@@ -85,7 +85,7 @@ void ui::CListBox::AddItem(const std::string* item, std::uint32_t scrollTo) {
 // Selects an entry of a dropdown (map size, race, ...) and shows it in its field.
 void CDropdown::SetSelection(std::uint32_t index) {
     list.SetSelection(index, 1);
-    edit.SetText(&list.GetItems().At(static_cast<std::int32_t>(list.GetSelection())));
+    edit.SetText(list.GetItems().At(static_cast<std::int32_t>(list.GetSelection())));
 }
 
 // Fills a dropdown's list and shows its first entry (or nothing).
@@ -97,12 +97,12 @@ void CDropdown::SetItems(const ui::CListBox::ItemVector& items) {
     if (count != 0) {
         const std::uint32_t height = Element()->GetLineHeight(kLineHeightFont);
         list_height = static_cast<std::int32_t>(height * count);
-        edit.SetText(&items[0]);
+        edit.SetText(items[0]);
         list.SetSelection(0, 1);
         return;
     }
     const std::string empty = texts::kEmpty.c_str();
-    edit.SetText(&empty);
+    edit.SetText(empty);
     const std::uint32_t height = Element()->GetLineHeight(kLineHeightFont);
     list_height = static_cast<std::int32_t>(height * kEmptyListLines);
 }

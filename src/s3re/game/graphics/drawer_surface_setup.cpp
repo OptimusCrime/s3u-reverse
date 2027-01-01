@@ -145,7 +145,7 @@ void CreateMainSurfaces(Setup& s) {
 void OpenGraphics(Setup& s) {
     gfx::CGraphicsData* const graphics = s.self->graphics.get();
     DebugLog(texts::kDrawDetachFlags, g_config.get().GetDetachFlags());
-    graphics->Open(&s.desc.pixel_format, &g_gameFolder.get(), g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
+    graphics->Open(&s.desc.pixel_format, g_gameFolder.get(), g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
     DebugLog(texts::kDrawOpen1);
     g_gfxData.get() = graphics;
     DebugLog(texts::kDrawOpen2);
@@ -226,7 +226,7 @@ void OpenSound(Setup& s) {
     }
     const std::uint32_t soundFormat = g_config.get().GetSoundFormat();
     const std::uint32_t detach = g_config.get().GetDetachFlags();
-    self->sound->Open(static_cast<WindowHandle>(self->window), &g_gameFolder.get(), static_cast<std::uint32_t>(detach),
+    self->sound->Open(static_cast<WindowHandle>(self->window), g_gameFolder.get(), static_cast<std::uint32_t>(detach),
                       soundFormat);
     if (g_config.get().GetDetachFlags() != kDetachNever) {
         const std::uint32_t flag = g_config.get().GetDetachFlags();

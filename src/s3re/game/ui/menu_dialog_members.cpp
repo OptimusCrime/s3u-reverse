@@ -50,7 +50,7 @@ std::uint32_t CCreditsDialog::OnMessage20(ui::Message) {
 }
 
 // Draws the credits screen and its scrolling text, and asks to be drawn again.
-std::uint32_t CCreditsDialog::Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) {
+std::uint32_t CCreditsDialog::Draw(framework::CSurface* surface, const PixelRect& a, const PixelRect& b) {
     CScreenGroup::Draw(surface, a, b);
     view.Draw();
     return Element()->Invalidate();

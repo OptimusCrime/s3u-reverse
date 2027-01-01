@@ -64,7 +64,7 @@ void AssignMember(std::string* member, const std::string* x) { *member = *x; }
 
 }  // namespace
 
-void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const std::string* x);
+void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const std::string& x);
 
 // ---------------------------------------------------------------------------
 // Setters
@@ -80,7 +80,7 @@ S3RE_FUNCTION(0x004181f0, SetStringMember10_4181f0);
 
 // Purpose: Sets a control's tooltip text (CControl, string member at
 // +0x10).
-void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const std::string* x) { self->tooltip_text = *x; }
+void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const std::string& x) { self->tooltip_text = x; }
 
 // ---------------------------------------------------------------------------
 // Assignment operators

@@ -38,9 +38,9 @@ void CMainMenu::OnOptionButton(ui::CScreenElement* /*sender*/) {
     config->SetByte189(button->IsChecked());
     const bool set = config->GetByte189() != 0;
     const std::string message = OrEmpty(Text(menu, set ? kTextMessageSet : kTextMessageClear));
-    (menu->draw_thread)->ShowMessageBox(&message, kMessageBoxOk);
+    (menu->draw_thread)->ShowMessageBox(message, kMessageBoxOk);
     const std::string label = OrEmpty(Text(menu, set ? kTextLabelSet : kTextLabelClear));
-    button->SetText(&label);
+    button->SetText(label);
 }
 
 S3RE_METHOD(0x00475640, CMainMenu::OnOptionButton);

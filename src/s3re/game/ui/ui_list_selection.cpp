@@ -87,8 +87,8 @@ void ui::CListBox::SetSelection(std::uint32_t index, std::uint32_t ensureVisible
 }
 
 // Selects the list box item with the given text (none if it isn't there).
-void ui::CListBox::SelectString(const std::string* text, std::uint32_t ensureVisible) {
-    SetSelection(static_cast<std::uint32_t>(items.IndexOf(*text)), ensureVisible);  // (kNoSelection: -1)
+void ui::CListBox::SelectString(const std::string& text, std::uint32_t ensureVisible) {
+    SetSelection(static_cast<std::uint32_t>(items.IndexOf(text)), ensureVisible);  // (kNoSelection: -1)
 }
 
 S3RE_METHOD(0x00424eb0, ui::CListView::GetCellEdit);

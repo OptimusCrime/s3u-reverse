@@ -136,14 +136,14 @@ void ui::CEditControl::ScrollToCursor() {
 
 // Draws an edit control: its frame, the visible part of its text (as '*' for a password), and the cursor line while it
 // has the focus.
-std::uint32_t ui::CEditControl::Draw(framework::CSurface* surface, const PixelRect* area, const PixelRect* b) {
+std::uint32_t ui::CEditControl::Draw(framework::CSurface* surface, const PixelRect& area, const PixelRect& b) {
     using namespace ui::gdi;
     const std::u16string visible = text.substr(static_cast<std::uint32_t>(first_visible));
     const std::string shown = password == 0 ? WideToNarrowString(visible) : std::string(visible.size(), kPasswordChar);
 
     CControl::Draw(surface, area, b);
     ui::CScreenElement* const element = Element();
-    const DeviceContext dc = ui::gdi::GetClippedDC(element, surface, *area);
+    const DeviceContext dc = ui::gdi::GetClippedDC(element, surface, area);
     if (UseForDrawing(dc, Font(kEditFont)) == nullptr) {
         ThrowVerify(texts::kSelectEditFont, kLineDrawFont);
     }
@@ -153,7 +153,7 @@ std::uint32_t ui::CEditControl::Draw(framework::CSurface* surface, const PixelRe
     if (SetPaperMode(dc, kTransparent) == 0) {
         ThrowVerify(texts::kVerifyRetval, kLineDrawBkMode);
     }
-    DrawTextInside(dc, Chars(shown), static_cast<std::int32_t>(shown.size()), const_cast<PixelRect*>(area),
+    DrawTextInside(dc, Chars(shown), static_cast<std::int32_t>(shown.size()), const_cast<PixelRect*>(&area),
                    kEditFormat);
 
     if (Element()->has_focus != 0) {
@@ -172,12 +172,12 @@ std::uint32_t ui::CEditControl::Draw(framework::CSurface* surface, const PixelRe
         if (UseForDrawing(dc, pen) == nullptr) {
             ThrowVerify(texts::kSelectPen, kLineSelectPen);
         }
-        const auto x = static_cast<std::int32_t>(static_cast<std::uint32_t>(area->left) +
+        const auto x = static_cast<std::int32_t>(static_cast<std::uint32_t>(area.left) +
                                                  static_cast<std::uint32_t>(extent.width) + kCursorGap);
-        if (MovePen(dc, x, area->top, nullptr) == 0) {
+        if (MovePen(dc, x, area.top, nullptr) == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineMoveTo);
         }
-        if (DrawLineTo(dc, x, area->bottom) == 0) {
+        if (DrawLineTo(dc, x, area.bottom) == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineLineTo);
         }
     }

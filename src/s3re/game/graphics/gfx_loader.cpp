@@ -198,7 +198,7 @@ S3RE_METHOD(0x005fa7c0, gfx::CGraphicsData::DetachFromMedium);
 // out.
 void gfx::CGraphicsData::DetachFromMedium(std::uint32_t otherwise) {
     CGraphicsData* const gfx = this;
-    const std::uint32_t removable = IsPathOnRemovableDrive(this, &gfx->name, otherwise);
+    const std::uint32_t removable = IsPathOnRemovableDrive(this, gfx->name, otherwise);
     if ((removable & 0xff) == 0) {
         return;
     }
@@ -221,7 +221,7 @@ S3RE_METHOD(0x005f6fd0, gfx::CGraphicsData::Open);
 
 // Loads the graphics: finds the GFX folder, maps every graphics file of the screen's pixel format into memory and
 // records where its tables are.
-void gfx::CGraphicsData::Open(const void* format, const std::string* basePath, std::uint32_t detachMode,
+void gfx::CGraphicsData::Open(const void* format, const std::string& basePath, std::uint32_t detachMode,
                               std::uint32_t groupSet) {
     CGraphicsData* const gfx = this;
 
@@ -262,12 +262,12 @@ void gfx::CGraphicsData::Open(const void* format, const std::string* basePath, s
     {
         std::string folder = texts::kFullStop.c_str();
         folders.Append(folder);
-        folder = *basePath + texts::kGfxFolder.c_str();
+        folder = basePath + texts::kGfxFolder.c_str();
         folders.Append(folder);
         folder = texts::kDotGfxFolder.c_str();
         folders.Append(folder);
-        folders.Append(*basePath);
-        folder = *basePath + texts::kParentFolder.c_str();
+        folders.Append(basePath);
+        folder = basePath + texts::kParentFolder.c_str();
         folders.Append(folder);
     }
     {
@@ -278,7 +278,7 @@ void gfx::CGraphicsData::Open(const void* format, const std::string* basePath, s
     if (detachMode == kDetachAlways) {
         detach = true;
     } else if (detachMode == kDetachIfRemovable) {
-        detach = (IsPathOnRemovableDrive(this, &gfx->name, 0) & 0xff) != 0;
+        detach = (IsPathOnRemovableDrive(this, gfx->name, 0) & 0xff) != 0;
     }
     if (detach) {
         DebugLog(texts::kGfxPreparingDetach);

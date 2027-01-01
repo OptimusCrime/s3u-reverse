@@ -303,7 +303,7 @@ void sound::CSoundData::DetachFromMedium(std::uint32_t otherwise) {
     if (sound->enabled == 0) {
         return;
     }
-    const std::uint32_t removable = IsPathOnRemovableDrive(this, &sound->folder, otherwise);
+    const std::uint32_t removable = IsPathOnRemovableDrive(this, sound->folder, otherwise);
     if ((removable & 0xff) == 0) {
         return;
     }
@@ -367,7 +367,7 @@ S3RE_METHOD(0x005fe760, sound::CSoundData::Open);
 
 // Starts the sound: creates the DirectSound object and the primary buffer (looping, so the card keeps running) and maps
 // the SND files into memory.
-void sound::CSoundData::Open(WindowHandle window, const std::string* basePath, std::uint32_t detachMode,
+void sound::CSoundData::Open(WindowHandle window, const std::string& basePath, std::uint32_t detachMode,
                              std::uint32_t format) {
     CSoundData* const sound = this;
     const char* const groups[sound::kFiles] = {g_gfxGroupNames[kName00], g_gfxGroupNames[kName01]};
@@ -379,17 +379,17 @@ void sound::CSoundData::Open(WindowHandle window, const std::string* basePath, s
     const std::string firstFile = SndFileName(groups[0]);
     containers::Vector<std::string> folders;
     folders.Append(std::string(texts::kFullStop.c_str()));
-    folders.Append(*basePath + texts::kSndFolder.c_str());
+    folders.Append(basePath + texts::kSndFolder.c_str());
     folders.Append(std::string(texts::kDotSndFolder.c_str()));
-    folders.Append(*basePath);
-    folders.Append(*basePath + texts::kParentFolder.c_str());
+    folders.Append(basePath);
+    folders.Append(basePath + texts::kParentFolder.c_str());
     sound->folder = FindDirectoryContainingFile(folders, firstFile);
 
     bool detach = false;
     if (detachMode == kDetachAlways) {
         detach = true;
     } else if (detachMode == kDetachIfRemovable) {
-        detach = (IsPathOnRemovableDrive(this, &sound->folder, 0) & 0xff) != 0;
+        detach = (IsPathOnRemovableDrive(this, sound->folder, 0) & 0xff) != 0;
     }
     if (detach) {
         DebugLog(texts::kSndPreparingDetach);

@@ -123,8 +123,8 @@ struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
     std::uint32_t RunModalDialog(ui::CDialog* dialog);
     void SetActualScreen(std::uint32_t state, std::unique_ptr<ui::CDialog> screen = nullptr);
     std::uint32_t SetCursor(std::uint32_t cursor);
-    std::uint32_t ShowMessageBox(const std::string* a, std::uint32_t c);
-    std::uint32_t ShowMessageBox3(const std::string* a, std::string* b, std::uint32_t c);
+    std::uint32_t ShowMessageBox(const std::string& a, std::uint32_t c);
+    std::uint32_t ShowMessageBox3(const std::string& a, std::string* b, std::uint32_t c);
 
     void ExitMenus(std::uint32_t code);
 
@@ -153,7 +153,7 @@ struct CDrawer : framework::CGameDrawer {
     std::int32_t cursor;                  // +0xa0 the current mouse cursor (RestoreSurfaces sets it again)
 
     std::uint32_t DrawAndFlip(ui::CScreenElement* element);
-    std::uint32_t PlayVideo(const std::string* file);
+    std::uint32_t PlayVideo(const std::string& file);
     std::uint32_t SetCursor(std::int32_t cursor);
     void StopVideo();
 

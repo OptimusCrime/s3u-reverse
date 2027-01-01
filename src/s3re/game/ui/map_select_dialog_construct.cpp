@@ -72,7 +72,7 @@ void SetUpRandomPage(CMapSelectDialog* dialog) {
     settings.map_size = static_cast<std::uint32_t>(kMinMapSize);
     settings.field0c = 0;
     settings.symmetry = 0;
-    dialog->seed_edit.SetText(TextCopy(NumberText(settings.seed).chars).get());
+    dialog->seed_edit.SetText(OrEmpty(NumberText(settings.seed).chars));
 }
 
 // 0x480ba8: the saved-game page.
@@ -91,15 +91,15 @@ void SetUpSavedPage(CMapSelectDialog* dialog) {
 void FillDropdowns(CMapSelectDialog* dialog, containers::Vector<std::string>& items) {
     items.Clear();
     for (const std::uint32_t text : g_randomMapSymmetryTexts.get()) {
-        items.Append(*TextCopy(dialog->graphics->TextAddress(text, kAnyVariant)).get());
+        items.Append(OrEmpty(dialog->graphics->TextAddress(text, kAnyVariant)));
     }
     dialog->symmetry_dropdown.SetItems(items);
     items.Clear();
-    items.Append(*TextCopy(dialog->graphics->TextAddress(kDetailText, kAnyVariant)).get());
+    items.Append(OrEmpty(dialog->graphics->TextAddress(kDetailText, kAnyVariant)));
     dialog->detail_dropdown.SetItems(items);
     items.Clear();
     for (std::int32_t size = kMinMapSize; size <= kMaxMapSize; size += kMapSizeStep) {
-        items.Append(*TextCopy(NumberText(size).chars).get());
+        items.Append(OrEmpty(NumberText(size).chars));
     }
     dialog->size_dropdown.SetItems(items);
 }
@@ -114,29 +114,29 @@ CMapSelectDialog::CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDra
     : CDialog(Scaled(25, 25, 175, 125), build::GuiImage(graphicsData, kBackgroundImage)),
       owner(drawThread),
       graphics(graphicsData),
-      tab_random(Place{TabPlace(0)}, 0x90033, 1, kTabStyle),
-      tab_single(Place{TabPlace(1)}, 0x9001c, 1, kTabStyle),
-      tab_multi(Place{TabPlace(2)}, 0x9001d, 1, kTabStyle),
-      tab_user(Place{TabPlace(3)}, 0x9001e, 1, kTabStyle),
-      tab_saved(Place{TabPlace(4)}, 0x90129, 1, kTabStyle),
-      cancel_button(Place{Scaled(115, 114, 140, 120)}, 0x9007b, 0, kButtonStyle),
-      ok_button(Place{Scaled(145, 114, 170, 120)}, 0x9007a, 0, kButtonStyle),
+      tab_random(TabPlace(0), 0x90033, 1, kTabStyle),
+      tab_single(TabPlace(1), 0x9001c, 1, kTabStyle),
+      tab_multi(TabPlace(2), 0x9001d, 1, kTabStyle),
+      tab_user(TabPlace(3), 0x9001e, 1, kTabStyle),
+      tab_saved(TabPlace(4), 0x90129, 1, kTabStyle),
+      cancel_button(Scaled(115, 114, 140, 120), 0x9007b, 0, kButtonStyle),
+      ok_button(Scaled(145, 114, 170, 120), 0x9007a, 0, kButtonStyle),
       map_list(Scaled(30, 61, 60, 110), 0),
-      random_page(Place{Scaled(65, 30, 170, 110)}),
-      size_caption(Place{CaptionPlace(35)}, 0x9008d, kFont),
-      size_dropdown(Place{ValuePlace(35)}),
-      detail_caption(Place{CaptionPlace(55)}, 0x9008e, kFont),
-      detail_dropdown(Place{ValuePlace(55)}),
-      symmetry_caption(Place{CaptionPlace(45)}, 0x9008f, kFont),
-      symmetry_dropdown(Place{ValuePlace(45)}),
-      seed_caption(Place{CaptionPlace(65)}, 0x90096, kFont),
-      seed_edit(ValuePlace(65), &kNoCaption),
-      saved_page(Place{Scaled(65, 30, 170, 110)}),
-      saved_caption1(Place{CaptionPlace(35)}, 0x9012b, kFont),
-      saved_text1(Place{ValuePlace(35)}, &kNoCaption, kFont),
-      saved_caption2(Place{CaptionPlace(45)}, 0x9012c, kFont),
-      saved_text2(Place{ValuePlace(45)}, &kNoCaption, kFont),
-      saved_caption3(Place{CaptionPlace(55)}, 0x9012d, kFont),
+      random_page(Scaled(65, 30, 170, 110)),
+      size_caption(CaptionPlace(35), 0x9008d, kFont),
+      size_dropdown(ValuePlace(35)),
+      detail_caption(CaptionPlace(55), 0x9008e, kFont),
+      detail_dropdown(ValuePlace(55)),
+      symmetry_caption(CaptionPlace(45), 0x9008f, kFont),
+      symmetry_dropdown(ValuePlace(45)),
+      seed_caption(CaptionPlace(65), 0x90096, kFont),
+      seed_edit(ValuePlace(65), kNoCaption),
+      saved_page(Scaled(65, 30, 170, 110)),
+      saved_caption1(CaptionPlace(35), 0x9012b, kFont),
+      saved_text1(ValuePlace(35), kNoCaption, kFont),
+      saved_caption2(CaptionPlace(45), 0x9012c, kFont),
+      saved_text2(ValuePlace(45), kNoCaption, kFont),
+      saved_caption3(CaptionPlace(55), 0x9012d, kFont),
       player_list(Scaled(105, 55, 145, 101), 0),
       tab_functor(this, ui::On<&CMapSelectDialog::OnTabButton>),
       ok_functor(this, ui::On<&CMapSelectDialog::OnOk>),

@@ -44,9 +44,9 @@ constexpr std::uint32_t kLineClientToScreen = 6626;  // netdialogs.cpp, the VERI
 void* WindowOf(const CDrawer* self) { return self->window; }
 
 std::uint32_t SendLogged(const char* command, char* answer, std::uint32_t length, void* window,
-                         const std::string* file) {
+                         const std::string& file) {
     const std::uint32_t result = SendPlayerText(command, answer, length, window);
-    DebugLog(texts::kMciResultLog, result, file->c_str());
+    DebugLog(texts::kMciResultLog, result, file.c_str());
     return result;
 }
 
@@ -78,7 +78,7 @@ void PlaceVideoWindow(CDrawer* self, const char* answer) {
 // Plays a video in the menus (the intro, the campaign videos): releases the drawer's surfaces, hides the cursor, opens
 // the AVI file through MCI in a window placed over the menu window and starts it; the window is notified when it ends
 // (then StopVideo runs).
-std::uint32_t menus::CDrawer::PlayVideo(const std::string* file) {
+std::uint32_t menus::CDrawer::PlayVideo(const std::string& file) {
     const std::string alias = texts::kVideoAlias.c_str();
     ReleaseSurfaces(kKeepGraphics);
     SendToWindow(WindowOf(this), kMessageVideoStarts, 0, 0);
@@ -89,7 +89,7 @@ std::uint32_t menus::CDrawer::PlayVideo(const std::string* file) {
     char statusCommand[kCommandBytes];
     char playCommand[kCommandBytes];
     const char* const aliasText = alias.c_str();
-    FormatShortText(openCommand, texts::kMciOpenAviVideo.c_str(), file->c_str(), aliasText, window);
+    FormatShortText(openCommand, texts::kMciOpenAviVideo.c_str(), file.c_str(), aliasText, window);
     FormatShortText(windowCommand, texts::kMciWindowHandle.c_str(), aliasText, window);
     FormatShortText(statusCommand, texts::kMciStatusWindowHandle.c_str(), aliasText);
     FormatShortText(playCommand, texts::kMciPlayWindowNotify.c_str(), aliasText);

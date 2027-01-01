@@ -35,7 +35,7 @@ inline std::string TextOf(CEditControl& edit) {
 }
 
 inline std::uint32_t ShowMessage(CLobbyDialog& dialog, const std::string& text, std::uint32_t buttons = kBoxOk) {
-    return dialog.menu_thread->ShowMessageBox(&text, buttons);
+    return dialog.menu_thread->ShowMessageBox(text, buttons);
 }
 
 inline std::int32_t PlayerIndex(CLobbyDialog& dialog, std::uint32_t id) {

@@ -41,7 +41,7 @@ constexpr std::uint32_t kAllOptions = 0x1ff;
 bool SameVersion(const game::lobby::GroupRecord& game) { return net::SameNetworkBuild(game.build); }
 
 void SetCell(CListView& list, std::uint32_t line, std::uint32_t column, const std::string& text) {
-    list.SetCellText(line, column, &text);
+    list.SetCellText(line, column, text);
 }
 
 void AddGame(CLobbyDialog& dialog, CListView& list, std::uint32_t line, game::lobby::Group& game) {

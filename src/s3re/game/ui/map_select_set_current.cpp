@@ -46,12 +46,12 @@ S3RE_METHOD(0x00481ae0, CMapSelectDialog::SetCurrentMap);
 
 // Opens the map selection screen on a given map: picks the tab of the map's directory, shows the map's stored settings
 // (from its chunk 5) in the controls, fills the map list and selects the map in it.
-void CMapSelectDialog::SetCurrentMap(const std::string* directory, const std::string* name,
+void CMapSelectDialog::SetCurrentMap(const std::string& directory, const std::string& name,
                                      std::unique_ptr<fileformats::CMapFile> map) {
     unk263c = 1;
-    map_type = MapType(*directory);
-    this->directory = *directory;
-    map_name = *name;
+    map_type = MapType(directory);
+    this->directory = directory;
+    map_name = name;
     map2654 = std::move(map);
     const auto* const chunk = static_cast<const fileformats::RandomMapChunk*>(map2654->GetChunk(kChunkId, 0));
     if (chunk != nullptr) {
@@ -64,10 +64,10 @@ void CMapSelectDialog::SetCurrentMap(const std::string* directory, const std::st
     symmetry_dropdown.SetSelection(random_chunk.symmetry);
 
     const std::string seed(number);
-    seed_edit.SetText(&seed);
+    seed_edit.SetText(seed);
     FillMapList();
     UpdateMapTypeTabs();
-    map_list.SelectString(&map_name, 1);
+    map_list.SelectString(map_name, 1);
     OpenSelectedMap();
     unk263c = 0;
 }

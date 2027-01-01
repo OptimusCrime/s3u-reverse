@@ -96,7 +96,7 @@ S3RE_METHOD(0x004878b0, CGameSetupDialog::OnChooseMap);
 std::uint32_t CGameSetupDialog::OnChooseMap(const ui::CScreenElement* sender) {
     ReadControls();
     const std::unique_ptr<CMapSelectDialog> dialog = NewMapSelectDialog(this);
-    dialog->SetCurrentMap(&map_folder, &map_name, std::move(map_file));
+    dialog->SetCurrentMap(map_folder, map_name, std::move(map_file));
     const std::uint32_t result = draw_thread->RunModalDialog(dialog.get());
     map_file = dialog->GetSelectedMap(&map_folder, &map_name, &teams_locked);
     if (result == kResultOk) {

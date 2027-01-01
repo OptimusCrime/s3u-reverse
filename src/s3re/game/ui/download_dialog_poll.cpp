@@ -115,7 +115,7 @@ std::uint32_t CDownloadDialog::OnPoll(ui::CScreenElement*) {
             Element()->PostCommand(kDoneCommand, 0u);
         } else {
             BuildErrorMessage(this, &message);
-            draw_thread->ShowMessageBox(&message, kShowFlag);
+            draw_thread->ShowMessageBox(message, kShowFlag);
             Element()->PostCommand(kFailedCommand, 0u);
         }
     }

@@ -78,7 +78,7 @@ void UpdateLobby(CGameLaunchDialog* self, bool inLobby) {
     if (inLobby) {
         GameSettings& settings = g_gameSettings.get();
         std::string name = settings.MapName();
-        self->shared->lobby_manager->UpdateGameGroup(&name, settings.HumanPlayerCount(), settings.ComputerPlayerCount(),
+        self->shared->lobby_manager->UpdateGameGroup(name, settings.HumanPlayerCount(), settings.ComputerPlayerCount(),
                                                      settings.TeamCount(), settings.Option2A());
     }
 }

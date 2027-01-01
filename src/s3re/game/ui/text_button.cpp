@@ -22,14 +22,14 @@ constexpr std::uint32_t kNoFrame = 0xffffffffu;
 
 // Builds a button labelled with a text from the game's text table. Builds a button with a text label (most menu
 // buttons).
-ui::CTextButton::CTextButton(const PixelRect* place, const std::string* label, std::uint32_t isToggle,
+ui::CTextButton::CTextButton(const PixelRect& place, const std::string& label, std::uint32_t isToggle,
                              std::uint32_t gfxFile)
     : CImageButton(place, isToggle, gfxFile, 0, kTextButtonPressedFrame, kNoFrame) {
-    text = *label;
+    text = label;
     style = kTextButtonStyle;
 }
 
-ui::CTextButton::CTextButton(const PixelRect* place, std::uint32_t textId, std::uint32_t isToggle,
+ui::CTextButton::CTextButton(const PixelRect& place, std::uint32_t textId, std::uint32_t isToggle,
                              std::uint32_t gfxFile)
     : CImageButton(place, isToggle, gfxFile, 0, kTextButtonPressedFrame, kNoFrame) {
     style = kTextButtonStyle;

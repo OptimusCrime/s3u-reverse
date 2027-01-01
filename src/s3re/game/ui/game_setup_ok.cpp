@@ -31,7 +31,7 @@ constexpr std::uint32_t kCommandClose = 2;
 // "Save\Multi": continues a saved multiplayer game; true when it can't be loaded.
 bool LoadSavedGame(const CGameSetupDialog& dialog) {
     const std::string path = g_gameFolder.get() + texts::kSaveMultiPath.c_str() + dialog.map_name;
-    return g_gameSettings.get().LoadSaveGame(&path, 1u) != 0;
+    return g_gameSettings.get().LoadSaveGame(path, 1u) != 0;
 }
 
 void StartNewGame(CGameSetupDialog& dialog) {

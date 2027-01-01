@@ -46,8 +46,8 @@ void Show(CDrawer* self, void* surface, const std::string& copy) {
     CDrawer_ShowTextScreen(self, static_cast<s3re::game::framework::CSurface*>(surface), copy);
 }
 
-void ShowCopy(CDrawer* self, void* surface, const std::string* message) {
-    std::string copy = *message;
+void ShowCopy(CDrawer* self, void* surface, const std::string& message) {
+    std::string copy = message;
     Show(self, surface, copy);
 }
 
@@ -76,10 +76,10 @@ void CDrawer::ShowPeerConnectionMessages(void* surface, gfx::CGraphicsData* grap
     if ((Settings()->IsMultiplayer() & 0xff) != 0) {
         // 1. The heading, then one line per player.
         message = OrEmpty(Text(graphics, kTextInitiating)) + std::string(texts::kNewline.c_str());
-        ShowCopy(this, surface, &message);
+        ShowCopy(this, surface, message);
         for (std::uint32_t i = 0; HasPlayer(i); ++i) {
             AppendPlayerName(&message, i);
-            ShowCopy(this, surface, &message);
+            ShowCopy(this, surface, message);
             PauseThread(kPlayerPause);
         }
     }
@@ -89,7 +89,7 @@ void CDrawer::ShowPeerConnectionMessages(void* surface, gfx::CGraphicsData* grap
             PauseThread(kLobbyPause);
             const char* text = Text(graphics, kTextLobbyReady);
             message += std::string(texts::kNewline.c_str()) + OrEmpty(text) + texts::kNewline.c_str();
-            ShowCopy(this, surface, &message);
+            ShowCopy(this, surface, message);
         } else {
             PauseThread(kLobbyPause);
             const char* text = Text(graphics, kTextLobbyOther);

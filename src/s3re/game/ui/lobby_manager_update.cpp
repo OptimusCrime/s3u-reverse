@@ -90,14 +90,14 @@ void CLobbyManager::UpdateMessageThemes(lobby::Groups& groups) {
         lobby::Group english;
         for (const lobby::Group& theme : group824.groups) {
             if (wanted >= 0 && wanted < kLanguages && theme.name == themes[wanted]) {
-                SwitchGroup(&theme, &group940, &kNoText);
+                SwitchGroup(theme, &group940, kNoText);
             }
             if (theme.name == texts::kMessageThemesEnglish.c_str()) {
                 english = theme;
             }
         }
         if (!group940.IsValid()) {
-            SwitchGroup(&english, &group940, &kNoText);
+            SwitchGroup(english, &group940, kNoText);
         }
     }
     std::uint32_t key = selected_index != -1 ? entries.ValueAt(selected_index) : 0;
@@ -173,10 +173,10 @@ bool CLobbyManager::TakeStatusMessage(lobby::StatusMessage* message) {
     } else if (message->GetKind() == kGroupClosed && message->GetValue() != 0) {
         if (state == LobbyState::kChat && chat_group.IsSame(&group)) {
             chat_group.Clear();
-            ChangeState(LobbyState::kZones, &none, &kNoText);
+            ChangeState(LobbyState::kZones, none, kNoText);
         }
     } else if (message->GetKind() == kDisconnected && message->GetValue() != 0) {
-        ChangeState(LobbyState::kNone, &none, &kNoText);
+        ChangeState(LobbyState::kNone, none, kNoText);
     }
     return true;
 }

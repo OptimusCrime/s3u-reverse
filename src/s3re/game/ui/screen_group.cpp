@@ -14,7 +14,7 @@ namespace s3re::game {
 namespace {}  // namespace
 
 // Builds a group: no children yet, room for ten, placed at `place`.
-ui::CScreenGroup::CScreenGroup(const PixelRect* place) : CScreenElement(place) {
+ui::CScreenGroup::CScreenGroup(const PixelRect& place) : CScreenElement(place) {
     only_inside = 1;
     focus = nullptr;
     unk2c = 0;

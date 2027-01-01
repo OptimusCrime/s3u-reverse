@@ -66,8 +66,8 @@ ui::CScreenElement::CScreenElement()
       flag1f(0) {}
 
 // Byte +0x1f is left as it was (the original doesn't set it here).
-ui::CScreenElement::CScreenElement(const PixelRect* place)
-    : background(kDefaultBackground), rect(*place), parent(nullptr), has_focus(0), mouse_inside(0), needs_redraw(1) {}
+ui::CScreenElement::CScreenElement(const PixelRect& place)
+    : background(kDefaultBackground), rect(place), parent(nullptr), has_focus(0), mouse_inside(0), needs_redraw(1) {}
 
 // Destructor of a UI element: removes it from its parent.
 ui::CScreenElement::~CScreenElement() noexcept(false) {
@@ -82,29 +82,20 @@ S3RE_METHOD(0x004156b0, ui::CScreenElement::~CScreenElement);
 
 // ---- Rectangle ----
 
-S3RE_METHOD(0x004156d0, ui::CScreenElement::Rect);
-
-// The element's screen rectangle.
-PixelRect* ui::CScreenElement::Rect() { return &rect; }
-
 S3RE_METHOD(0x004156e0, ui::CScreenElement::SetRect);
 
 // Moves and/or resizes an element and tells it (virtual "moved" and "resized" handlers, with the change).
-std::uint32_t ui::CScreenElement::SetRect(const PixelRect* rect) {
+std::uint32_t ui::CScreenElement::SetRect(const PixelRect& rect) {
+    const PixelRect now = rect;  // a copy: `rect` may be the element's own rectangle
     PixelRect& own = this->rect;
-    // Everything is read before the copy, as in the original (rect may
-    // point at the element's own rectangle).
-    const std::int32_t newLeft = rect->left;
-    const std::int32_t newTop = rect->top;
-    std::int32_t move[2] = {newLeft - own.left, newTop - own.top};
-    std::int32_t size[2] = {(rect->right - own.right) - newLeft + own.left,
-                            (rect->bottom - own.bottom) - rect->top + own.top};
-    own = *rect;
-    if (move[0] != 0 || move[1] != 0) {
-        OnMoved(rect, move);
+    const PixelPoint moved{now.left - own.left, now.top - own.top};
+    const PixelSize grown{(now.right - own.right) - now.left + own.left, (now.bottom - own.bottom) - now.top + own.top};
+    own = now;
+    if (moved.x != 0 || moved.y != 0) {
+        OnMoved(now, moved);
     }
-    if (size[0] != 0 || size[1] != 0) {
-        return OnResized(rect, size);
+    if (grown.width != 0 || grown.height != 0) {
+        return OnResized(now);
     }
     return 0;
 }
@@ -115,7 +106,7 @@ S3RE_METHOD(0x00415780, ui::CScreenElement::MoveBy);
 std::uint32_t ui::CScreenElement::MoveBy(std::int32_t dx, std::int32_t dy) {
     const PixelRect& own = rect;
     const PixelRect moved{own.left + dx, own.top + dy, own.right + dx, own.bottom + dy};
-    return SetRect(&moved);
+    return SetRect(moved);
 }
 
 S3RE_METHOD(0x00415800, ui::CScreenElement::ContainsPoint);
@@ -124,16 +115,6 @@ S3RE_METHOD(0x00415800, ui::CScreenElement::ContainsPoint);
 std::uint32_t ui::CScreenElement::ContainsPoint(std::uint32_t x, std::uint32_t y) {
     const PixelPoint point{static_cast<std::int32_t>(x & 0xffff), static_cast<std::int32_t>(y & 0xffff)};
     return PointInside(rect, point) ? 1 : 0;
-}
-
-S3RE_METHOD(0x00415b20, ui::CScreenElement::IntersectRects);
-
-// The overlap of two rectangles (a helper that ignores the element it is called on).
-PixelRect* ui::CScreenElement::IntersectRects(PixelRect* out, const PixelRect* a, const PixelRect* b) {
-    PixelRect overlap;
-    Intersect(&overlap, *a, *b);
-    *out = overlap;
-    return out;
 }
 
 // ---- Parent, focus, redraw ----
@@ -306,12 +287,11 @@ std::uint32_t ui::CScreenElement::TrackMouse(Message message) {
 S3RE_METHOD(0x00415aa0, ui::CScreenElement::DrawClipped);
 
 // Draws the part of the element inside a clip rectangle (if any), then marks it as drawn.
-void ui::CScreenElement::DrawClipped(framework::CSurface* surface, const PixelRect* clip) {
-    PixelRect visible;
-    Intersect(&visible, *clip, *this->Rect());
+void ui::CScreenElement::DrawClipped(framework::CSurface* surface, const PixelRect& clip) {
+    const PixelRect visible = Overlap(clip, rect);
     std::uint32_t result = static_cast<std::uint32_t>(IsEmpty(visible));
     if (result == 0) {
-        result = Draw(surface, &visible, &visible);
+        result = Draw(surface, visible, visible);
     }
     needs_redraw = 0;
 }
@@ -319,9 +299,9 @@ void ui::CScreenElement::DrawClipped(framework::CSurface* surface, const PixelRe
 S3RE_METHOD(0x00415af0, ui::CScreenElement::Draw);
 
 // Draws the element into a rectangle unless it is empty, then marks it as drawn.
-std::uint32_t ui::CScreenElement::Draw(framework::CSurface* surface, const PixelRect* rect,
-                                       const PixelRect* /*unused*/) {
-    std::uint32_t result = static_cast<std::uint32_t>(IsEmpty(*rect));
+std::uint32_t ui::CScreenElement::Draw(framework::CSurface* surface, const PixelRect& rect,
+                                       const PixelRect& /*unused*/) {
+    std::uint32_t result = static_cast<std::uint32_t>(IsEmpty(rect));
     if (result == 0) {
         result = FillBackground(surface, rect);
     }
@@ -426,7 +406,7 @@ std::uint32_t ui::CGroupControl::OnParentChanged(std::uint32_t attached) {
 }
 
 // Constructor of a static control (probably a text or picture element of a menu) at a screen rectangle.
-ui::CStaticControl::CStaticControl(const PixelRect* place) : CScreenElement(place) {}
+ui::CStaticControl::CStaticControl(const PixelRect& place) : CScreenElement(place) {}
 
 S3RE_METHOD(0x0041c3c0, ui::CStaticControl::CStaticControl);
 
@@ -453,10 +433,10 @@ std::uint32_t ui::CScreenGroup::SetFlag1F(std::uint32_t argument) {
 S3RE_METHOD(0x00417ab0, ui::CScreenGroup::OnMoved);
 
 // The "moved" handler of a group: moves every child by the same offset. The base's handler (0x45c380) is empty.
-std::uint32_t ui::CScreenGroup::OnMoved(const PixelRect* /*rect*/, const std::int32_t* delta) {
+std::uint32_t ui::CScreenGroup::OnMoved(const PixelRect& /*rect*/, PixelPoint delta) {
     std::uint32_t result = 0;
     for (std::uint32_t i = 0; i < children.size(); ++i) {
-        result = Child(this, i)->MoveBy(delta[0], delta[1]);
+        result = Child(this, i)->MoveBy(delta.x, delta.y);
     }
     return result;
 }
@@ -465,13 +445,11 @@ S3RE_METHOD(0x00417480, ui::CScreenGroup::Draw);
 
 // Draws a group: its own background, then every child clipped to the area being drawn (the first or second rectangle,
 // by byte -0x78), then clears the group's "needs redraw" byte.
-std::uint32_t ui::CScreenGroup::Draw(framework::CSurface* surface, const PixelRect* rectA, const PixelRect* rectB) {
+std::uint32_t ui::CScreenGroup::Draw(framework::CSurface* surface, const PixelRect& rectA, const PixelRect& rectB) {
     Element()->CScreenElement::Draw(surface, rectA, rectB);
     for (std::uint32_t i = 0; i < children.size(); ++i) {
-        PixelRect visible;
-        const PixelRect* area = only_inside != 0 ? rectA : rectB;
-        Intersect(&visible, *area, *Child(this, i)->Rect());
-        Child(this, i)->Draw(surface, &visible, rectB);
+        const PixelRect visible = Overlap(only_inside != 0 ? rectA : rectB, Child(this, i)->rect);
+        Child(this, i)->Draw(surface, visible, rectB);
     }
     Element()->needs_redraw = 0;
     return children.size();
@@ -541,14 +519,14 @@ std::uint32_t ui::CGroupControl::SetFlag1F(std::uint32_t argument) { return CScr
 S3RE_METHOD(0x0042a030, ui::CGroupControl::OnMoved);
 
 // A derived class's copy of the group's "moved" handler.
-std::uint32_t ui::CGroupControl::OnMoved(const PixelRect* rect, const std::int32_t* delta) {
+std::uint32_t ui::CGroupControl::OnMoved(const PixelRect& rect, PixelPoint delta) {
     return CScreenGroup::OnMoved(rect, delta);
 }
 
 S3RE_METHOD(0x0042a180, ui::CGroupControl::Draw);
 
 // A derived class's copy of the group's Draw.
-std::uint32_t ui::CGroupControl::Draw(framework::CSurface* surface, const PixelRect* rectA, const PixelRect* rectB) {
+std::uint32_t ui::CGroupControl::Draw(framework::CSurface* surface, const PixelRect& rectA, const PixelRect& rectB) {
     return CScreenGroup::Draw(surface, rectA, rectB);
 }
 
@@ -678,7 +656,7 @@ S3RE_METHOD(0x00415b60, ui::CScreenElement::FillBackground);
 
 // Fills an element's area on a surface with its background colour (+0x04, 0x1111 after construction), unless its byte
 // +0x1f is set (probably "transparent").
-std::uint32_t ui::CScreenElement::FillBackground(framework::CSurface* surface, const PixelRect* rect) {
+std::uint32_t ui::CScreenElement::FillBackground(framework::CSurface* surface, const PixelRect& rect) {
     const std::uint8_t transparent = flag1f;
     if (transparent != 0) {
         return transparent;
@@ -687,20 +665,20 @@ std::uint32_t ui::CScreenElement::FillBackground(framework::CSurface* surface, c
     ddraw::BltFx fx = {};
     fx.size = sizeof(fx);
     fx.fill_colour = background;
-    return surface->DDBlt(rect, nullptr, nullptr, ddraw::kBltColorFill, &fx);
+    return surface->DDBlt(&rect, nullptr, nullptr, ddraw::kBltColorFill, &fx);
 }
 
 S3RE_METHOD(0x00417460, ui::CScreenGroup::FillBackground);
 
 // A group's background fill: its CScreenElement part's.
-std::uint32_t ui::CScreenGroup::FillBackground(framework::CSurface* surface, const PixelRect* rect) {
+std::uint32_t ui::CScreenGroup::FillBackground(framework::CSurface* surface, const PixelRect& rect) {
     return Element()->CScreenElement::FillBackground(surface, rect);
 }
 
 S3RE_METHOD(0x00429e50, ui::CGroupControl::FillBackground);
 
 // A derived class's copy of the group's background fill.
-std::uint32_t ui::CGroupControl::FillBackground(framework::CSurface* surface, const PixelRect* rect) {
+std::uint32_t ui::CGroupControl::FillBackground(framework::CSurface* surface, const PixelRect& rect) {
     return CScreenGroup::FillBackground(surface, rect);
 }
 

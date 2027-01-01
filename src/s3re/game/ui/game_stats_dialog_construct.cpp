@@ -93,9 +93,9 @@ void AddPlayer(CGameStatsDialog* dialog, PlayerInfo& info, const Statistics& max
     }
     char number[1024];
     std::sprintf(number, texts::kIntFormat.c_str(), rows);  // the original's sprintf 0x61f27e
-    list.SetCellText(row, 0, TextCopy(number).get());
+    list.SetCellText(row, 0, OrEmpty(number));
     list.SetCellFrame(row, 2, kFrameImage, static_cast<std::uint32_t>(info.stats.team) * 2, 0);
-    list.SetCellText(row, 3, &info.name);
+    list.SetCellText(row, 3, info.name);
     for (std::int32_t k = 0; k < kStatistics; ++k) {
         list.SetCellProgress(row, 4 + k, maxima[k], Statistic(info, k));
     }
@@ -108,8 +108,8 @@ void AddPlayer(CGameStatsDialog* dialog, PlayerInfo& info, const Statistics& max
 CGameStatsDialog::CGameStatsDialog(gfx::CGraphicsData* graphicsData)
     : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
       graphics(graphicsData),
-      title(Place{Scaled(0, 6, 200, 14)}, &kNoCaption, kTitleFont),
-      list(Place{Scaled(4, 21, 196, 145)}, kListFlags, LineHeight(Element())),
+      title(Scaled(0, 6, 200, 14), kNoCaption, kTitleFont),
+      list(Scaled(4, 21, 196, 145), kListFlags, LineHeight(Element())),
       close_button(Scaled(0, 0, 800, 600), 0) {
     title.SetFormat(0x25);
     title.SetFontType(9);

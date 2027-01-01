@@ -37,11 +37,7 @@ constexpr std::uint32_t kMaxRows = 5;
 
 // One part's rectangle (0x44c259..0x44c40c), in the lobby's units of 4.
 void PlacePart(ui::CScreenElement* part, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom) {
-    PixelRect rect;
-    const PixelRect* const scaled =
-        Lobby_ScaleBy4_44c450(&rect, static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top),
-                              static_cast<std::uint32_t>(right), static_cast<std::uint32_t>(bottom));
-    part->SetRect(scaled);
+    part->SetRect(PixelRect{left * 4, top * 4, right * 4, bottom * 4});
 }
 
 // The parts of a private chat's column.

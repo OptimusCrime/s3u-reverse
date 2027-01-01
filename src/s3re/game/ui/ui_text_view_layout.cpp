@@ -50,14 +50,14 @@ std::uint32_t ui::CTextView::UpdateLayout() {
 }
 
 // Lays a text view out for its new size; a view that showed the end of its text (a chat) keeps showing it.
-std::uint32_t ui::CTextView::OnResized(const PixelRect* rect, const std::int32_t* /*delta*/) {
+std::uint32_t ui::CTextView::OnResized(const PixelRect& rect) {
     const bool showedEnd = line_count - first_line < visible_lines;
     PixelRect& client = this->client;
-    client.top = rect->top + kResizeInset;
-    client.bottom = rect->bottom - kResizeInset;
+    client.top = rect.top + kResizeInset;
+    client.bottom = rect.bottom - kResizeInset;
     visible_lines = (client.bottom - client.top - 1) / line_height;
-    const PixelRect bar{rect->right - kScrollBarWidth, rect->top, rect->right, rect->bottom};
-    scroll_bar.Element()->SetRect(&bar);
+    const PixelRect bar{rect.right - kScrollBarWidth, rect.top, rect.right, rect.bottom};
+    scroll_bar.Element()->SetRect(bar);
     SetScrollRange(this);
     const std::uint32_t laidOut = UpdateLayout();
     if (!showedEnd) {

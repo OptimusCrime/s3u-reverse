@@ -37,15 +37,15 @@ bool Busy(CConnectionDialog* self) { return self->shared->busy != 0; }
 
 std::uint32_t Selection(CConnectionDialog* self) { return self->provider_list->GetSelection(); }
 
-void OpenConnection(CConnectionDialog* self, const std::string* address) {
-    self->shared->RequestOpenConnection(address);
+void OpenConnection(CConnectionDialog* self, const std::string& address) {
+    self->shared->RequestOpenConnection(&address);
 }
 
 // OnNewGame's part under the lock (0x47f33e..0x47f453).
 void StartNewGame(CConnectionDialog* self) {
     if (self->shared->requested_state == static_cast<std::int32_t>(MenuNetState::kIdle)) {
         const std::string address = self->address_edit->GetText();
-        OpenConnection(self, &address);
+        OpenConnection(self, address);
     }
     std::string name = self->name_edit->GetText();
     g_config->SetPlayerName(&name);
@@ -71,7 +71,7 @@ void CConnectionDialog::OnSearchGames(ui::CScreenElement*) {
         return;
     }
     const std::string address = address_edit->GetText();
-    OpenConnection(this, &address);
+    OpenConnection(this, address);
 }
 
 // The connection dialog's "new game" button: with a connection and a player name, stores the name, opens the connection

@@ -43,7 +43,7 @@ constexpr std::int32_t kVersionDivisor = 100;
 constexpr PixelRect kScreen{0, 0, 800, 600};
 
 // A menu button's place: 20..63 wide, 8 high from `top` (in units of 4 pixels).
-constexpr Place ButtonAt(std::int32_t top) { return Place{Scaled(20, top, 63, top + 8)}; }
+constexpr PixelRect ButtonAt(std::int32_t top) { return Scaled(20, top, 63, top + 8); }
 
 bool Flag(std::uint32_t value) { return static_cast<std::uint8_t>(value) != 0; }
 
@@ -76,7 +76,7 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
       campaign_button(ButtonAt(15), 0x9002c, 0, kButtonGfx),
       mission_cd_button(ButtonAt(25), 0x90122, 0, kButtonGfx),
       amazon_campaign_button(ButtonAt(35), 0x90166, 0, kButtonGfx),
-      option_button(ButtonAt(45), TextCopy(texts::kBlah.c_str()).get(), 1, kButtonGfx),  // (its text is set below)
+      option_button(ButtonAt(45), OrEmpty(texts::kBlah.c_str()), 1, kButtonGfx),  // (its text is set below)
       single_player_button(ButtonAt(55), 0x90000, 0, kButtonGfx),
       lan_button(ButtonAt(65), 0x90001, 0, kButtonGfx),
       internet_button(ButtonAt(75), 0x90002, 0, kButtonGfx),
@@ -85,7 +85,7 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
       credits_button(ButtonAt(120), 0x900d4, 0, kButtonGfx),
       quit_button(ButtonAt(135), 0x90003, 0, kButtonGfx),
       load_game_button(ButtonAt(85), 0x900d5, 0, kButtonGfx),
-      version_text(Place{Scaled(8, 143, 195, 149)}, &kNoCaption, kStaticTextFlags),
+      version_text(Scaled(8, 143, 195, 149), kNoCaption, kStaticTextFlags),
       tutorial_functor(this, ui::On<&CMainMenu::OnTutorialButton>),
       campaign_functor(this, ui::On<&CMainMenu::OnCampaignButton>),
       option_functor(this, ui::On<&CMainMenu::OnOptionButton>),
@@ -99,7 +99,7 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
     option_button.SetChecked(config.GetByte189());
     // 0x474818 / 0x474a2c: the option button's text.
     const std::uint32_t optionText = config.GetByte189() != 0 ? kOptionTextOn : kOptionTextOff;
-    option_button.SetText(TextCopy(graphics->TextAddress(optionText, kAnyVariant)).get());
+    option_button.SetText(OrEmpty(graphics->TextAddress(optionText, kAnyVariant)));
 
     // 0x474c4a: the background and the button graphics.
     if (config.Dword28() == 0) {

@@ -56,37 +56,37 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
     switch (ColumnAt(this, column).type) {
     case kStaticTextColumn: {
         const std::string caption;
-        cell = new ui::CStaticText(&rect, &caption, ColumnAt(this, column).image);
+        cell = new ui::CStaticText(rect, caption, ColumnAt(this, column).image);
         break;
     }
     case kStaticImageColumn:
-        cell = new ui::CStaticImage(&rect, kNone);
+        cell = new ui::CStaticImage(rect, kNone);
         cell->SetFlag1F(1);
         break;
     case kEditColumn: {
         const std::string text = texts::kEmpty.c_str();
-        auto* const edit = new ui::CEditControl(rect, &text);
+        auto* const edit = new ui::CEditControl(rect, text);
         edit->SetEnabled(1);
         cell = FinishControl(this, edit, edit->change_functor, column);
         break;
     }
     case kImageButtonColumn: {
-        auto* const button = new ui::CImageButton(&rect, ColumnAt(this, column).image, kNone, 0, 1, kNone);
+        auto* const button = new ui::CImageButton(rect, ColumnAt(this, column).image, kNone, 0, 1, kNone);
         cell = FinishControl(this, button, button->click_functor, column);
         break;
     }
     case kTextImageButtonColumn: {
         const std::string caption;
-        auto* const button = new ui::CTextButton(&rect, &caption, ColumnAt(this, column).image, kTextButtonStyle);
+        auto* const button = new ui::CTextButton(rect, caption, ColumnAt(this, column).image, kTextButtonStyle);
         cell = FinishControl(this, button, button->click_functor, column);
         break;
     }
     case kStaticFrameColumn:
-        cell = new ui::CStaticFrame(&rect, kNone, kNone);
+        cell = new ui::CStaticFrame(rect, kNone, kNone);
         cell->SetFlag1F(1);
         break;
     case kUpDownColumn: {
-        auto* const upDown = new CUpDown(&rect, 0, 0);
+        auto* const upDown = new CUpDown(rect, 0, 0);
         upDown->listener = &cell_callback;
         upDown->SetTooltipTextId(ColumnAt(this, column).tooltip_text);
         cell = upDown->Element();
@@ -94,11 +94,11 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
         break;
     }
     case kProgressColumn:
-        cell = (new ui::CProgressBar(&rect))->Element();
+        cell = (new ui::CProgressBar(rect))->Element();
         cell->SetFlag1F(1);
         break;
     case kColorIndexedFrameColumn:
-        cell = new ui::CStaticColorIndexedFrame(&rect, kNone, kNone, 0u);
+        cell = new ui::CStaticColorIndexedFrame(rect, kNone, kNone, 0u);
         cell->SetFlag1F(1);
         break;
     default: break;  // (no such type)

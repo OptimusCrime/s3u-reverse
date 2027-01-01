@@ -42,7 +42,7 @@ bool InGroup(std::int32_t mission, std::int32_t group) {
 // 24..47 have the text in the configured variant.
 void FillView(CCampaignDialog* dialog, ui::CTextView& view, std::uint32_t textId) {
     const std::uint32_t variant = InGroup(dialog->mission, 1) ? g_config.get().Dword28() : kAnyVariant;
-    view.SetText(TextCopy(dialog->graphics->TextAddress(textId, variant)).get());
+    view.SetText(OrEmpty(dialog->graphics->TextAddress(textId, variant)));
     view.ScrollTo(0);
     view.Element()->SetFlag1F(1);
 }
@@ -72,7 +72,7 @@ void PlayBriefing(CCampaignDialog* dialog) {
     const auto kind = static_cast<std::int32_t>(config.CampaignMissionCD(dialog->mission));
     const auto index = static_cast<std::uint32_t>(config.PathIndexForFileKind(kind));
     const std::string file = config.PathString(index) + (&g_missionBriefingAudio.get()[0])[dialog->mission];
-    Menus_PlayBriefingAudio(&file);
+    Menus_PlayBriefingAudio(file);
 }
 
 // 0x479719: the missions of the mission's group up to it: groups of 8 below
@@ -100,11 +100,11 @@ CCampaignDialog::CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
       draw_thread(drawThread),
       graphics(graphicsData),
       mission(number),
-      briefing_view(Place{Scaled(21, 15, 175, 72)}, 1),
-      goals_view(Place{Scaled(83, 83, 175, 135)}, 0),
-      frame(Place{Scaled(20, 87, 80, 127)}, kNoPicture, kNoPicture),
-      start_button(Place{Scaled(170, 139, 195, 145)}, kStartText, 0, kButtonStyle),
-      back_button(Place{Scaled(140, 139, 165, 145)}, kBackText, 0, kButtonStyle),
+      briefing_view(Scaled(21, 15, 175, 72), 1),
+      goals_view(Scaled(83, 83, 175, 135), 0),
+      frame(Scaled(20, 87, 80, 127), kNoPicture, kNoPicture),
+      start_button(Scaled(170, 139, 195, 145), kStartText, 0, kButtonStyle),
+      back_button(Scaled(140, 139, 165, 145), kBackText, 0, kButtonStyle),
       start_functor(this, ui::On<&CCampaignDialog::OnStartMission>) {
     FillView(this, briefing_view, (&g_missionBriefingTexts.get()[0])[mission]);
     FillView(this, goals_view, (&g_missionSecondTexts.get()[0])[mission]);

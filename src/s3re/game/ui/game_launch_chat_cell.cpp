@@ -70,7 +70,7 @@ std::uint32_t CGameLaunchDialog::OnChatCell(ui::CScreenElement*, std::uint32_t r
         TypeKey(kKeyBackspace);
     }
     line = LocalSetup()->ChatLine();
-    edit->SetTextW(&line);
+    edit->SetTextW(line);
     return 0;
 }
 

@@ -54,13 +54,13 @@ constexpr std::uint32_t kBltColourFill = 0x400;  // DDBLT_COLORFILL
 std::uint32_t PlaceMember(ui::CScreenElement* element, std::int32_t left, std::int32_t top, std::int32_t right,
                           std::int32_t bottom) {
     const PixelRect rect{left, top, right, bottom};
-    return element->SetRect(&rect);
+    return element->SetRect(rect);
 }
 
 }  // namespace
 
 // Draws a control (its element part's DrawRect).
-std::uint32_t ui::CControl::Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) {
+std::uint32_t ui::CControl::Draw(framework::CSurface* surface, const PixelRect& a, const PixelRect& b) {
     return Element()->CScreenElement::Draw(surface, a, b);
 }
 
@@ -95,10 +95,10 @@ std::uint32_t ui::CEditControl::OnLButtonDown(Message message) {
 }
 
 // Moves a vertical scroll bar: its group moves, and the track between the arrow buttons follows.
-std::uint32_t CVScrollBar::OnMoved(const PixelRect* rect, const std::int32_t* delta) {
+std::uint32_t CVScrollBar::OnMoved(const PixelRect& rect, PixelPoint delta) {
     CScreenGroup::OnMoved(rect, delta);
     PixelRect& track = this->track;
-    const PixelRect moved = *rect;
+    const PixelRect moved = rect;
     track.left = moved.left;
     track.top = moved.top + kScrollArrowHeight;
     track.right = moved.right;
@@ -127,24 +127,24 @@ void ListColumn::SetPosition(std::uint32_t x, std::uint32_t y, std::uint32_t hei
     rect.top = static_cast<std::int32_t>(y);
     rect.right = static_cast<std::int32_t>(width + x);
     rect.bottom = static_cast<std::int32_t>(y + height);
-    header->SetRect(&rect);
+    header->SetRect(rect);
 }
 
 // Constructors of the static picture controls (a GUI image, a GFX frame, a colour-indexed frame).
-ui::CStaticImage::CStaticImage(const PixelRect* place, std::uint32_t picture) : CStaticControl(place), image(picture) {}
-ui::CStaticFrame::CStaticFrame(const PixelRect* place, std::uint32_t gfxFile, std::uint32_t gfxFrame)
+ui::CStaticImage::CStaticImage(const PixelRect& place, std::uint32_t picture) : CStaticControl(place), image(picture) {}
+ui::CStaticFrame::CStaticFrame(const PixelRect& place, std::uint32_t gfxFile, std::uint32_t gfxFrame)
     : CStaticControl(place), file(gfxFile), frame(gfxFrame) {}
-ui::CStaticColorIndexedFrame::CStaticColorIndexedFrame(const PixelRect* place, std::uint32_t gfxFile,
+ui::CStaticColorIndexedFrame::CStaticColorIndexedFrame(const PixelRect& place, std::uint32_t gfxFile,
                                                        std::uint32_t gfxFrame, std::uint32_t palette)
     : CStaticControl(place), file(gfxFile), frame(gfxFrame), colour(palette) {}
 
 // A vertical scroll bar was resized: places its arrow buttons at the ends and the track between them.
-std::uint32_t CVScrollBar::OnResized(const PixelRect* rect, const std::int32_t* /*delta*/) {
+std::uint32_t CVScrollBar::OnResized(const PixelRect& rect) {
     const std::int32_t arrow = static_cast<std::int32_t>(kScrollArrowHeight);
-    PlaceMember(buttons[0].button.Element(), rect->left, rect->top, rect->right, rect->top + arrow);
-    PlaceMember(buttons[1].button.Element(), rect->left, rect->bottom - arrow, rect->right, rect->bottom);
+    PlaceMember(buttons[0].button.Element(), rect.left, rect.top, rect.right, rect.top + arrow);
+    PlaceMember(buttons[1].button.Element(), rect.left, rect.bottom - arrow, rect.right, rect.bottom);
     PixelRect& track = this->track;
-    const PixelRect now = *rect;
+    const PixelRect now = rect;
     track.left = now.left;
     track.top = now.top + arrow;
     track.right = now.right;
@@ -153,20 +153,20 @@ std::uint32_t CVScrollBar::OnResized(const PixelRect* rect, const std::int32_t* 
 }
 
 // A dropdown was resized: places its edit field, its button and its (closed) drop list.
-std::uint32_t CDropdown::OnResized(const PixelRect* rect, const std::int32_t* /*delta*/) {
-    PlaceMember(edit.Element(), rect->left, rect->top, rect->right - kDropFieldGap, rect->bottom);
-    PlaceMember(arrow.Element(), rect->right - kDropButtonWidth, rect->top, rect->right, rect->bottom);
-    return PlaceMember(list.Element(), rect->left - kDropListOverhang, rect->bottom + kDropListTop,
-                       rect->right - kDropListRightInset, rect->bottom + kDropListBottom);
+std::uint32_t CDropdown::OnResized(const PixelRect& rect) {
+    PlaceMember(edit.Element(), rect.left, rect.top, rect.right - kDropFieldGap, rect.bottom);
+    PlaceMember(arrow.Element(), rect.right - kDropButtonWidth, rect.top, rect.right, rect.bottom);
+    return PlaceMember(list.Element(), rect.left - kDropListOverhang, rect.bottom + kDropListTop,
+                       rect.right - kDropListRightInset, rect.bottom + kDropListBottom);
 }
 
 // An up-down control was resized: its number field on the left, the up and down buttons stacked on the right.
-std::uint32_t CUpDown::OnResized(const PixelRect* rect, const std::int32_t* /*delta*/) {
-    PlaceMember(&text, rect->left, rect->top, rect->right - kDropButtonWidth, rect->bottom);
-    const std::int32_t upMiddle = (rect->top + rect->bottom) / 2;
-    PlaceMember(up.Element(), rect->right - kDropButtonWidth, rect->top, rect->right, upMiddle);
-    const std::int32_t downMiddle = (rect->top + rect->bottom) / 2;
-    return PlaceMember(down.Element(), rect->right - kDropButtonWidth, downMiddle, rect->right, rect->bottom);
+std::uint32_t CUpDown::OnResized(const PixelRect& rect) {
+    PlaceMember(&text, rect.left, rect.top, rect.right - kDropButtonWidth, rect.bottom);
+    const std::int32_t upMiddle = (rect.top + rect.bottom) / 2;
+    PlaceMember(up.Element(), rect.right - kDropButtonWidth, rect.top, rect.right, upMiddle);
+    const std::int32_t downMiddle = (rect.top + rect.bottom) / 2;
+    return PlaceMember(down.Element(), rect.right - kDropButtonWidth, downMiddle, rect.right, rect.bottom);
 }
 
 // Releases the text; ~CControl follows.
@@ -174,31 +174,24 @@ std::uint32_t CUpDown::OnResized(const PixelRect* rect, const std::int32_t* /*de
 ui::CEditControl::~CEditControl() noexcept(false) = default;
 
 // Draws a list view: its frame, header, border and the visible rows (clipped to the client area).
-std::uint32_t ui::CListView::Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) {
-    const auto* clip = a;
+std::uint32_t ui::CListView::Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) {
     Element()->CScreenElement::Draw(surface, clip, b);
     if (headers_shown != 0) {
         header_group.Element()->DrawClipped(surface, clip);
     }
     if (scroll_bar_shown != 0) {
-        const PixelRect* const frame = scroll_bar.Element()->Rect();
-        PixelRect inside;
-        const PixelRect* const part = Element()->IntersectRects(&inside, frame, clip);
-        scroll_bar.Element()->DrawClipped(surface, part);
+        scroll_bar.Element()->DrawClipped(surface, Overlap(scroll_bar.Element()->rect, clip));
     }
-    PixelRect client;
-    const PixelRect rows = *this->Element()->IntersectRects(&client, &this->client, clip);
-    return CScreenGroup::Draw(surface, &rows, b);
+    return CScreenGroup::Draw(surface, Overlap(client, clip), b);
 }
 
 // Fills a list view's background: the rows group's, then the client area in the list's colour (nothing for a
 // transparent list).
-std::uint32_t ui::CListView::FillBackground(framework::CSurface* surface, const PixelRect* rect) {
+std::uint32_t ui::CListView::FillBackground(framework::CSurface* surface, const PixelRect& rect) {
     if (Element()->flag1f != 0) {
         return 0;
     }
-    PixelRect client;
-    const PixelRect area = *this->Element()->IntersectRects(&client, &this->client, rect);
+    const PixelRect area = Overlap(client, rect);
     CScreenGroup::FillBackground(surface, rect);
     BltFx fx;
     fx.size = sizeof(BltFx);

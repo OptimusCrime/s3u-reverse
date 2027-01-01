@@ -32,8 +32,8 @@ namespace s3re::game {
 // CLogonDialog: name and password for the lobby.
 struct CLogonDialog : ui::CDialog {
     CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                 std::uint32_t unknown, std::uint32_t fillIn, const std::string* nameText,
-                 const std::string* passwordText, std::uint32_t remember);  // 0x438d70
+                 std::uint32_t unknown, std::uint32_t fillIn, const std::string& nameText,
+                 const std::string& passwordText, std::uint32_t remember);  // 0x438d70
     ~CLogonDialog() noexcept(false) override;                               // 0x44f340
 
     s3re::game::MenuSharedData* shared;           // 0x00c0
@@ -67,7 +67,7 @@ struct CLogonDialog : ui::CDialog {
 // CLogonStatusDialog: "connecting ..."; logs on step by step.
 struct CLogonStatusDialog : ui::CDialog {
     CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                       const std::string* nameText, const std::string* passwordText, std::uint32_t newPlayer,
+                       const std::string& nameText, const std::string& passwordText, std::uint32_t newPlayer,
                        std::uint32_t rememberLogin);  // 0x43a5a0
     ~CLogonStatusDialog() noexcept(false) override;   // 0x44f780
 
@@ -133,7 +133,7 @@ struct CCreatePlayerDialog : ui::CDialog {
 
     std::uint32_t GetTexts(std::string* name, std::string* password);
     void OnConfirm(ui::CScreenElement* arg1);
-    void SetNameText(const std::string* text);
+    void SetNameText(const std::string& text);
 };
 
 // CCreateGroupDialog: a new room.

@@ -19,7 +19,7 @@ inline std::uint32_t ShowTextMessage(gfx::CGraphicsData* graphics, menus::CDrawT
                                      std::uint32_t buttons = kMessageBoxOk) {
     const char* const text = graphics->TextAddress(textId, kAnyRace);
     const std::string message = text != nullptr ? std::string(text) : std::string();
-    return drawThread->ShowMessageBox(&message, buttons);
+    return drawThread->ShowMessageBox(message, buttons);
 }
 
 }  // namespace s3re::game::ui::message

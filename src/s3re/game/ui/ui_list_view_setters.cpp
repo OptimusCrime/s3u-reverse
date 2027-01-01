@@ -60,7 +60,7 @@ std::uint32_t IsStaticColumn(ui::CListView* self, std::uint32_t column) {
 }  // namespace
 
 // Sets the text of a list view cell (a text button, an edit field or a text label, by the column's type).
-void ui::CListView::SetCellText(std::uint32_t line, std::uint32_t column, const std::string* text) {
+void ui::CListView::SetCellText(std::uint32_t line, std::uint32_t column, const std::string& text) {
     const std::uint32_t key = CellKey(line, column);
     if (ColumnAt(this, column).type == kTextImageButtonColumn) {
         CellAs<ui::CTextButton>(this, key)->SetText(text);
@@ -71,7 +71,7 @@ void ui::CListView::SetCellText(std::uint32_t line, std::uint32_t column, const 
         return;
     }
     auto* label = CellAs<ui::CStaticText>(this, key);
-    std::string copy = *text;
+    std::string copy = text;
     CStaticText_SetText(label, copy);
 }
 
@@ -157,7 +157,7 @@ std::uint32_t ui::CListView::LayoutCells() {
         for (std::uint32_t column = 0; column < columns.size(); ++column) {
             rect.left = ColumnAt(this, column).x;
             rect.right = ColumnAt(this, column).width + ColumnAt(this, column).x;
-            LookUpCell(this, CellKey(line, column))->SetRect(&rect);
+            LookUpCell(this, CellKey(line, column))->SetRect(rect);
         }
     }
     return lines.size();

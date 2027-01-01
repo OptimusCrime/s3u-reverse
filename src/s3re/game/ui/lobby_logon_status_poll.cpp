@@ -81,7 +81,7 @@ const char* Text(CLogonStatusDialog* self, std::uint32_t id) {
 // A message box with text `id`. Returns the answer.
 std::uint32_t ShowMessage(CLogonStatusDialog* self, std::uint32_t id, std::uint32_t kind) {
     const std::string message = OrEmpty(Text(self, id));
-    return self->draw_thread->ShowMessageBox(&message, kind);
+    return self->draw_thread->ShowMessageBox(message, kind);
 }
 
 // The status text shows text `id` (a string by value).

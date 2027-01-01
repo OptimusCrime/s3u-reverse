@@ -6,6 +6,7 @@
 #include "system/c_library.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
+#include "game/strings.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
@@ -54,16 +55,6 @@ constexpr Campaign kCampaigns[] = {
     {60, 0x9015b, 48}, {72, 0x9015c, 60},                     // Amazon, 3 Gods
 };
 
-// Passes `text` to `use`.
-template <typename Use>
-void WithInlineString(const char* text, Use use) {
-    std::string s;
-    if (text != nullptr) {
-        s = text;
-    }
-    use(&s);
-}
-
 using fileformats::SaveHeaderChunk;
 
 const SaveHeaderChunk& Header(CLoadGameDialog* self, std::uint32_t i) {
@@ -71,22 +62,22 @@ const SaveHeaderChunk& Header(CLoadGameDialog* self, std::uint32_t i) {
 }
 
 // One save file: its header chunk and its name kept when the version fits.
-void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const std::string* folder, const char* fileName) {
-    const std::string path = *folder + fileName;
+void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const std::string& folder, const char* fileName) {
+    const std::string path = folder + fileName;
     mapFile->Open(&path, kOpenMode);
     const auto* const chunk = static_cast<const SaveHeaderChunk*>(mapFile->GetChunk(kHeaderChunk, 0u));
     if (chunk != nullptr) {
         const std::int32_t version = chunk->version;
         if (version >= kMinimumVersion && version <= g_versionNumber.get()) {
             self->chunks.Append(*chunk);
-            WithInlineString(fileName, [&](const std::string* name) { self->names.Append(*name); });
+            self->names.Append(fileName);
         }
     }
     mapFile->Close();
 }
 
 void SetCell(CLoadGameDialog* self, std::uint32_t row, std::uint32_t column, const char* text) {
-    WithInlineString(text, [&](std::string* cell) { self->list.SetCellText(row, column, cell); });
+    self->list.SetCellText(row, column, OrEmpty(text));
 }
 
 // Cell 1's mission label into `buffer` (unchanged from mission 72 on).
@@ -137,7 +128,7 @@ void CLoadGameDialog::FillSaveGameList() {
     void* const search = FindFirst(patternText, &found);
     if (search != NoFile()) {
         do {
-            ReadSave(this, &mapFile, &folder, found.name);
+            ReadSave(this, &mapFile, folder, found.name);
         } while (FindNextFileLike(search, &found));
         FindEnd(search);
     }

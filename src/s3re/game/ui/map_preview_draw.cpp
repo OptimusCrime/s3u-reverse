@@ -65,7 +65,7 @@ S3RE_METHOD(0x00484260, CMapSelectDialog::Draw);
 S3RE_METHOD(0x0047a0c0, CBriefingDialog::Draw);
 
 // Draws the map selection dialog and, for a chosen map, its preview picture as a diamond next to the list.
-std::uint32_t CMapSelectDialog::Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) {
+std::uint32_t CMapSelectDialog::Draw(framework::CSurface* surface, const PixelRect& a, const PixelRect& b) {
     PixelRect rect = ScaledRect(kMapSelectRect);
     CScreenGroup::Draw(surface, a, b);
     const auto tab = static_cast<std::uint32_t>(map_type);
@@ -89,7 +89,7 @@ std::uint32_t CMapSelectDialog::Draw(framework::CSurface* surface, const PixelRe
 }
 
 // Draws the mission briefing dialog with a small preview picture of the mission's map (black when the map has none).
-std::uint32_t CBriefingDialog::Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) {
+std::uint32_t CBriefingDialog::Draw(framework::CSurface* surface, const PixelRect& a, const PixelRect& b) {
     PixelRect rect = ScaledRect(kBriefingRect);
     CScreenGroup::Draw(surface, a, b);
     auto* mapFile = g_gameSettings.get().GetMapFile();

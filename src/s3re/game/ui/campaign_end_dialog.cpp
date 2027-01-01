@@ -23,7 +23,7 @@ constexpr PixelRect kScreen{0, 0, 800, 600};
 CCampaignEndDialog::CCampaignEndDialog(gfx::CGraphicsData* /*graphicsData*/, menus::CDrawThread* /*drawThread*/,
                                        std::int32_t pictureNumber)
     : CDialog(kScreen, gfx::GfxDword{}),
-      picture(&kScreen, static_cast<std::uint32_t>(g_campaignEndPictures.get()[pictureNumber / kPictureStep])),
+      picture(kScreen, static_cast<std::uint32_t>(g_campaignEndPictures.get()[pictureNumber / kPictureStep])),
       close_button(kScreen, 0) {
     close_button.command_id = kCloseResult;
     SetCancelButton(&close_button);

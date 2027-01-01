@@ -112,7 +112,7 @@ void OpenGraphicsData() {
     format.green_mask = 0x07e0;
     format.blue_mask = 0x001f;
     auto* const graphics = new gfx::CGraphicsData();
-    graphics->Open(&format, &g_gameFolder.get(), g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
+    graphics->Open(&format, g_gameFolder.get(), g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
     g_gfxData = graphics;
     graphics->SetLanguage(0);
     g_soundData = new sound::CSoundData();
@@ -130,7 +130,7 @@ bool ChooseGame(const char* commandLine) {
     const std::string save = ProgramSetting("S3RE_LOAD_SAVE");
     if (!save.empty()) {
         const std::string& name = save;
-        const std::uint32_t failed = g_gameSettings->LoadSaveGame(&name, 0);
+        const std::uint32_t failed = g_gameSettings->LoadSaveGame(name, 0);
         S3RE_LOG("simulate: savegame %s: %s", save.c_str(), failed == 0 ? "loaded" : "can't be loaded");
         return failed == 0;
     }

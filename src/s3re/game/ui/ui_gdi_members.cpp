@@ -71,27 +71,24 @@ std::uint32_t PackColour(std::uint32_t rgb, bool rgb565) {
 }  // namespace
 
 // Draws a static image control: blits its surface to the screen surface at the control's position.
-std::uint32_t ui::CStaticSurface::Draw(framework::CSurface* surface, const PixelRect* /*rectA*/,
-                                       const PixelRect* /*rectB*/) {
-    ui::CScreenElement* const element = this;
-    const std::uint32_t y = element->Rect()->top;
-    const std::uint32_t x = element->Rect()->left;
-    return surface->DDBltFast(x, y, this->surface.get(), nullptr, 0);
+std::uint32_t ui::CStaticSurface::Draw(framework::CSurface* surface, const PixelRect& /*rectA*/,
+                                       const PixelRect& /*rectB*/) {
+    return surface->DDBltFast(rect.left, rect.top, this->surface.get(), nullptr, 0);
 }
 
 // Fills a text view's background in its colour (nothing for a transparent one), after its children's group.
-std::uint32_t ui::CTextView::FillBackground(framework::CSurface* surface, const PixelRect* rect) {
+std::uint32_t ui::CTextView::FillBackground(framework::CSurface* surface, const PixelRect& rect) {
     if (Element()->flag1f != 0) {
         return Element()->flag1f;
     }
     PixelRect area;
-    Intersect(&area, *rect, client);
+    Intersect(&area, rect, client);
     CScreenGroup::FillBackground(surface, rect);
     return ColourFill(surface, &area, background_colour);
 }
 
 // Fills a list box's background in its colour; a transparent list box is filled anyway when it is a dropdown's list.
-std::uint32_t ui::CListBox::FillBackground(framework::CSurface* surface, const PixelRect* rect) {
+std::uint32_t ui::CListBox::FillBackground(framework::CSurface* surface, const PixelRect& rect) {
     const ui::CScreenElement* const element = Element();
     bool inDropdown = false;
     if (element->parent != nullptr) {
@@ -101,13 +98,13 @@ std::uint32_t ui::CListBox::FillBackground(framework::CSurface* surface, const P
         return 0;
     }
     PixelRect area;
-    Intersect(&area, *rect, text_rect);
+    Intersect(&area, rect, text_rect);
     CScreenGroup::FillBackground(surface, rect);
     return ColourFill(surface, &area, background_colour);
 }
 
 // Draws a progress bar: the background, the filled part for the current value, then its children.
-std::uint32_t ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) {
+std::uint32_t ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) {
     PixelRect box = Element()->rect;
     ScreenPixelFormat format;
     Dialog_PixelFormat(&format);
@@ -120,7 +117,7 @@ std::uint32_t ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRe
     box.top += 1;
     box.right -= 2;
     box.bottom -= 1;
-    Intersect(&box, box, *clip);
+    Intersect(&box, box, clip);
     if (box.right - box.left > 0) {
         fx.size = sizeof(BltFx);
         fx.fill_colour = background;
@@ -136,7 +133,7 @@ std::uint32_t ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRe
         const auto scaled = static_cast<std::int32_t>(static_cast<std::uint32_t>(box.right - box.left) * value);
         box.right = box.left + scaled / maximum;
     }
-    Intersect(&box, box, *clip);
+    Intersect(&box, box, clip);
     if (box.right - box.left > 0) {
         fx.size = sizeof(BltFx);
         fx.fill_colour = bar;
@@ -155,7 +152,7 @@ void ui::CControl::ShowTooltip() {
         return;
     }
     auto* const screen = Element()->GetScreen();
-    const PixelRect screenRect = *screen->Element()->Rect();
+    const PixelRect screenRect = screen->Element()->rect;
 
     // Measure the text on the screen surface's DC.
     framework::CSurface* surface = Dialog_Surface();
@@ -184,7 +181,7 @@ void ui::CControl::ShowTooltip() {
     }
     const PixelRect box{x, y, x + width, y + size.height};
 
-    tooltip = std::make_unique<ui::CStaticText>(&box, &tooltip_text, kTooltipTextFont);
+    tooltip = std::make_unique<ui::CStaticText>(box, tooltip_text, kTooltipTextFont);
     tooltip->SetFontType(kTooltipStyle);
     auto* const root = Element()->GetScreen();
     root->AddChild(tooltip.get());
