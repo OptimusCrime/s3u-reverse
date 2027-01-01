@@ -47,7 +47,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/except.h"
-#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -157,12 +156,6 @@ S3RE_METHOD(0x00601810, framework::CLMMessageBlock::GetMessages);
 // blocks.
 // ===========================================================================
 
-namespace {
-
-using lobby_protocol::MessageBlockPair;  // the dictionary's key/value pair
-
-}  // namespace
-
 // Purpose: Keeps the messages of a received block from `index` on as a
 // block of their own, stored under its first message number until the
 // messages before it have arrived (probably: an out-of-order block).
@@ -173,11 +166,7 @@ void lobby_protocol::PlayerProtocol::HoldBackMessagesFrom(s3re::game::framework:
     for (std::uint32_t i = index; i < messages.size(); ++i) {
         held.AppendMessage(&messages[i]);
     }
-    MessageBlockPair pair;
-    pair.key = held.FirstMessageId();
-    ::new (pair.value.get()) framework::CLMMessageBlock(held);
-    blocks.Plain()->BaseInsert(&pair);
-    pair.value->Destroy();
+    blocks.Insert(held.FirstMessageId(), held);
     pendingBlocks = held.FirstMessageId();
 }
 

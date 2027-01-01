@@ -47,8 +47,6 @@
 #include "game/net/net_session_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "watcom/skip_list.h"
-#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -63,9 +61,6 @@ void* ReturnThis(void* self);  // 0x5b6c20
 namespace s3re::game {
 
 namespace {
-
-constexpr std::uint32_t kSkipListProbability = 3;
-constexpr std::uint32_t kSkipListLevels = 8;
 
 // The members of CNetSession the two functions touch.
 
@@ -84,11 +79,7 @@ S3RE_METHOD(0x00470170, net::NetSession::CloseSession);
 
 // Purpose: builds the game's network session object (the DirectPlay
 // session with the game's GUID, its player names and the sync table).
-net::NetSession::NetSession()
-    : CGameNetSession(&g_applicationGuid.get()), sync_list(kSkipListProbability, kSkipListLevels) {
-    ResetPlayerFields(this);
-    *sync_list.last.Value() = SyncInfo{};
-}
+net::NetSession::NetSession() : CGameNetSession(&g_applicationGuid.get()) { ResetPlayerFields(this); }
 
 namespace {}  // namespace
 

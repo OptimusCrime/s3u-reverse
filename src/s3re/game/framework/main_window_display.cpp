@@ -47,7 +47,6 @@
 #include "system/windowing.h"
 #include "game/call.h"
 #include "game/debug_log.h"
-#include "watcom/skip_list.h"
 
 #include <cstdarg>
 #include <cstdint>

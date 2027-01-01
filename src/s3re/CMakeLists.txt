@@ -54,12 +54,6 @@ set(S3RE_SOURCES
     # watcom/: Watcom container library code
     watcom/isv_slist.cpp
     watcom/lobby_containers.cpp
-    watcom/list_iterators.cpp
-    watcom/skiplist_base.cpp
-    watcom/skiplist_dicts.cpp
-    watcom/skiplist_nodes.cpp
-    watcom/skiplist_nodes2.cpp
-    watcom/skiplist_ops.cpp
 
 
     # tooling/: launcher features: --fast, --random-map, --load-save, --lobby-*, --exit-after-seconds, --windowed
@@ -608,7 +602,6 @@ set(S3RE_SOURCES
     game/net/menu_net_thread_enter.cpp
     game/net/menu_net_thread_leave.cpp
     game/net/net_help_types.cpp
-    game/net/protocol_lists.cpp
     game/net/protocol_messages.cpp
     game/net/protocol_players.cpp
     game/net/protocol_index.cpp

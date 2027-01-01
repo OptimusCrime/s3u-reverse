@@ -3,13 +3,10 @@
 // which holds every player's connection, and Lobby::priv::CPlayerProtocol,
 // one player's connection. Constructors: protocol_lifetime.cpp.
 
+#include "containers/dictionary.h"
 #include "containers/vector.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/message_handler.h"
-#include "watcom/skip_list.h"
-#include "game/net/skip_list_pair.h"
-#include "watcom/skip_list_nodes.h"
-#include "watcom/value_skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -18,18 +15,8 @@ namespace s3re::game::lobby_protocol {
 
 using MessageVector = containers::Vector<framework::CLMGeneric>;
 using IdVector = containers::SortedVector<unsigned>;
-using CountDict = watcom::WCValSkipListDict<unsigned, int>;
-using MessageBlockDict = watcom::WCValSkipListDict<unsigned, framework::CLMMessageBlock>;
-using BlockIterator = watcom::WCValSkipListDictIter<unsigned, framework::CLMMessageBlock>;
-
-// A MessageBlockDict as the plain struct, for its hooked copy constructor and
-// destructor (watcom/skiplist_nodes2.cpp, skiplist_dicts.cpp).
-struct BlockDict : watcom::SkipListDict<msvc6::ObjectBytes<framework::CLMMessageBlock>> {};
-
-// Its elements: a message block under its first message id.
-using MessageBlockPair = MessageBlockDict::Pair;
-
-using net::PairOf;
+// Message blocks under their first message id.
+using MessageBlocks = containers::Dictionary<std::uint32_t, framework::CLMMessageBlock>;
 
 // A time or a time span in ms, with members of its own (0x609900,
 // 0x604410, 0x609910, 0x609c30; protocol_players.cpp).
@@ -58,18 +45,18 @@ struct PlayerProtocol {
     PlayerProtocol& operator=(const PlayerProtocol&) = delete;
     virtual ~PlayerProtocol() noexcept(false);  // slot 0 (0x603f00); 0x604120
     // (the vptr)                        // +0x000
-    MessageVector sendQueue;             // +0x004 (length at +0x18)
-    MessageBlockDict sentBlocks;         // +0x020 sent, not acknowledged
-    CountDict sends;                     // +0x0c0 how often each block was sent
-    IdVector acknowledgedAhead;          // +0x140 ids acknowledged ahead of +0x198
-    IdVector receivedAhead;              // +0x15c ids received ahead of sequence
+    MessageVector sendQueue;                                    // +0x004 (length at +0x18)
+    MessageBlocks sentBlocks;                                   // +0x020 sent, not acknowledged
+    containers::Dictionary<std::uint32_t, std::int32_t> sends;  // +0x0c0 how often each block was sent
+    IdVector acknowledgedAhead;                                 // +0x140 ids acknowledged ahead of +0x198
+    IdVector receivedAhead;                                     // +0x15c ids received ahead of sequence
     IdVector pending;                    // +0x178 the ids waiting for an acknowledgement (length +0x18c)
     std::uint32_t nextReceived;          // +0x194 the last id received in sequence
     std::uint32_t acknowledgedInOrder;   // +0x198 the last id of ours acknowledged in sequence
     std::uint32_t acknowledged;          // +0x19c
     std::uint8_t closeRequested;         // +0x1a0 set by ReceiveBlock's flag
     std::uint8_t unknown1a1[3];          // +0x1a1
-    MessageBlockDict blocks;             // +0x1a4 received ahead of their turn, held back
+    MessageBlocks blocks;                // +0x1a4 received ahead of their turn, held back
     std::uint32_t pendingBlocks;         // +0x244 the highest id of a block held back
     TimeStamp sinceStamp;                // +0x248
     std::uint32_t unk24c;                // +0x24c

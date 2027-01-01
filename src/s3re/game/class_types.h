@@ -11,11 +11,9 @@
 // SECURITY_ATTRIBUTES (<windows.h>'s struct tag).
 
 namespace s3re::watcom {
-struct StringKeyVal;
 struct IsvSList;
 struct IsvSListIter;
 struct SLink;
-struct SkipNonTempBase;
 }  // namespace s3re::watcom
 
 namespace s3re::game {

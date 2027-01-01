@@ -56,7 +56,6 @@
 //   EH states: the new blocks of CRequestType / CExecuteType / the pair
 //   are deleted when their constructors throw (as ours).
 
-#include "watcom/skip_list.h"
 #include "game/net/event_file_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -64,7 +63,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/error_hook.h"
 #include "game/framework/virtuals.h"
 #include "game/net/net_help_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -111,10 +109,6 @@ constexpr std::size_t kPacketStep = 6;  // unaligned dword
     Win32_ThrowOutOfMemory(what.c_str(), texts::kNetCppFile.c_str(), line);
     S3RE_UNREACHABLE();
 }
-
-// The list of the commands for `step` (the skip list's entry, which lies
-// right before its node; found or inserted).
-net::ExecuteTypes* StepList(net::NetThread* view, std::uint32_t step) { return view->execute_types.ValueOf(step); }
 
 std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
     std::uint32_t step;
@@ -186,8 +180,7 @@ std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t*
     std::uint8_t* const command = NewCommandBlock(packet);
     auto* const message = new net::CExecuteType{command, packet[kPacketSender], packet[kPacketSequence]};
 
-    const net::ExecuteTypes* const list = StepList(view, ExecuteStepOf(packet));
-    if (list->Contains(message)) {
+    if (view->execute_types.ValueOf(ExecuteStepOf(packet)).Contains(message)) {
         if (message != nullptr) {
             CExecuteType_Destroy(message);
             msvc6::GameOperatorDelete(message);
@@ -209,7 +202,7 @@ std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t*
         self->event_file->WriteEvent(packet);
     }
 
-    StepList(view, ExecuteStepOf(packet))->Insert(message);
+    view->execute_types.ValueOf(ExecuteStepOf(packet)).Insert(message);
 
     auto* const acknowledge = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(kAcknowledgeBytes));
     if (acknowledge == nullptr) {

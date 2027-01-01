@@ -64,7 +64,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "system/clock.h"
-#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -102,7 +101,6 @@ std::int32_t State(lobby_protocol::PlayerProtocol* self) { return Player(self)->
 lobby_protocol::TimeStamp* Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self);
 std::uint32_t Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self, std::uint32_t t);
 std::uint32_t Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, std::uint32_t t);
-void Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self, const std::uint32_t* key);
 s3re::watcom::SLink* WCIsvSListBase_Find(s3re::watcom::IsvSList* self, std::uint32_t index);
 
 // --- a time stamp -------------------------------------------------------------
@@ -274,22 +272,6 @@ S3RE_METHOD(0x00608f70, lobby_protocol::LobbyProtocol::GetPlayerCount);
 std::uint32_t lobby_protocol::LobbyProtocol::GetPlayerCount() { return players.size(); }
 
 // --- container wrappers ---------------------------------------------------------
-
-S3RE_FUNCTION(0x00609c10, Lobby_RemoveKey_609c10);
-
-// Purpose: Removes a key from one of the protocol's skip lists (the key is
-// kept in the list object for the call).
-void Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self, const std::uint32_t* key) {
-    self->last.key = *key;
-    self->Plain()->BaseRemove(&self->last.key);
-}
-
-// Purpose: The same for a dictionary of message blocks (the linker merged
-// the two).
-void Lobby_MessageBlockDict_RemoveKey(lobby_protocol::MessageBlockDict* self, const std::uint32_t* key) {
-    self->last.key = *key;
-    self->Plain()->BaseRemove(&self->last.key);
-}
 
 S3RE_FUNCTION(0x0060b4e0, WCIsvSListBase_Find);
 

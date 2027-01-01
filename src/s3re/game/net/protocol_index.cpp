@@ -63,7 +63,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -102,18 +101,12 @@ PlayerIndex* FindEntry(PlayerIndexVector* players, lobby::SocketAddress* key) {
 
 }  // namespace
 
-std::uint32_t Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* self, const std::uint32_t* key,
-                                            s3re::game::framework::CLMMessageBlock* value);
-framework::CLMMessageBlock Lobby_MessageBlockIterator_Value(const watcom::SkipListIterBase* iterator);
-
 S3RE_METHOD(0x00608ee0, lobby_protocol::LobbyProtocol::HasPlayer);
 S3RE_METHOD(0x00608f80, lobby_protocol::LobbyProtocol::GetPlayerKeyAt);
 S3RE_METHOD(0x00609010, lobby_protocol::LobbyProtocol::GetPlayer);
 S3RE_METHOD(0x00608a80, lobby_protocol::LobbyProtocol::OpenPlayer);
 S3RE_METHOD(0x00608c90, lobby_protocol::LobbyProtocol::AnswerPlayer);
 S3RE_METHOD(0x00605d90, lobby_protocol::PlayerProtocol::AcknowledgeUpTo);
-S3RE_FUNCTION(0x00609b10, Lobby_MessageBlockDict_Insert);
-S3RE_FUNCTION(0x0060acf0, Lobby_MessageBlockIterator_Value);
 
 // Purpose: Whether the lobby protocol has a player with this key.
 std::uint32_t lobby_protocol::LobbyProtocol::HasPlayer(s3re::game::lobby::SocketAddress* key) {
@@ -174,27 +167,6 @@ void lobby_protocol::PlayerProtocol::AcknowledgeUpTo(std::uint32_t value) {
         pending.RemoveAt(0);
     }
     player->acknowledged = value;
-}
-
-// Purpose: Inserts a message block under a key into one of the protocol's
-// skip-list dictionaries; whether it was inserted.
-std::uint32_t Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* self, const std::uint32_t* key,
-                                            s3re::game::framework::CLMMessageBlock* value) {
-    lobby_protocol::MessageBlockPair element;
-    element.key = *key;
-    element.value->Copy(value);
-    const watcom::SkipLinks* const inserted = self->Plain()->BaseInsert(&element);
-    element.value->Destroy();
-    return inserted != nullptr ? 1 : 0;
-}
-
-// Purpose: The current value of a message-block dictionary iterator (an
-// empty block when there is none), copied into `result`.
-framework::CLMMessageBlock Lobby_MessageBlockIterator_Value(const watcom::SkipListIterBase* iterator) {
-    if (iterator->current == nullptr) {
-        return framework::CLMMessageBlock(nullptr, 0);
-    }
-    return *watcom::SkipNode<lobby_protocol::MessageBlockPair>::Of(iterator->current)->pair.Value();
 }
 
 }  // namespace s3re::game

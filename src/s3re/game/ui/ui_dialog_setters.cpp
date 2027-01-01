@@ -105,7 +105,6 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "registration.h"
-#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>

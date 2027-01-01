@@ -35,7 +35,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "watcom/skip_list.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 
@@ -67,11 +66,9 @@ const GameText* const kStatTexts[kStatCounters] = {
 
 using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 
-// The dictionary's entries: each one's vector of execute types (a copy)
-// has its pointees destroyed and freed.
+// The execute types of every step.
 void DeleteExecuteTypes(NetThread* thread) {
-    for (net::ExecuteTypesIterator walk(thread->execute_types); ++walk != 0;) {
-        const net::ExecuteTypes& types = *walk.Entry().Value();
+    for (const auto& [step, types] : thread->execute_types) {
         for (const net::CExecuteType* const type : types) {
             delete type;
         }

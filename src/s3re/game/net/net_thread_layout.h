@@ -5,13 +5,10 @@
 // our code uses (net_small.cpp, net_thread_step.cpp). Moved out of
 // net_small.cpp in wip/net-r15.
 
+#include "containers/dictionary.h"
 #include "containers/vector.h"
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
-#include "game/net/skip_list_pair.h"
-#include "watcom/skip_list.h"
-#include "watcom/skip_list_nodes.h"
-#include "watcom/value_skip_list.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -33,12 +30,8 @@ struct NetSession;
 struct NewHostMessage;
 struct PingInfoMessage;
 
-// The commands of one ExecuteStep, and all of them by step:
-// WCValSkipListDict<unsigned long, WCPtrSortedVector<CExecuteType>>.
+// The commands of one ExecuteStep.
 using ExecuteTypes = containers::SortedPointerVector<CExecuteType>;
-using ExecuteTypesDict = watcom::WCValSkipListDict<std::uint32_t, ExecuteTypes>;
-using ExecuteTypesPair = ExecuteTypesDict::Pair;
-using ExecuteTypesIterator = watcom::WCValSkipListDictIter<std::uint32_t, ExecuteTypes>;
 using RequestVector = containers::PointerVector<CRequestType>;
 using AnnounceVector = containers::SortedPointerVector<CAnnounceType>;
 using AcknowledgeVector = containers::PointerVector<CAcknowledgeType>;
@@ -93,13 +86,12 @@ struct NetThread : NetThreadBase {
     std::uint8_t is_host;  // +0xa4 we are the host (the log's "time server"): requests are handled locally,
                            //       PostStatus sends 0 / 0 (was status_zero)
     std::uint8_t unk0a5[3];
-    std::uint32_t host_index;        // +0xa8 the host's index (-1: none); PostStatus reports it (was status_player)
-    framework::CWaitableBag waits;   // +0xac what Step waits for
-    ExecuteTypesDict execute_types;  // +0xc8 the commands per ExecuteStep (last.key at +0x140: the key it is searched
-                                     //       with)
-    RequestVector outgoing;          // +0x160 CRequestType*: requests to send, our announces not seen back yet
-    RequestVector requests_sorted;   // +0x17c
-    AnnounceVector pending;          // +0x198 sent, not yet acknowledged by everyone
+    std::uint32_t host_index;       // +0xa8 the host's index (-1: none); PostStatus reports it (was status_player)
+    framework::CWaitableBag waits;  // +0xac what Step waits for
+    containers::Dictionary<std::uint32_t, ExecuteTypes> execute_types;  // +0xc8 the commands per ExecuteStep
+    RequestVector outgoing;                // +0x160 CRequestType*: requests to send, our announces not seen back yet
+    RequestVector requests_sorted;         // +0x17c
+    AnnounceVector pending;                // +0x198 sent, not yet acknowledged by everyone
     AcknowledgeVector acknowledge_vector;  // +0x1b4
     std::uint8_t sequence;                 // +0x1d0 of the requests we send (OnLogicRequest counts it up)
     std::uint8_t unk1d1[3];
