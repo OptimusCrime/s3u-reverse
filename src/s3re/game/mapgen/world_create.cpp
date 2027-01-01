@@ -21,6 +21,7 @@
 // 15. FinishTiles: terrain classes 0x00, 0x50, 0x70, 0x80 are blocked.
 // 16. LogBorderErrors again, then BuildRegionsAndAreas.
 
+#include "game/records.h"
 #include "game/world/random.h"
 #include "game/debug_log.h"
 #include "game/enums/objects.h"
@@ -57,11 +58,6 @@ std::int32_t MapSize(CGameData* world) { return static_cast<std::int32_t>(world-
 
 // The symmetry argument of GenerateRandomMap.
 std::uint32_t Symmetry(CGameData* world) { return static_cast<std::uint32_t>(world->random_map_symmetry); }
-
-// Tile (x, y), wrapping (some passes read and write tiles just outside the map).
-Tile& TileAt(CGameData* world, std::int32_t x, std::int32_t y) {
-    return TileAtOffset(world, TileOffset(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)));
-}
 
 std::uint8_t& Height(CGameData* world, std::int32_t x, std::int32_t y) { return TileAt(world, x, y).height; }
 std::uint8_t& Scratch(CGameData* world, std::int32_t x, std::int32_t y) { return TileAt(world, x, y).shade; }

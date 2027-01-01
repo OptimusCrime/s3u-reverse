@@ -57,7 +57,6 @@ constexpr std::uint8_t kConditionOn = 16;
 template <typename... Args>
 void LogDebugString(const GameText& format, Args... args) {
     char text[kTextBytes];
-    using Fn = int (*)(char* buffer, const char* format, ...);
     msvc6::Sprintf(text, format.c_str(), args...);
     TellDebugger(text);
 }
@@ -282,8 +281,6 @@ void ai::AiLandEvaluation::AddArea(std::uint32_t area, std::uint32_t player) {
 
 namespace {
 
-// The work-area finders.
-
 constexpr std::int32_t kComputerControlled = 2;  // Player::active of a computer player
 constexpr std::uint32_t kPendingEvents = 1000;   // the ring's size
 constexpr std::uint32_t kNoPlayer = 0xff;
@@ -316,15 +313,6 @@ std::uint32_t& BuildingTypeWord(AiGridCell* cell, std::uint32_t player, std::uin
 }
 
 void Reevaluate(std::uint32_t x, std::uint32_t y) { CurrentLand()->ReevaluateAroundTile(x, y); }
-
-using WorkAreaFinder = decltype(&AI_FindWoodcutterWorkArea);
-
-// A finder's work area sent as the building's; without one the building's own position goes out.
-void SetWorkAreaWith(WorkAreaFinder finder, const layout::Building* building, std::uint32_t id, std::uint8_t owner,
-                     std::uint16_t x, std::uint16_t y) {
-    const SitePlace place = finder(*building).value_or(SitePlace{x, y});
-    AI_SendSetWorkArea(id, owner, place.x, place.y);
-}
 
 void Refill(AiLandEvaluation* land, std::uint32_t player, std::uint32_t area, B type) {
     land->RefillAreaSiteList(player, area, Value(type));
@@ -492,9 +480,9 @@ void OnWorkerIdle(std::uint32_t id) {
     const std::uint16_t y = building->y;
     Reevaluate(x, y);
     switch (building->art) {
-    case B::Woodcutter: SetWorkAreaWith(&AI_FindWoodcutterWorkArea, building, id, owner, x, y); break;
+    case B::Woodcutter: AI_SendFoundWorkArea(&AI_FindWoodcutterWorkArea, building, id, owner, x, y); break;
     // The farm finder for a stonecutter (quirk kept; FindStonecutterWorkArea is AI::FindStonecutterWorkArea).
-    case B::Stonecutter: SetWorkAreaWith(&AI_FindFarmWorkArea, building, id, owner, x, y); break;
+    case B::Stonecutter: AI_SendFoundWorkArea(&AI_FindFarmWorkArea, building, id, owner, x, y); break;
     case B::CoalMine:
     case B::GoldMine:
     case B::IronMine:

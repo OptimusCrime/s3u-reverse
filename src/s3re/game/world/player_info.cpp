@@ -31,8 +31,6 @@ constexpr std::int32_t kOutcomeUndecided = -1;
 
 const DirkPlayer* SetupOf(std::uint32_t player) { return g_gameSettings->PlayerSetup(player); }
 
-const char* Text(std::uint32_t id) { return g_gfxData.get()->TextAddress(id, kCurrentLanguage); }
-
 // The lobby's name of setup `player`.
 std::string LobbyName(std::uint32_t player) { return SetupOf(player)->Name(); }
 
@@ -42,12 +40,12 @@ void SetName(std::string* name, std::uint32_t player) {
         if ((g_gameSettings->IsMultiplayer() & 0xff) != 0) {
             *name = LobbyName(player);
         } else {
-            *name = OrEmpty(Text(kTextLocalPlayer));
+            *name = OrEmpty(g_gfxData->TextAddress(kTextLocalPlayer));
         }
     } else if (type == kType3) {
         *name = texts::kOpenParenthesisOnly.c_str() + LobbyName(player) + texts::kCloseParenthesis.c_str();
     } else if (type == kTypeComputer) {
-        *name = OrEmpty(Text(kTextComputer));
+        *name = OrEmpty(g_gfxData->TextAddress(kTextComputer));
     }
 }
 

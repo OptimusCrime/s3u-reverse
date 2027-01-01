@@ -48,8 +48,6 @@ constexpr Campaign kCampaigns[] = {
     {40, 0x90120, 32}, {48, 0x90121, 40}, {60, 0x9015b, 48}, {72, 0x9015c, 60},
 };
 
-const char* GameText(std::uint32_t id) { return g_gfxData.get()->TextAddress(id, kCurrentLanguage); }
-
 // The date: the "%c" text without its last three characters, the seconds (0x50b8f0).
 void ReadDate(char* buffer, const SaveHeaderChunk* header, std::string* date) {
     std::strcpy(buffer, msvc6::DateAndTime(header->save_time).c_str());
@@ -63,7 +61,7 @@ void ReadRace(const SaveHeaderChunk* header, std::string* race) {
     if (saved < 0 || saved >= static_cast<std::int32_t>(sizeof(kRaceTexts) / sizeof(kRaceTexts[0]))) {
         return;
     }
-    *race = OrEmpty(GameText(kRaceTexts[saved]));
+    *race = OrEmpty(g_gfxData->TextAddress(kRaceTexts[saved]));
 }
 
 // The map name, the tutorial or the campaign mission (0x50bcd8). Quirk kept: mission 72 or more gets what the buffer
@@ -75,12 +73,12 @@ void ReadLabel(char* buffer, const SaveHeaderChunk* header, std::string* label) 
         return;
     }
     if (mission == kTutorial) {
-        *label = OrEmpty(GameText(kTutorialText));
+        *label = OrEmpty(g_gfxData->TextAddress(kTutorialText));
         return;
     }
     for (const Campaign& campaign : kCampaigns) {
         if (mission < campaign.end) {  // (signed: a negative mission counts as the first campaign's)
-            const char* name = GameText(campaign.text);
+            const char* name = g_gfxData->TextAddress(campaign.text);
             msvc6::Sprintf(buffer, texts::kMissionLabelFormat.c_str(), mission - campaign.first + 1, name);
             break;
         }

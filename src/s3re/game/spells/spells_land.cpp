@@ -9,6 +9,7 @@
 //
 // The effects' delays use the C runtime's rand, not the simulation's generator.
 
+#include "game/records.h"
 #include "game/environment/map_effects.h"
 #include "game/debug_log.h"
 #include "game/enums/objects.h"
@@ -101,11 +102,6 @@ constexpr std::int32_t kSnowChainEndLine = 598;   // 0x256
 bool OnMap(const CGameData* world, std::int32_t x, std::int32_t y) {
     const auto size = static_cast<std::int32_t>(world->map_size);
     return x >= 0 && x < size && y >= 0 && y < size;
-}
-
-// The tile at map (x, y), wrapping (the grid may reach before the map on maps smaller than it).
-Tile& TileAtMap(CGameData* world, std::int32_t x, std::int32_t y) {
-    return TileAtOffset(world, TileOffset(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)));
 }
 
 // rand() % 8 with C's signed remainder (rand() is never negative).
@@ -311,7 +307,7 @@ bool CGameData::TransformTerrainAround(std::uint32_t kind, std::int32_t x, std::
     // 0x548434: the cells; the border never changes.
     for (std::int32_t gx = 0; gx < grid.side; ++gx) {
         for (std::int32_t gy = 0; gy < grid.side; ++gy) {
-            const std::uint8_t terrain = TileAtMap(this, grid.x0 + gx, grid.y0 + gy).terrain;
+            const std::uint8_t terrain = TileAt(this, grid.x0 + gx, grid.y0 + gy).terrain;
             grid.terrain[gx][gy] = terrain;
             const bool border = gx == 0 || gx == grid.side - 1 || gy == 0 || gy == grid.side - 1;
             grid.can_change[gx][gy] = border ? 0 : static_cast<std::uint8_t>(IsTransformableTerrain(kind, terrain));
@@ -334,7 +330,7 @@ bool CGameData::TransformTerrainAround(std::uint32_t kind, std::int32_t x, std::
         for (std::int32_t gy = 0; gy < grid.side; ++gy) {
             const std::int32_t tx = grid.x0 + gx;
             const std::int32_t ty = grid.y0 + gy;
-            Tile& tile = TileAtMap(this, tx, ty);
+            Tile& tile = TileAt(this, tx, ty);
             if (tile.terrain == grid.terrain[gx][gy]) {
                 continue;
             }
@@ -370,7 +366,7 @@ bool CGameData::TransformTerrainAround(std::uint32_t kind, std::int32_t x, std::
             for (std::int32_t gy = 0; gy < grid.side; ++gy) {
                 const std::int32_t tx = grid.x0 + gx;
                 const std::int32_t ty = grid.y0 + gy;
-                if ((TileAtMap(this, tx, ty).flags & layout::kTileBuildingFootprint) != 0) {
+                if ((TileAt(this, tx, ty).flags & layout::kTileBuildingFootprint) != 0) {
                     WearPath(static_cast<std::uint32_t>(tx), static_cast<std::uint32_t>(ty));
                 }
             }

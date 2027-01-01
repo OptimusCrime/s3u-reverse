@@ -5,6 +5,7 @@
 // Ring r starts at (cell x + r, cell y - r) and walks four sides of 2r cells each: -x, +y, +x, -y, visiting each cell
 // before the step. Cells outside the grid are skipped (not by the fishery, which has no bounds test).
 
+#include "game/ai/ai_commands.h"
 #include "game/ai/ai_cell_resources.h"
 #include "game/ai/ai_helpers.h"
 #include "game/ai/ai_map_queries.h"
@@ -238,5 +239,11 @@ std::optional<SitePlace> AI_FindFisheryWorkArea(const layout::Building& building
 }
 
 S3RE_FUNCTION(0x0059b780, AI_FindFisheryWorkArea);
+
+void AI_SendFoundWorkArea(WorkAreaFinder finder, const layout::Building* building, std::uint32_t id, std::uint8_t owner,
+                          std::uint16_t x, std::uint16_t y) {
+    const SitePlace place = finder(*building).value_or(SitePlace{x, y});
+    AI_SendSetWorkArea(id, owner, place.x, place.y);
+}
 
 }  // namespace s3re::game

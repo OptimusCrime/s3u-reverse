@@ -1,5 +1,6 @@
 // Where a map effect is at a given tick, and which effects the view shows.
 
+#include "game/wrapping.h"
 #include "game/graphics/draw_data_layout.h"
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
@@ -20,11 +21,6 @@ namespace {
 constexpr std::int16_t kForever = -1;  // duration of an effect that doesn't expire
 constexpr std::uint32_t kNoGraphic = 0xffffffffu;
 constexpr std::int32_t kVisibleMargin = 30;  // pixels around the view an effect may stick out
-
-// A sum that wraps in 32 bits.
-std::int32_t Plus(std::int32_t a, std::int32_t b) {
-    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b));
-}
 
 }  // namespace
 

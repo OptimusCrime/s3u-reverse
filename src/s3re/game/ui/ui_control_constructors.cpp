@@ -1,7 +1,7 @@
 // Constructors of CDialog, CProgressBar, CUpDown, CListView and CVScrollBar.
 
 #include "game/ui/controls_layout.h"
-#include "game/ui/wrapping.h"
+#include "game/wrapping.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/texts.h"
 #include "game/ui/control_building.h"
@@ -14,9 +14,6 @@
 #include <cstring>
 
 namespace s3re::game {
-
-using ui::Minus;
-using ui::Plus;
 
 namespace {
 

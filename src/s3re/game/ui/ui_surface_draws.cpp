@@ -1,7 +1,7 @@
 // The scroll bar's and the dialog's drawing of GUI images on the locked surface.
 
 #include "game/ui/screen_element.h"
-#include "game/ui/wrapping.h"
+#include "game/wrapping.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
 #include "game/framework/surface_access.h"
@@ -19,9 +19,6 @@
 #include <cstring>
 
 namespace s3re::game {
-
-using ui::Minus;
-using ui::Plus;
 
 namespace {
 

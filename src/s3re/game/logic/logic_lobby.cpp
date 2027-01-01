@@ -32,14 +32,12 @@ constexpr std::uint32_t kPlayers = 20;
 constexpr std::uint8_t kConnectedToLobby = 1;
 constexpr std::uint32_t kMessageBytes = 0x400;
 
-const char* GfxText(std::uint32_t id) { return g_gfxData.get()->TextAddress(id, kCurrentLanguage); }
-
 bool IsLadderGame() { return static_cast<std::uint8_t>(g_gameSettings->Option2A()) != 0; }
 
 // Shows the text `id` in a line of its own, in the player's colour.
 void ShowMessageText(CLogicThread* thread, std::uint32_t id) {
     char buffer[kMessageBytes];
-    msvc6::Sprintf(buffer, GfxText(id));
+    msvc6::Sprintf(buffer, g_gfxData->TextAddress(id));
     const std::string text(buffer);
     const std::u16string wide = NarrowToWideString(text);
     thread->ShowMessage(wide, g_playerColourIndex[thread->world->local_player]);

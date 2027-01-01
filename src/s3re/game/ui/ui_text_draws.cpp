@@ -1,7 +1,7 @@
 // The drawing of the controls' texts. The error checks and the device context's helpers: ui_dialog_gdi.h.
 
 #include "game/ui/controls_layout.h"
-#include "game/ui/wrapping.h"
+#include "game/wrapping.h"
 #include "system/drawing.h"
 #include "system/fonts.h"
 #include "game/ui/screen_element_layout.h"
@@ -13,9 +13,6 @@
 #include <string>
 
 namespace s3re::game {
-
-using ui::Minus;
-using ui::Plus;
 
 namespace {
 

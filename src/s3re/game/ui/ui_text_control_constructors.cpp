@@ -1,7 +1,7 @@
 // Constructors of CStaticSurface, CEditControl, CTextView, CListBox and CDropdown.
 
 #include "game/ui/screen_element.h"
-#include "game/ui/wrapping.h"
+#include "game/wrapping.h"
 #include "game/graphics/direct_draw.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
@@ -32,9 +32,6 @@ struct CScreenElement;
 }  // namespace s3re::game::ui
 
 namespace s3re::game {
-
-using ui::Minus;
-using ui::Plus;
 
 namespace {
 

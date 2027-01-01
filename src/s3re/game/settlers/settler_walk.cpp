@@ -172,12 +172,6 @@ constexpr std::uint32_t kGeologistWorkAnimation = 212;  // 0xd4
 
 bool IsShip(SettlerType type) { return type == SettlerType::Ferry || type == SettlerType::TradeShip; }
 
-// The tile (dx, dy) away from the tile at `offset`.
-Tile& TileNear(CGameData* world, std::uint32_t offset, std::int32_t dx, std::int32_t dy) {
-    return TileAtOffset(
-        world, offset + static_cast<std::uint32_t>(dx) * kTileRowBytes + static_cast<std::uint32_t>(dy) * kTileBytes);
-}
-
 // The six neighbours in direction order 0..5.
 constexpr std::int32_t kSixDx[kDirectionCount] = {1, 1, 0, -1, -1, 0};
 constexpr std::int32_t kSixDy[kDirectionCount] = {0, 1, 1, 0, -1, -1};

@@ -1,7 +1,7 @@
 // A text view's text: replacing it and appending a line.
 
 #include "game/ui/controls_layout.h"
-#include "game/ui/wrapping.h"
+#include "game/wrapping.h"
 #include "game/ui/list_view_access.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
@@ -12,9 +12,6 @@
 #include <string>
 
 namespace s3re::game {
-
-using ui::Minus;
-using ui::Plus;
 
 namespace {
 
