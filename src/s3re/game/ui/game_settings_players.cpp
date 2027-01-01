@@ -26,8 +26,7 @@ using fileformats::SaveChunk;
 
 namespace {
 
-// One record of chunk 0x14 from the local copy of a player setup
-// (0x433673..0x4336c8).
+// One record of chunk 0x14 from the local copy of a player setup.
 void FillSavedPlayer(fileformats::SavedPlayerSetup& record, const DirkPlayer& setup, std::uint32_t index) {
     record.zero = 0;
     record.value10 = static_cast<std::uint8_t>(setup.value10);

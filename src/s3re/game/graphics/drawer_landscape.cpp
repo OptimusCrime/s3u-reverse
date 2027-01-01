@@ -101,7 +101,7 @@ struct Drawing {
     }
 };
 
-// --- 0xff / 0xfe (0x4d30d8..0x4d3408): a race's marker with its player colour.
+// --- 0xff / 0xfe: a race's marker with its player colour.
 void QueueRaceMarker(Drawing& d, std::uint32_t slot, std::uint32_t frame, std::uint32_t shadowRow, std::uint32_t row) {
     const std::uint32_t owner = d.cell->owner;
     const gfx::GfxDword shadowAnimation = d.ShadowAnimation(g_raceAnimations[slot][d.Race(owner)]);
@@ -117,7 +117,7 @@ void QueueRaceMarker(Drawing& d, std::uint32_t slot, std::uint32_t frame, std::u
     d.self->QueueSpriteWithColour(row, d.x, d.ScreenY(), sprite, d.param, layer);
 }
 
-// --- object 0 (0x4d4829..0x4d52cc): the water animations.
+// --- object 0: the water animations.
 // Six time windows of the 0x50 animation: window start, which of the two
 // lengths (12 or 14 frames) it has.
 constexpr std::int32_t kWaterWindowLengths[2] = {12, 14};
@@ -252,7 +252,7 @@ bool In(std::uint32_t type, std::uint32_t first, std::uint32_t last) {
            static_cast<std::int32_t>(type) <= static_cast<std::int32_t>(last);
 }
 
-// The object itself (0x4d30c9..0x4d52cc).
+// The object itself.
 void QueueObject(Drawing& d, std::uint32_t object) {
     if (object == 0xff) {
         QueueRaceMarker(d, kMarkerSlot, d.Phase(1) % 12, d.row, d.Row2() - 1);
@@ -333,7 +333,7 @@ void QueueObject(Drawing& d, std::uint32_t object) {
     }
 }
 
-// --- the tail (0x4d52cc..0x4d5a42).
+// --- the tail.
 constexpr std::int32_t kModePlacing = 4;
 constexpr std::int32_t kModeSelection = 1;
 constexpr std::int32_t kMarkerTypes[] = {0x22, 0x21, 2, 3, 0x1e, 5, 0xe, 0x19, 0x24, 0x18, 0x33};

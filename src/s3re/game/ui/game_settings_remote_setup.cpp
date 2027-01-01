@@ -38,7 +38,7 @@ using GameChunk = fileformats::SaveSetup1AChunk;
 // Chunk 1 of a random map (0x20 bytes, as the map dialog builds it).
 using fileformats::MapInfoChunk;
 
-// A savegame: its file and its chunk 0x1a (0x43249e..0x432787).
+// A savegame: its file and its chunk 0x1a.
 // Returns whether the setup failed.
 bool OpenSavegame(GameSettings* self) {
     char* guidText = nullptr;
@@ -70,7 +70,7 @@ bool OpenSavegame(GameSettings* self) {
     return failed;
 }
 
-// A random map (0x432819..0x4328dd): a memory-only file with
+// A random map: a memory-only file with
 // chunks 1 and 5.
 void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry,
                    std::uint32_t seed) {
@@ -95,7 +95,7 @@ void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t fiel
     self->map_file->AddChunk(kChunkRandomMap, 0, &chunk);
 }
 
-// A map file (0x4328e7..0x432a1b). Returns whether it failed.
+// A map file. Returns whether it failed.
 bool OpenMap(GameSettings* self, std::uint32_t checksum) {
     const std::string path = g_gameFolder.get() + texts::kMapFolder.c_str() + self->map_name;
     self->map_file->Open(&path, fileformats::kOpenRead);
@@ -106,7 +106,7 @@ bool OpenMap(GameSettings* self, std::uint32_t checksum) {
     return false;
 }
 
-// Whether the map name is "\Random" (0x43278c..0x432811).
+// Whether the map name is "\Random".
 bool IsRandomMapName(const GameSettings* self) {
     return self->map_name == std::string(texts::kBackslash.c_str()) + g_randomMapName;
 }
@@ -125,7 +125,6 @@ bool GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a
                                std::uint32_t counter, std::uint32_t savedSeed, std::uint32_t valueC8,
                                std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
     const GameLock locked(&this->lock);
-    // 0x43232a..0x43243a
     DebugLog(texts::kNetRemoteSetupMap, mapName->c_str());
     const std::uint32_t amazonsByte = amazons & 0xff;
     DebugLog(texts::kNetRemoteSetupAmazons, amazonsByte);
@@ -157,7 +156,6 @@ bool GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a
         failed = OpenMap(this, checksum);
     }
 
-    // 0x432a20..0x432a63
     for (auto n = static_cast<std::int32_t>(playerCount); n > 0; --n) {
         player_setups.Append(DirkPlayer());
     }

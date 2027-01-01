@@ -39,7 +39,7 @@ menus::CFTPThread* NewDownloadThread(MenuSharedData* shared) {
     return new menus::CFTPThread(&shared->patch_servers.At(0), shared->patch_files, shared->patch_versions, 0);
 }
 
-// 0x43cc1f..0x43cf77: under the shared data's lock: the log lines and the
+// Under the shared data's lock: the log lines and the
 // FTP thread.
 void StartDownloadLocked(CDownloadDialog* dialog) {
     MenuSharedData* const& shared = dialog->shared;

@@ -1,6 +1,6 @@
 // The side panel's menu 1, the build menu: four pages (data->build_page 1..4) of building pictures in two columns, one list
 // per race (data->build_race), a marker on the chosen item (data->build_item) and, when g_showBuildCosts is set, the costs of
-// the page's twelve buildings (+0xa4 + 4 i, with "+%u" of +0xd4 + 4 i next to them). 0x4badf4..0x4c013e
+// the page's twelve buildings (+0xa4 + 4 i, with "+%u" of +0xd4 + 4 i next to them).
 
 #include "game/graphics/panel_drawer.h"
 
@@ -56,8 +56,7 @@ constexpr BuildPage kBuildPages[kRaces][kPages] = {
         {9, {78, 81, 84, 36, 105, 90, 108, 111, 87}},
     },
 };
-// Race 3's page 1 picture 3 is greyed out in that campaign mission
-// (0x4bfa4c..0x4bfab0).
+// Race 3's page 1 picture 3 is greyed out in that campaign mission.
 constexpr std::int32_t kDimmedRace = 3;
 constexpr std::int32_t kDimmedPage = 1;
 constexpr std::uint32_t kDimmedItem = 3;
@@ -71,21 +70,21 @@ void PanelDrawer::DrawBuildMenu() {
     if (data_->panel_menu != kMenuBuild) {
         return;
     }
-    // The page tabs (0x4bae05..0x4bb02a).
+    // The page tabs.
     const std::int32_t page = data_->build_page;
     Gui(page == 1 ? Img(kPanelGui, 81) : Img(kPanelGui, 69), X(0), Y(12));
     Gui(page == 2 ? Img(kPanelGui, 84) : Img(kPanelGui, 72), X(10), Y(12));
     Gui(page == 3 ? Img(kPanelGui, 87) : Img(kPanelGui, 75), X(20), Y(12));
     Gui(page == 4 ? Img(kPanelGui, 90) : Img(kPanelGui, 78), X(30), Y(12));
 
-    // The marker on the chosen item (0x4bb030..0x4bb0e3): items 1, 2 in
+    // The marker on the chosen item: items 1, 2 in
     // the first row, 3, 4 in the second, ...
     if (data_->build_page != 0 && data_->build_item != 0) {
         const auto item = static_cast<std::uint32_t>(data_->build_item) - 1;
         Gui(Img(kPanelGui, 123), X(20 * (item & 1)), Y((item >> 1) * 12 + 22));
     }
 
-    // The pictures (0x4bb0e9..0x4bfef9).
+    // The pictures.
     for (std::int32_t r = 0; r < kRaces; ++r) {
         for (std::int32_t p = 1; p <= kPages; ++p) {
             if (data_->build_page != p || Race() != r) {
@@ -103,7 +102,7 @@ void PanelDrawer::DrawBuildMenu() {
         }
     }
 
-    // The costs (0x4bfeff..0x4c0138): the even entries left (number at
+    // The costs: the even entries left (number at
     // column 16, row + 12; the extra at cells 12..20, row + 6), the odd
     // ones right (column 36, row + 6; cells 32..40, row).
     const std::int32_t costPage = data_->build_page;

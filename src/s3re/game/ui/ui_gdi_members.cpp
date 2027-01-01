@@ -59,7 +59,7 @@ void ColourFill(framework::CSurface* surface, const PixelRect* area, std::uint32
     surface->DDBlt(area, nullptr, nullptr, kBltColourFill, &fx);
 }
 
-// An RGB colour (red in the low byte) as a 16-bit pixel. 0x423368..0x4233fc
+// An RGB colour (red in the low byte) as a 16-bit pixel.
 std::uint32_t PackColour(std::uint32_t rgb, bool rgb565) {
     const std::uint32_t r = rgb & 0xff, g = (rgb >> 8) & 0xff, b = (rgb >> 16) & 0xff;
     if (rgb565) {

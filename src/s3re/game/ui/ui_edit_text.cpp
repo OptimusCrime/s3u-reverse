@@ -59,7 +59,7 @@ constexpr std::uint32_t kLineEditFont = 0x528;
 constexpr std::uint32_t kLineExtent = 0x539;
 constexpr std::int32_t kScrollStep = 3;  // characters per step
 
-// How many characters of text[first..] fit the width (0x4197c8..0x41998d).
+// How many characters of text[first..] fit the width.
 std::int32_t FittingChars(DeviceContext dc, const std::u16string& text, std::int32_t width, std::uint32_t first) {
     const std::u16string visible = text.substr(first);
     const std::string draw = WideToNarrowString(visible);

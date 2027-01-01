@@ -60,9 +60,9 @@ constexpr ColourChannels kDefaultPlayerColours[20] = {
 // What the original's texture conversion leaves for the shade table, which starts from it as red, green and blue when a
 // mask doesn't match: the border conversion's source columns and the second source row.
 struct Leftovers {
-    std::int32_t column_a = 0;  // [esp+0x28]
-    std::int32_t column_b = 0;  // [esp+0x2c]
-    std::int32_t row_b = 0;     // [esp+0x34]
+    std::int32_t column_a = 0;
+    std::int32_t column_b = 0;
+    std::int32_t row_b = 0;
 };
 
 struct TextureWriter {

@@ -33,7 +33,7 @@ namespace chat {
 constexpr std::uint32_t kMaxRows = 5;
 }  // namespace chat
 
-// One part's rectangle (0x44c259..0x44c40c), in the lobby's units of 4.
+// One part's rectangle, in the lobby's units of 4.
 void PlacePart(ui::CScreenElement* part, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom) {
     part->SetRect(PixelRect{left * 4, top * 4, right * 4, bottom * 4});
 }
@@ -104,7 +104,7 @@ void CLobbyDialog::LayoutChatZone() {
     show(1, &title);
     show(1, &splitter_v);
 
-    // 0x44bc9f..0x44bd9d: the list on top.
+    // The list on top.
     std::uint32_t top = 0;
     const std::uint32_t count = games.size();
     if (count == 0) {
@@ -121,7 +121,7 @@ void CLobbyDialog::LayoutChatZone() {
         PlacePart(&splitter_h, 30, static_cast<std::int32_t>(size + 15), 195, static_cast<std::int32_t>(top + 15));
     }
 
-    // 0x44bda2..0x44bff9: the chat area.
+    // The chat area.
     const std::int32_t y = static_cast<std::int32_t>(top + 15);
     const std::int32_t bottom = !private_chats.empty() ? 70 : 135;
     const std::int32_t bar = bottom - 6;

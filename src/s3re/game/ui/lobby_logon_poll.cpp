@@ -36,7 +36,7 @@ void AskLogOn(CLogonDialog* self) {
     }
 }
 
-// Under the lock (0x439df7..0x439ed1).
+// Under the lock.
 void StoreName(CLogonDialog* self) {
     std::string text = self->name_edit.GetText();
     self->shared->player_name = text;

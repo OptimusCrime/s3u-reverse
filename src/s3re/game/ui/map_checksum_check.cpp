@@ -20,7 +20,7 @@ namespace s3re::game::ui {
 
 namespace {
 
-// The exact comparison of a pattern without "*" (0x45e335..0x45e3f6).
+// The exact comparison of a pattern without "*".
 bool MatchesExactly(const std::string& mapName, const KnownMapEntry& entry, std::uint32_t checksum) {
     if (UpperCase(OrEmpty(entry.name)) != UpperCase(mapName)) {
         return false;
@@ -32,8 +32,7 @@ bool MatchesExactly(const std::string& mapName, const KnownMapEntry& entry, std:
     return false;
 }
 
-// The prefix comparison of a pattern with "*" at `wildcard`
-// (0x45e15b..0x45e330).
+// The prefix comparison of a pattern with "*" at `wildcard`.
 bool MatchesPrefix(const std::string& mapName, const std::string& pattern, std::size_t wildcard) {
     return mapName.size() > wildcard &&
            UpperCase(pattern.substr(0, wildcard)) == UpperCase(mapName.substr(0, wildcard));

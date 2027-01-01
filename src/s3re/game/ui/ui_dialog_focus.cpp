@@ -41,8 +41,7 @@ void ui::CGroupControl::SetEnabled(bool enabled) {
 
 namespace {
 
-// Tab: the focus to the next (or previous) child that takes it
-// (0x427989..0x427b74).
+// Tab: the focus to the next (or previous) child that takes it.
 void MoveFocus(ui::CDialog* self, bool backwards) {
     ui::ChildVector& children = self->children;
     if (children.empty()) {

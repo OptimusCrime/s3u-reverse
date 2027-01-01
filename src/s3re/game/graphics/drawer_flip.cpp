@@ -24,7 +24,7 @@ constexpr std::size_t kVsyncEnabled = 4;      // GameConfig::bytes58[4] (+0x5c):
 constexpr std::size_t kUseFlipCallback = 2;   // bytes58[2] (+0x5a): copy with the flip callback (else flip)
 constexpr std::uint32_t kWaitBlankBegin = 1;  // DDWAITVB_BLOCKBEGIN
 
-// 0x42cdd2..0x42cdde: the wait; a CDirectDrawException turns the option off.
+// The wait; a CDirectDrawException turns the option off.
 void WaitForVerticalBlank(CDrawer* self) {
     try {
         self->DDWaitForVerticalBlank(kWaitBlankBegin, nullptr);

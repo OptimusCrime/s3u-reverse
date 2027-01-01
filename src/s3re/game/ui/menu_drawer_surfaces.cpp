@@ -48,7 +48,7 @@ constexpr std::uint32_t kCursorAnimation = 0x20014;  // GFX group 2, animation l
 constexpr std::uint32_t kFullBrightness = 255;
 constexpr std::uint32_t kWholeSprite = 0x10000;  // DrawSprite's visible fraction (16.16)
 
-// 0x497f36..0x4980c7: the primary surface (cleared, its description read)
+// The primary surface (cleared, its description read)
 // and the back surface of the same size.
 void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     auto* const primary = new framework::CPrimarySurface();
@@ -71,7 +71,7 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     self->CGameDrawer::AddSurface(back);
 }
 
-// 0x4980c7..0x49815e: the graphics and sound data, the language.
+// The graphics and sound data, the language.
 void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     self->graphics->Open(&desc->pixel_format, g_gameFolder.get(), g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
     const std::uint32_t soundFormat = g_config.get().GetSoundFormat();
@@ -87,7 +87,7 @@ void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     self->sound->Close();
 }
 
-// 0x498223..0x49828b, the inner try: frame 0 of the cursor images at (10, 10).
+// The inner try: frame 0 of the cursor images at (10, 10).
 void DrawCursorImage(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     const gfx::ClipRect clip{0, 0, static_cast<std::int32_t>(kMouseSurfaceSize),
                              static_cast<std::int32_t>(kMouseSurfaceSize)};
@@ -102,7 +102,7 @@ void DrawCursorImage(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     }
 }
 
-// 0x4982ed..0x4983ed: VERIFY(::GetCursorPos (&pCursor)) failed.
+// VERIFY(::GetCursorPos (&pCursor)) failed.
 [[noreturn]] void ThrowGetCursorPosFailed() {
     std::string location = texts::kEmpty.c_str();
     const std::uint32_t error = LastSystemError();
@@ -111,7 +111,7 @@ void DrawCursorImage(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     S3RE_UNREACHABLE();
 }
 
-// 0x4981cf..0x4984f6, the outer try: the mouse surface set up and placed.
+// The outer try: the mouse surface set up and placed.
 void SetUpMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
     gfx::CMouseSurface* const mouse = self->mouse_surface;
     mouse->SetPixelFormat(&desc->pixel_format);
@@ -141,7 +141,7 @@ bool TryMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
     return true;
 }
 
-// 0x498169..0x4984fb: the software cursor's surface; false without one.
+// The software cursor's surface; false without one.
 bool CreateMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
     auto mouse = std::make_unique<gfx::CMouseSurface>();
     self->mouse_surface = mouse.get();
@@ -171,7 +171,7 @@ std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) {
         PostToWindow(window, kMessageSurfacesChanged, 0,
                      static_cast<std::uintptr_t>(framework::MessageParameterOf(mouse_surface)));
     } else {
-        // 0x4985a7..: no software cursor.
+        // No software cursor.
         PostToWindow(window, kMessageSurfacesChanged, 0, 0);
     }
     WaitForMouseType();

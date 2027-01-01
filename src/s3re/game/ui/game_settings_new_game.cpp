@@ -71,15 +71,14 @@ struct NewGameState {
     containers::SortedVector<int> taken;           // the start positions taken so far (sorted)
 };
 
-// The type of party p's player i from the two vectors (0x431e27..0x431f1a).
+// The type of party p's player i from the two vectors.
 std::uint32_t TypeFromCounts(NewGameState& s, std::int32_t party, std::int32_t player) {
     const std::int32_t players = s.players.ValueAt(party);
     const std::int32_t computers = s.computers.ValueAt(party);
     return player >= players - computers ? kComputer : kHuman;
 }
 
-// A random start position nobody has taken yet, then taken
-// (0x431f8c..0x43201e).
+// A random start position nobody has taken yet, then taken.
 std::uint32_t TakeRandomStartPosition(NewGameState& s) {
     int position = 0;
     do {
@@ -89,7 +88,7 @@ std::uint32_t TakeRandomStartPosition(NewGameState& s) {
     return static_cast<std::uint32_t>(position);
 }
 
-// The next chunk-3 slot of `party` from `search` on (0x431f2e..0x431f4a).
+// The next chunk-3 slot of `party` from `search` on.
 std::int32_t FindSetupSlot(const NewGameState& s, std::int32_t search, std::int32_t party) {
     while (search < s.total && s.setups->slots[search].party != party) {
         ++search;
@@ -97,7 +96,7 @@ std::int32_t FindSetupSlot(const NewGameState& s, std::int32_t search, std::int3
     return search;
 }
 
-// One player of a party (0x431df4..0x4320a1).
+// One player of a party.
 void AddPlayer(NewGameState& s, CTeam& team, std::int32_t party, std::int32_t player, std::int32_t& search) {
     GameSettings* self = s.self;
     DirkPlayer setup;
@@ -127,7 +126,7 @@ void AddPlayer(NewGameState& s, CTeam& team, std::int32_t party, std::int32_t pl
     team.AddPlayerId(static_cast<std::int32_t>(self->player_setups.size() - 1));
 }
 
-// The game's settings (0x431b30..0x431cf4).
+// The game's settings.
 void StoreOptions(GameSettings* self, std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan,
                   std::unique_ptr<CMapFile> mapFile, const std::string* mapName, std::uint32_t startGoods,
                   std::uint32_t valueC8, std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective,

@@ -129,7 +129,7 @@ std::uint32_t DrawTextFormat(std::uint32_t flags) {
     return format;
 }
 
-// vFonts[font] (0x4a8601..0x4a8628).
+// vFonts[font].
 void* FontHandle(CTextSurface* surface, std::int32_t font) { return surface->fonts.ValueOf(font); }
 
 }  // namespace

@@ -34,7 +34,7 @@ void OpenConnection(CConnectionDialog* self, const std::string& address) {
     self->shared->RequestOpenConnection(&address);
 }
 
-// OnNewGame's part under the lock (0x47f33e..0x47f453).
+// OnNewGame's part under the lock.
 void StartNewGame(CConnectionDialog* self) {
     if (self->shared->requested_state == static_cast<std::int32_t>(MenuNetState::kIdle)) {
         const std::string address = self->address_edit->GetText();

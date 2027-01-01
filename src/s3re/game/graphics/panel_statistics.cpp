@@ -1,4 +1,4 @@
-// The side panel's menu 2, the statistics, page data->statistics_page (2 to 4 only when +0xa4 is not 0). 0x4b5449..0x4b7c27
+// The side panel's menu 2, the statistics, page data->statistics_page (2 to 4 only when +0xa4 is not 0).
 // - 1: the 6 x 6 goods grid with each good's count (dimmed when the flag +0x134 + 4 slot is 0)
 // - 2: ten counts with frames (+0xb0.., +0xcc..) and ten statistics bars (+0xd8..+0xfc), race pictures
 // - 3: six shares (+0xb4..+0xc8) as bars and percentages, rounded so that they add up to 100
@@ -26,14 +26,14 @@ void PanelDrawer::DrawStatistics() {
     if (data_->panel_menu != kMenuStatistics) {
         return;
     }
-    // The page tabs (0x4b5453..0x4b56b2).
+    // The page tabs.
     const std::int32_t page = data_->statistics_page;
     Gui(page == 1 ? Img(kPanelGui, 270) : Img(kPanelGui, 258), X(0), Y(12));
     Gui(page == 2 ? Img(kPanelGui, 273) : Img(kPanelGui, 261), X(10), Y(12));
     Gui(page == 3 ? Img(kPanelGui, 276) : Img(kPanelGui, 264), X(20), Y(12));
     Gui(page == 4 ? Img(kPanelGui, 279) : Img(kPanelGui, 267), X(30), Y(12));
 
-    // Page 1 (0x4b56b8..0x4b58e1): the goods grid with the counts
+    // Page 1: the goods grid with the counts
     // (+0xa4 + 4 slot) centred below each picture.
     if (data_->statistics_page == 1) {
         ClearPanelText();
@@ -61,7 +61,7 @@ void PanelDrawer::DrawStatistics() {
         }
     }
 
-    // Page 2 (0x4b58e7..0x4b66de).
+    // Page 2.
     if (data_->statistics_page == 2 && Value(0xa4) != 0) {
         static constexpr std::uint32_t kLabels[] = {126, 138, 129, 153, 177, 165, 141};
         for (std::uint32_t i = 0; i < 7; ++i) {
@@ -96,13 +96,13 @@ void PanelDrawer::DrawStatistics() {
         PanelText(73, 1, Txt(236));
     }
 
-    // Page 3 (0x4b66e4..0x4b75a3).
+    // Page 3.
     if (data_->statistics_page == 3 && Value(0xa4) != 0) {
         PanelText(25, 1, Txt(249));
         Gui(g_goodImages[5], X(2), Y(30));
         Gui(g_goodImages[11], X(2), Y(37));
         Gui(g_goodImages[1], X(2), Y(44));
-        // A race's own good (0x4b6886..0x4b6abc).
+        // A race's own good.
         static constexpr std::uint32_t kRaceGoods[4] = {2, 3, 27, 35};
         for (std::int32_t race = 0; race < 4; ++race) {
             if (Race() == race) {
@@ -120,13 +120,13 @@ void PanelDrawer::DrawStatistics() {
         DrawShares();
     }
 
-    // Page 4 (0x4b75a9..0x4b7c21).
+    // Page 4.
     if (data_->statistics_page == 4 && Value(0xa4) != 0) {
         DrawGoodsMap();
     }
 }
 
-// Page 3's shares (0x4b6e04..0x4b75a3): the six values +0xb4..+0xc8 (-1 =
+// Page 3's shares: the six values +0xb4..+0xc8 (-1 =
 // none, counted as 0) as percentages in hundredths, cut to whole percent;
 // what is missing to 100 goes to the first value whose remainder is larger
 // than the remainders of all values after it (the last one when none is).
@@ -186,7 +186,7 @@ void PanelDrawer::DrawShares() {
     }
 }
 
-// Page 4 (0x4b75b3..0x4b7c21): goods 1..30 at their map positions: the
+// Page 4: goods 1..30 at their map positions: the
 // picture of the slot (0..35) whose value +0xb0 + 4 slot is the good, its
 // tick sprite (on when +0x140 + 4 slot is 1) and the marker on the slot
 // +0x80. Then the frame and the six pictures of the bottom row.

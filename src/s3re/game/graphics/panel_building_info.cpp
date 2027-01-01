@@ -1,5 +1,5 @@
 // The side panel's menu 4, the selected building, drawn when +0xa4 (its type) is not 0. +0xa8 is its owner, +0xac the
-// race of its pictures, +0x98 the local player. 0x4c25df..0x4c5b90
+// race of its pictures, +0x98 the local player.
 //
 // The page is data->menu_page:
 // - 0, 3: the building with its name, input goods (+0xb4..+0xc0) and buttons; for the types 15, 16, 18 of the local
@@ -122,7 +122,7 @@ void PanelDrawer::BuildingName() {
     }
 }
 
-// Pages 0 and 3 (0x4c469c..0x4c5b8b).
+// Pages 0 and 3.
 void PanelDrawer::DrawBuildingPage(std::int32_t type) {
     const std::uint32_t slot = BuildingAnimationSlot(static_cast<std::uint32_t>(type));
     const auto owner = static_cast<std::uint32_t>(Value(0xa8));
@@ -134,7 +134,7 @@ void PanelDrawer::DrawBuildingPage(std::int32_t type) {
         DrawStockPanel(owner);
     }
 
-    // The building's picture button (0x4c4f10..0x4c50a7).
+    // The building's picture button.
     const std::int32_t kind = data_->building_type;
     if (IsOneOf(kind, {2, 30, 14, 25, 36, 5, 24, 3, 51})) {
         if (Value(0x98) == Value(0xa8)) {
@@ -144,7 +144,7 @@ void PanelDrawer::DrawBuildingPage(std::int32_t type) {
         Gui(Img(kPanelGui, 213), X(17), Y(23));
     }
 
-    // Two more buttons (0x4c50ac..0x4c5337): the first for buildings that
+    // Two more buttons: the first for buildings that
     // work or when +0xb0 is set (pressed by bit 0 of +0xc4).
     if (Value(0x98) == Value(0xa8)) {
         if (Value(0xb0) != 0 ||
@@ -159,7 +159,7 @@ void PanelDrawer::DrawBuildingPage(std::int32_t type) {
         DrawInputGoods();
     }
 
-    // The last button (0x4c5805..0x4c5b8b).
+    // The last button.
     if (Value(0x98) != Value(0xa8)) {
         return;
     }
@@ -187,7 +187,7 @@ void PanelDrawer::DrawBuildingPage(std::int32_t type) {
     }
 }
 
-// The stock panel of types 15, 16, 18 (0x4c47b4..0x4c4f0a): eight pictures, three counts (+0xcc..+0xd4), four places
+// The stock panel of types 15, 16, 18: eight pictures, three counts (+0xcc..+0xd4), four places
 // (+0xf0..) and a 3 x 2 grid of places (+0xd8 + 4 column + 12 row). A place shows an empty or locked mark, nothing (0)
 // or the owner race's picture of its good; for any other value the previous place's picture again. The first place
 // starts from a point (any non-zero value is drawn as an image id), as the original does.
@@ -240,7 +240,7 @@ void PanelDrawer::DrawStockPanel(std::uint32_t owner) {
     }
 }
 
-// The input goods (0x4c533c..0x4c5800): up to four goods of the type
+// The input goods: up to four goods of the type
 // (g_buildingPanelGoods) with their counts +0xb4..+0xc0, spread over the
 // row by how many there are; with +0xb0 set a text and the goods 1 and 2.
 // Each shown good and its column go to g_panelInputGoods / Columns.
@@ -281,7 +281,7 @@ void PanelDrawer::DrawInputGoods() {
     }
 }
 
-// 0x4c53f2..0x4c54ed: the columns of the four places by which are used.
+// The columns of the four places by which are used.
 void PanelDrawer::SpreadInputColumns(const std::int32_t* goods, std::uint32_t* columns) {
     const bool g0 = goods[0] != 0, g1 = goods[1] != 0, g2 = goods[2] != 0, g3 = goods[3] != 0;
     columns[0] = 6;
@@ -315,7 +315,7 @@ void PanelDrawer::SpreadInputColumns(const std::int32_t* goods, std::uint32_t* c
     }
 }
 
-// Pages 4 and 5 (0x4c2a2d..0x4c2f3a): the trade grid.
+// Pages 4 and 5: the trade grid.
 void PanelDrawer::DrawTradePage() {
     ClearPanelText();
     if ((data_->menu_page & 1) == 0) {
@@ -371,7 +371,7 @@ void PanelDrawer::DrawTradePage() {
     Gui(Img(kPanelGui, 222), X(33), Y(88));
 }
 
-// Pages 14 and 15 (0x4c3110..0x4c4134): a building of the race +0xac with
+// Pages 14 and 15: a building of the race +0xac with
 // two pictures chosen by the high nibble of +0xc0's low byte, and two or
 // three of its input goods.
 void PanelDrawer::DrawShipPage(std::int32_t type, bool page14) {
@@ -425,7 +425,7 @@ void PanelDrawer::DrawShipPage(std::int32_t type, bool page14) {
     PanelText(81, 3, Txt(233));
 }
 
-// Page 18 (0x4c3e4a..0x4c4693): the goods grid; with +0xac = 0xff every
+// Page 18: the goods grid; with +0xac = 0xff every
 // available good gets its tick (on when +0x140 + 4 slot is 0... image 7,
 // else image 0); otherwise the chosen good +0xac is marked.
 void PanelDrawer::DrawGoodsChoicePage() {

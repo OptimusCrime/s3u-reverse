@@ -35,7 +35,7 @@ constexpr std::uint32_t kMessageSetCursor = 0x802;  // to the game window: wPara
 constexpr std::uint32_t kMessageSurfacesReleased = 0x803;
 constexpr std::uint32_t kGraphicsLockTimeout = 5000;  // ms, g_graphicsDataLock's Wait
 
-// 0x42cc23..0x42cc65, the try block: the image drawn at the negated offset.
+// The try block: the image drawn at the negated offset.
 void DrawCursorImage(gfx::CMouseSurface* mouseSurface, gfx::GfxDword* image, const ddraw::SurfaceDesc* desc) {
     const gfx::ClipRect clip{0, 0, kCursorSize, kCursorSize};
     const gfx::Point16 position = gfx::RecordOf<gfx::SpriteStart>(*image)->offset.Negate();
@@ -47,7 +47,7 @@ void DrawCursorImage(gfx::CMouseSurface* mouseSurface, gfx::GfxDword* image, con
     }
 }
 
-// 0x42cbb3..0x42ccbb: the cursor image drawn into the mouse surface.
+// The cursor image drawn into the mouse surface.
 void DrawSoftwareCursor(CDrawer* self, std::int32_t id) {
     gfx::GfxDword image = gfx::FrameOf(self->graphics->AnimationPointer(kCursorAnimation), id);
     const gfx::Point16 offset = gfx::RecordOf<gfx::SpriteStart>(image)->offset;
@@ -61,7 +61,7 @@ void DrawSoftwareCursor(CDrawer* self, std::int32_t id) {
     ddraw::UnlockChecked(self->mouse_surface, desc.surface);
 }
 
-// 0x42cd20..0x42cd48: the Windows cursor of `id`, set by the window thread.
+// The Windows cursor of `id`, set by the window thread.
 void PostWindowsCursor(CDrawer* self, std::int32_t id) {
     const CursorResource* const table = g_cursorResources.get();
     std::size_t index = 0;

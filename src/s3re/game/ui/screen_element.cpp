@@ -516,7 +516,7 @@ namespace {
 std::int32_t AbsoluteDifference(std::uint32_t a, std::uint32_t b) {
     const std::uint32_t d = a - b;
     const std::uint32_t sign = static_cast<std::uint32_t>(static_cast<std::int32_t>(d) >> 31);
-    return static_cast<std::int32_t>((d ^ sign) - sign);  // cdq; xor; sub (so -2^31 stays negative)
+    return static_cast<std::int32_t>((d ^ sign) - sign);  // (-2^31 stays negative)
 }
 
 }  // namespace

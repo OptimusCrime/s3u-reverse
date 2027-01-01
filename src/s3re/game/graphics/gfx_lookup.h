@@ -34,8 +34,7 @@ const T* RecordOf(GfxDword image) {
     return AtFileOffset<T>(image.image, 0);
 }
 
-// One image of a list, image 0 when the index is out of range (inlined in
-// the original's drawing code; elsewhere it calls ListImageChecked).
+// One image of a list, image 0 when the index is out of range (ListImageChecked does the same for an unsigned one).
 inline GfxDword FrameOf(GfxDword list, std::int32_t frame) {
     const ImageList* const images = RecordOf<ImageList>(list);
     const std::uint32_t offset = frame >= 0 && frame < images->count ? images->offsets[frame] : images->offsets[0];

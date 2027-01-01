@@ -28,7 +28,6 @@ void EmptyLists(CLobbyDialog* dialog) {
     dialog->private_chats.Clear();
 }
 
-// 0x441bc0..0x441c04
 void CloseTransfer(CLobbyDialog* dialog) {
     if (dialog->download == nullptr) {
         return;

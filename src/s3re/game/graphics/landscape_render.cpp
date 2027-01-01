@@ -136,8 +136,8 @@ void MergeTerrains(Terrains& t, std::uint32_t p, std::uint32_t q) {
 // Kept across triangles like the original's locals (read when three
 // merged terrains still differ).
 struct PairChoice {
-    std::uint32_t doubled = 0;  // [ebp-0x78]
-    std::uint32_t single = 0;   // [ebp-0x64]
+    std::uint32_t doubled = 0;
+    std::uint32_t single = 0;
 };
 
 void ChoosePair(const Terrains& t, PairChoice& pair) {

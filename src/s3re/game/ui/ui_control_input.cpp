@@ -38,7 +38,7 @@ bool CVScrollBar::OnLButtonDown(Message message) {
     }
     const PixelRect& track = this->track;
     const std::int32_t page = this->page;
-    // fild / fidiv / fimul: the int operands exactly, each result rounded to double.
+    // The int operands exactly, each result rounded to double.
     const double fraction = static_cast<double>(y - track.top) / static_cast<double>(track.bottom - track.top);
     auto position = msvc6::Truncated(fraction * static_cast<double>(range));
     position -= page / 2;

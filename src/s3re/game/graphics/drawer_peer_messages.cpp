@@ -49,7 +49,7 @@ void ShowCopy(CDrawer* self, void* surface, const std::string& message) {
 // body do.)
 bool HasPlayer(std::uint32_t index) { return index < g_gameSettings->SortedPlayerIdsOfType1().size(); }
 
-// 0x42e04d..0x42e119: message += the name of player `index` + "\n".
+// Message += the name of player `index` + "\n".
 // The name of the index-th human player.
 std::string HumanPlayerName(std::uint32_t index) {
     const auto id =

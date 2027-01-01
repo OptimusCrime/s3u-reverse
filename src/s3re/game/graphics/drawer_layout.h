@@ -106,7 +106,7 @@ struct CDrawer : framework::CGameDrawer {
                                                    //   stones; CDrawer::QueueSettler 0x4c85a0 sets
                                                    //   it, passes it to DrawTextF and re-reads it)
     gfx::ClipRect panel_text;                      // +0x05f684 the rect of the panel text being drawn (the
-                                                   //   text helpers 0x4d6a30..0x4d78d0 set it, pass
+                                                   //   text helpers set it, pass
                                                    //   it to DrawTextF and re-read it; text_panels.cpp)
     std::int32_t minimap_view_rects[8];            // +0x05f694 cleared by InitPanelFonts; the frame drawer's
                                                    //   minimap view rect (x, y, width, height) and at

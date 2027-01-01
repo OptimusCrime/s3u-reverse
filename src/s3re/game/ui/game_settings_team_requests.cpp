@@ -77,7 +77,7 @@ void Resolver::SortByStamp() {
     }
 }
 
-// 0x436595..0x436754: the player goes to team `request`.
+// The player goes to team `request`.
 void Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32_t request) {
     DebugLog(texts::kNetPlayerSwitches, player, party, request);
     CTeam& team = Team(request);
@@ -98,7 +98,7 @@ void Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32
     changed_ = true;
 }
 
-// 0x436433..0x4367eb: moves players as long as the moves asked for so far,
+// Moves players as long as the moves asked for so far,
 // taken together, leave no team with too many.
 void Resolver::MovePlayers() {
     while (!players_.empty()) {

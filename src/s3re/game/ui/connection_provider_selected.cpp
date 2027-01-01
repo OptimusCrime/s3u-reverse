@@ -25,7 +25,7 @@ using namespace ui::dialog;
 constexpr std::uint32_t kTextBusy = 0x900b3;  // raw-ok: a text id
 constexpr std::int32_t kRequestedState = 1;   // probably "close / pick a connection"
 
-// The part under the lock (0x47dcca..0x47df40).
+// The part under the lock.
 void SelectConnection(CConnectionDialog* self) {
     self->ShowChild(true, self->address_edit == nullptr ? nullptr : self->address_edit->Element());
     self->ShowChild(true, self->address_label.get());

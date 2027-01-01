@@ -134,7 +134,7 @@ struct Drawing {
     }
 };
 
-// --- 2. a building under construction (0x4a9bd4..0x4aa34e).
+// --- 2. a building under construction.
 void QueueConstruction(const Drawing& d, std::uint32_t progress) {
     const std::uint32_t type = d.cell->building_type;
     if (type == 1) {

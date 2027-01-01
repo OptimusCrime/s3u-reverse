@@ -166,7 +166,7 @@ constexpr TypeDrawing kTypes[0x30] = {
 // clang-format on
 
 // The types whose standing frame is 72 + direction for race 3 (and the
-// carrier without a good), 0x4c9405..0x4c9460.
+// carrier without a good).
 bool StandsInOwnFrame(std::uint32_t type, std::uint32_t good) {
     switch (type) {
     case Value(T::Carrier): return good == 0;
@@ -189,7 +189,7 @@ bool StandsInOwnFrame(std::uint32_t type, std::uint32_t good) {
     }
 }
 
-// The types that get a hit area in a sequence animation (0x4d0524..0x4d0560).
+// The types that get a hit area in a sequence animation.
 bool HasSequenceHitArea(std::uint8_t type) {
     switch (type) {
     case Value(T::Swordsman1):
@@ -262,7 +262,7 @@ struct Drawing {
     }
 };
 
-// 0x4c889c..0x4c89d0 (four copies): a walking settler's position between
+// A walking settler's position between
 // its tile and the next one in its direction (the neighbour's lift).
 void ApplyWalkOffset(Drawing& d) {
     const DrawCell* const cell = d.cell;
@@ -306,7 +306,7 @@ void LogIllegalAnimation(const Drawing& d) {
     DebugLog(texts::kSettlerTypeTodoLog, d.cell->settler_type, d.cell->settler_counter);
 }
 
-// The group marker (0x4c96e8..0x4c983b and copies): if the settler is in
+// The group marker: if the settler is in
 // the shown settler group, its health bar (frame 7 - health * 8 / (max + 1))
 // and the marker above it. Returns whether it is in the group.
 bool QueueGroupMarker(const Drawing& d, std::int32_t raise) {
@@ -340,7 +340,7 @@ bool QueueGroupMarker(const Drawing& d, std::int32_t raise) {
     return true;
 }
 
-// 0x4c8b16..0x4c8c08: the catapult's stones as a number above its marker,
+// The catapult's stones as a number above its marker,
 // if the label fits into the view (the race-3 check only when walking).
 void QueueNumberLabel(const Drawing& d, bool checkRace) {
     const std::int32_t labelY = d.y - 40;
@@ -368,8 +368,7 @@ void QueueNumberLabel(const Drawing& d, bool checkRace) {
 }
 
 // The status markers of flags 1, 2, 4, 8, 0x80 (types with a class), 0x10
-// (not the thief): walking (0x4c9483..0x4c96e4) or in a sequence animation
-// (0x4d0179..0x4d03cc).
+// (not the thief): walking or in a sequence animation.
 void QueueStatusMarkers(const Drawing& d, bool sequence) {
     const std::uint32_t flags = d.cell->settler_flags;
     if (flags == 0) {
@@ -393,8 +392,7 @@ void QueueStatusMarkers(const Drawing& d, bool sequence) {
     }
 }
 
-// The triple at `slot` (0x4cbe54.. and the 76 other cases ending at
-// 0x4cbe1e): shadow, colour layer in the owner's colour, sprite.
+// The three images from `slot` on: shadow, colour layer in the owner's colour, sprite.
 void QueueTriple(const Drawing& d, std::uint32_t slot) {
     const std::uint32_t frame = static_cast<std::uint32_t>(d.frame);
     d.QueueShadow(d.row, d.x, d.y, Drawing::ImageChecked(d.ShadowAnimation(d.RaceAnimation(slot)), frame));
@@ -404,7 +402,7 @@ void QueueTriple(const Drawing& d, std::uint32_t slot) {
     d.QueueSpriteWithColour(d.row, d.x, d.y, Drawing::FrameOf(d.Animation(d.RaceAnimation(slot + 2)), frame), layer);
 }
 
-// --- 1. ships (0x4d06aa..0x4d1ac1).
+// --- 1. ships.
 
 // A passenger or cargo place's index and whether one has the drawing order.
 struct Place {
@@ -487,7 +485,7 @@ void QueueShip(Drawing& d) {
         ApplyWalkOffset(d);
     }
     QueueGroupMarker(d, d.raise);
-    if (cell.building_type != 0) {  // under construction (0x4d09a6..0x4d0b1e)
+    if (cell.building_type != 0) {  // under construction
         const std::uint32_t scaled = (cell.building_type + 10u) * 0xffffu;
         // (only ships get here)
         const std::uint32_t time = trade ? static_cast<std::uint32_t>(g_shipyardInputs[d.Race()][0].unkc)
@@ -537,7 +535,7 @@ void QueueShip(Drawing& d) {
     }
 }
 
-// --- 2. the catapult (0x4c8794..0x4c9212).
+// --- 2. the catapult.
 
 void QueueCatapultHitAreas(const Drawing& d, bool walking) {
     if (!d.GetsHitAreas()) {
@@ -588,7 +586,7 @@ void QueueCatapult(Drawing& d) {
     if (cell.settler_animation < kShotFirst || cell.settler_animation > kShotLast) {
         return;
     }
-    // Shooting (0x4c8e91..0x4c9212): the shot animation counts down.
+    // Shooting: the shot animation counts down.
     if (QueueGroupMarker(d, 0)) {
         QueueNumberLabel(d, false);
     }
@@ -601,7 +599,7 @@ void QueueCatapult(Drawing& d) {
     QueueCatapultHitAreas(d, false);
 }
 
-// --- 3. a sequence animation (0x4d007c..0x4d06a5).
+// --- 3. a sequence animation.
 
 void QueueSequence(Drawing& d) {
     const DrawCell& cell = *d.cell;
@@ -638,7 +636,7 @@ void QueueSequence(Drawing& d) {
     }
 }
 
-// --- 4. walking or standing (0x4c9215..0x4cbe51).
+// --- 4. walking or standing.
 
 // The triple slot of a type and good (0: not drawn).
 std::uint32_t TripleSlot(std::uint32_t type, std::uint32_t good) {

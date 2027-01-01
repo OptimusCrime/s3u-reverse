@@ -95,8 +95,8 @@ struct Setup {
     CDrawer* self;
     std::uint32_t argument;  // keepGraphics in the low byte
     bool keepGraphics;
-    std::uint8_t maySetCaps;  // [ebp-11h]
-    bool reopen;              // [ebp-12h]
+    std::uint8_t maySetCaps;
+    bool reopen;
     std::uint32_t loadingImage;
     // The surfaces until the drawer's list owns them (AddSurface), so that a failure frees them.
     std::unique_ptr<framework::CPrimarySurface> primary;  // (or the flip chain)
@@ -108,7 +108,7 @@ struct Setup {
     ddraw::SurfaceDesc desc;
 };
 
-// 0x42e534..0x42e7f0: the primary / back (or flip) surfaces.
+// The primary / back (or flip) surfaces.
 void CreateMainSurfaces(Setup& s) {
     CDrawer* const self = s.self;
     const bool withCaps = ConfigByte(&GameConfig::Byte5B) != 0;
@@ -140,7 +140,7 @@ void CreateMainSurfaces(Setup& s) {
     self->flipping = 1;
 }
 
-// 0x42e8e5..0x42e9a3: the graphics files opened.
+// The graphics files opened.
 void OpenGraphics(Setup& s) {
     gfx::CGraphicsData* const graphics = s.self->graphics.get();
     DebugLog(texts::kDrawDetachFlags, g_config.get().GetDetachFlags());
@@ -159,7 +159,7 @@ void OpenGraphics(Setup& s) {
     DebugLog(texts::kDrawOpen5);
 }
 
-// 0x42e9a6..0x42ea0f: the loading-screen image.
+// The loading-screen image.
 std::uint32_t LoadingImage(std::uint32_t image) {
     if (ConfigByte(&GameConfig::HasAmazons) == 0) {
         image = kLoadingNoAmazons;
@@ -180,7 +180,7 @@ std::uint32_t LoadingImage(std::uint32_t image) {
     return image;
 }
 
-// One loading-screen draw into the back surface (0x42ea47..0x42eb09).
+// One loading-screen draw into the back surface.
 void DrawLoadingImage(Setup& s, std::uint32_t image) {
     framework::CSimpleSurface* const back = s.self->draw_surface;
     back->Lock(nullptr, &s.desc, 0);
@@ -193,7 +193,7 @@ void DrawLoadingImage(Setup& s, std::uint32_t image) {
     ddraw::UnlockChecked(back, s.desc.surface);
 }
 
-// 0x42ea2a..0x42ed1a: the loading screen, the copy routine, the peers' messages.
+// The loading screen, the copy routine, the peers' messages.
 void ShowLoadingScreen(Setup& s) {
     CDrawer* const self = s.self;
     DebugLog(texts::kDrawOpen7);
@@ -211,7 +211,7 @@ void ShowLoadingScreen(Setup& s) {
     self->ShowPeerConnectionMessages(self->draw_surface, self->graphics.get());
 }
 
-// 0x42ed1f..0x42edc2: detached from the medium, the sound data.
+// Detached from the medium, the sound data.
 void OpenSound(Setup& s) {
     CDrawer* const self = s.self;
     DebugLog(texts::kDrawOpen23);
@@ -231,8 +231,7 @@ void OpenSound(Setup& s) {
     g_soundData.get() = self->sound.get();
 }
 
-// catch (CDirectDrawException* e) of the mouse surface's set-up
-// (0x42eeb1..0x42eef2): e deleted, the surface hidden, deleted, forgotten.
+// catch (CDirectDrawException* e) of the mouse surface's set-up: e deleted, the surface hidden, deleted, forgotten.
 void DropMouseSurface(framework::CException* caught, Setup& s) {
     CDrawer* const self = s.self;
     const std::unique_ptr<framework::CException> owned(caught);
@@ -242,7 +241,7 @@ void DropMouseSurface(framework::CException* caught, Setup& s) {
     self->software_cursor = 0;
 }
 
-// 0x42ee68..0x42eea1, inside try { }: the mouse surface over the primary.
+// Inside try { }: the mouse surface over the primary.
 void TryMouseSurface(Setup& s) {
     CDrawer* const self = s.self;
     try {
@@ -255,7 +254,7 @@ void TryMouseSurface(Setup& s) {
     }
 }
 
-// 0x42ede7..0x42ef19: the software cursor's surface.
+// The software cursor's surface.
 void CreateMouseSurface(Setup& s) {
     CDrawer* const self = s.self;
     self->software_cursor = ConfigByte(&GameConfig::Byte59) == 0 ? 1 : 0;
@@ -285,7 +284,7 @@ bool PitchMatchesWidth(const ddraw::SurfaceDesc& desc) {
     return desc.width * 2 == static_cast<std::uint32_t>(desc.pitch);
 }
 
-// 0x42efb0..0x42f263: the landscape surface, 16 bits per pixel without padding.
+// The landscape surface, 16 bits per pixel without padding.
 void CreateLandscapeSurface(Setup& s) {
     CDrawer* const self = s.self;
     s.landscape = std::make_unique<framework::CLandscapeSurface>(self->graphics.get());
@@ -313,7 +312,7 @@ void CreateLandscapeSurface(Setup& s) {
     ReadDescription(self->landscape, &s.desc);
 }
 
-// 0x42f327..0x42f70d: VERIFY(ReleaseSemaphore(lock, 1, NULL)), with the
+// VERIFY(ReleaseSemaphore(lock, 1, NULL)), with the
 // location string built through two shared copies of "".
 void ReleaseGraphicsLock() {
     void* const handle = g_graphicsDataLock.get()->handle;
@@ -383,7 +382,7 @@ void BuildSurfaces(Setup& s) {
     }
 }
 
-// catch (...) { clean up; throw; } (0x42f7de..0x42f8b0).
+// catch (...) { clean up; throw; }.
 void CleanUpOnException(Setup& s) {
     CDrawer* const self = s.self;
     DebugLog(texts::kDrawCreationError);

@@ -264,7 +264,7 @@ void TextOutChecked(DeviceContext dc, std::int32_t x, std::int32_t y, const std:
     }
 }
 
-// (a - b) / 2 rounded toward zero, as cdq; sub eax, edx; sar eax, 1.
+// (a - b) / 2 rounded toward zero.
 std::int32_t HalfDifference(std::int32_t a, std::int32_t b) { return Minus(a, b) / 2; }
 
 }  // namespace

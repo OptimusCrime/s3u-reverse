@@ -26,7 +26,7 @@ using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
 constexpr std::int32_t kSideButtonWidth = 12;  // the up-down buttons' and the scroll bar's width
 constexpr std::int32_t kProgressInset = 2;
 
-// The middle between top and bottom, rounded toward 0 (cdq; sub; sar).
+// The middle between top and bottom, rounded toward 0.
 std::int32_t Middle(const PixelRect& rect) { return Plus(rect.top, rect.bottom) / 2; }
 
 // CProgressBar's.

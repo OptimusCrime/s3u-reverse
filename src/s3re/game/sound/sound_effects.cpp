@@ -57,7 +57,7 @@ void CollectStoppedEffects(CSoundData* sound, containers::Vector<unsigned>* keys
 // The collection pass over one sound's variants.
 void CollectStoppedVariants(CSoundData* sound, containers::Vector<unsigned>* keys, std::uint32_t id,
                             std::uint32_t variant) {
-    const std::int32_t file = static_cast<std::int32_t>(id) >> 16;  // sar in this function
+    const std::int32_t file = static_cast<std::int32_t>(id) >> 16;
     const SndSound* const entry = SoundOf(sound, static_cast<std::uint32_t>(file), id & 0xffff);
     for (std::uint32_t v = 0; v < entry->count; ++v) {
         if (variant != kAnyVariant && variant != v) {

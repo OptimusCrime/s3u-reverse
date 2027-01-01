@@ -126,10 +126,7 @@ void ui::CTextButton::SetStyle(std::uint32_t style) {
 }
 
 // Redraws an edit field when it gains or loses the focus (the cursor).
-void ui::CEditControl::OnFocusChanged(bool /*focused*/) {
-    Element()->Invalidate();
-    return;  // mov al, 1 over Invalidate's EAX
-}
+void ui::CEditControl::OnFocusChanged(bool /*focused*/) { Element()->Invalidate(); }
 
 // ---- Wrappers ----
 

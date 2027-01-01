@@ -71,7 +71,7 @@ bool FindAnyCD(std::initializer_list<std::int32_t> cds, std::int32_t& which) {
     return false;
 }
 
-// 0x4970c3..0x4975d0: looks for the CD on all drives; for "any of ..." the
+// Looks for the CD on all drives; for "any of ..." the
 // one found is put into `which`.
 bool LookForCD(std::int32_t& which) {
     const GameConfig& config = g_config.get();

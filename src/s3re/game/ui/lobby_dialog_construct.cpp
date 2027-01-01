@@ -37,7 +37,7 @@ constexpr std::uint32_t kCloseGfx = 0x2001b;
 constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kFont = 0x24;
 
-// The game list's five columns (0x440eac..0x440f58, 0x4413bf..0x441465).
+// The game list's five columns.
 void AddGameColumns(ui::CListView& list) {
     list.AddColumnWithTextId(0x900dcu, 0u, 0xc8u, 0x20u, nullptr);
     list.AddColumnWithTextId(0x900ddu, 0u, 0xc8u, 0x20u, nullptr);
@@ -49,7 +49,7 @@ void AddGameColumns(ui::CListView& list) {
     }
 }
 
-// The status list's texts (0x4404de..0x4408c6).
+// The status list's texts.
 void FillStatusList(gfx::CGraphicsData* graphics, ui::CListView& list) {
     static constexpr struct {
         std::uint32_t id, row, column;
@@ -180,7 +180,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       chat_command_functor(this, ui::On<&CLobbyDialog::OnChatCommandButton>) {
     timer_functor = &idle_functor;
 
-    // The status page (0x440443..0x4409cd).
+    // The status page.
     message_view.Element()->MakeTransparent();
     server_list.Element()->MakeTransparent();
     server_list.AddColumn(0u, 0x78u, 0x20u, nullptr);
@@ -198,7 +198,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     status_page.AddChild(message_view.Element());
     status_page.AddChild(server_list.Element());
 
-    // The side menu (0x4409cf..0x440a89).
+    // The side menu.
     menu_page.AddChild(&menu_image);
     menu_page.AddChild(zone_buttons[0].Element());
     menu_page.AddChild(zone_buttons[1].Element());
@@ -210,7 +210,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     }
     exit_button.click_functor = &exit_functor;
 
-    // The room page (0x440abd..0x440bfe).
+    // The room page.
     room_page.AddChild(&room_image);
     room_page.AddChild(zone_list.Element());
     room_page.AddChild(channel_list.Element());
@@ -231,7 +231,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     channel_list.selection_listener = &join_group_functor;
     create_group_button.click_functor = &create_group_functor;
 
-    // The chat page (0x440c2b..0x440f87).
+    // The chat page.
     chat_page.AddChild(&chat_image);
     chat_page.AddChild(room_message_button.Element());
     chat_page.AddChild(chat_view.Element());
@@ -276,7 +276,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
         edit.SetMaxLength(255u);
     }
 
-    // The game page (0x441050..0x4414e0).
+    // The game page.
     for (auto& control : private_send_buttons) {
         control.click_functor = &private_chat_send_functor;
     }
@@ -313,10 +313,9 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     all_button.click_functor = &option_functor;
     none_button.click_functor = &option_functor;
 
-    // 0x4414e6..0x44151b
     WithSharedLock(shared, [this] { shared->lobby_manager->SetOptionMask(option_mask); });
 
-    // The private chat page (0x441520..0x44162e).
+    // The private chat page.
     private_page.AddChild(&private_image);
     private_page.AddChild(group_list.Element());
     private_page.AddChild(info_view.Element());

@@ -30,7 +30,7 @@ constexpr std::uint32_t kWholeSprite = 0x10000;  // DrawSprite's visible fractio
 constexpr std::int32_t kNoCursor = -1;
 constexpr std::uint32_t kMessageSetCursor = 0x802;  // to the window: wParam = cursor resource
 
-// 0x49877c..0x4987c3, the try block: the image drawn at its negated offset.
+// The try block: the image drawn at its negated offset.
 void DrawCursorImage(CDrawer* self, gfx::GfxDword* image, const ddraw::SurfaceDesc* desc) {
     const gfx::ClipRect clip{0, 0, kCursorSize, kCursorSize};
     const gfx::Point16 position = gfx::RecordOf<gfx::SpriteStart>(*image)->offset.Negate();
@@ -42,7 +42,7 @@ void DrawCursorImage(CDrawer* self, gfx::GfxDword* image, const ddraw::SurfaceDe
     }
 }
 
-// 0x4986fe..0x498814: frame `cursor` drawn into the mouse surface.
+// Frame `cursor` drawn into the mouse surface.
 void DrawSoftwareCursor(CDrawer* self, std::int32_t cursor) {
     gfx::CMouseSurface* const mouse = self->mouse_surface;
     if (self->cursor == kNoCursor) {
@@ -61,7 +61,7 @@ void DrawSoftwareCursor(CDrawer* self, std::int32_t cursor) {
     ddraw::UnlockChecked(mouse, desc.surface);
 }
 
-// 0x49886b..0x4988a8: the Windows cursor, set by the window's thread.
+// The Windows cursor, set by the window's thread.
 void PostWindowsCursor(CDrawer* self, std::int32_t cursor) {
     std::uint32_t resource = static_cast<std::uint32_t>(cursor);
     if (cursor != kNoCursor) {

@@ -47,10 +47,10 @@ void VerifyThere(bool there, const GameText& name, std::uint32_t line) {
     }
 }
 
-// 0x493420..0x493517: state 13 with a configured startup map: state 0x14.
+// State 13 with a configured startup map: state 0x14.
 bool HasStartupMap() { return !g_config->StartMap().empty(); }
 
-// 0x4933c3..0x4935bf: the first screen by the menu state.
+// The first screen by the menu state.
 std::unique_ptr<ui::CDialog> FirstScreen(CDrawThread* thread) {
     gfx::CGraphicsData* const graphics = thread->graphics.get();
     switch (thread->menuState) {
@@ -69,7 +69,7 @@ std::unique_ptr<ui::CDialog> FirstScreen(CDrawThread* thread) {
     return screen;
 }
 
-// 0x493622..0x49370d: the timer, the event queue and the net event go into the
+// The timer, the event queue and the net event go into the
 // list of objects the thread waits on.
 void AddWaitables(CDrawThread* thread) {
     thread->waits.Append(&thread->timer);

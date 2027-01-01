@@ -47,7 +47,7 @@ std::string Name(CConnectionDialog* self) {
 
 bool AmazonsGame(const CRunningSession& session) { return (session.options & kFlagAmazons) != 0; }
 
-// The local session = the shared data's (0x47f5f7..0x47f630), the player name stored.
+// The local session = the shared data's, the player name stored.
 void TakeSession(CConnectionDialog* self, CRunningSession& session) {
     session = self->shared->session;
     self->shared->player_name = Name(self);
@@ -57,7 +57,7 @@ bool CdPresent(CConnectionDialog* self, const CRunningSession& session) {
     return !self->draw_thread->PromptForCD(AmazonsGame(session) ? kCdAmazons : kCdNormal, 0u).empty();
 }
 
-// The join request (0x47fb6c..0x47fc16), under the lock.
+// The join request, under the lock.
 void RequestJoin(CConnectionDialog* self, const CRunningSession& session) {
     MenuSharedData& shared = *self->shared;
     shared.requested_state = kRequestJoin;

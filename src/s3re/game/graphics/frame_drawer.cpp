@@ -621,7 +621,6 @@ void UnlockDrawSurface(CDrawer* self) { ddraw::UnlockChecked(self->draw_surface,
 
 // --- the locked part -----------------------------------------------------------------
 
-// 0x4b27fd..0x4b4234 (inside the original's try block).
 void DrawLocked(CDrawer* self, DrawDataView* data) {
     self->pixels_ec = static_cast<std::uint16_t*>(self->surface_descriptor.surface);
     if (static_cast<std::int32_t>(data->sound_volume) != self->sound_volume_set) {

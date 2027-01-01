@@ -12,7 +12,7 @@ namespace {
 constexpr std::uint32_t kFirstType = 1;
 constexpr std::uint32_t kLastType = 56;
 
-// Indexed by type - 1 (0x4b1a15..0x4b1bb7).
+// Indexed by type - 1.
 constexpr std::uint16_t kSlots[kLastType] = {
     0,   2,   4,   6,   8,   10,  54,  56,  58,  60,  62,  64,  66,  135, 71,  73,  97,  75,  137,
     107, 95,  115, 101, 103, 105, 109, 111, 113, 117, 99,  119, 155, 157, 125, 127, 147, 143, 145,

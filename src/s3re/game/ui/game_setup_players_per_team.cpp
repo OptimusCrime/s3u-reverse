@@ -17,7 +17,7 @@ namespace {
 
 using namespace ui::dialog;
 
-// One line of the players-per-team update (0x487daf..0x48810b).
+// One line of the players-per-team update.
 void UpdateTeamRow(CGameSetupDialog* self, std::int32_t row) {
     containers::Vector<int>& humans = self->humans_per_team;
     containers::Vector<int>& computers = self->computers_per_team;
@@ -32,7 +32,7 @@ void UpdateTeamRow(CGameSetupDialog* self, std::int32_t row) {
     }
 }
 
-// One line of the second up-down's update (0x488165..0x488274).
+// One line of the second up-down's update.
 void UpdateSecondRow(CGameSetupDialog* self, std::int32_t row) {
     self->computers_per_team.At(row) =
         row == 0 ? std::min<int>(self->computers_default, self->humans_default - 1) : self->computers_default;

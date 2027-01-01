@@ -89,7 +89,7 @@ bool IsLogonCode(std::uint32_t code) {
 
 // --- the states ---
 
-// 0x43ae41..0x43af55: the log-on timed out.
+// The log-on timed out.
 void CheckTimeout(CLogonStatusDialog* self) {
     const std::int32_t state = State(self);
     if (state != poll::kListingServers && state != poll::kConnecting && state != poll::kLoggingOn) {
@@ -106,7 +106,7 @@ void CheckTimeout(CLogonStatusDialog* self) {
     self->Close(poll::kCloseCommand);
 }
 
-// 0x43b128..0x43b1bf: the download the lobby offered was accepted.
+// The download the lobby offered was accepted.
 void AcceptDownload(CLogonStatusDialog* self, const lobby::PatchInfos& infos) {
     MenuSharedData* const shared = self->shared;
     shared->patch_servers.Clear();
@@ -119,7 +119,7 @@ void AcceptDownload(CLogonStatusDialog* self, const lobby::PatchInfos& infos) {
     self->RunDownloadDialog();
 }
 
-// 0x43af6c..0x43b1cd: the try block of state 1.
+// The try block of state 1.
 void LogOn(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
     const lobby::GameVersion version{static_cast<std::uint32_t>(g_versionNumber.get()), g_gfxGroupSet.get(),
                                      g_config.get().Dword28()};
@@ -138,7 +138,7 @@ void LogOn(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
     }
 }
 
-// 0x43b1d2..0x43b484: state 1's catch block.
+// State 1's catch block.
 void LogOnFailed(CLogonStatusDialog* self, std::uint32_t code) {
     const std::uint32_t id = code == poll::kErrorCode10  ? poll::kTextError10
                              : code == poll::kErrorCode6 ? poll::kTextError6
@@ -160,7 +160,7 @@ void TryLogOn(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
     }
 }
 
-// 0x43b49c..0x43b5f2: the try block of state 2.
+// The try block of state 2.
 void ListServers(CLogonStatusDialog* self) {
     self->servers = Client(self)->GetLobbyServerNames();
     if (self->servers.empty()) {
@@ -175,7 +175,7 @@ void TryListServers(CLogonStatusDialog* self) {
     try {
         ListServers(self);
     } catch (lobby::CLobbyClientError* error) {
-        // 0x43b600..0x43b6e8: only this code says something, the others are swallowed.
+        // Only this code says something, the others are swallowed.
         const bool timedOut = error->GetCode() == poll::kErrorCodeServerList;
         const std::unique_ptr<lobby::CLobbyClientError> owned(error);  // (the original frees only the first kind)
         if (timedOut) {
@@ -185,7 +185,7 @@ void TryListServers(CLogonStatusDialog* self) {
     }
 }
 
-// 0x43b700..0x43be7d: state 3, connecting to the first server.
+// State 3, connecting to the first server.
 void Connect(CLogonStatusDialog* self) {
     const std::string* const server = &self->servers.At(0);
     const std::uint8_t newPlayer = self->new_player;

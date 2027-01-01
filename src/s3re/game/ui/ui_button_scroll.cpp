@@ -27,7 +27,7 @@ constexpr std::int32_t kListGap = 2;
 constexpr std::int32_t kListRightInset = 10;
 constexpr std::int32_t kListExtra = 8;
 
-// 0x41aa4f..0x41aa7f (and the same in OnLButtonUp / OnMouseLeave): a
+// A
 // pressed button is released: pressed = 0, the state functor, Invalidate.
 void Release(CButton& button) {
     button.pressed = 0;
@@ -37,7 +37,7 @@ void Release(CButton& button) {
     button.Element()->Invalidate();
 }
 
-// 0x42277a..0x4227a5: closes the open list of a dropdown that is not the
+// Closes the open list of a dropdown that is not the
 // global open one.
 void CloseIfNotCurrent(CDropdown* dropdown) {
     if (dropdown->open != 0 && g_openDropdown.get() != dropdown) {

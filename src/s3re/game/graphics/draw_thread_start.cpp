@@ -24,7 +24,7 @@ constexpr std::uint32_t kDDErrNoExclusiveMode = 0x887600e1u;
 
 using gfx::CDrawThread;
 
-// The try block (0x42c3ba..0x42c3fa).
+// The try block.
 void StartDrawing(CDrawThread* self) {
     if (self->no_drawer != 0) {
         self->framework::CGameThread::OnStart();

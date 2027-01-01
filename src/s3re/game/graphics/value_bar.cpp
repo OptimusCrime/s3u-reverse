@@ -35,7 +35,7 @@ void CDrawer::DrawValueBar(std::uint32_t left, std::uint32_t top, std::uint32_t 
     const std::uint32_t light = Render_PackColour(0, kLightShade, kLightShade);
     const std::uint32_t white = Render_PackColour(kWhite, kWhite, kWhite);
 
-    // The frame (0x4d7a1d..0x4d7a67).
+    // The frame.
     for (std::uint32_t x = left; x <= right; ++x) {
         PutPixel(x, top, white);
         PutPixel(x, bottom, white);
@@ -51,7 +51,7 @@ void CDrawer::DrawValueBar(std::uint32_t left, std::uint32_t top, std::uint32_t 
     const std::uint32_t width = right - innerLeft;
 
     if (value > limit) {
-        // The gradient (0x4d7a96..0x4d7b14).
+        // The gradient.
         const std::uint32_t last = (width - 1) * limit / value;
         std::uint32_t shade = 0;
         for (std::uint32_t i = 0; i <= last; ++i, shade += kGradientRange) {
@@ -61,7 +61,7 @@ void CDrawer::DrawValueBar(std::uint32_t left, std::uint32_t top, std::uint32_t 
         return;
     }
 
-    // The stripes (0x4d7b20..0x4d7bc3).
+    // The stripes.
     const std::uint32_t advance = (limit << 16) / width;
     std::uint32_t colour = light;
     std::uint32_t position = 0;

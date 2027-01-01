@@ -55,7 +55,7 @@ public:
     PanelDrawer(CDrawer* self, DrawDataView* data);
 
     // --- the parts (one per menu; panel_drawer*.cpp) ---
-    void DrawFrame();         // 0x4b4de3..0x4b5449 (panel_drawer.cpp)
+    void DrawFrame();         // panel_drawer.cpp
     void DrawStatistics();    // menu 2 (panel_statistics.cpp)
     void DrawSettlerMenus();  // menu 3 (panel_settlers.cpp)
     void DrawBuildMenu();     // menu 1 (panel_build_menu.cpp)
@@ -65,7 +65,7 @@ public:
     void DrawMessageMenus();  // menus 8, 9, 10, 12 (panel_drawer.cpp)
     void DrawBuildingInfo();  // menu 4 (panel_building_info.cpp)
     void DrawMenu11();        // menu 11 (panel_drawer.cpp)
-    void DrawButtonRow();     // 0x4c5eca..0x4c62fe (panel_drawer.cpp)
+    void DrawButtonRow();     // panel_drawer.cpp
 
     // --- parts of the menus ---
     void DrawShares();  // panel_statistics.cpp
@@ -141,11 +141,11 @@ public:
 
     CDrawer* self_;
     DrawDataView* data_;
-    Rect screen_;             // [esp+0x14] (0, 0, display width, display height): the clip of the GUI images
-    Rect textRect_;           // [esp+0x78] the rect of the number texts, first the panel area +0x5f654
-    gfx::GfxDword list_{};    // [esp+0x58] the image list of the last animation
-    gfx::GfxDword sprite_{};  // [esp+0x4c] the image DrawSprite draws
-    std::string name_;        // [esp+0xbc] the player name of menu 6
+    Rect screen_;             // (0, 0, display width, display height): the clip of the GUI images
+    Rect textRect_;           // the rect of the number texts, first the panel area +0x5f654
+    gfx::GfxDword list_{};    // the image list of the last animation
+    gfx::GfxDword sprite_{};  // the image DrawSprite draws
+    std::string name_;        // the player name of menu 6
 };
 
 }  // namespace s3re::game::panel

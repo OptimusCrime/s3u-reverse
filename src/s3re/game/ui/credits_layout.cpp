@@ -156,7 +156,7 @@ void TextLayout::EndCentering(std::int32_t width) {
     NewLine();
 }
 
-// The tags that change the style or the position (0x5a0e21..0x5a17a0); false: none of them.
+// The tags that change the style or the position; false: none of them.
 bool TextLayout::ApplyTag(std::string_view tag, std::int32_t width) {
     const auto is = [tag](const GameText& text) { return Is(tag, text); };
     if (is(texts::kTagBr)) {
@@ -239,7 +239,7 @@ bool TextLayout::ApplyTag(std::string_view tag, std::int32_t width) {
     return true;
 }
 
-// <LEFT=n> (0x5a17a6..0x5a1858), from the n on: where lines begin, and the pen at least there.
+// <LEFT=n>, from the n on: where lines begin, and the pen at least there.
 void TextLayout::SetIndent(std::string_view number) {
     if (number.size() > kLongestNumber) {
         ThrowCreditsError(texts::kStringTooLong.c_str(), texts::kCreditsDiversesSource.c_str(), kLineLeftOverflow);
@@ -251,7 +251,7 @@ void TextLayout::SetIndent(std::string_view number) {
     }
 }
 
-// A piece of text at the pen (0x5a1863..0x5a18e9).
+// A piece of text at the pen.
 void TextLayout::AddText(std::string text, const Measure& measure) {
     TextPiece piece;
     piece.text = std::move(text);

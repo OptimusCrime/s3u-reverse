@@ -52,8 +52,7 @@ void ReleaseChunk(CMapFile* file, SaveChunk type) { file->ReleaseChunk(static_ca
 
 }  // namespace
 
-// Without chunk 0x1a: a new GUID; a failure throws (0x432e36..0x432f37;
-// NewGame's 0x431b80..0x431c89 is the same code).
+// Without chunk 0x1a: a new GUID; a failure throws (as in NewGame).
 void CreateGameGuid(GameSettings* self, std::uint32_t line) {
     if (NewUniqueNumber(&self->game_guid) >= 0) {
         return;

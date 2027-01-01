@@ -81,7 +81,7 @@ constexpr std::uint32_t kCaps4000 = 0x4000;
 constexpr std::uint32_t kCapsAlignment = 0x1e;  // DDCAPS_ALIGNBOUNDARYDEST .. ALIGNSIZESRC
 constexpr std::uint32_t kColourKey2000 = 0x2000;
 
-// 0x46929e..0x4692cc. (The original has a catch around it for a CAppNotActiveException**, which nothing throws.)
+// (The original has a catch around it for a CAppNotActiveException**, which nothing throws.)
 void UpdateOverlay(CMouseSurface* surface, PixelRect* source, PixelRect* clip) {
     surface->DDUpdateOverlay(source, surface->target, clip, kOverlayShow, &surface->overlay_fx);
 }
