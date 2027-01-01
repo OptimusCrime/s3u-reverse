@@ -21,9 +21,6 @@
 namespace s3re::game {
 
 // net_thread_command_message.cpp, net_thread_request.cpp, net_thread_announce.cpp
-std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, const std::uint8_t* message);
-std::uint32_t CNetThread_OnNetRequest(net::NetThread* self, const std::uint8_t* message, std::uint32_t player);
-std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t* packet);
 
 namespace net {
 namespace {
@@ -77,7 +74,7 @@ protected:
     // The local player gives a command with four bytes of contents.
     void GiveCommand(std::uint8_t contents) {
         const std::uint8_t message[] = {0x21, kCommand, 8, 0, contents, 0, 0, 0};
-        CNetThread_OnLogicRequest(&thread, message);
+        thread.OnLogicRequest(message);
     }
     // What the host sends round for a command: its sender and number, the step, the contents from byte 12 on.
     static Bytes Announce(std::uint8_t sender, std::uint8_t sequence, std::uint8_t step, std::uint8_t contents) {
@@ -143,8 +140,8 @@ TEST_F(Lockstep, ARepeatedRequestIsAnnouncedOnce) {
     BeHost();
     SetSteps(10, 10, 10);
     const std::uint8_t request[] = {0x21, kCommand, 12, 0, 2, 5, 0, 0, 0x33, 0, 0, 0};
-    CNetThread_OnNetRequest(&thread, request, 2);
-    CNetThread_OnNetRequest(&thread, request, 2);
+    thread.OnNetRequest(request, 2);
+    thread.OnNetRequest(request, 2);
     EXPECT_EQ(1u, thread.pending.size());
     EXPECT_EQ(1u, thread.duplicates);
 }
@@ -224,7 +221,7 @@ TEST_F(Lockstep, AGuestsCommandGoesToTheHostAndComesBack) {
     EXPECT_EQ(0u, thread.execute_types.size());  // not before the host says when
 
     thread.now += 120;
-    CNetThread_OnNetAnnounce(&thread, Announce(0, 0, 14, 0x55).data());
+    thread.OnNetAnnounce(Announce(0, 0, 14, 0x55).data());
     EXPECT_EQ(0u, thread.outgoing.size());
     EXPECT_EQ(1u, thread.requests_sorted.size());  // kept until the step is sure
     EXPECT_EQ(120u, thread.average_ping[1]);
@@ -251,10 +248,10 @@ TEST_F(Lockstep, CommandsReachTheLogicAtTheirStepInTheSameOrderEverywhere) {
     BeGuestOf(1);
     thread.last_step = 20;
     thread.playing = 0;
-    CNetThread_OnNetAnnounce(&thread, Announce(2, 1, 12, 0xc1).data());
-    CNetThread_OnNetAnnounce(&thread, Announce(1, 4, 12, 0xb4).data());
-    CNetThread_OnNetAnnounce(&thread, Announce(1, 3, 12, 0xb3).data());
-    CNetThread_OnNetAnnounce(&thread, Announce(1, 3, 12, 0xb3).data());  // repeated
+    thread.OnNetAnnounce(Announce(2, 1, 12, 0xc1).data());
+    thread.OnNetAnnounce(Announce(1, 4, 12, 0xb4).data());
+    thread.OnNetAnnounce(Announce(1, 3, 12, 0xb3).data());
+    thread.OnNetAnnounce(Announce(1, 3, 12, 0xb3).data());  // repeated
     EXPECT_EQ(1u, thread.misses);
 
     const TickMessage at10{0x20, 0, 8, 0, 10};
@@ -274,10 +271,10 @@ TEST_F(Lockstep, WhatTheOldHostPlannedIsAskedForAgain) {
     BeGuestOf(1);
     thread.last_step = 10;
     GiveCommand(0x55);
-    CNetThread_OnNetAnnounce(&thread, Announce(0, 0, 14, 0x55).data());
-    CNetThread_OnNetAnnounce(&thread, Announce(2, 0, 12, 0x66).data());
+    thread.OnNetAnnounce(Announce(0, 0, 14, 0x55).data());
+    thread.OnNetAnnounce(Announce(2, 0, 12, 0x66).data());
     thread.ttp_refused = 1;
-    CNetThread_OnNetAnnounce(&thread, Announce(2, 1, 12, 0x67).data());  // the old host's are not taken now
+    thread.OnNetAnnounce(Announce(2, 1, 12, 0x67).data());  // the old host's are not taken now
     const ExecuteToMessage message{{0x15, 0, 8, 0}, 12};
     thread.CorrectExecuteTo(&message);
     EXPECT_EQ(0, thread.ttp_refused);

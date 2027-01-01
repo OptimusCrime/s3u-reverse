@@ -118,7 +118,7 @@ protected:
     void LogOn() {
         CLMGeneric own(14);
         own.WriteDword(kOwnId);
-        session.OnMessage14(&server, &own);
+        session.OnOwnPlayer(&server, &own);
     }
 
     // A group of the server's: inside `parent`, or one that we have joined (parent 0).
@@ -127,14 +127,14 @@ protected:
         const std::string none;
         const lobby::GroupRecord record;
         lobby::CLMAddGroupToGroup message(parent, id, &name, &text, &none, flags, 0, &record);
-        session.OnMessage15(&server, &message);
+        session.OnAddGroupToGroup(&server, &message);
     }
 
     void AddPlayer(std::uint32_t group, std::uint32_t id, const std::string& name) {
         const std::string none;
         const SocketAddress address = AddressOf(id);
         lobby::CLMAddPlayerToGroup message(group, id, &none, &address, &name);
-        session.OnMessage12(&server, &message);
+        session.OnAddPlayerToGroup(&server, &message);
     }
     static SocketAddress AddressOf(std::uint32_t player) { return {0x0a000000 + player, 3343}; }
 
@@ -161,7 +161,7 @@ protected:
 
     void Hear(std::uint32_t group, std::uint32_t player, const std::string& text) {
         lobby::CLMChatMessage2 message(group, player, &text, 0);
-        session.OnMessage30(&server, &message);
+        session.OnChatMessage2(&server, &message);
     }
 
     std::vector<std::uint32_t> Statuses() {  // kind, value and id of each
@@ -175,7 +175,7 @@ protected:
 
     void Result(std::uint32_t result, std::uint32_t value, SocketAddress* sender) {
         lobby::CLMResult message(result, value);
-        session.OnMessage09(sender, &message);
+        session.OnResult(sender, &message);
     }
 
     SocketAddress server{0x7f000001, 4000};
@@ -230,11 +230,11 @@ TEST_F(Lobby, AClanLogonBringsTheClanAndAText) {
     message.WriteDword(55);
     const std::string text = "[BB]";
     message.WriteString(&text);
-    session.OnMessage36(&server, &message);
+    session.OnClanLogon(&server, &message);
 
     EXPECT_EQ(kOwnId, session.ownPlayer->id);
     EXPECT_EQ(55u, session.ownPlayer->clan);
-    EXPECT_EQ("[BB]", session.ownPlayer->text1c);
+    EXPECT_EQ("[BB]", session.ownPlayer->clan_name);
     EXPECT_EQ("", session.ownPlayer->name);
 }
 
@@ -243,7 +243,7 @@ TEST_F(Lobby, AClanLogonBringsTheClanAndAText) {
 TEST_F(Lobby, OnlyTheServerChangesGroups) {
     EnterHall();
     lobby::CLMRemovePlayerFromGroup message(kHall, 8);
-    EXPECT_THROW(session.OnMessage13(&stranger, &message), lobby::CDataError);
+    EXPECT_THROW(session.OnRemovePlayerFromGroup(&stranger, &message), lobby::CDataError);
     EXPECT_EQ(3u, Hall().players.size());
 }
 
@@ -291,7 +291,7 @@ TEST_F(Lobby, AGamesRecordComesWithTheSecondMessageForm) {
     lobby::CLMAddGroupToGroup2 message(kHall, kGame, &name, &text, &none, kHasAddress | kHasUserData, 6, &record);
     message.WriteDword(5);
     message.Write("bytes", 5);
-    session.OnMessage32(&server, &message);
+    session.OnAddGroupToGroup2(&server, &message);
 
     const Group& game = Hall().groups.At(0);
     EXPECT_EQ(kGame, game.id);
@@ -314,7 +314,7 @@ TEST_F(Lobby, AnUpdateChangesOnlyTheFieldsItNames) {
     const lobby::GroupRecord record;
 
     lobby::CLMUpdateGroup rename(kGame, 0x01, &name, &text, &none, 0x1000, 8, &record, "abc", 3);
-    session.OnMessage25(&server, &rename);
+    session.OnUpdateGroup(&server, &rename);
     const Group& game = Hall().groups.At(0);
     EXPECT_EQ("New name", game.name);
     EXPECT_EQ("about Game", game.description);
@@ -323,7 +323,7 @@ TEST_F(Lobby, AnUpdateChangesOnlyTheFieldsItNames) {
     EXPECT_EQ(0u, game.user_data.Size());
 
     lobby::CLMUpdateGroup rest(kGame, 0x02 | 0x08 | 0x10 | 0x40, &none, &text, &none, 0x1000, 8, &record, "abc", 3);
-    session.OnMessage25(&server, &rest);
+    session.OnUpdateGroup(&server, &rest);
     EXPECT_EQ("New name", game.name);
     EXPECT_EQ("New text", game.description);
     EXPECT_EQ(0x1000u, game.flags);
@@ -339,16 +339,16 @@ TEST_F(Lobby, AnUpdateWithTooFewBytesIsAnError) {
     lobby::CLMUpdateGroup message(kGame, 0x40, &none, &none, &none, 0, 0, &record, "abc", 3);
     message.block.bytes.pop_back();
     message.SetHeader(((message.block.Size()) << 16) | 25);  // the size is the header's upper half
-    EXPECT_THROW(session.OnMessage25(&server, &message), lobby::CDataError);
+    EXPECT_THROW(session.OnUpdateGroup(&server, &message), lobby::CDataError);
 }
 
 TEST_F(Lobby, AGroupIsTakenOutOfItsParent) {
     AddGroup(0, kHall, "Hall");
     AddGroup(kHall, kGame, "Game");
     lobby::CLMRemoveGroupFromGroup message(kHall, kGame);
-    session.OnMessage16(&server, &message);
+    session.OnRemoveGroup(&server, &message);
     EXPECT_EQ(0u, Hall().groups.size());
-    EXPECT_THROW(session.OnMessage16(&server, &message), lobby::CSyncError);
+    EXPECT_THROW(session.OnRemoveGroup(&server, &message), lobby::CSyncError);
 }
 
 TEST_F(Lobby, TheLongestPlayerMessageHasTwoTextsAndTwoNumbers) {
@@ -367,26 +367,26 @@ TEST_F(Lobby, TheLongestPlayerMessageHasTwoTextsAndTwoNumbers) {
     message.WriteDword(55);
     message.WriteString(&text);
     message.WriteDword(66);
-    session.OnMessage38(&server, &message);
+    session.OnAddPlayerToGroup3(&server, &message);
 
     ASSERT_EQ(1u, Hall().players.size());
     const Player& player = Hall().players.At(0);
     EXPECT_EQ(8u, player.id);
     EXPECT_EQ("Anna", player.name);
-    EXPECT_EQ("[BB]", player.text1c);
+    EXPECT_EQ("[BB]", player.clan_name);
     EXPECT_EQ(55u, player.clan);
-    EXPECT_EQ(66u, player.unk50);
+    EXPECT_EQ(66u, player.flags);
     EXPECT_TRUE(player.address == AddressOf(8));
 }
 
 TEST_F(Lobby, LeavingAGroupDropsIt) {
     EnterHall();
     lobby::CLMRemovePlayerFromGroup other(kHall, 8);
-    session.OnMessage13(&server, &other);
+    session.OnRemovePlayerFromGroup(&server, &other);
     EXPECT_EQ(2u, Hall().players.size());
 
     lobby::CLMRemovePlayerFromGroup we(kHall, kOwnId);
-    session.OnMessage13(&server, &we);
+    session.OnRemovePlayerFromGroup(&server, &we);
     EXPECT_EQ(0u, session.groups.size());
 }
 
@@ -406,7 +406,7 @@ TEST_F(Lobby, ATextIsHandedOutOnceItHasArrived) {
     wrong.WriteDword(301);
     wrong.WriteString(&other);
     wrong.WriteDword(0);
-    session.OnMessage21(&server, &wrong);
+    session.OnText(&server, &wrong);
     EXPECT_FALSE(session.GetTextMessage(300, &text, &arguments));
 
     CLMGeneric right(21);
@@ -414,7 +414,7 @@ TEST_F(Lobby, ATextIsHandedOutOnceItHasArrived) {
     right.WriteString(&wanted);
     right.WriteDword(1);
     right.WriteString(&argument);
-    session.OnMessage21(&server, &right);
+    session.OnText(&server, &right);
     EXPECT_TRUE(session.GetTextMessage(300, &text, &arguments));
     EXPECT_EQ("Hello %s", text);
     ASSERT_EQ(1u, arguments.size());
@@ -438,9 +438,9 @@ TEST_F(Lobby, ThePatchInfosHoldServersFilesAndVersions) {
 
     session.server = nullptr;
     session.indexServer = 1;
-    EXPECT_THROW(session.OnMessage18(&server, &message), lobby::CDataError);  // (nobody asked)
+    EXPECT_THROW(session.OnPatchInfos(&server, &message), lobby::CDataError);  // (nobody asked)
     session.protocolPending = 1;
-    session.OnMessage18(&server, &message);
+    session.OnPatchInfos(&server, &message);
 
     EXPECT_EQ(1, session.answerReceived);
     EXPECT_EQ(1u, session.patch.offered);
@@ -458,7 +458,7 @@ TEST_F(Lobby, TheServerListEndsTheConnection) {
         message.WriteString(&text);
     }
     session.protocolPending = 1;
-    session.OnMessage06(&server, &message);
+    session.OnServerList(&server, &message);
 
     ASSERT_EQ(2u, session.serverData.size());
     EXPECT_EQ("10.0.0.1:4000", session.serverData[0].address);
@@ -473,9 +473,9 @@ TEST_F(Lobby, AGroupsIdsMustFillTheirMessage) {
     message.WriteDword(kHall);
     message.WriteDword(2);
     message.WriteDword(502);
-    EXPECT_THROW(session.OnMessage20(&server, &message), lobby::CDataError);
+    EXPECT_THROW(session.OnGroupTextIds(&server, &message), lobby::CDataError);
     message.WriteDword(501);
-    session.OnMessage20(&server, &message);
+    session.OnGroupTextIds(&server, &message);
     ASSERT_EQ(2u, Hall().text_ids.size());
     EXPECT_EQ(501u, Hall().text_ids[0]);  // (sorted)
 }
@@ -572,13 +572,13 @@ protected:
         const std::string none;
         const lobby::GroupRecord record;
         lobby::CLMAddGroupToGroup message(kHall, 0, &none, &none, &none, 0, 0, &record);
-        session.OnMessage15(&anna, &message);
+        session.OnAddGroupToGroup(&anna, &message);
     }
     ~PrivateChats() noexcept override {}
 
     void Whisper(SocketAddress* sender, const std::string& text) {
         lobby::CLMChatMessage2 message(0, 8, &text, 0);
-        session.OnMessage30(sender, &message);
+        session.OnChatMessage2(sender, &message);
     }
 
     SocketAddress anna = AddressOf(8);
@@ -599,7 +599,7 @@ TEST_F(PrivateChats, OnlyThePartnersOwnAddressSpeaksInIt) {
 
 TEST_F(PrivateChats, EndsWhenThePartnerLeavesTheGroup) {
     lobby::CLMRemovePlayerFromGroup message(kHall, 8);
-    session.OnMessage13(&server, &message);
+    session.OnRemovePlayerFromGroup(&server, &message);
     EXPECT_EQ(0u, session.privateChats.size());
 }
 
@@ -666,7 +666,7 @@ protected:
         for (const std::uint32_t id : ids) {
             message.WriteDword(id);
         }
-        session.OnMessage20(&server, &message);
+        session.OnGroupTextIds(&server, &message);
     }
 
     void SendText(std::uint32_t id, const std::string& title) {
@@ -674,7 +674,7 @@ protected:
         message.WriteDword(id);
         message.WriteString(&title);
         message.WriteDword(0);
-        session.OnMessage21(&server, &message);
+        session.OnText(&server, &message);
     }
 
     // The player goes through the zones into a chat room.
