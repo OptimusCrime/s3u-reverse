@@ -186,7 +186,7 @@ C++ code.
     Game code goes under `src/s3re/game/` (decided 2026-11-23, plan and
     history in `docs/history/source_layout_plan.md`). The shared headers stay in `game/` itself
     (`world.h`, `layout.h`, `globals.h`, `global_access.h`, `tables.h`,
-    `texts.h`, `raw.h`, `typed_fields.h`, `replacements.h`, `call.h`,
+    `texts.h`, `raw.h`, `typed_fields.h`, `replacements.h`, `wrapping.h`,
     `debug_log.h`, and `enums.h`, an umbrella over the category headers
     in `game/enums/`); everything else is in subsystem folders:
     - simulation (portable): `world/` (CGameData basics: RNG, players,

@@ -10,7 +10,7 @@ import (
 // The server's messages that drive the client's other lobby features
 // (chat from other users, chat command answers, group updates, the server
 // page data, rich player records, the clan logon, patch infos). Layouts
-// from the client's readers (src/s3re/game/net/lobby_message_fields.cpp,
+// from the client's readers (src/s3re/game/net/lobby_received.cpp,
 // lobby_message_readers.cpp, lobby_message18_lists.cpp, lobby_read_id_list.cpp;
 // re/lobby_protocol.md 3.2). Offsets "abs" count from the message header.
 

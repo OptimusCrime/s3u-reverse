@@ -217,7 +217,7 @@ which of two pixels is taken where a pixel's middle lies between them.
   each in a build folder of its own. The 12 simulations are identical with clang and GCC, `-O2` and `-O0`, and for **ARM64**
   (macOS' processor) in `qemu-aarch64`, there also over their full lengths. With drawing on (SDL's dummy screen:
   `SDL_VIDEO_DRIVER=dummy S3RE_SCREEN=real`, the ARM build has no X11) ARM64 gives 155 of 155 pictures of
-  four scripts and the same saves. `-fsigned-char` stays necessary on ARM, whose `char` has no sign. GCC refused `extern "C" extern` and gives `extern "C"` variables in anonymous namespaces names of their own (`game/call.h`).
+  four scripts and the same saves. `-fsigned-char` stays necessary on ARM, whose `char` has no sign. GCC refused `extern "C" extern` and gives `extern "C"` variables in anonymous namespaces names of their own.
 - **Files, texts, settings, local times, sockets, mix of the sounds:** `python tools/check_portable_system.py` on Windows keeps some
   360,000 results of random calls in `build/portable-checks`, `python3 tools/check_portable_system.py --program-dir ~/s3re/build/linux/bin`
   (`TZ=Europe/Stockholm`) compares: all the same, on ARM too. Found by it: names are sorted by capital letters as NTFS does

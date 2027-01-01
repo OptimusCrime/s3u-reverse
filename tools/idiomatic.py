@@ -572,7 +572,8 @@ def main() -> int:
             areas = per_area(files)
             print_table(sorted(((a, r) for a, r in areas.items() if a != "generated"),
                                key=lambda f: f[1]["clean"] - f[1]["functions"]))
-            print_table([("hand-written, all", hand_written(areas)), ("generated files", areas["generated"])])
+            print_table([("hand-written, all", hand_written(areas)),
+                 *([("generated files", areas["generated"])] if "generated" in areas else [])])
     save_cache(cache)
     return 0
 
