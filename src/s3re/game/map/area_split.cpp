@@ -20,6 +20,7 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -162,9 +163,6 @@ constexpr ByteStore kRace3Defaults[] = {
     {kTransportRank, 32, 23}, {kTransportRank, 34, 26}, {kTransportRank, 35, 27}, {kTransportRank, 28, 28},
     {kTransportRank, 25, 29},
 };
-
-// Tile (x, y), wrapping (x and y may be off the map: neighbours are looked up without a map check).
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 std::uint32_t TileAreaWord(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAt(world, x, y).area; }
 

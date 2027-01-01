@@ -56,15 +56,6 @@ constexpr std::int32_t kGodlyAssertLine = 0x411;    // 1041
 
 int CrtRand() { return static_cast<int>(msvc6::Rand()); }
 
-// A picture at a tile.
-void AddPicture(CGameData* world, U duration, U x, U y, U graphics, U tick) {
-    world->map_effects.Add(EffectPicture(tick, duration, EffectPlaceOf(world, x, y), graphics));
-}
-
-void AddSound(CGameData* world, U x, U y, U sound, U tick) {
-    world->map_effects.Add(EffectSound(tick, EffectPlaceOf(world, x, y), sound));
-}
-
 // The race's spell of a per-race group, or asserts like the original (an exception; it never returns).
 bool SpellOfRace(std::int32_t race, const U (&spells)[4], std::int32_t assertLine, U& spell) {
     if (race < 0 || race > 3) {
@@ -152,8 +143,8 @@ void CGameData::SpellConvertGoods(U player, U x, U y) {
             }
             DebugLog(texts::kGoodStolenAndAdded, count);
             const U tick = g_gameTick + static_cast<U>(CrtRand() % kEffectDelays);
-            AddSound(this, tx, ty, kConvertSound, tick);
-            AddPicture(this, kEffectChangeTicks, tx, ty, kEffectSettlerGraphics, tick);
+            PlaySoundAt(this, tick, tx, ty, kConvertSound);
+            ShowPicture(this, tick, kEffectChangeTicks, tx, ty, kEffectSettlerGraphics);
         }
         ++i;
     }
@@ -194,8 +185,8 @@ void CGameData::SpellGodlyGoods(U player, U x, U y) {
         const U ex = x + static_cast<U>(CrtRand() % kScatter - kScatterShift);
         const U ey = y + static_cast<U>(CrtRand() % kScatter - kScatterShift);
         const U tick = g_gameTick + static_cast<U>(delay);
-        AddPicture(this, kEffectChangeTicks, ex, ey, kEffectChangeGraphics, tick);
-        AddSound(this, ex, ey, kGodlySound, tick);
+        ShowPicture(this, tick, kEffectChangeTicks, ex, ey, kEffectChangeGraphics);
+        PlaySoundAt(this, tick, ex, ey, kGodlySound);
     }
     this->PayForSpell(player, spell);
 }
@@ -223,7 +214,7 @@ void MovePileUnits(CGameData* world, U pile, U spell, U& count, U x, U y, Drop d
             world->DropGoodNear(good, 1, toX, toY);
             SubtractFromOwner(world, pile, good);
             ++count;
-            AddPicture(world, kEffectSettlerTicks, x, y, kEffectSettlerGraphics, g_gameTick);
+            ShowPicture(world, g_gameTick, kEffectSettlerTicks, x, y, kEffectSettlerGraphics);
         } else {
             DebugLog(texts::kCannotStealGoodBan);
         }

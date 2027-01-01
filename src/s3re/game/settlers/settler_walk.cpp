@@ -21,6 +21,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/typed_fields.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -170,8 +171,6 @@ constexpr std::uint32_t kPioneerWorkAnimation = 271;    // 0x10f
 constexpr std::uint32_t kGeologistWorkAnimation = 212;  // 0xd4
 
 bool IsShip(SettlerType type) { return type == SettlerType::Ferry || type == SettlerType::TradeShip; }
-
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 // The tile (dx, dy) away from the tile at `offset`.
 Tile& TileNear(CGameData* world, std::uint32_t offset, std::int32_t dx, std::int32_t dy) {
@@ -582,11 +581,6 @@ std::uint32_t WalkStep(Walk& w) {
     return WalkOne(w);
 }
 
-bool IsMilitaryBuilding(const layout::Building& building) {
-    const BuildingType type = building.art;
-    return type == BuildingType::SmallTower || type == BuildingType::LargeTower || type == BuildingType::Castle;
-}
-
 // Whether a guarding soldier (job GuardBuilding) stands within 7 tiles of (x, y).
 bool Guarded(CGameData* world, std::uint32_t x, std::uint32_t y) {
     for (std::uint32_t j = 0; world->offsets[j].distance < 7; ++j) {
@@ -636,7 +630,7 @@ bool SoldierShoot(Walk& w) {
                 continue;
             }
             // Amazons shoot at every building, the others at military ones.
-            if (!IsMilitaryBuilding(b) && !amazon) {
+            if (!IsMilitary(b.art) && !amazon) {
                 continue;
             }
             if (Guarded(world, px, py)) {

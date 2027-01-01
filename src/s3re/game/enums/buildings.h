@@ -74,4 +74,9 @@ enum class BuildingType : std::uint8_t {
 };
 constexpr std::uint32_t kBuildingTypeCount = 57;  // the layout table has 0x39 entries per race
 
+// The buildings with a garrison.
+constexpr bool IsMilitary(BuildingType type) {
+    return type == BuildingType::SmallTower || type == BuildingType::LargeTower || type == BuildingType::Castle;
+}
+
 }  // namespace s3re::game

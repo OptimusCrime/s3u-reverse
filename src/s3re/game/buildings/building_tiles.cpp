@@ -1,6 +1,7 @@
 // Tile references of buildings and settlers: a building has its own tile (x, y; "tile A") and its door (door_x, door_y; "tile
 // B").
 
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -20,9 +21,6 @@ constexpr std::uint8_t kUnusedRecord = 0xff;   // Building::owner of a free reco
 constexpr std::uint8_t kSettlerInSlot = 0x40;  // Settler::flags: inside one of its building's slots
 constexpr std::uint8_t kSlotOffsetMask = 7;    // Settler::slot: low 3 bits are the slot's x offset
 constexpr std::uint32_t kStateLeftSlot = 2;    // Settler::direction after leaving a slot
-
-// Tile (x, y) (wrapping).
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 void MoveSettler(CGameData* world, std::uint32_t number, std::uint16_t x, std::uint16_t y) {
     Settler& settler = world->settlers[number];

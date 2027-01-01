@@ -21,6 +21,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/typed_fields.h"
+#include "game/records.h"
 #include "game/world.h"
 
 #include <cstdint>
@@ -75,22 +76,11 @@ JobResult RunFoodJobs(SettlerContext& ctx);      // settler_jobs_food.cpp
 JobResult RunDrinkJobs(SettlerContext& ctx);     // settler_jobs_drinks.cpp
 JobResult RunSpecialJobs(SettlerContext& ctx);   // settler_jobs_special.cpp
 
-// Record access by number (not range-checked).
-inline Settler& SettlerAt(CGameData* world, std::uint32_t n) { return *(world->settlers + n); }
-inline Building& BuildingAt(CGameData* world, std::uint32_t n) { return *(world->buildings + n); }
-inline Pile& PileAt(CGameData* world, std::uint32_t n) { return *(world->piles + n); }
-inline Player& PlayerAt(CGameData* world, std::uint32_t n) { return *(world->players + n); }
-inline Area& AreaAt(CGameData* world, std::uint32_t n) { return *(world->areas + n); }
-inline Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAtOffset(world, TileOffset(x, y));
-}
 // The tile dx, dy steps from a tile offset.
 inline Tile& TileNear(CGameData* world, std::uint32_t offset, std::int32_t dx, std::int32_t dy) {
     return TileAtOffset(
         world, offset + static_cast<std::uint32_t>(dx) * kTileRowBytes + static_cast<std::uint32_t>(dy) * kTileBytes);
 }
-inline std::int32_t TeamOf(CGameData* world, std::uint32_t player) { return PlayerAt(world, player).team; }
-
 inline Tile& SettlerContext::OwnTile() const { return TileAt(world, settler.x, settler.y); }
 inline Building& SettlerContext::Workplace() const { return BuildingAt(world, settler.building); }
 

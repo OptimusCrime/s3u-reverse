@@ -479,7 +479,7 @@ JobResult HealerWait(SettlerContext& ctx) {
         if (patient != 0) {
             const Settler& p = SettlerAt(world, patient);
             const std::int32_t pClass = (&g_settlerTypeClass[0])[Value(p.art)];
-            if (TeamOf(world, p.owner) == TeamOf(world, s.owner) && pClass >= 1 && pClass <= 39 &&
+            if (OnSameTeam(world, p.owner, s.owner) && pClass >= 1 && pClass <= 39 &&
                 world->SettlerStartHealth(patient) != p.health) {
                 s.prev = static_cast<std::uint16_t>(patient);
                 ctx.OwnTile().settler = static_cast<std::uint16_t>(ctx.number);
@@ -512,8 +512,8 @@ JobResult HealerWait(SettlerContext& ctx) {
             if (candidate != 0) {
                 const Settler& p = SettlerAt(world, candidate);
                 const std::int32_t pClass = (&g_settlerTypeClass[0])[Value(p.art)];
-                if (TeamOf(world, p.owner) == TeamOf(world, s.owner) && pClass >= 1 && pClass <= 39 &&
-                    p.job == Job::UnitIdle && world->SettlerStartHealth(candidate) != p.health) {
+                if (OnSameTeam(world, p.owner, s.owner) && pClass >= 1 && pClass <= 39 && p.job == Job::UnitIdle &&
+                    world->SettlerStartHealth(candidate) != p.health) {
                     found = true;
                     patient = candidate;
                     continue;  // k stays
@@ -548,7 +548,7 @@ JobResult HealerHeal(SettlerContext& ctx) {
     const std::uint32_t patient = s.prev;
     if (patient != 0) {
         Settler& p = SettlerAt(world, patient);
-        if (TeamOf(world, p.owner) == TeamOf(world, s.owner) && (&g_settlerTypeClass[0])[Value(p.art)] != 0 &&
+        if (OnSameTeam(world, p.owner, s.owner) && (&g_settlerTypeClass[0])[Value(p.art)] != 0 &&
             world->SettlerStartHealth(patient) != p.health) {
             p.health = static_cast<std::uint8_t>(world->SettlerStartHealth(patient));
         }
@@ -602,7 +602,7 @@ JobResult ThiefChoosePile(SettlerContext& ctx) {
         if (pileNumber == 0 || (t.flags & kTileNoThief) != 0) {
             continue;
         }
-        if (t.owner != kFreeOwner && TeamOf(world, t.owner) == TeamOf(world, s.owner)) {
+        if (t.owner != kFreeOwner && OnSameTeam(world, t.owner, s.owner)) {
             continue;
         }
         if (PileAt(world, pileNumber).amount == 0) {

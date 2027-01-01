@@ -16,6 +16,7 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -205,9 +206,6 @@ private:
     std::int32_t hit_direction = 0;  // of the blocked step
     std::int32_t angle_base = 0;     // subtracted from Angle() by TrackAngle
 };
-
-// The settler record `number` (not range-checked).
-Settler& SettlerAt(CGameData* world, std::uint32_t number) { return *(world->settlers + number); }
 
 constexpr auto kDirections = static_cast<std::int32_t>(kDirectionCount);
 constexpr std::int32_t kNoDirection = 1000;

@@ -12,6 +12,7 @@
 #include "game/raw.h"
 #include "game/replacements.h"
 #include "game/settlers/settler_groups.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -57,9 +58,6 @@ constexpr std::uint32_t kMaxShipDistance = 40;
 // the way to it in the high nibble of `leaving`.
 constexpr std::int32_t kPileCapacity = 8;
 constexpr std::uint8_t kOneUnitComing = 0x10;
-
-// Tile (x, y) (wrapping).
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 }  // namespace
 

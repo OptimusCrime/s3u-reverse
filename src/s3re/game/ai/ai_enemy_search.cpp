@@ -7,6 +7,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/replacements.h"
+#include "game/records.h"
 #include "registration.h"
 
 #include <cstddef>
@@ -29,10 +30,6 @@ constexpr SettlerType kSoldierTypes[] = {
 };
 // The lists AI::CountEnemyBowmenOnTerritoryNear walks.
 constexpr SettlerType kBowmanTypes[] = {SettlerType::Bowman1, SettlerType::Bowman2, SettlerType::Bowman3};
-
-const layout::Player& PlayerAt(const CGameData* world, std::uint32_t player) {
-    return (&world->players[0])[player];  // (not range-checked)
-}
 
 bool IsEnemy(const CGameData* world, std::uint32_t other, std::uint32_t player) {
     return other != player && world->players[other].team != PlayerAt(world, player).team;

@@ -25,6 +25,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -118,13 +119,6 @@ std::uint32_t RecordCount(const fileformats::SaveDataChunk* chunk) { return Word
 // entries; a slot byte above 19 reads past it (no map of the game has one, except one landscape tile with slot 191).
 constexpr std::uint32_t kNoPlayer = 0xff;
 constexpr std::uint8_t kNoOwner = 0xff;
-
-Player& PlayerAt(CGameData* world, std::uint32_t n) { return *(world->players + n); }
-Settler& SettlerAt(CGameData* world, std::uint32_t n) { return *(world->settlers + n); }
-Building& BuildingAt(CGameData* world, std::uint32_t n) { return *(world->buildings + n); }
-Pile& PileAt(CGameData* world, std::uint32_t n) { return *(world->piles + n); }
-layout::Area& AreaAt(CGameData* world, std::uint32_t n) { return *(world->areas + n); }
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 // Landscape objects of the map editor that stand in water (terrain 0..7)
 // become 0x0d..0x10 (BuildRegionsAndAreas blocks the tiles around those).

@@ -22,6 +22,7 @@
 #include "game/globals.h"
 #include "game/replacements.h"
 #include "game/texts.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -107,8 +108,6 @@ constexpr U kMinimapCycle = 64;
 constexpr std::int32_t kTilesPerLandscapeStep = 2000;  // map tiles / 2000 per step
 constexpr U kStatisticsInterval = 220;                 // 0xdc ticks
 U Tick() { return g_gameTick; }
-
-Tile& TileAt(CGameData* world, U x, U y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 // Removes a settler from its owner's list of its type (prev/next links;
 // the head is players[owner].settler_lists[type]).

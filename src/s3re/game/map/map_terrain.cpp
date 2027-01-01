@@ -4,6 +4,7 @@
 #include "game/enums/terrain.h"
 #include "game/replacements.h"
 #include "game/texts.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -151,8 +152,6 @@ namespace {
 constexpr std::uint8_t kEdgeShade = 0x1f;
 constexpr std::uint8_t kEdgeTerrain = 7;  // deep water around the map
 
-Tile& TileAtXY(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
-
 }  // namespace
 
 // 0x519e80: Prepares a freshly loaded map for drawing and play: the shading of every tile from the heights, a border of
@@ -161,19 +160,19 @@ void CGameData::InitTileShadesAndMapEdge() {
     for (std::uint32_t y = 1; y < map_size - 1; ++y) {
         for (std::uint32_t x = 1; x < map_size - 1; ++x) {
             const std::uint32_t shade = TileShade(x, y);
-            TileAtXY(this, x, y).shade = static_cast<std::uint8_t>(shade);
+            TileAt(this, x, y).shade = static_cast<std::uint8_t>(shade);
         }
     }
     for (std::uint32_t i = 0; i < map_size; ++i) {
         const std::uint32_t last = map_size - 1;
-        TileAtXY(this, i, 0).shade = kEdgeShade;
-        TileAtXY(this, i, last).shade = kEdgeShade;
-        TileAtXY(this, 0, i).shade = kEdgeShade;
-        TileAtXY(this, last, i).shade = kEdgeShade;
-        TileAtXY(this, i, 0).terrain = kEdgeTerrain;
-        TileAtXY(this, i, last).terrain = kEdgeTerrain;
-        TileAtXY(this, 0, i).terrain = kEdgeTerrain;
-        TileAtXY(this, last, i).terrain = kEdgeTerrain;
+        TileAt(this, i, 0).shade = kEdgeShade;
+        TileAt(this, i, last).shade = kEdgeShade;
+        TileAt(this, 0, i).shade = kEdgeShade;
+        TileAt(this, last, i).shade = kEdgeShade;
+        TileAt(this, i, 0).terrain = kEdgeTerrain;
+        TileAt(this, i, last).terrain = kEdgeTerrain;
+        TileAt(this, 0, i).terrain = kEdgeTerrain;
+        TileAt(this, last, i).terrain = kEdgeTerrain;
     }
     DebugLog(texts::kSectorsDone);
     UpdateAllBorderFlags();

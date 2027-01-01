@@ -41,10 +41,6 @@ constexpr std::uint32_t kFar = 2000000;
 constexpr std::uint32_t kUnk504 = 300;
 constexpr std::uint32_t kUnk50c = 500;
 
-bool IsMilitary(BuildingType type) {
-    return type == BuildingType::SmallTower || type == BuildingType::LargeTower || type == BuildingType::Castle;
-}
-
 }  // namespace
 
 S3RE_FUNCTION(0x00571d00, AI_HasSiteNoteInArea);

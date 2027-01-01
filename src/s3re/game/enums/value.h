@@ -3,6 +3,8 @@
 // Value(E): an enum's underlying integer; Truncated<E>(wide): the way back. Part of game/enums.h (the
 // umbrella; see its header comment for the conventions of all enums).
 
+#include <initializer_list>
+#include <algorithm>
 #include <type_traits>
 
 namespace s3re::game {
@@ -19,6 +21,12 @@ constexpr std::underlying_type_t<E> Value(E value) {
 template <typename E, typename Wide>
 constexpr E Truncated(Wide value) {
     return static_cast<E>(static_cast<std::underlying_type_t<E>>(value));
+}
+
+// Whether the value is one of several.
+template <typename T>
+constexpr bool IsOneOf(T value, std::initializer_list<std::type_identity_t<T>> values) {
+    return std::find(values.begin(), values.end(), value) != values.end();
 }
 
 }  // namespace s3re::game

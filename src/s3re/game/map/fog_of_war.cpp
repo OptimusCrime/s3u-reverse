@@ -17,6 +17,7 @@
 #include "game/enums/settler_types.h"
 #include "game/enums/terrain.h"
 #include "game/globals.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -65,11 +66,7 @@ constexpr std::uint16_t kStageSecond = 120;
 constexpr std::uint16_t kStageThird = 180;
 constexpr std::uint16_t kStageLast = 250;
 
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
-
 std::int32_t LocalTeam(CGameData* world) { return (world->players + world->local_player)->team; }
-
-std::int32_t TeamOf(CGameData* world, std::uint8_t owner) { return (world->players + owner)->team; }
 
 // Building/settler variant: unsigned coordinates and values.
 void MarkSightAround(CGameData* world, std::uint32_t x, std::uint32_t y, std::uint32_t radius) {

@@ -35,10 +35,6 @@ std::uint16_t DoorArea(const CGameData* world, const Building& building) {
     return tiles[building.door_x * kMapRowTiles + building.door_y].area;
 }
 
-bool IsMilitary(BuildingType type) {
-    return type == BuildingType::SmallTower || type == BuildingType::LargeTower || type == BuildingType::Castle;
-}
-
 // 0x58b410 / AI::FirstMilitaryBuildingInArea: the first finished building of the player in the area (optionally only
 // military ones).
 std::uint32_t FirstBuildingInArea(std::uint32_t player, std::uint32_t area, bool militaryOnly) {

@@ -19,6 +19,7 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -54,15 +55,6 @@ constexpr std::uint32_t kNoWorkTarget = 0xffff;
 
 constexpr std::int32_t kSoldierClassFirst = 1;
 constexpr std::int32_t kSoldierClassLast = 9;
-
-Tile& TileAt(CGameData* world, U x, U y) { return world->tiles[x][y]; }
-
-std::int32_t TeamOf(CGameData* world, U player) { return world->players[player].team; }
-
-// A picture at a tile.
-void AddPicture(CGameData* world, U duration, U x, U y, U graphics, U tick) {
-    world->map_effects.Add(EffectPicture(tick, duration, EffectPlaceOf(world, x, y), graphics));
-}
 
 bool IsSpellTargetType(SettlerType type) {
     using T = SettlerType;
@@ -199,7 +191,7 @@ void CGameData::SpellMarkSoldiers(U player, std::int32_t x, std::int32_t y, U sp
         if (typeClass < kSoldierClassFirst || typeClass > kSoldierClassLast) {
             continue;
         }
-        const bool sameTeam = TeamOf(this, s.owner) == TeamOf(this, player);
+        const bool sameTeam = OnSameTeam(this, s.owner, player);
         if (sameTeam != mark.ownTeam) {
             continue;
         }
@@ -252,7 +244,7 @@ void CGameData::SpellConvertSettlers(U player, U x, U y) {
         s.race = caster.race;
         ClearSettlerJob(number);
         done = true;
-        AddPicture(this, kEffectSettlerTicks, tx, ty, kEffectSettlerGraphics, g_gameTick);
+        ShowPicture(this, g_gameTick, kEffectSettlerTicks, tx, ty, kEffectSettlerGraphics);
         ++count;
     }
     if (done) {
@@ -269,13 +261,13 @@ void MoveSpellTarget(CGameData* world, U number, Destination destination) {
     world->ReleaseSpellTarget(number);
     Settler& s = world->settlers[number];
     TileAt(world, s.x, s.y).settler = 0;
-    AddPicture(world, kEffectSettlerTicks, s.x, s.y, kEffectSettlerGraphics, g_gameTick);
+    ShowPicture(world, g_gameTick, kEffectSettlerTicks, s.x, s.y, kEffectSettlerGraphics);
     U toX = 0;
     U toY = 0;
     destination(toX, toY);
     world->PlaceSettlerNear(number, toX, toY);
     TileAt(world, s.x, s.y).settler = static_cast<std::uint16_t>(number);
-    AddPicture(world, kEffectSettlerTicks, s.x, s.y, kEffectSettlerGraphics, g_gameTick + kArrivalDelay);
+    ShowPicture(world, g_gameTick + kArrivalDelay, kEffectSettlerTicks, s.x, s.y, kEffectSettlerGraphics);
     world->ClearSettlerJob(number);
 }
 
@@ -305,7 +297,7 @@ void CGameData::SpellTeleportEnemies(U player, U x, U y, U centreSettler) {
         if (number == 0 || !IsSpellTarget(number)) {
             continue;
         }
-        if (TeamOf(this, centre.owner) == TeamOf(this, settlers[number].owner)) {
+        if (OnSameTeam(this, centre.owner, settlers[number].owner)) {
             continue;
         }
         MoveSpellTarget(this, number, [&](U& toX, U& toY) {
@@ -343,7 +335,7 @@ void CGameData::SpellGatherUnits(U player, U x, U y, U centreSettler) {
             continue;
         }
         const Settler& centre = settlers[centreSettler];
-        if (TeamOf(this, centre.owner) != TeamOf(this, settlers[number].owner)) {
+        if (!OnSameTeam(this, centre.owner, settlers[number].owner)) {
             continue;
         }
         // The destination is read after the first effect.
@@ -386,7 +378,7 @@ void CGameData::SpellDisarmBowmen(U player, U x, U y) {
         if (type != SettlerType::Bowman1 && type != SettlerType::Bowman2 && type != SettlerType::Bowman3) {
             continue;
         }
-        if (TeamOf(this, player) == TeamOf(this, s.owner)) {
+        if (OnSameTeam(this, player, s.owner)) {
             continue;
         }
         ReleaseSpellTarget(number);
@@ -394,7 +386,7 @@ void CGameData::SpellDisarmBowmen(U player, U x, U y) {
         ClearSettlerJob(number);
         ++count;
         done = true;
-        AddPicture(this, kEffectChangeTicks, tx, ty, kEffectChangeGraphics, g_gameTick);
+        ShowPicture(this, g_gameTick, kEffectChangeTicks, tx, ty, kEffectChangeGraphics);
     }
     if (done) {
         this->PayForSpell(player, kSpell);

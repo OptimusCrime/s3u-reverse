@@ -10,6 +10,7 @@
 #include "game/call.h"
 #include "game/enums/terrain.h"
 #include "game/replacements.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -36,8 +37,6 @@ constexpr std::uint8_t kLastWaterObject = 16;
 
 constexpr std::int32_t kRow = static_cast<std::int32_t>(kTileRowBytes);  // x + 1
 constexpr std::int32_t kColumn = static_cast<std::int32_t>(kTileBytes);  // y + 1
-
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 std::uint32_t MapSize(CGameData* world) { return world->map_size; }
 

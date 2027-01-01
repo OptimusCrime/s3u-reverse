@@ -25,6 +25,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/typed_fields.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -102,15 +103,6 @@ constexpr Job kWorkJobs[] = {Job::WalkToWork,
                              Job::BeekeeperWalkToHiveSpot,
                              Job::BeekeeperWalkHome};
 
-bool IsOneOf(Job job, std::initializer_list<Job> jobs) {
-    for (const Job candidate : jobs) {
-        if (candidate == job) {
-            return true;
-        }
-    }
-    return false;
-}
-
 bool IsWorkJob(Job job) {
     for (const Job candidate : kWorkJobs) {
         if (candidate == job) {
@@ -136,8 +128,6 @@ bool ClearHighestBit(std::uint8_t& bits) {
 }
 
 void Unclaim(Tile& tile) { tile.flags = static_cast<std::uint8_t>(tile.flags & ~kTileClaimed); }
-
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 Tile& TargetTile(CGameData* world, const Settler& settler) { return TileAt(world, settler.target_x, settler.target_y); }
 

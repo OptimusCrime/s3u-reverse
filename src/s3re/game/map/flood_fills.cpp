@@ -12,6 +12,7 @@
 #include "game/enums/terrain.h"
 #include "game/enums/directions.h"
 #include "game/replacements.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -37,11 +38,6 @@ constexpr std::uint32_t kLastDirection = kDirectionCount - 1;
 // The id tables (walk_region_used, wide_region_used): 1 = id in use.
 constexpr std::uint8_t kIdFree = 0;
 constexpr std::uint8_t kIdInUse = 1;
-
-// Tile (x, y), wrapping (neighbours from the offset table may be off the map).
-layout::Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAtOffset(world, TileOffset(x, y));
-}
 
 std::uint32_t MapSize(CGameData* world) { return world->map_size; }
 

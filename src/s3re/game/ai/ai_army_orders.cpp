@@ -8,6 +8,7 @@
 #include "game/ai/ai_helpers.h"
 #include "game/ai/ai_land_queries.h"
 #include "game/ai/ai_site_queries.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -83,14 +84,6 @@ void LogDebugString(const GameText& format, Args... args) {
     Format(text, format, args...);
     TellDebugger(text);
 }
-
-// A tile by its flat index x * 0x300 + y (wrapping).
-const layout::Tile& TileAt(const CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return (&world->tiles[0][0])[x * kMapRowTiles + y];
-}
-
-const layout::Building& BuildingAt(const CGameData* world, std::uint32_t id) { return (&world->buildings[0])[id]; }
-const layout::Settler& SettlerAt(const CGameData* world, std::uint32_t id) { return (&world->settlers[0])[id]; }
 
 std::uint16_t& TargetBuilding(std::uint32_t index) { return (&g_aiCensus.get().group_target_buildings[0][0])[index]; }
 

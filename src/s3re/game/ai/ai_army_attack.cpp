@@ -8,6 +8,7 @@
 #include "game/ai/ai_enemy_search.h"
 #include "game/ai/ai_map_queries.h"
 #include "game/ai/ai_site_queries.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
@@ -103,8 +104,6 @@ std::uint32_t LoggedRandom() {
     DebugLog(text);
     return draw;
 }
-
-const layout::Settler& SettlerAt(const CGameData* world, std::uint32_t id) { return (&world->settlers[0])[id]; }
 
 // The economy area of the tile a settler stands on.
 const layout::Area& AreaOfSettler(const CGameData* world, std::uint32_t settler) {
@@ -248,8 +247,6 @@ std::uint32_t CensusTowers(std::uint32_t player) {
 std::int32_t FindSpareGroup(std::uint32_t player, std::uint32_t building, std::uint32_t anyDelay) {
     return g_aiGroupOrders.get().FindSpareGroup(player, building, static_cast<std::uint8_t>(anyDelay));
 }
-
-const layout::Building& BuildingAt(const CGameData* world, std::uint32_t id) { return (&world->buildings[0])[id]; }
 
 void SendGroup(std::uint32_t player, std::uint32_t group, std::uint32_t building) {
     const layout::Building& record = BuildingAt(g_aiMapWorld, building);

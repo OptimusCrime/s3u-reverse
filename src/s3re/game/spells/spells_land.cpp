@@ -24,6 +24,7 @@
 #include "registration.h"
 
 #include <cstddef>
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <initializer_list>
@@ -98,15 +99,6 @@ constexpr U kSpellSound = 0x60;
 constexpr std::int32_t kSwampChainEndLine = 588;  // 0x24c
 constexpr std::int32_t kSnowChainEndLine = 598;   // 0x256
 
-bool IsOneOf(U value, std::initializer_list<U> values) {
-    for (const U v : values) {
-        if (value == v) {
-            return true;
-        }
-    }
-    return false;
-}
-
 bool OnMap(const CGameData* world, std::int32_t x, std::int32_t y) {
     const auto size = static_cast<std::int32_t>(world->map_size);
     return x >= 0 && x < size && y >= 0 && y < size;
@@ -115,16 +107,6 @@ bool OnMap(const CGameData* world, std::int32_t x, std::int32_t y) {
 // The tile at map (x, y), wrapping (the grid may reach before the map on maps smaller than it).
 Tile& TileAtMap(CGameData* world, std::int32_t x, std::int32_t y) {
     return TileAtOffset(world, TileOffset(static_cast<U>(x), static_cast<U>(y)));
-}
-
-// Two map effects of a spell at (x, y), starting `delay` ticks from now
-// (SpellCreateStones: both; SpellTreeCurse: a sound).
-void AddPicture(CGameData* world, U x, U y, U delay, U duration, U graphics) {
-    world->map_effects.Add(EffectPicture(g_gameTick + delay, duration, EffectPlaceOf(world, x, y), graphics));
-}
-
-void AddSound(CGameData* world, U x, U y, U delay, U sound) {
-    world->map_effects.Add(EffectSound(g_gameTick + delay, EffectPlaceOf(world, x, y), sound));
 }
 
 // rand() % 8 with C's signed remainder (rand() is never negative).
@@ -465,8 +447,9 @@ void CGameData::SpellCreateStones(U player, std::int32_t x, std::int32_t y) {
             BlockTile(nx, ny);
         }
         const U delay = EffectDelay();
-        AddPicture(this, static_cast<U>(tx), static_cast<U>(ty), delay, kStoneSparkleTicks, kStoneSparkleGraphics);
-        AddSound(this, static_cast<U>(tx), static_cast<U>(ty), delay, kSpellSound);
+        ShowPicture(this, g_gameTick + delay, kStoneSparkleTicks, static_cast<U>(tx), static_cast<U>(ty),
+                    kStoneSparkleGraphics);
+        PlaySoundAt(this, g_gameTick + delay, static_cast<U>(tx), static_cast<U>(ty), kSpellSound);
     }
     if (placed) {
         this->PayForSpell(player, kSpell);
@@ -518,7 +501,7 @@ void CGameData::SpellTreeCurse(U player, std::int32_t x, std::int32_t y) {
         ++planted;
         tiles[tx][ty].object = kObjectSapling;
         BlockTile(static_cast<U>(tx), static_cast<U>(ty));
-        AddSound(this, static_cast<U>(tx), static_cast<U>(ty), EffectDelay(), kSpellSound);
+        PlaySoundAt(this, g_gameTick + EffectDelay(), static_cast<U>(tx), static_cast<U>(ty), kSpellSound);
     }
     DebugLog(texts::kTreeCurseTreesSet, planted);
     if (planted != 0) {

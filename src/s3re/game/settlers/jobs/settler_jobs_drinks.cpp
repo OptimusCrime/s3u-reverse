@@ -164,7 +164,7 @@ JobResult BackToIdle(SettlerContext& ctx) {
 // A tile the pioneer's land grab can take: not of its team, blocked or a
 // footprint, and a terrain class with a high nibble.
 bool SameTeam(SettlerContext& ctx, std::uint8_t owner) {
-    return owner != kFree && TeamOf(ctx.world, owner) == TeamOf(ctx.world, ctx.settler.owner);
+    return owner != kFree && OnSameTeam(ctx.world, owner, ctx.settler.owner);
 }
 
 // Takes tile (x, y) for the pioneer's player (0x4f3b02.., 0x4f3c25..).
@@ -276,7 +276,7 @@ JobResult PioneerWork(SettlerContext& ctx) {
         if (owner == ctx.settler.owner) {
             return JobResult::Next;
         }
-        const std::uint32_t kind = TeamOf(world, ctx.settler.owner) == TeamOf(world, owner) ? 6 : 5;
+        const std::uint32_t kind = OnSameTeam(world, ctx.settler.owner, owner) ? 6 : 5;
         world->NotifyLocalPlayer(owner, kind, x, y);
         world->ClearTileOwner(ctx.settler.x, ctx.settler.y);
     }

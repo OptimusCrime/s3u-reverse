@@ -27,6 +27,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/typed_fields.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -98,10 +99,6 @@ constexpr std::uint32_t kEventSettlerDied = 1;
 constexpr std::uint32_t kEventTowerCaptured = 3;
 constexpr std::uint32_t kEventTowerAttacked = 4;
 constexpr std::uint32_t kPendingEventTowerCaptured = 5;
-
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
-
-std::int32_t Team(CGameData* world, std::uint32_t player) { return world->players[player].team; }
 
 // The class number of a settler's type.
 std::int32_t ClassNumber(const Settler& s) { return Value(ClassOf(s)); }
@@ -246,7 +243,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
 
     // 2. Damage modifiers (0x50f1d0..).
     const std::uint8_t landOwner = TileAt(world, s.x, s.y).owner;
-    if (landOwner == kNoOwner || Team(world, landOwner) != Team(world, s.owner)) {
+    if (landOwner == kNoOwner || !OnSameTeam(world, landOwner, s.owner)) {
         if ((s.flags & kFlagDoubleDamage) != 0) {
             damage *= 2;
         }
@@ -539,7 +536,7 @@ bool AttackInReach(CGameData* world, std::uint32_t settler, std::int32_t range, 
             continue;
         }
         Settler& e = world->settlers[t];
-        if (Team(world, s.owner) == Team(world, e.owner)) {
+        if (OnSameTeam(world, s.owner, e.owner)) {
             continue;
         }
         if (!ValidTarget(world, s, e, entry.distance, false)) {
@@ -564,19 +561,19 @@ bool AttackInReach(CGameData* world, std::uint32_t settler, std::int32_t range, 
 bool IsEnemyToApproach(CGameData* world, const Settler& s, const Settler& e) {
     const Player& me = world->players[s.owner];
     if (me.active == kHumanPlayer) {
-        return Team(world, e.owner) != me.team;
+        return TeamOf(world, e.owner) != me.team;
     }
     if (me.active != kComputerPlayer) {
         return false;
     }
-    const std::int32_t theirs = Team(world, e.owner);
+    const std::int32_t theirs = TeamOf(world, e.owner);
     if (me.team == theirs) {
         return false;
     }
     const std::uint8_t myLand = TileAt(world, s.x, s.y).owner;
     const std::uint8_t theirLand = TileAt(world, e.x, e.y).owner;
-    const bool bothAtHome = myLand != kNoOwner && theirLand != kNoOwner && Team(world, myLand) == me.team &&
-                            Team(world, theirLand) == theirs;
+    const bool bothAtHome = myLand != kNoOwner && theirLand != kNoOwner && TeamOf(world, myLand) == me.team &&
+                            TeamOf(world, theirLand) == theirs;
     return !bothAtHome;
 }
 

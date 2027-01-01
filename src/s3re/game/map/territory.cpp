@@ -10,6 +10,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/typed_fields.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -28,8 +29,6 @@ using layout::Tile;
 using Job = SettlerJob;
 
 constexpr std::uint8_t kFree = 0xff;  // Tile::owner / Settler::owner of nobody
-
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 bool IsLandArea(std::uint16_t area) { return area != 0 && area < layout::kTileAreaWater; }
 

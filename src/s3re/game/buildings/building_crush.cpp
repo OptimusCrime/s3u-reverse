@@ -15,6 +15,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/typed_fields.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -47,28 +48,8 @@ constexpr std::uint32_t kGrid = 31;
 constexpr std::uint32_t kGridCentre = 15;
 constexpr std::uint32_t kSlotsPerPlayer = 30;
 
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
-
 const std::uint32_t* Layout(Race race, BuildingType type) {
     return g_buildingLayouts[Value(type) + Value(race) * kLayoutTypes];
-}
-
-bool IsOneOf(Job job, std::initializer_list<Job> jobs) {
-    for (const Job candidate : jobs) {
-        if (candidate == job) {
-            return true;
-        }
-    }
-    return false;
-}
-
-bool IsOneOf(BuildingType type, std::initializer_list<BuildingType> types) {
-    for (const BuildingType candidate : types) {
-        if (candidate == type) {
-            return true;
-        }
-    }
-    return false;
 }
 
 // Clears the footprint mark and a stake on one tile.
@@ -477,8 +458,6 @@ constexpr std::int32_t kLastSoldierClass = 9;
 
 constexpr std::int32_t kProtectedMission = 70;  // g_campaignMission
 constexpr std::uint32_t kSearchWarning = 9900;  // DestroyBuildingAt logs past this many offsets (0x26ac)
-
-bool IsMilitary(BuildingType type) { return IsOneOf(type, {B::SmallTower, B::LargeTower, B::Castle}); }
 
 // Positions of mission 70 whose buildings must not be crushed.
 constexpr std::uint32_t kCampaign70Protected[17][2] = {

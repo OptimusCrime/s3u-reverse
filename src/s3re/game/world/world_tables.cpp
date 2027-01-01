@@ -4,6 +4,7 @@
 // An event of type 6 (QueueEvent) or 4 (QueuePendingEvent) is not queued again while one for the same number is pending.
 
 #include "game/globals.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -37,9 +38,6 @@ constexpr std::uint32_t kTimersPerList = 10;
 constexpr std::uint32_t kPileClaimCount = 0x80;
 
 std::uint16_t PileClaimsCursor() { return g_pileClaimsCursor; }
-
-// The tile (x, y) (wrapping, not range-checked).
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 }  // namespace
 

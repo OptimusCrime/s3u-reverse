@@ -2,6 +2,7 @@
 
 #include "game/enums/settler_types.h"
 #include "game/enums/terrain.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -23,9 +24,6 @@ constexpr int kNearbyOffsetFirst = 1;
 constexpr int kNearbyOffsetCount = 18;
 
 constexpr SettlerType kCatapult = SettlerType::Catapult;
-
-// Tile (x, y), wrapping (neighbours of edge tiles lie outside the map).
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 std::uint16_t TileOccupant(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAt(world, x, y).settler; }
 

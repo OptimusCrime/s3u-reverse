@@ -36,6 +36,7 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 #include "log.h"
@@ -100,9 +101,6 @@ constexpr std::uint32_t kEarthClasses = 10;
 
 // Ground requirements (CheckBuildingSite).
 enum class SiteGroup { kPlain, kEgyptian, kAsian, kMine };
-
-// Tile (x, y) (wrapping).
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 std::uint32_t PlayerRace(CGameData* world, std::uint32_t player) {
     return static_cast<std::uint32_t>(world->players[player].race);

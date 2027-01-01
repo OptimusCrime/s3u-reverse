@@ -31,6 +31,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/typed_fields.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -98,14 +99,6 @@ constexpr std::uint32_t kNotifyBuildingUnmanned = 16;
 // The ring of six piles of the harbour and the marketplace.
 constexpr std::uint32_t kRingPiles = 6;
 
-// Record access by number (the numbers are not range-checked, as in the
-// original).
-Building& BuildingAt(CGameData* world, std::uint32_t n) { return *(world->buildings + n); }
-Settler& SettlerAt(CGameData* world, std::uint32_t n) { return *(world->settlers + n); }
-Pile& PileAt(CGameData* world, std::uint32_t n) { return *(world->piles + n); }
-Player& PlayerAt(CGameData* world, std::uint32_t n) { return *(world->players + n); }
-Area& AreaAt(CGameData* world, std::uint32_t n) { return *(world->areas + n); }
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 Tile& DoorTile(CGameData* world, const Building& building) { return TileAt(world, building.door_x, building.door_y); }
 
 // The pile on the tile `delta` bytes from the door tile (tile word +0x2).

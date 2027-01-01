@@ -11,6 +11,7 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/typed_fields.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -159,10 +160,6 @@ constexpr std::uint32_t kPercent = 100;             // settings_extra are percen
 
 // NotifyLocalPlayer's kinds (the table at S3.EXE 0x659dd0).
 constexpr std::uint32_t kNoticeNoCarriers = 12;  // 0xc: no carrier can be spared for a worker
-
-layout::Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAtOffset(world, TileOffset(x, y));
-}
 
 // The settler of the list starting at `head` nearest to (x, y) by TileDistance(x, y, settler), the first of equals; settlers
 // with the surplus flag are skipped if `skipSurplus`.

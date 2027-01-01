@@ -8,6 +8,7 @@
 #include "game/enums/terrain.h"
 #include "game/globals.h"
 #include "game/tables.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -59,17 +60,13 @@ std::uint16_t Pack(const Rgb& colour) {
     return static_cast<std::uint16_t>(channel(colour.blue, 0) + channel(colour.green, 1) + channel(colour.red, 2));
 }
 
-bool SameTeam(const CGameData* world, std::uint32_t a, std::uint32_t b) {
-    return world->players[a].team == world->players[b].team;
-}
-
 // The mark of a settler or border: white or grey for the local player, cyan for his allies, red for his enemies.
 Rgb MarkColour(const CGameData* world, std::uint32_t player, std::uint32_t own, std::uint32_t allied) {
     const auto local = static_cast<std::uint32_t>(world->local_player);
     if (player == local) {
         return Grey(own);
     }
-    return SameTeam(world, player, local) ? Rgb{0, allied, allied} : Rgb{own, 0, 0};
+    return OnSameTeam(world, player, local) ? Rgb{0, allied, allied} : Rgb{own, 0, 0};
 }
 
 Rgb TerrainColour(const Tile& tile, bool plain) {
@@ -137,7 +134,7 @@ bool ShowsSettler(const CGameData* world, const Tile& tile, bool withForeignThie
     const Settler& settler = world->settlers[tile.settler];
     return g_settlerTypeClass[Value(settler.art)] != 0 &&
            (withForeignThieves || !IsMasked(settler) ||
-            SameTeam(world, settler.owner, static_cast<std::uint32_t>(world->local_player)));
+            OnSameTeam(world, settler.owner, static_cast<std::uint32_t>(world->local_player)));
 }
 
 // The pixel in the owners' colours: settlers and never seen land are black.
@@ -172,7 +169,7 @@ Rgb TerrainPixel(CGameData* world, const TileRect& rect, const Tile& tile) {
             const auto local = static_cast<std::uint32_t>(world->local_player);
             const Settler& settler = world->settlers[found->settler];
             std::uint32_t player = settler.owner;
-            if (IsMasked(settler) && !SameTeam(world, local, player)) {
+            if (IsMasked(settler) && !OnSameTeam(world, local, player)) {
                 player = found->owner == kNoOwner ? local : found->owner;
             }
             return MarkColour(world, player, 0xff, 0xdc);
