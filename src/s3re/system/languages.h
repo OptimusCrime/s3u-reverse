@@ -25,13 +25,6 @@ enum class LetterCase { Lower, Upper };
 // Returns how many characters, 0 on failure.
 int ChangeCase(std::uint32_t language, LetterCase to, const char16_t* wide, int count, char16_t* changed, int size);
 
-// 1: a comes first, 2: the same, 3: b comes first, 0: failure.
-constexpr int kTextComesFirst = 1;
-constexpr int kTextsEqual = 2;
-constexpr int kTextComesLater = 3;
-int CompareTexts(std::uint32_t language, std::uint32_t flags, const char16_t* a, int lengthA, const char16_t* b,
-                 int lengthB);
-
 std::uint32_t UserLanguage();
 
 // What a language has a text for (Windows' LCTYPE numbers).

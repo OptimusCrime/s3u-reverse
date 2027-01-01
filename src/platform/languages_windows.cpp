@@ -9,7 +9,6 @@
 
 namespace s3re {
 
-static_assert(kTextComesFirst == CSTR_LESS_THAN && kTextsEqual == CSTR_EQUAL && kTextComesLater == CSTR_GREATER_THAN);
 #define S3RE_ITEM(ours, theirs) static_assert(static_cast<LCTYPE>(LanguageItem::ours) == (theirs))
 S3RE_ITEM(Thousands, LOCALE_STHOUSAND);
 S3RE_ITEM(Decimal, LOCALE_SDECIMAL);
@@ -61,11 +60,6 @@ bool CharacterKinds(const char16_t* wide, int count, std::uint16_t* kinds) {
 int ChangeCase(std::uint32_t language, LetterCase to, const char16_t* wide, int count, char16_t* changed, int size) {
     return LCMapStringW(language, to == LetterCase::Upper ? LCMAP_UPPERCASE : LCMAP_LOWERCASE, Wide(wide), count,
                         Wide(changed), size);
-}
-
-int CompareTexts(std::uint32_t language, std::uint32_t flags, const char16_t* a, int lengthA, const char16_t* b,
-                 int lengthB) {
-    return CompareStringW(language, flags, Wide(a), lengthA, Wide(b), lengthB);
 }
 
 std::uint32_t UserLanguage() { return GetUserDefaultLCID(); }

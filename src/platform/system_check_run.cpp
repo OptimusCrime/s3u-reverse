@@ -71,22 +71,16 @@ Lines RUN_TEXTS(unsigned seed) {
     const auto upto = [&](int last) { return Upto(random, last); };
     for (int k = 0; k < 4000; ++k) {
         std::string a;
-        std::string b;
         for (int n = upto(6); n > 0; --n) {
             a += "AaBbZz019\xc4\xe4\xdf\xe9"[upto(12)];
         }
-        b = upto(1) != 0 ? a : b;
+        // (Numbers that made a second text to compare with, until the game's comparing of texts was deleted: still
+        // drawn, so that the kept results of Windows stay good for the rest.)
+        upto(1);
         for (int n = upto(3); n > 0; --n) {
-            b += "AaBbZz019\xc4\xe4\xdf\xe9"[upto(12)];
+            upto(12);
         }
-        const std::uint32_t flags = upto(1) != 0 ? 1 : 0;  // 1: capitals are as small letters
-        char16_t wideA[16];
-        char16_t wideB[16];
-        BytesToWide(kPage, false, a.c_str(), -1, wideA, 16);
-        BytesToWide(kPage, false, b.c_str(), -1, wideB, 16);
-        lines.push_back("compare " + Hex(a.data(), a.size()) + " " + Hex(b.data(), b.size()) + " " +
-                        std::to_string(flags) + ": " +
-                        std::to_string(CompareTexts(locale, flags, wideA, -1, wideB, -1)));
+        upto(1);
         char16_t wide[16] = {};
         const int room = upto(8);
         const int whole = upto(1) != 0 ? -1 : static_cast<int>(a.size());

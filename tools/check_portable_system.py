@@ -74,6 +74,8 @@ def main():
                     continue
                 with open(kept[0], "rb") as f:
                     windows = f.read()
+                # (Results kept before 2027-01-01 also compare texts, which the program no longer does.)
+                windows = b"".join(line for line in windows.splitlines(True) if not line.startswith(b"compare "))
                 same = result.returncode == 0 and ours == windows
                 text = "" if same else first_differences(ours, windows)
         print(f"{name}: {'the same' if same else 'DIFFERENT'}, {ours.count(b'%c' % 10)} results\n{text}".rstrip())
