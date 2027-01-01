@@ -50,7 +50,6 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -192,11 +191,7 @@ void net::NetSession::OnCreatePlayer(const host::Player& player) {
     } else {
         DebugLog(texts::kNetOnAddPlayer, id);
         framework::CGameNetSession::OnCreatePlayer(player);
-        net::SyncInfoDictionary* const sync = &sync_list;
-        sync->last.key = id;
-        if (sync->Plain()->BaseFind(&sync->last.key) != nullptr) {
-            sync->last.key = id;
-            sync->Plain()->BaseRemove(&sync->last.key);
+        if (sync_list.Remove(id)) {
             DebugLog(texts::kNetDeletingAddSync, id);
         }
         if (static_cast<std::uint8_t>(g_gameSettings->IsHost()) == 0) {

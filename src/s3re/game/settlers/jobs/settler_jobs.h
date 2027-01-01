@@ -86,8 +86,6 @@ std::uint32_t Pathing_FindPath(CGameData* world, std::uint32_t number);  // path
 std::uint32_t DirectionFromDelta(std::int32_t dx, std::int32_t dy);      // map/map_directions.cpp
 std::uint32_t NextDirection(std::uint32_t direction);                    // map/map_directions.cpp
 std::uint32_t PreviousDirection(std::uint32_t direction);                // map/map_directions.cpp
-// NoOp_ret4 (game/ai/ai_constant_slots.cpp) is a naked function: called
-// through a typed alias.
 
 }  // namespace s3re::game
 

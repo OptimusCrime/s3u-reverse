@@ -47,8 +47,8 @@ function-level comparison finds them fastest. What doesn't touch the evidence ca
    the string's allocator byte and the frames imitated for it, 41 destructors that only ended the program.
    **Constructors, destructors and exceptions are C++'s own:** classes, their members and the global objects are built by constructors
    and freed by destructors, plain `new` and `delete` work for every class (on the game's heap), strings are passed and returned as
-   values, and the last imitated `__finally` is gone. Left: raw storage in a few places (`msvc6::ObjectBytes`, about 20), the element functions of
-   Watcom's vectors (`watcom/vector_elements.cpp`).
+   values, and the last imitated `__finally` is gone.
+   Watcom's containers are gone (2027-01-01): `std::` or `src/s3re/containers/`.
    **To find what nothing uses any more:** `python tools/build_clang.py --check unused --target s3re`, then `python tools/unused_functions.py`.
 
 **Then rewrite, one subsystem at a time, each step proven by the frozen checks:**

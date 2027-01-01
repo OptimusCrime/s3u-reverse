@@ -3,10 +3,10 @@
 // Dirk::CTextSurface (Dirk\Text.cpp, text_surface.cpp): the 1-bit GDI
 // surface the panel texts are drawn into, and its functions.
 
+#include "containers/dictionary.h"
 #include "game/framework/thread_layout.h"
 #include "game/graphics/gfx_records.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/value_skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -24,9 +24,8 @@ struct CTextSurface : framework::CObject {
     ~CTextSurface() noexcept(false) override;  // 0x4a7860; slot 0: 0x4a7840
 
     // vptr +0x00 (CObject's; vtable 0x6587f0)
-    using FontDict = watcom::WCValSkipListDict<int, SystemFont*>;
-    FontDict fonts;       // +0x04 font id -> HFONT
-    void* bitmap;         // +0x84 HBITMAP of the DIB section (0x4a78f0 creates it)
+    containers::Dictionary<std::int32_t, SystemFont*> fonts;  // +0x04 font id -> HFONT
+    void* bitmap;                                             // +0x84 HBITMAP of the DIB section (0x4a78f0 creates it)
     std::uint8_t* bits;   // +0x88 its pixels, 1 bit per pixel, rows of `pitch` bytes
     std::uint32_t pitch;  // +0x8c bytes per row
     std::uint8_t busy;    // +0x90 set while drawing or locked

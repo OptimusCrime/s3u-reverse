@@ -40,7 +40,6 @@
 #include "game/framework/netsession_layout.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/lobby_client_layout.h"
-#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>

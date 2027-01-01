@@ -10,7 +10,7 @@
 //   (Win32::CLock). Finds the local player's slot:
 //   - loading a savegame (+0x28): DebugLog("CFG: Searching for NetId %i",
 //     +0xac), then the first slot whose entry in the net-id vector +0x90
-//     (watcom::PtrVector index check) is +0xac;
+//     (the index check) is +0xac;
 //   - otherwise without +0x2b: the first slot of type 0 (human);
 //   - with +0x2b: team = FindTeamForClan(clan) (0x433a90), the first human
 //     slot of that party; then CTeam::CheckClans(clan) (0x4a0e10) on the

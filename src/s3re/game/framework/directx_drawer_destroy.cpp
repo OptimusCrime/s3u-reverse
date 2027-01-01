@@ -25,7 +25,6 @@
 //   actions in the original too (for throws from the element destructors);
 //   ours has none for them (those destructors don't throw).
 
-#include "watcom/isv_slist.h"
 #include "game/framework/directdraw_device_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"

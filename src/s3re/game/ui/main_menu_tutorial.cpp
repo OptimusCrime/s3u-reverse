@@ -41,7 +41,6 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "watcom/error_hook.h"
 #include "msvc6/game_heap.h"
 #include "tooling/wrapped.h"
 
@@ -99,7 +98,6 @@ void StartTutorial(CMainMenu* self, containers::Vector<int>& listA, containers::
     const std::uint32_t race = (&g_config.get())->HasAmazons();
     tooling::GameSettings_NewGameWithTooling(settings, 0, 0, 0, listA, listB, map, TutorialMapName(), 0, 0, 0, race, 0,
                                              kNewGameLast);
-    watcom::ErrorHook(settings);
     self->Element()->PostCommand(kCommandStartGame, 0);
 }
 

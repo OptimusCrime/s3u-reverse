@@ -30,7 +30,6 @@
 // msvc6/deleting_destructors.cpp.)
 
 #include "system/threads.h"
-#include "watcom/isv_slist.h"
 #include "game/framework/thread_layout.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
@@ -68,7 +67,7 @@ framework::CWin32Handle::~CWin32Handle() noexcept(false) { framework::CWin32Hand
 
 framework::CWin32Waitable::~CWin32Waitable() noexcept(false) {
     if (bag != nullptr) {
-        bag->ClearAndDestroy();
+        bag->Clear();  // (the waitable itself is in it)
         delete bag;
         bag = nullptr;
     }

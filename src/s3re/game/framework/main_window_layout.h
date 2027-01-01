@@ -6,8 +6,8 @@
 // console queue; the constructor 0x45aca0 sets the defaults noted here.
 // Members in main_window.cpp.
 
+#include "containers/dictionary.h"
 #include "system/windowing.h"
-#include "watcom/skip_list_nodes.h"
 
 #include "game/framework/framework_layout.h"
 #include "game/framework/virtuals.h"
@@ -117,7 +117,7 @@ struct CSiedlerMainWindow : framework::CGameMainWindow {
     gfx::CMouseSurface* mouse_surface;  // +0x40 a Dirk::CMouseSurface (the software cursor; OnNcMouseMove moves it)
     std::uint8_t cursor_hidden;  // +0x44 the Windows cursor is hidden (ShowCursor; OnDestroy / SetSoftwareCursor)
     std::uint8_t unk045[3];
-    watcom::SkipListDict<void*> cursor_cache;  // +0x48 WCValSkipListDict<int, HICON>: the loaded cursors by id
+    containers::Dictionary<std::int32_t, void*> cursor_cache;  // +0x48 the loaded cursors by id
 
     void ClipCursorToPoint();
     void FlushMouseDelta();

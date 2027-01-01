@@ -60,7 +60,6 @@
 #include "game/framework/critical_section.h"
 #include "registration.h"
 #include "game/framework/running_session.h"
-#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>

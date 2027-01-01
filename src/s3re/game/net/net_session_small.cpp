@@ -47,7 +47,6 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "watcom/error_hook.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -62,9 +61,6 @@ constexpr std::uint8_t kMessageMaxExecuteTo = 0x17;
 constexpr std::uint32_t kMaxExecuteToBytes = 12;
 constexpr std::uint32_t kMaxExecuteToDwords = 3;
 constexpr std::uint32_t kPacketBytes = 16;  // CRC + the message
-
-// A node of a skip list of unsigned ints: the pair's 8 bytes, then the links.
-using UIntNode = watcom::SkipNode<watcom::KeyValue<std::uint32_t>>;
 
 using Member0 = std::uint32_t (*)(std::uintptr_t);
 using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
@@ -130,9 +126,7 @@ void net::NetSession::CloseJoining() {
         framework::session_flags::kSessionNewPlayersDisabled | framework::session_flags::kSessionJoinDisabled;
     Network().Change(description);
     SendPlayerSetups(1);
-    watcom::ErrorHook(&g_gameSettings.get());
     closed = 1;
-    watcom::ErrorHook(this);
 }
 
 // Purpose: Passes a remote player's changed data on to the game settings.
@@ -161,10 +155,9 @@ framework::CPlayer* net::NetSession::CreateRemotePlayer(const host::Player& play
 // line per entry).
 std::uint32_t net::NetSession::CombinedSyncFlags() {
     std::uint32_t flags = 0;
-    for (const watcom::SkipLinks* links = sync_list.header->next[0]; links != nullptr; links = links->next[0]) {
-        const net::SyncInfoNode* const node = net::SyncInfoNode::Of(links);
-        DebugLog(texts::kNetSyncEntry, node->pair.key, node->pair.value.flags);
-        flags |= node->pair.value.flags;
+    for (const auto& [id, info] : sync_list) {
+        DebugLog(texts::kNetSyncEntry, id, info.flags);
+        flags |= info.flags;
     }
     return flags;
 }

@@ -67,7 +67,6 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -109,11 +108,6 @@ lobby::SocketAddress::SocketAddress(const SocketAddress& other) : CAddress() {
     host = other.host;
 }
 
-// Purpose: Copies a lobby socket address (the sockaddr and the host name).
-s3re::game::lobby::SocketAddress* lobby::SocketAddress::Copy(const s3re::game::lobby::SocketAddress* other) {
-    return ::new (this) SocketAddress(*other);
-}
-
 // Purpose: The address as a WinSock sockaddr, after resolving a pending
 // host name.
 void* lobby::SocketAddress::GetSockAddr() {
@@ -132,40 +126,6 @@ void* lobby::SocketAddress::CopySockAddr(void* result) {
 // Purpose: The socket address's virtual slot 0: tells whether two
 // addresses are the same (operator==, 0x5ed220).
 std::uint32_t lobby::SocketAddress::IsEqual(const s3re::game::lobby::SocketAddress* a) { return *this == *a; }
-
-// Purpose: Constructor of a lobby group description (an empty address,
-// a null GUID).
-s3re::game::lobby::GroupRecord* Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self) {
-    ::new (&self->address) lobby::SocketAddress(0, 0);
-    std::memcpy(self->guid, &g_guidNull.get(), sizeof(self->guid));
-    self->version = 0;
-    return self;
-}
-
-// Purpose: Constructor of a lobby group entry (a group description with
-// two more values, cleared).
-s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self) {
-    ::new (&self->address) lobby::SocketAddress(0, 0);
-    std::memcpy(self->guid, &g_guidNull.get(), sizeof(self->guid));
-    self->version = 0;
-    self->flags = 0;
-    self->league = 0;
-    return self;
-}
-
-// Purpose: Copy constructor of a lobby group entry (the two extra values
-// are cleared, not copied).
-s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Copy(s3re::game::lobby::GroupRecord* self,
-                                                       const s3re::game::lobby::GroupRecord* other) {
-    self->address.Copy(&other->address);
-    std::memcpy(self->guid, other->guid, sizeof(self->guid));
-    self->version = other->version;
-    self->build[0] = other->build[0];
-    self->build[1] = other->build[1];
-    self->flags = 0;
-    self->league = 0;
-    return self;
-}
 
 namespace {
 
@@ -223,13 +183,10 @@ bool lobby::GamePlayerStatus::operator<(const GamePlayerStatus& other) const {
 
 S3RE_METHOD(0x005ec9f0, lobby::SocketAddress::SocketAddress);
 S3RE_METHOD(0x005ecd00, lobby::SocketAddress::SocketAddress);
-S3RE_METHOD(0x005ecd50, lobby::SocketAddress::Copy);
+S3RE_METHOD(0x005ecd50, lobby::SocketAddress::SocketAddress);
 S3RE_METHOD(0x005ed200, lobby::SocketAddress::GetSockAddr);
 S3RE_METHOD(0x005ed1d0, lobby::SocketAddress::CopySockAddr);
 S3RE_METHOD(0x005ed210, lobby::SocketAddress::IsEqual);
-S3RE_FUNCTION(0x005e2d20, Lobby_CGroupInfo_Construct);
-S3RE_FUNCTION(0x005e3aa0, Lobby_CGroupEntry_Construct);
-S3RE_FUNCTION(0x005e3af0, Lobby_CGroupEntry_Copy);
 S3RE_METHOD(0x005e9b60, framework::CLMGeneric::FirstDword);
 S3RE_METHOD(0x005eb160, framework::CLMGeneric::DwordAt4);
 S3RE_METHOD(0x005eb180, framework::CLMGeneric::DwordAt8);

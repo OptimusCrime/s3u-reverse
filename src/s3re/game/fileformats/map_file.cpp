@@ -24,16 +24,11 @@
 //   copies the chunk (size = data's header size, header included) into a
 //   new buffer ("newchunk" out of memory). A cached key gets the new
 //   buffer (the old one is freed) and its count raised; a new key is
-//   inserted with count 1 (WCValSkipListDict<uint,int>::insert 0x4a6aa0 and
-//   <uint,void*>::insert 0x4a6ba0). EAX: the address of the buffer slot, or
-//   the second insert's result.
+//   inserted with count 1 (first into the counts, then into the buffers).
+//   EAX: the address of the buffer slot, or the second insert's result.
 //
-// The chunk cache is two Watcom skip-list dictionaries (map_file.h,
-// ChunkDict and ReferenceDict); their code (find 0x60bab0, insert 0x60bbe0, remove
-// 0x60be20) is called at its S3.EXE address, exactly as the original's
-// inlined find-or-insert does it (key into the dictionary's key slot,
-// find, else insert, value at node - 4). Inserting draws the node's level
-// from the CRT rand() (WCSkipNonTempBase::base_random_level 0x60bca0).
+// The chunk cache is two dictionaries (map_file.h); every entry that is
+// put in draws from rand() (containers/dictionary.h).
 
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
@@ -43,17 +38,8 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/skip_list.h"
 
 #include <cstring>
-
-namespace s3re::watcom {
-// Our replacements called here.
-std::uint32_t SkipInsertPair_4a6aa0(s3re::watcom::SkipNonTempBase* self, const std::uint32_t* key,
-                                    const std::uint32_t* value);  // watcom/skiplist_base.cpp
-std::uint32_t SkipInsertPair_4a6ba0(s3re::watcom::SkipNonTempBase* self, const std::uint32_t* key,
-                                    void* const* value);  // watcom/skiplist_base.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -90,19 +76,6 @@ std::int32_t StreamRead(CMapFileStream* stream, void* buffer, std::uint32_t size
 void StreamSeek(CMapFileStream* stream, std::int32_t offset, std::uint32_t origin) { stream->Seek(offset, origin); }
 
 bool StreamHasError(CMapFileStream* stream) { return stream->HasError(); }
-
-// Puts the key into the dictionary's key slot and finds its node.
-template <typename Dict>
-watcom::SkipLinks* FindNode(Dict& dict, std::uint32_t key) {
-    dict.last.key = key;
-    return dict.Plain()->BaseFind(&dict.last);
-}
-
-template <typename Dict>
-std::uint32_t RemoveKey(Dict& dict, std::uint32_t key) {
-    dict.last.key = key;
-    return dict.Plain()->BaseRemove(&dict.last);
-}
 
 constexpr std::int32_t kGetChunkLine = 395;  // 0x18b
 constexpr std::int32_t kAddChunkLine = 465;  // 0x1d1
@@ -170,10 +143,10 @@ std::uint32_t fileformats::CMapFile::GetChecksum() { return checksum; }
 // settlers, buildings, ...), decoded, from the cache or from the file.
 ChunkHeader* fileformats::CMapFile::GetChunk(std::uint32_t type, std::uint32_t subIndex) {
     const std::uint32_t key = fileformats::ChunkKey(type, subIndex);
-    if (FindNode(references, key) != nullptr) {
+    if (std::int32_t* const count = references.Find(key); count != nullptr) {
         // 0x4a6132: cached: one more reference.
-        ++*references.ValueOf(key);
-        return static_cast<ChunkHeader*>(*chunks.ValueOf(key));
+        ++*count;
+        return static_cast<ChunkHeader*>(chunks.ValueOf(key));
     }
     if (memory_only != 0) {
         return nullptr;
@@ -183,8 +156,8 @@ ChunkHeader* fileformats::CMapFile::GetChunk(std::uint32_t type, std::uint32_t s
     if (buffer == nullptr) {
         return nullptr;
     }
-    *chunks.ValueOf(key) = buffer;
-    *references.ValueOf(key) = 1;
+    chunks.ValueOf(key) = buffer;
+    references.ValueOf(key) = 1;
     return buffer;
 }
 
@@ -192,41 +165,39 @@ ChunkHeader* fileformats::CMapFile::GetChunk(std::uint32_t type, std::uint32_t s
 // last release frees it.
 std::uint32_t fileformats::CMapFile::ReleaseChunk(std::uint32_t type, std::uint32_t subIndex) {
     const std::uint32_t key = fileformats::ChunkKey(type, subIndex);
-    if (FindNode(references, key) == nullptr) {
+    std::int32_t* const count = references.Find(key);
+    if (count == nullptr) {
         return 0;
     }
-    --*references.ValueOf(key);
-    const int* const count = references.ValueOf(key);
+    --*count;
     if (*count != 0) {
         return 1;
     }
-    msvc6::GameOperatorDelete(*chunks.ValueOf(key));
-    RemoveKey(chunks, key);
-    return RemoveKey(references, key);
+    msvc6::GameOperatorDelete(chunks.ValueOf(key));
+    chunks.Remove(key);
+    return references.Remove(key) ? 1 : 0;
 }
 
 // Purpose: puts a chunk that exists only in memory into the cache (the
 // random map dialog adds its parameters this way).
 void fileformats::CMapFile::AddChunk(std::uint32_t type, std::uint32_t subIndex, const ChunkHeader* data) {
     const std::uint32_t size = data->size;
-    std::uint32_t key = fileformats::ChunkKey(type, subIndex);
+    const std::uint32_t key = fileformats::ChunkKey(type, subIndex);
     void* const buffer = msvc6::GameOperatorNew(size);
     if (buffer == nullptr) {
         Win32_ThrowOutOfMemory(texts::kNewChunkName.c_str(), texts::kSaveGamesFile.c_str(), kAddChunkLine);
     }
     std::memcpy(buffer, data, size);
-    if (FindNode(references, key) == nullptr) {
+    if (!references.Contains(key)) {
         // 0x4a6509: a new key, with one reference.
-        const std::uint32_t one = 1;
-        watcom::SkipInsertPair_4a6aa0(references.Plain(), &key, &one);
-        void* const value = buffer;
-        watcom::SkipInsertPair_4a6ba0(chunks.Plain(), &key, &value);
+        references.Insert(key, 1);
+        chunks.Insert(key, buffer);
         return;
     }
     // 0x4a6472: replace the cached buffer and add a reference.
-    msvc6::GameOperatorDelete(*chunks.ValueOf(key));
-    ++*references.ValueOf(key);
-    *chunks.ValueOf(key) = buffer;
+    msvc6::GameOperatorDelete(chunks.ValueOf(key));
+    ++references.ValueOf(key);
+    chunks.ValueOf(key) = buffer;
 }
 
 S3RE_METHOD(0x004a5a60, fileformats::CMapFileStream::HasError);

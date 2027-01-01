@@ -302,8 +302,6 @@ static_assert(offsetof(SlotInfo, slot) == 5 && offsetof(SlotInfo, colour) == 0xa
 
 }  // namespace s3re::game
 
-namespace s3re::game {}  // namespace s3re::game
-
 namespace s3re::game {
 
 // framework/folded_getters.cpp, net/lobby_group.cpp

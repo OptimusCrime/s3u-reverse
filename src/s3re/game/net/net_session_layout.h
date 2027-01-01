@@ -3,11 +3,10 @@
 // CNetSession, the game's network session (a DirectX::CGameNetSession).
 // Merged from what its functions in net_session_*.cpp showed.
 
+#include "containers/dictionary.h"
 #include "containers/vector.h"
 #include "game/class_types.h"
 #include "game/framework/netsession_layout.h"
-#include "watcom/skip_list.h"
-#include "watcom/value_skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -32,11 +31,6 @@ struct SyncInfo {
     std::uint32_t flags;
     std::uint32_t unk04;
 };
-using SyncInfoDictionary = watcom::WCValSkipListDict<std::uint32_t, SyncInfo>;
-using SyncInfoIterator = watcom::WCValSkipListDictIter<std::uint32_t, SyncInfo>;
-// A node: the player's key and its flags.
-using SyncInfoNode = watcom::SkipNode<watcom::KeyValue<SyncInfo>>;
-static_assert(sizeof(watcom::SkipNodePair<watcom::KeyValue<SyncInfo>>) == 0x0c);  // the links' place
 struct NetSession : framework::CGameNetSession {
     NetSession();                            // 0x46f9c0
     ~NetSession() noexcept(false) override;  // slot 0: 0x46fab0; 0x46fad0
@@ -59,7 +53,7 @@ struct NetSession : framework::CGameNetSession {
     std::uint8_t setup_refused;         // +0x106
     std::uint8_t save_refused;          // +0x107
     // +0x928
-    SyncInfoDictionary sync_list;
+    containers::Dictionary<std::uint32_t, SyncInfo> sync_list;  // by the player's id
 
     // The player with this id, null when there is none (0x471590; a static
     // member: the session is passed but not used).

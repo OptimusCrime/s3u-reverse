@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <cstring>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -64,13 +65,20 @@ Bytes BytesOf(const CLMMessageBlock& block) { return {block.block.data, block.bl
 Ids ListOf(const lobby_protocol::IdVector& ids) { return {ids.begin(), ids.end()}; }
 
 // The blocks sent and not acknowledged yet, and how often each went out.
-std::int32_t Unacknowledged(PlayerProtocol* player) {
-    EXPECT_EQ(player->sentBlocks.count, player->sends.count);
-    return player->sentBlocks.count;
+std::uint32_t Unacknowledged(const PlayerProtocol* player) {
+    EXPECT_EQ(player->sentBlocks.size(), player->sends.size());
+    return player->sentBlocks.size();
 }
-CLMMessageBlock& SentBlock(PlayerProtocol* player, std::uint32_t id) { return *player->sentBlocks.ValueOf(id); }
-int& Sends(PlayerProtocol* player, std::uint32_t id) { return *player->sends.ValueOf(id); }
-std::int32_t HeldBack(PlayerProtocol* player) { return player->blocks.count; }
+template <typename Value>
+Value& Existing(Value* value) {
+    if (value == nullptr) {
+        throw std::out_of_range("no such block");
+    }
+    return *value;
+}
+CLMMessageBlock& SentBlock(PlayerProtocol* player, std::uint32_t id) { return Existing(player->sentBlocks.Find(id)); }
+std::int32_t& Sends(PlayerProtocol* player, std::uint32_t id) { return Existing(player->sends.Find(id)); }
+std::uint32_t HeldBack(const PlayerProtocol* player) { return player->blocks.size(); }
 
 // What a player of the protocol gets and sends.
 struct Listener : lobby::CLMMessageHandler {
@@ -240,7 +248,7 @@ TEST_F(ProtocolNumbers, AcknowledgedInAnyOrder) {
         player.Send(&message);
         player.SendQueuedMessages(Milliseconds());
     }
-    EXPECT_EQ(3, Unacknowledged(&player));
+    EXPECT_EQ(3u, Unacknowledged(&player));
     const std::uint32_t size = SentBlock(&player, 1).GetSize();
     EXPECT_EQ(3 * size, player.sentBytes);
     Sends(&player, 3) = 4;
@@ -255,7 +263,7 @@ TEST_F(ProtocolNumbers, AcknowledgedInAnyOrder) {
     player.ReceivedAcknowledge(2);
     EXPECT_EQ(3u, player.acknowledgedInOrder);
     EXPECT_TRUE(player.acknowledgedAhead.empty());
-    EXPECT_EQ(0, Unacknowledged(&player));
+    EXPECT_EQ(0u, Unacknowledged(&player));
     EXPECT_EQ(3u, player.ackedBlocks);
     EXPECT_EQ(5u, player.ackedSends);
     EXPECT_EQ(4, player.maxSends);
@@ -301,7 +309,7 @@ TEST_F(Protocol, Opens) {
     BToA();
     EXPECT_EQ(kOpen, FromA()->state);
     EXPECT_EQ(FromB()->randomId, FromA()->unk2a4);
-    EXPECT_EQ(0, Unacknowledged(FromA()));  // (acknowledged along with the answer)
+    EXPECT_EQ(0u, Unacknowledged(FromA()));  // (acknowledged along with the answer)
     TickA(kAcknowledgeDelay - 100);
     EXPECT_TRUE(a.listener.sent.empty());
     TickA(100);
@@ -335,7 +343,7 @@ TEST_F(Protocol, MessagesArriveInTheirOrder) {
     EXPECT_EQ((Ids{11, 12, 13}), b.listener.received);
     TickB(kAcknowledgeDelay);
     BToA();
-    EXPECT_EQ(0, Unacknowledged(FromA()));
+    EXPECT_EQ(0u, Unacknowledged(FromA()));
 }
 
 TEST_F(Protocol, ToEverybody) {
@@ -399,7 +407,7 @@ TEST_F(Protocol, EarlyClosingIsHeldBack) {
     EXPECT_EQ(kClosedByPeer, FromB()->state);
     EXPECT_EQ((Closings{{0, 0}}), b.listener.closed);
     EXPECT_EQ(0u, FromB()->pendingBlocks);
-    EXPECT_EQ(0, HeldBack(FromB()));
+    EXPECT_EQ(0u, HeldBack(FromB()));
 }
 
 TEST_F(Protocol, ClosedOnBothSides) {
@@ -455,7 +463,7 @@ TEST_F(Protocol, ResendsOnlyWhileTheOtherSideIsHeardOf) {
     ASSERT_EQ(1u, a.listener.sent.size());
     AToB();
     EXPECT_TRUE(b.listener.received.empty());
-    EXPECT_EQ(1, Unacknowledged(FromA()));
+    EXPECT_EQ(1u, Unacknowledged(FromA()));
 }
 
 // --- wrong input

@@ -128,13 +128,13 @@ def long_in_headers(files) -> list[str]:
     (tools/portable_abi.py --long finds what a layout check sees)."""
     bad = []
     for file in files:
-        # (watcom::Long is defined in the first; the second names an intrinsic of Microsoft's compiler)
-        if not file.path.endswith(".h") or file.path in ("watcom/except.h", "system/compiler.h"):
+        # (that one names an intrinsic of Microsoft's compiler)
+        if not file.path.endswith(".h") or file.path == "system/compiler.h":
             continue
         code = without_comments(open(os.path.join(SOURCE, file.path), encoding="utf-8").read())
         code = re.sub(r"\blong\s+(long|double)\b|\b\w+_cast<[^<>()]*>", "", code)
         if re.search(r"\blong\b", code):
-            bad.append(f"{file.path}: `long` in a header: std::int32_t (or watcom::Long as a container's element)")
+            bad.append(f"{file.path}: `long` in a header: std::int32_t")
     return bad
 
 

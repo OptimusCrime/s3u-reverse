@@ -6,10 +6,10 @@
 // effects are created from the mapped samples on first use. File format:
 // re/sound_formats.md; code: sound_data.cpp.
 
+#include "containers/dictionary.h"
 #include "containers/vector.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/framework_layout.h"
-#include "watcom/skip_list_nodes.h"
 
 #include <cstddef>
 #include <memory>
@@ -59,10 +59,6 @@ struct SndSample {
 #pragma pack(pop)
 static_assert(offsetof(SndSample, data) == 0x16);
 
-// CSoundData's dictionaries.
-using EffectDict = watcom::WCValSkipListDict<unsigned, framework::CSoundEffect*>;
-using LastUseDict = watcom::WCValSkipListDict<unsigned, unsigned>;
-
 // CSoundData (operator new 0x14c bytes; vtable 0x65d3ec: 0 scalar deleting
 // destructor, 1 CDirectSound's restore-if-active 0x5c1dc0, 2 ReleaseBuffers
 // 0x5fde20, 3 Restore 0x5fdef0).
@@ -80,10 +76,11 @@ struct CSoundData : framework::CDirectSound {
     framework::CFileMapping mappings[kFiles];  // +0x028
     std::uint8_t* views[kFiles];               // +0x030 the mapped files (null: not open)
     const SndTable* tables[kFiles];            // +0x038 at the view + header.table
-    EffectDict effects;                        // +0x040 by key: id << 24 | variant
-    LastUseDict lastUse;                       // +0x0c0 key -> timeGetTime of its last GetEffect
-    std::unique_ptr<framework::CPrimaryBuffer> primary;  // +0x140
-    std::uint32_t createdTime;                           // +0x144 timeGetTime at construction
+    // +0x040 by key: id << 24 | variant
+    containers::Dictionary<std::uint32_t, framework::CSoundEffect*> effects;
+    containers::Dictionary<std::uint32_t, std::uint32_t> lastUse;  // +0x0c0 key -> timeGetTime of its last GetEffect
+    std::unique_ptr<framework::CPrimaryBuffer> primary;            // +0x140
+    std::uint32_t createdTime;                                     // +0x144 timeGetTime at construction
     // +0x148 header +0x14 of the first file where it isn't -1 (getter 0x5ff4e0)
     std::int32_t unk148;
 

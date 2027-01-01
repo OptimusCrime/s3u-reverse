@@ -23,7 +23,6 @@
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "watcom/error_hook.h"
 
 #include <algorithm>
 #include <cstddef>

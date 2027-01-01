@@ -39,8 +39,6 @@
 #include "system/windowing.h"
 #include "game/call.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/skip_list.h"
-#include "watcom/dictionary_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -57,8 +55,6 @@ namespace {
 
 using Self = CSiedlerMainWindow;
 
-constexpr std::uint32_t kCacheProbability = 3;  // the skip list's (3, 8, 0)
-constexpr std::uint32_t kCacheMaxLevel = 8;
 constexpr std::uint32_t kDefaultStyle = 0x90c80000u;  // WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 constexpr std::uint32_t kDefaultCursorId = 0x73;
 constexpr std::uint32_t kArrowCursor = 0x7f00;  // IDC_ARROW
@@ -88,16 +84,13 @@ CSiedlerMainWindow::CSiedlerMainWindow(CConsoleThread* consoleThread, MessageQue
     lead_byte_waits = 0;
     mouse_surface = nullptr;
     cursor_hidden = 0;
-    watcom::ConstructDictionaryOf<int, SystemIcon*>(&cursor_cache, kCacheProbability, kCacheMaxLevel);
 }
 
 // Purpose: Gives the window the DirectInput mouse, which it acquires while
 // the game is active.
 void CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self, framework::CDIMouse* mouse) { self->mouse = mouse; }
 
-CSiedlerMainWindow::~CSiedlerMainWindow() noexcept(false) {
-    watcom::DestroyDictionaryOf<int, SystemIcon*>(&cursor_cache);
-}
+CSiedlerMainWindow::~CSiedlerMainWindow() noexcept(false) {}
 
 // Purpose: Creates the game's window: a topmost popup over the whole
 // screen with the given title.

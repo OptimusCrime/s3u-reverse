@@ -112,7 +112,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "system/clock.h"
-#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -142,9 +141,6 @@ constexpr std::int32_t kIdleCheckLine = 1536;
 constexpr std::uint32_t kMaxBlockSize = 0xFFFF;  // USHRT_MAX
 constexpr std::int32_t kBlockSizeCheckLine = 265;
 
-constexpr std::uint32_t kDictProbability = 3;
-constexpr std::uint32_t kDictLevels = 8;
-constexpr std::uint32_t kMemberMark = 0x6f;       // written into its +4 field
 constexpr std::uint32_t kDefaultTimeout = 60000;  // ms
 constexpr std::int32_t kOpenCheckLine = 1589;     // protocol.cpp
 constexpr std::int32_t kAnswerCheckLine = 1602;
@@ -175,13 +171,10 @@ lobby_protocol::ProtocolRecord::ProtocolRecord() { Lobby_ResetRecord_603ef0(this
 lobby_protocol::PlayerProtocol::PlayerProtocol(lobby::CLMMessageHandler* connection_,
                                                lobby::SocketAddress* localAddress_, lobby::SocketAddress* key_,
                                                std::uint32_t arg250)
-    : sentBlocks(kDictProbability, kDictLevels),
-      sends(kDictProbability, kDictLevels),
-      nextReceived(0),
+    : nextReceived(0),
       acknowledgedInOrder(0),
       acknowledged(0),
       closeRequested(0),
-      blocks(kDictProbability, kDictLevels),
       pendingBlocks(0),
       sinceStamp{StampTwice()},
       unk24c(0),
@@ -200,7 +193,6 @@ lobby_protocol::PlayerProtocol::PlayerProtocol(lobby::CLMMessageHandler* connect
     unk29c = 0;
     unk2a4 = 0;
     timeout = kDefaultTimeout;
-    sentBlocks.exceptions = kMemberMark;
     for (std::uint32_t& field : record258.unk00) {
         field = 0;
     }

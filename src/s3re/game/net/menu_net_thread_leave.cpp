@@ -22,7 +22,6 @@
 //   0x4682a0. EAX: its.
 
 #include "game/framework/critical_section.h"
-#include "watcom/isv_slist.h"
 #include "game/net/menu_net_thread_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/call.h"
@@ -40,11 +39,6 @@
 #include <cstring>
 #include <string>
 
-// Our replacements called here.
-namespace s3re::watcom {
-struct SLink;
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 namespace {
@@ -52,23 +46,6 @@ namespace {
 constexpr std::uint32_t kStatusLeft = 0x90013;   // status text id  // raw-ok: text id
 constexpr std::uint32_t kManagerInGame = 5;      // the lobby manager's state that is told
 constexpr std::uint32_t kNoState = 0xffffffffu;  // ChangeState's first argument
-
-// The index of the link holding `value` in the list, or -1 (0x461c41..;
-// the list's slot 2 compares the link's element with `value`).
-std::uint32_t FindPlayer(watcom::WCPtrSList<framework::CWin32Waitable>* list, framework::CWin32Waitable* value) {
-    std::uint32_t index = 0;
-    for (watcom::SLink* link = list->Next(nullptr, 1); link != nullptr; link = list->Next(link, 0), ++index) {
-        if (list->Equivalent(&s3re::watcom::WCPtrSList<s3re::game::framework::CWin32Waitable>::ValueOf(link), &value) !=
-            0) {
-            return index;
-        }
-    }
-    return 0xffffffffu;
-}
-
-framework::CWin32Waitable* PlayerLink(const menus::CNetThread* thread) {
-    return framework::CLocalPlayer::WaitableOf(thread->local_player);
-}
 
 }  // namespace
 
@@ -79,13 +56,9 @@ S3RE_METHOD(0x00461c00, menus::CNetThread::LeaveSession);
 // tells the lobby when a lobby game was running and closes the session.
 void menus::CNetThread::LeaveSession(std::uint32_t state, std::uint32_t setRequest) {
     this->shared->BeginNetOperation(setRequest);
-    watcom::WCPtrSList<framework::CWin32Waitable>* const list = &waits;
-    if (FindPlayer(list, PlayerLink(this)) != 0xffffffffu) {
-        const std::uint32_t index = FindPlayer(list, PlayerLink(this));
-        watcom::SLink* const link = list->Get(static_cast<std::int32_t>(index));
-        if (link != nullptr) {
-            list->DestroyLink(link);
-        }
+    if (const std::int32_t index = waits.IndexOf(framework::CLocalPlayer::WaitableOf(local_player));
+        index != containers::kNotFound) {
+        waits.RemoveAt(index);
     }
 
     // 0x461ce3: the shared state.

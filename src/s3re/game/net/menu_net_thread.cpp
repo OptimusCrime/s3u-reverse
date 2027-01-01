@@ -64,8 +64,6 @@
 #include "game/framework/critical_section.h"
 #include "game/framework/win32_internet_layout.h"
 #include "system/clock.h"
-#include "watcom/isv_slist.h"
-#include "game/framework/waitable_bag.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/strings.h"
@@ -128,8 +126,8 @@ void menus::CNetThread::OnStart() {
     Win32_CTimer_StartPeriodic(timer, kTimerPeriodMs);
     {
         const GameLock locked(shared->GetLock());
-        framework::AppendWaitable(&waits, shared->net_to_event);
-        framework::AppendWaitable(&waits, timer);
+        waits.Append(shared->net_to_event);
+        waits.Append(timer);
     }
     DebugLog(texts::kMenuNetThreadInitDone);
 }

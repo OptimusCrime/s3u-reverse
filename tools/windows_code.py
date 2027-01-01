@@ -20,7 +20,7 @@ Counted, in the game code:
              g_import...), and at how many places
   direct     places that call Windows by a function's own name, past that table; found by the names in DIRECT and TOPICS
 
-Game code: src/s3re/{game,host,msvc6,system,thirdparty,watcom} and the parts of src/host that the
+Game code: src/s3re/{game,host,msvc6,system,thirdparty} and the parts of src/host that the
 portable program has. Not game code, counted apart ("Windows by nature"): tests, the launcher, the
 hooks of the build that runs inside S3.EXE, tooling, and src/portable. src/platform is the system layer (the "parts" of the json,
 edited by hand), src/portable the stand-in for Windows' functions until they are gone.
@@ -40,7 +40,7 @@ SOURCE = os.path.join(ROOT, "src")
 RECORD = os.path.join(ROOT, "docs", "windows_progress.json")
 CMAKE = os.path.join(SOURCE, "s3re", "CMakeLists.txt")
 
-GAME_FOLDERS = ("s3re/game/", "s3re/host/", "s3re/msvc6/", "s3re/system/", "s3re/thirdparty/", "s3re/watcom/")
+GAME_FOLDERS = ("s3re/game/", "s3re/host/", "s3re/msvc6/", "s3re/system/", "s3re/thirdparty/")
 GAME_HOST_FILES = ("host/cd_audio.cpp", "host/cd_audio.h", "host/cd_audio_tracks.h")
 TABLE_FILES = ("s3re/game/globals.h", "s3re/host/game_imports.cpp")  # declare the functions, don't call them
 

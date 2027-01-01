@@ -10,7 +10,7 @@
 //   &probe) 0x60a9d0), the probe destroyed (0x606950); the player is looked
 //   up (a second probe, index 0, the vector's slot 3 (&probe, 1, &index)
 //   unless empty; not found: -1; destroyed); the entry at the inlined
-//   checked index (watcom::CheckedIndex with bare_resize(1) 0x60a820):
+//   checked index (containers::Vector::At with bare_resize(1) 0x60a820):
 //   Answer(+0x3c, +0x40, +0x44, 1, ReadMessageDword(message) 0x5e9b60)
 //   0x606a10.
 // - Otherwise: the player looked up the same way; the entry at the inlined

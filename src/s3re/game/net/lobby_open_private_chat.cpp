@@ -34,8 +34,7 @@ void SendOpenMessage(LobbySession* session, lobby::SocketAddress* peer, const lo
                      std::uint32_t flags) {
     const std::string empty;
     lobby::GroupRecord info;
-    lobby::CLMAddGroupToGroup message(group.id, 0, &empty, &empty, &empty, flags, kMessageNoTarget,
-                                      info.ConstructInfo());
+    lobby::CLMAddGroupToGroup message(group.id, 0, &empty, &empty, &empty, flags, kMessageNoTarget, &info);
     session->connection->SendProtocolMessage(peer, &message, 0);
 }
 

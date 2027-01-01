@@ -33,7 +33,7 @@
 //   lobby manager (+0x164) gets Lobby_sub_454c20(GameSettings::
 //   TeamLayoutKind 0x436b90 on g_gameSettings). EAX: that call's.
 // WCValOrderedVector<DirectX::CConnectionShortcut>::IndexCheck (0x004684c0):
-//   the shared IndexCheck (watcom::CheckedIndex) with the bare vector's
+//   the shared IndexCheck (containers::Vector::At) with the bare vector's
 //   resize Menu_sub_463c10 (0x40-byte elements).
 // WCValOrderedVector<DirectX::CConnectionShortcut>::resize (0x004685b0): (n)
 //   ret 4: the bare resize 0x463c10(n); when it succeeds, a length above n

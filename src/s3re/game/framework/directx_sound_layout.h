@@ -6,11 +6,11 @@
 // and DirectX::CDirectSoundException. Code: directx_sound_files.cpp,
 // directx_sound_effect.cpp; the buffer classes: framework_layout.h.
 
+#include "containers/dictionary.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/wave_format.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/value_skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -59,13 +59,9 @@ struct CMemorySoundFile : CSoundFile {
 };
 #pragma pack(pop)
 
-// A sound effect's duplicate buffers by key (vtable 0x65cf54).
-using EffectBufferDict = watcom::WCValSkipListDict<int, CSoundEffectBuffer>;
-
 // DirectX::CSoundEffect (0xc0 bytes, vtable 0x65cf4c: 0 Unload 0x5c2ce0):
 // one sample in a secondary buffer, plus duplicates of it for playing it
 // several times at once.
-#pragma pack(push, 1)
 struct CSoundEffect {
     CSoundEffect();  // 0x5c2aa0
     CSoundEffect(const CSoundEffect&) = delete;
@@ -74,21 +70,20 @@ struct CSoundEffect {
     virtual void Unload();            // slot 0 (0x5c2ce0)
 
     // (the vptr)                 // +0x00
-    EffectBufferDict duplicates;  // +0x04 key -> duplicate buffer (keys from g_soundDuplicateCounter)
-    CSoundEffectBuffer master;    // +0x90 the buffer the sample is loaded into
-    CSoundFile* file;             // +0xa0 (owned; not set by the constructor)
-    WaveFormat format;            // +0xa4 from the file
-    std::uint8_t padb6[2];        // +0xb6
-    std::uint32_t bytes;          // +0xb8 the sample's size in the buffer
-    std::uint32_t lastPurge;      // +0xbc timeGetTime of the last duplicate purge
+    // +0x04 key -> duplicate buffer (keys from g_soundDuplicateCounter)
+    containers::Dictionary<std::int32_t, CSoundEffectBuffer> duplicates;
+    CSoundEffectBuffer master;  // +0x90 the buffer the sample is loaded into
+    CSoundFile* file;           // +0xa0 (owned; not set by the constructor)
+    WaveFormat format;          // +0xa4 from the file
+    std::uint8_t padb6[2];      // +0xb6
+    std::uint32_t bytes;        // +0xb8 the sample's size in the buffer
+    std::uint32_t lastPurge;    // +0xbc timeGetTime of the last duplicate purge
 
-    void Destroy();
     void Load(CSoundFile* file, std::uint32_t unused);
     std::int32_t Play(std::int32_t volume, std::int32_t pan, std::uint32_t flags);
     std::uint32_t PurgeStoppedDuplicates();
     std::uint32_t Restore();
 };
-#pragma pack(pop)
 
 // DirectX::CDirectSoundException (0x20 bytes, vtable 0x65cea4: 0 scalar
 // deleting destructor, 1 Describe; virtual base Win32::CRunTimeError via

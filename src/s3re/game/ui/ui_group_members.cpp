@@ -62,7 +62,6 @@
 //   (the vbptr re-read) the element's SetFocus (slot 0xc) with this-0x64
 //   (probably the dialog's default control). EAX = SetFocus's.
 
-#include "watcom/isv_slist.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/ui_message.h"
@@ -71,7 +70,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>

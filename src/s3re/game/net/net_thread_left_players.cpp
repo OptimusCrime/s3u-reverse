@@ -70,7 +70,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/error_hook.h"
 #include "tooling/wrapped.h"
 
 #include <cstddef>

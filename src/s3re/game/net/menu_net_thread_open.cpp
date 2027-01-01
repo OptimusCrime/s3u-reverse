@@ -33,9 +33,7 @@
 //   with result %x: %s" (ErrorCodeToString 0x5c0430). The strings, the
 //   list and the session argument's name destroyed (the callee owns it).
 
-#include "watcom/isv_slist.h"
 #include "game/framework/directx_input_layout.h"
-#include "game/framework/waitable_bag.h"
 #include "game/net/menu_net_thread_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/lobby_manager_layout.h"
@@ -55,15 +53,6 @@
 #include <cstdint>
 #include <optional>
 #include <string>
-
-// The functions called here.
-namespace s3re::watcom {
-struct IsvSList;
-struct SLink;
-s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void* const* value);  // 0x463b50
-}  // namespace s3re::watcom
-
-namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -126,8 +115,7 @@ void AddLocalPlayerBody(menus::CNetThread* thread, const std::string* playerName
         DebugLog(texts::kNetClanCreate, id, lobbyName->c_str());
     }
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
-    void* value = framework::CLocalPlayer::WaitableOf(thread->local_player);
-    framework::AppendLink(&thread->waits, watcom::WCPtrListBase_NewLink(&thread->waits, &value));
+    thread->waits.Append(framework::CLocalPlayer::WaitableOf(thread->local_player));
     thread->poll_countdown = kCountdown;
 }
 NetworkError AddLocalPlayer(menus::CNetThread* thread, const std::string* playerName, std::uint32_t lobby,

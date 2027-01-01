@@ -26,7 +26,6 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -71,12 +70,9 @@ void net::NetSession::OnDestroyPlayer(std::uint32_t id) {
         }
     }
     framework::CGameNetSession::OnDestroyPlayer(id);
-    sync_list.last.key = id;
-    if (sync_list.Plain()->BaseFind(&sync_list.last.key) == nullptr) {
+    if (!sync_list.Remove(id)) {
         return;
     }
-    sync_list.last.key = id;
-    sync_list.Plain()->BaseRemove(&sync_list.last.key);
     Log(texts::kNetDeletingDelSyncEntry, id);
 }
 

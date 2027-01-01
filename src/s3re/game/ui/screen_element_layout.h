@@ -19,11 +19,12 @@
 #include "game/ui/functors.h"
 #include "game/ui/ui_message.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/value_slist.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <string>
+#include <vector>
 
 namespace s3re::game::ui {
 struct CStaticText;
@@ -175,10 +176,10 @@ struct CScreenGroup : virtual CScreenElement {
     CScreenElement* focus;     // 0x28 (this-0x58) focused child
     std::uint32_t unk2c;       // 0x2c (this-0x54)
     CScreenElement* captured;  // 0x30 (this-0x50) child that captured the input
-    // What PushModal saved for PopModal (WCStacks; the last pushed is first).
-    watcom::WCStack<CScreenElement*> saved_captured;  // 0x34
-    watcom::WCStack<CScreenElement*> saved_focus;     // 0x4c
-    watcom::WCStack<bool> saved_added;                // 0x64 PushModal added the child
+    // What PushModal saved for PopModal (the last pushed is taken first; PopModal without a PushModal finds none).
+    std::vector<CScreenElement*> saved_captured;  // 0x34
+    std::vector<CScreenElement*> saved_focus;     // 0x4c
+    std::vector<bool> saved_added;                // 0x64 PushModal added the child
 
     // The CScreenElement virtual base.
     CScreenElement* Element() const { return const_cast<CScreenElement*>(&static_cast<const CScreenElement&>(*this)); }
@@ -200,7 +201,7 @@ struct CScreen : CScreenGroup {
     CScreen* GetScreen() override { return this; }         // slot 30: 0x417f90
     std::uint32_t QueueMessage(Message message) override;  // slot 31: 0x417fa0
 
-    watcom::WCQueue<Message> messages;  // 0x7c queued console messages
+    std::deque<Message> messages;  // 0x7c queued console messages
 
     std::uint32_t HasQueuedMessages() const;
     void* InitDialogs(framework::CSurface* surface, gfx::CGraphicsData* graphicsData);

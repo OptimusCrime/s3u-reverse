@@ -70,7 +70,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "system/clock.h"
-#include "watcom/error_hook.h"
 #include "game/net/message_bytes.h"
 #include "tooling/wrapped.h"
 

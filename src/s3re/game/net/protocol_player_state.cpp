@@ -91,7 +91,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/clock.h"
-#include "watcom/skip_list.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -109,17 +108,11 @@ std::uint32_t Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self,
                                      std::uint32_t t);  // game/net/protocol_players.cpp
 std::uint32_t Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self,
                                    std::uint32_t t);  // game/net/protocol_players.cpp
-std::uint32_t Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* self, const std::uint32_t* key,
-                                            // game/net/protocol_index.cpp
-                                            s3re::game::framework::CLMMessageBlock* value);
-// game/net/protocol_index.cpp
-framework::CLMMessageBlock Lobby_MessageBlockIterator_Value(const watcom::SkipListIterBase* iterator);
 }  // namespace s3re::game
 namespace s3re::game {
 
 namespace {
 
-using lobby_protocol::BlockIterator;
 using lobby_protocol::PlayerProtocol;
 
 // The protocol states (+0x278; wip/b1-part3, named from the writes and the
@@ -363,13 +356,8 @@ void lobby_protocol::PlayerProtocol::SendQueuedMessages(std::uint32_t value) {
         block.AppendMessage(&message);
     }
     p->sendQueue.Clear();
-    lobby_protocol::MessageBlockPair sent;
-    sent.key = p->unk274;
-    sent.value->Copy(&block);
-    p->sentBlocks.Plain()->BaseInsert(&sent);
-    sent.value->Destroy();
-    const lobby_protocol::CountDict::Pair sendsOfBlock{p->unk274, 0};
-    p->sends.Plain()->BaseInsert(&sendsOfBlock);
+    p->sentBlocks.Insert(p->unk274, block);
+    p->sends.Insert(p->unk274, 0);
     p->sentBytes += block.GetSize();
 }
 
@@ -379,7 +367,7 @@ void lobby_protocol::PlayerProtocol::SendQueuedMessages(std::uint32_t value) {
 std::uint32_t lobby_protocol::PlayerProtocol::ReceiveBlock(s3re::game::framework::CLMMessageBlock* block,
                                                            std::uint32_t flag) {
     PlayerProtocol* const p = this;
-    std::uint32_t id = block->FirstMessageId();
+    const std::uint32_t id = block->FirstMessageId();
     SetTimer_6062f0(Now());
     if (id == 0) {
         return 1;
@@ -398,7 +386,7 @@ std::uint32_t lobby_protocol::PlayerProtocol::ReceiveBlock(s3re::game::framework
         return TakeInSequence(id);
     }
     if (Al(TakeInSequence(id)) != 0) {
-        Lobby_MessageBlockDict_Insert(&p->blocks, &id, block);
+        p->blocks.Insert(id, *block);
         if (p->pendingBlocks <= id) {
             p->pendingBlocks = id;
         }
@@ -410,28 +398,19 @@ std::uint32_t lobby_protocol::PlayerProtocol::ReceiveBlock(s3re::game::framework
 // in sequence (and forgets the held-back state when none is left).
 std::uint32_t lobby_protocol::PlayerProtocol::TakeNextBlock(s3re::game::framework::CLMMessageBlock* out) {
     PlayerProtocol* const p = this;
-    BlockIterator it(p->blocks);
     std::uint8_t taken = 0;
     if (p->pendingBlocks == 0) {
         return taken;
     }
-    // ++it from the start (the dictionary is never null here).
-    it.current = p->blocks.header->next[0];
-    std::uint32_t key = 0;
-    if (it.current == nullptr) {
-        it.at_end = 1;
-    } else {
-        key = it.Entry().key;
-    }
-    if (p->nextReceived >= key) {
-        framework::CLMMessageBlock value = Lobby_MessageBlockIterator_Value(it.Plain());
-        out->Assign(&value);
+    // (Without one the original goes on with an empty block under the key 0.)
+    const auto first = p->blocks.begin();
+    const bool none = first == p->blocks.end();
+    if (p->nextReceived >= (none ? 0 : first->first)) {
+        *out = none ? framework::CLMMessageBlock(nullptr, 0) : first->second;
         taken = 1;
-        std::uint32_t* const removeKey = &p->blocks.last.key;
-        *removeKey = out->FirstMessageId();
-        p->blocks.Plain()->BaseRemove(removeKey);
+        p->blocks.Remove(out->FirstMessageId());
     }
-    if (p->nextReceived >= p->pendingBlocks && p->blocks.count == 0) {
+    if (p->nextReceived >= p->pendingBlocks && p->blocks.empty()) {
         p->pendingBlocks = 0;
     }
     return taken;

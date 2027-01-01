@@ -38,9 +38,7 @@
 // in its low byte and register leftovers above (ours zeros); other
 // exceptions than NetworkException* don't unwind.
 
-#include "watcom/isv_slist.h"
 #include "game/framework/directx_input_layout.h"
-#include "game/framework/waitable_bag.h"
 #include "game/framework/running_session.h"
 #include "game/framework/netsession_layout.h"
 #include "game/ui/game_settings_layout.h"
@@ -63,15 +61,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
-
-// The functions called here.
-namespace s3re::watcom {
-struct IsvSList;
-struct SLink;
-s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void* const* value);  // 0x463b50
-}  // namespace s3re::watcom
-
-namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -112,8 +101,7 @@ std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, std::string* name) {
 void AddLocalPlayer(menus::CNetThread* thread, const std::string* playerName, std::uint32_t id, std::string* lobbyName,
                     framework::Guid* guid) {
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
-    void* value = framework::CLocalPlayer::WaitableOf(thread->local_player);
-    framework::AppendLink(&thread->waits, watcom::WCPtrListBase_NewLink(&thread->waits, &value));
+    thread->waits.Append(framework::CLocalPlayer::WaitableOf(thread->local_player));
     thread->poll_countdown = kCountdown;
     *guid = thread->session->GetSessionDesc().instance;
 }

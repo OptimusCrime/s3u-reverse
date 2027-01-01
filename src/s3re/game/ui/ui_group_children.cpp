@@ -2,34 +2,21 @@
 // CScreenElement::PostCommand (Dirk\dialog.cpp, wip/dialog-r9). All
 // thiscall; layouts in re/ui_classes.md and game/ui/screen_element_layout.h.
 // The group members get the group itself (its vtable at +0, vbptr +4 to the
-// CScreenElement part); the children vector at +0xc is a Watcom pointer
-// vector (watcom/ptr_vector.h) whose insert and remove are inlined. The
-// library's empty error hook 0x59f200 is left out.
+// CScreenElement part); the children vector at +0xc is a
+// containers::Vector.
 //
 // CScreenGroup::AddChild (0x00416f10; group slot 0): (child) ret 4: the
-//   inlined insertAt(length, child): the index = length, 0 if negative; a
-//   full vector (length == capacity) grows by its step (+0x18; step 0 or
-//   PtrVector::resize 0x429a00 failing: nothing inserted), length clamped
-//   to the new capacity (unsigned). At the end: data[index] = child
-//   (unless the slot's address is null); otherwise the last pointer is
-//   copied one up (null-checked), data[k + 1] = data[k] for k = length - 2
-//   down to index (data re-read), data[index] = child; length and filled
-//   grow by one. Then the child's SetParent (slot 1) with the group, and
+//   child at the end of the vector. Then the child's SetParent (slot 1) with the group, and
 //   the group's element part's Invalidate (slot 7). EAX = Invalidate's.
 // CScreenGroup::RemoveChild (0x00416fe0; group slot 1): (child) ret 4: the
 //   focused child (+0x28) gets KillFocus (slot 4) and the element part
-//   SetFocus(0) (slot 3). With a non-empty vector: its slot 3 (find) with
-//   (&child, 1, &index; index 0 before); found: the pointers after it
-//   move one down (length re-read), length and filled shrink by one. Then
-//   the child's SetParent(0), the element part's Invalidate. EAX =
+//   SetFocus(0) (slot 3). The child out of the
+//   vector, if it is there. Then the child's SetParent(0), the element part's Invalidate. EAX =
 //   Invalidate's.
 // CScreenGroup::PushModal (0x00417920): (child) ret 4: the focus (+0x28)
-//   and the captured child (+0x30) pushed on their lists (+0x4c, +0x34:
-//   WCPtrListBase::base_new_link 0x463b50(&value), then WCIsvList::insert
-//   0x60b430(link); no link: nothing). With a non-empty vector and the
-//   child found in it (slot 3 with (&child, 0, &index)): a false pushed on
-//   the bool list (+0x64; WCValSList<bool>::NewLink 0x4298d0(&value),
-//   insert). Otherwise the group's AddChild (group slot 0) and a true.
+//   and the captured child (+0x30) pushed on their stacks (+0x4c, +0x34).
+//   With the child in the vector a false pushed on the third (+0x64).
+//   Otherwise the group's AddChild (group slot 0) and a true.
 //   Then the child's SetFocus (slot 3) with the focus (+0x28) of
 //   dynamic_cast<CScreenGroup*>(child) (__RTDynamicCast, no null check)
 //   and captured = child. EAX = child.
@@ -38,45 +25,14 @@
 //   3 and 4 are a and b; bytes 1..11 are left uninitialized (the
 //   original's stack). EAX = PostMessage's.
 
-#include "watcom/isv_slist.h"
 #include "game/call.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
-
-namespace s3re::watcom {
-// watcom/isv_slist.cpp
-SLink* WCPtrListBase_NewLink(IsvSList* self, void* const* value);
-}  // namespace s3re::watcom
 
 namespace s3re::game {
-
-// ui/ui_dialog_setters.cpp
-watcom::SLink* WCValSList_bool_NewLink(watcom::IsvSList* self, const std::uint8_t* value);
-
-namespace {
-
-// WCPtrSList<CScreenElement>'s NewLink: folded with every pointer list's.
-watcom::SLink* ElementList_NewLink(watcom::IsvSList* self, ui::CScreenElement* const* element) {
-    void* const value = *element;
-    return watcom::WCPtrListBase_NewLink(self, &value);
-}
-
-// A new link for the value pushed on the stack (none: nothing).
-void Push(watcom::IsvSList& stack, watcom::SLink* link) {
-    if (link != nullptr) {
-        stack.Insert(link);
-    }
-}
-void PushElement(watcom::IsvSList& stack, ui::CScreenElement* const& element) {
-    Push(stack, ElementList_NewLink(&stack, &element));
-}
-void PushFlag(watcom::IsvSList& stack, std::uint8_t flag) { Push(stack, WCValSList_bool_NewLink(&stack, &flag)); }
-
-}  // namespace
 
 // Purpose: Adds a child element (control, dialog) to a UI group at the end
 // of its children and redraws the group.
@@ -103,16 +59,13 @@ std::uint32_t ui::CScreenGroup::RemoveChild(ui::CScreenElement* child) {
 // Purpose: Makes a child (a dialog) modal: saves the focus and capture for
 // PopModal, adds the child if needed, gives it the focus and the input.
 void ui::CScreenGroup::PushModal(ui::CScreenElement* element) {
-    PushElement(this->saved_focus, focus);
-    PushElement(this->saved_captured, captured);
-    std::uint8_t added;
-    if (children.Contains(element)) {
-        added = 0;
-    } else {
+    this->saved_focus.push_back(focus);
+    this->saved_captured.push_back(captured);
+    const bool added = !children.Contains(element);
+    if (added) {
         AddChild(element);
-        added = 1;
     }
-    PushFlag(this->saved_added, added);
+    this->saved_added.push_back(added);
     const auto* const group = dynamic_cast<ui::CScreenGroup*>(element);
     element->SetFocus(group->focus);
     captured = element;

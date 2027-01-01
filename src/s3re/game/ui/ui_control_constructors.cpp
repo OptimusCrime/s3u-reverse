@@ -86,7 +86,6 @@
 #include "game/ui/list_view_access.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -124,8 +123,6 @@ constexpr std::uint32_t kDownImage = 0x2000b;
 constexpr std::uint32_t kNoFrame = 0xffffffffu;
 
 // CListView's.
-constexpr std::uint32_t kCellProbabilityMask = 3;  // the cell dictionary: a node has one more level
-constexpr std::uint32_t kCellLevels = 8;           // in 1 of 4 cases, 8 at most
 constexpr std::uint32_t kNoLineHeight = 0xffffffffu;
 constexpr std::uint32_t kTextLineHeight = 1;    // GetLineHeight's font for the lines
 constexpr std::uint32_t kHeaderLineHeight = 5;  // and for the headers
@@ -195,7 +192,6 @@ ui::CListView::CListView(const PixelRect* place, std::uint32_t flags, std::uint3
       scroll_listener(nullptr),
       cell_listener(nullptr),
       background_colour(0),
-      cells(kCellProbabilityMask, kCellLevels),
       header_height(0),
       default_line_height(lineHeight),
       top_line(0),
