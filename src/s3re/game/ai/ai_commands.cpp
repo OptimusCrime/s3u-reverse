@@ -96,19 +96,6 @@ void SendAreaCommand(CommandId id, std::uint8_t first, std::uint8_t second, std:
 
 }  // namespace
 
-void AI_SendSetWorkArea(const void* building, const void* player, const void* x, const void* y);
-void AI_SendDestroyBuilding(const void* building, const void* player);
-void AI_SendChangeGarrison(std::uint32_t op, std::uint32_t building, std::uint32_t third);
-void AI_SendPlaceBuilding(const void* x, const void* y, const void* type, const void* player);
-void AI_SendChangeToolSettings(const void* player, const void* area, const void* kind, const void* value);
-void AI_SendRaiseGoodsPriority(const void* good, const void* player, const void* area);
-void AI_SendPromoteSoldiers(const void* player, const void* kind);
-void AI_SendClearGoodsSetting(const void* good, const void* player, const void* area);
-void AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);
-void AI_SendSetBuildingWorking(const void* player, const void* building, const void* working);
-void AI_SendToolSetting10(const void* player, const void* area, const void* value);
-void AI_SendChangeTransportOrder(const void* player, const void* area, const void* good, const void* op);
-
 S3RE_FUNCTION(0x0058e220, AI_SendSetWorkArea);
 S3RE_FUNCTION(0x0058e5c0, AI_SendDestroyBuilding);
 S3RE_FUNCTION(0x0058e630, AI_SendChangeGarrison);
@@ -128,33 +115,22 @@ S3RE_METHOD(0x00590bb0, ai::AiCommandSender::QueueChangeGarrison);
 S3RE_METHOD(0x00590c10, ai::AiCommandSender::SendConvertCarriers);
 S3RE_METHOD(0x00590c80, ai::AiCommandSender::SendMoveGroup);
 
-namespace {
-
-const std::uint8_t& Byte(const void* p) { return *static_cast<const std::uint8_t*>(p); }
-const std::uint16_t& Word(const void* p) { return *static_cast<const std::uint16_t*>(p); }
-
-}  // namespace
-
 // 0x58e220: Tells a production building where to work (a forester's or woodcutter's work area); sent by the computer
 // players. A tile in another economy area than the building's moves to the nearest one in the building's area; without
 // one, nothing is sent.
-void AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr) {
-    std::uint32_t x = Word(xPtr);
-    std::uint32_t y = Word(yPtr);
-    const std::uint32_t number = Word(building);
-    const auto buildingArea = static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(number)));
-    const auto tileArea = static_cast<std::uint16_t>(AI_AreaAt(&Word(xPtr), &Word(yPtr)));
-    if (tileArea != buildingArea) {
-        // 0x58e26f: the nearest tile of the building's area.
+void AI_SendSetWorkArea(std::uint16_t building, std::uint8_t player, std::uint16_t x, std::uint16_t y) {
+    const std::uint16_t buildingArea = AI_BuildingArea(building);
+    if (AI_AreaAt(x, y) != buildingArea) {
+        // The nearest tile of the building's area.
         const CGameData* world = g_aiWorld;
         const std::uint32_t size = world->map_size;
         bool found = false;
         for (std::uint32_t i = 0;; ++i) {
-            const std::uint32_t tx = world->offsets[i].dx + (x & 0xffff);
-            const std::uint32_t ty = world->offsets[i].dy + (y & 0xffff);
+            const std::uint32_t tx = world->offsets[i].dx + x;
+            const std::uint32_t ty = world->offsets[i].dy + y;
             if (tx < size && ty < size && (&world->tiles[0][0])[tx * kMapRowTiles + ty].area == buildingArea) {
-                x = tx;
-                y = ty;
+                x = static_cast<std::uint16_t>(tx);
+                y = static_cast<std::uint16_t>(ty);
                 found = true;
             }
             if (i + 1 > kWorkAreaSearchOffsets) {
@@ -169,17 +145,17 @@ void AI_SendSetWorkArea(const void* building, const void* player, const void* xP
     Header(message, CommandId::SetWorkArea, kLongCommand);
     PutWord(&message[4], x);
     PutWord(&message[6], y);
-    PutWord(&message[8], Word(building));
-    message[10] = Byte(player);
+    PutWord(&message[8], building);
+    message[10] = player;
     SendFromPlayer(message);
 }
 
 // 0x58e5c0: Tears down a building of a computer player.
-void AI_SendDestroyBuilding(const void* building, const void* player) {
+void AI_SendDestroyBuilding(std::uint16_t building, std::uint8_t player) {
     Message message{};
     Header(message, CommandId::DestroyBuilding, kShortCommand);
-    PutWord(&message[4], Word(building));
-    message[6] = Byte(player);
+    PutWord(&message[4], building);
+    message[6] = player;
     SendFromPlayer(message);
 }
 
@@ -195,66 +171,66 @@ void AI_SendChangeGarrison(std::uint32_t op, std::uint32_t building, std::uint32
 }
 
 // 0x58e6a0: Places a new building site for a computer player.
-void AI_SendPlaceBuilding(const void* x, const void* y, const void* type, const void* player) {
+void AI_SendPlaceBuilding(std::uint16_t x, std::uint16_t y, std::uint8_t type, std::uint8_t player) {
     Message message{};
     Header(message, CommandId::PlaceBuilding, kLongCommand);
-    PutWord(&message[4], Word(x));
-    PutWord(&message[6], Word(y));
+    PutWord(&message[4], x);
+    PutWord(&message[6], y);
     message[8] = 0;  // the type's high byte is never sent
-    message[9] = Byte(type);
-    message[10] = Byte(player);
+    message[9] = type;
+    message[10] = player;
     SendFromPlayer(message);
 }
 
 // 0x58e740: Changes one of the tool-making settings of a computer player's economy area.
-void AI_SendChangeToolSettings(const void* player, const void* area, const void* kind, const void* value) {
-    SendAreaCommand(CommandId::ChangeToolSettings, Byte(kind), Byte(value), Byte(player), Word(area));
+void AI_SendChangeToolSettings(std::uint8_t player, std::uint16_t area, std::uint8_t kind, std::uint8_t value) {
+    SendAreaCommand(CommandId::ChangeToolSettings, kind, value, player, area);
 }
 
 // 0x58e7d0: Raises the delivery priority of a good in a computer player's economy area by one step.
-void AI_SendRaiseGoodsPriority(const void* good, const void* player, const void* area) {
-    SendAreaCommand(CommandId::ChangeGoodsPriority, Byte(good), 1, Byte(player), Word(area));
+void AI_SendRaiseGoodsPriority(std::uint8_t good, std::uint8_t player, std::uint16_t area) {
+    SendAreaCommand(CommandId::ChangeGoodsPriority, good, 1, player, area);
 }
 
 // 0x58e850: Promotes a computer player's soldiers of a kind (paid with mana).
-void AI_SendPromoteSoldiers(const void* player, const void* kind) {
+void AI_SendPromoteSoldiers(std::uint8_t player, std::uint8_t kind) {
     Message message{};
     Header(message, CommandId::PromoteSoldiers, kShortCommand);
-    message[4] = Byte(player);
-    message[5] = Byte(kind);
+    message[4] = player;
+    message[5] = kind;
     SendFromPlayer(message);
 }
 
 // 0x58e8b0: Sets a goods setting of a computer player's economy area to 0 (probably: stops a good from being stored or
 // produced there).
-void AI_SendClearGoodsSetting(const void* good, const void* player, const void* area) {
-    SendAreaCommand(CommandId::SetGoodsSetting, Byte(good), 0, Byte(player), Word(area));
+void AI_SendClearGoodsSetting(std::uint8_t good, std::uint8_t player, std::uint16_t area) {
+    SendAreaCommand(CommandId::SetGoodsSetting, good, 0, player, area);
 }
 
 // 0x58ea30: Switches an area condition of a computer player's economy area (e.g. its "force production" switch,
 // COMP_ForceProduction).
-void AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value) {
-    SendAreaCommand(CommandId::SetAreaCondition, Byte(kind), Byte(value), Byte(player), Word(area));
+void AI_SendSetAreaCondition(std::uint8_t player, std::uint16_t area, std::uint8_t kind, std::uint8_t value) {
+    SendAreaCommand(CommandId::SetAreaCondition, kind, value, player, area);
 }
 
 // 0x58eac0: Lets a computer player's building work or stop working.
-void AI_SendSetBuildingWorking(const void* player, const void* building, const void* working) {
+void AI_SendSetBuildingWorking(std::uint8_t player, std::uint16_t building, bool working) {
     Message message{};
     Header(message, CommandId::SetBuildingWorking, kShortCommand);
-    PutWord(&message[4], Word(building));
-    message[6] = Byte(working);
-    message[7] = Byte(player);
+    PutWord(&message[4], building);
+    message[6] = working ? 1 : 0;
+    message[7] = player;
     SendFromPlayer(message);
 }
 
 // 0x58eb40: Sets the tool setting of kind 10 of a computer player's economy area.
-void AI_SendToolSetting10(const void* player, const void* area, const void* value) {
-    SendAreaCommand(CommandId::ChangeToolSettings, kToolSetting10, Byte(value), Byte(player), Word(area));
+void AI_SendToolSetting10(std::uint8_t player, std::uint16_t area, std::uint8_t value) {
+    SendAreaCommand(CommandId::ChangeToolSettings, kToolSetting10, value, player, area);
 }
 
 // 0x58ebc0: Moves a good in the transport order of a computer player's economy area.
-void AI_SendChangeTransportOrder(const void* player, const void* area, const void* good, const void* op) {
-    SendAreaCommand(CommandId::ChangeTransportOrder, Byte(good), Byte(op), Byte(player), Word(area));
+void AI_SendChangeTransportOrder(std::uint8_t player, std::uint16_t area, std::uint8_t good, std::uint8_t op) {
+    SendAreaCommand(CommandId::ChangeTransportOrder, good, op, player, area);
 }
 
 // 0x590990: Has a computer player's priest cast one of its race's battle spells at a place.

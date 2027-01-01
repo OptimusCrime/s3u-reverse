@@ -30,13 +30,10 @@ using B = BuildingType;
 
 namespace {
 
-constexpr std::uint8_t kMilitarySite = 3;  // AI::SiteKindOf
 constexpr std::uint16_t kMaxEarlySmallTowers = 4;
 constexpr std::uint32_t kPlaced = 100;  // HOUSE_REQUEST_AGENT::Execute's result
 
 }  // namespace
-
-std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);
 
 S3RE_FUNCTION(0x005721a0, AI_IsAllowedBeforeBasicEconomy);
 S3RE_METHOD(0x00576430, ai::HouseGroundRequestNote::PlaceBuilding);
@@ -49,7 +46,7 @@ std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t /
         return 1;
     }
     const std::uint32_t player = g_aiPlayerNumber;  // a word (dword) copy, passed by address
-    if (AI_CheckBasicEconomy(ai::LowWord(player), data) != 0) {
+    if (AI_CheckBasicEconomy(player, data) != 0) {
         return 1;
     }
     const CGameData* world = g_aiWorld;
@@ -75,21 +72,21 @@ std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t /
 std::uint32_t ai::HouseGroundRequestNote::PlaceBuilding() {
     const std::uint32_t x = static_cast<std::uint16_t>(spiral.x);
     const std::uint32_t y = static_cast<std::uint16_t>(spiral.y);
-    if (static_cast<std::uint16_t>(AI_TileOwner(ai::LowWord(x), ai::LowWord(y))) != g_aiPlayerNumber) {
+    if (AI_TileOwner(x, y) != g_aiPlayerNumber) {
         return 0;
     }
     const std::uint16_t type = building_type;
-    if (ai::SiteKindOf(type) == kMilitarySite) {
+    if (AI_SiteKindOf(type) == GroundKind::Military) {
         if (AI_NoSmallTowerNear(x, y, g_aiPlayerNumber) == 0) {
             return 0;
         }
     }
-    const std::uint32_t area = ai::AreaAlongRow(x, y);
+    const std::uint32_t area = AI_AreaAlongRow(x, y);
     if (AI_IsAllowedBeforeBasicEconomy(type, area) == 0) {
         return 0;
     }
     const auto typeByte = static_cast<std::uint8_t>(type);
-    return AI_OrderPlaceBuilding(&x, &y, &typeByte, &g_aiPlayerNumber.get());
+    return AI_OrderPlaceBuilding(x, y, typeByte, g_aiPlayerNumber);
 }
 
 std::uint32_t HouseGroundRequestAgent::Execute(BlackBoardNote* note) {

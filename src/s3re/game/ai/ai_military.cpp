@@ -65,7 +65,6 @@ constexpr std::int32_t kFightingPercent = 22;    // GroupFightingShareAbove: a g
 constexpr std::uint32_t kGarrisonReach = 65;     // a soldier below this distance asks for the garrison
 constexpr std::uint32_t kSwordsmanGarrison = 5;  // QueueChangeGarrison op for a swordsman
 constexpr std::uint32_t kBowmanGarrison = 3;
-constexpr std::uint8_t kMilitarySite = 3;  // AI::SiteKindOf
 constexpr std::uint32_t kBowmenDistance = 30;
 constexpr std::uint16_t kPatrolSkipDraw = 5000;
 constexpr std::uint32_t kStrayDelay = 35;   // - (r & 7)
@@ -258,7 +257,7 @@ bool CheckGarrisons(std::uint32_t player) {
         if (building.owner != player || building.buildup != 0) {
             continue;
         }
-        if (ai::SiteKindOf(Value(building.art)) != kMilitarySite) {
+        if (AI_SiteKindOf(Value(building.art)) != GroundKind::Military) {
             continue;
         }
         CheckGarrisonIndex(id);

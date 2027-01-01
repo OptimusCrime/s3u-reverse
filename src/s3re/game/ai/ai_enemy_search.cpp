@@ -40,11 +40,6 @@ bool IsEnemy(const CGameData* world, std::uint32_t other, std::uint32_t player) 
 
 }  // namespace
 
-std::int32_t AI_CountEnemySoldiersNear(void* self, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
-                                       std::uint32_t player);
-std::int32_t AI_CountEnemyBowmenOnTerritoryNear(void* self, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
-                                                std::uint32_t player);
-
 S3RE_FUNCTION(0x0058a2c0, AI_CountEnemySoldiersNear);
 S3RE_FUNCTION(0x0058a610, AI_CountEnemyBowmenOnTerritoryNear);
 

@@ -381,8 +381,6 @@ constexpr std::size_t kSpellsPerRace = 8;
 
 }  // namespace
 
-void AI_CastBattleSpells(AiGroupOrders* self, std::uint32_t player);
-
 S3RE_FUNCTION(0x005953b0, AI_CastBattleSpells);
 S3RE_METHOD(0x00590870, ai::AiCommandSender::InitBattleSpellSlots);
 

@@ -526,7 +526,7 @@ void ai::ComputerPlayer::StartBestBuilding() {
     const ComputerPlayer* player = this;
     const auto playerNumber = static_cast<std::uint8_t>(player->player);
     const std::uint32_t area = player->area & 0xffff;
-    const auto sites = AI_CountSitesInArea(&playerNumber, ai::LowWord(area));
+    const auto sites = AI_CountSitesInArea(playerNumber, area);
     if (static_cast<std::uint16_t>(sites) >= kMaxConstructionSites) {
         return;
     }

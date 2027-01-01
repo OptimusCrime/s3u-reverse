@@ -50,16 +50,11 @@ void UnblockType(std::uint8_t owner, std::uint16_t area, std::uint8_t type) {
 
 using WorkAreaFinder = decltype(&AI_FindFarmWorkArea);
 
-// 0x573970.. (and the four like it): the work area the finder picks, sent.
+// The work area the finder picks, sent; without one the building's own position.
 void SendWorkArea(WorkAreaFinder finder, const layout::Building* building, std::uint32_t id, std::uint8_t owner,
                   std::uint16_t x, std::uint16_t y) {
-    finder(building, &x, &y);
-    const std::uint32_t building16 = id & 0xffff;
-    AI_SendSetWorkArea(&building16, &owner, &x, &y);
-}
-
-void EnsureSupply(std::uint8_t goods, std::uint8_t owner, const std::uint32_t* area) {
-    AI_EnsureGoodsSupply(&goods, &owner, ai::LowWord(*area));
+    const SitePlace place = finder(*building).value_or(SitePlace{x, y});
+    AI_SendSetWorkArea(id, owner, place.x, place.y);
 }
 
 // The gem mine replaces the owner's gold industry.
@@ -71,15 +66,13 @@ void DestroyGoldIndustry(std::uint8_t owner) {
         const layout::Building* other = ai::BuildingOf(id, &error);
         if (other != nullptr && other->owner == owner &&
             (other->art == BuildingType::GoldMine || other->art == BuildingType::GoldSmelter)) {
-            const std::uint32_t building = id;
-            AI_SendDestroyBuilding(&building, &owner);
+            AI_SendDestroyBuilding(id, owner);
         }
     } while (error == 0);
 }
 
 }  // namespace
 
-void AI_OnBuildingFinished(std::uint32_t id);
 S3RE_FUNCTION(0x00573890, AI_OnBuildingFinished);
 
 // 0x573890: A computer player's building was finished: its type may be planned again in that area, and some types need
@@ -97,11 +90,8 @@ void AI_OnBuildingFinished(std::uint32_t id) {
     const std::uint16_t x = building->x;
     const std::uint16_t y = building->y;
     const std::uint8_t type = Value(building->art);
-    const std::uint32_t area = [&] {
-        const std::uint32_t building32 = id;
-        return AI_BuildingArea(ai::LowWord(building32));
-    }();
-    UnblockType(owner, static_cast<std::uint16_t>(area), type);
+    const std::uint16_t area = AI_BuildingArea(id);
+    UnblockType(owner, area, type);
     using B = BuildingType;
     switch (type) {
     case Value(B::Farm): SendWorkArea(&AI_FindFarmWorkArea, building, id, owner, x, y); break;
@@ -109,21 +99,14 @@ void AI_OnBuildingFinished(std::uint32_t id) {
     case Value(B::Fishery): SendWorkArea(&AI_FindFisheryWorkArea, building, id, owner, x, y); break;
     case Value(B::RiceFarm): SendWorkArea(&AI_FindRiceFarmWorkArea, building, id, owner, x, y); break;
     case Value(B::Vineyard): SendWorkArea(&AI_FindVineyardWorkArea, building, id, owner, x, y); break;
-    case Value(B::Toolsmith): {
-        const std::uint32_t building32 = id;
-        AI_ClearToolGoodsSettings(ai::LowWord(building32));
-        break;
-    }
-    case Value(B::MediumResidence): EnsureSupply(kGoods13, owner, &area); break;
+    case Value(B::Toolsmith): AI_ClearToolGoodsSettings(id); break;
+    case Value(B::MediumResidence): AI_EnsureGoodsSupply(kGoods13, owner, area); break;
     case Value(B::LargeResidence):
-        EnsureSupply(kGoods13, owner, &area);
-        EnsureSupply(kGoods12, owner, &area);
+        AI_EnsureGoodsSupply(kGoods13, owner, area);
+        AI_EnsureGoodsSupply(kGoods12, owner, area);
         break;
     case Value(B::LargeTower):
-    case Value(B::Castle): {
-        AI_SendChangeGarrison(owner, id & 0xffff, kGarrisonOp);
-        break;
-    }
+    case Value(B::Castle): AI_SendChangeGarrison(owner, id, kGarrisonOp); break;
     case Value(B::GemMine): DestroyGoldIndustry(owner); break;
     default: break;
     }

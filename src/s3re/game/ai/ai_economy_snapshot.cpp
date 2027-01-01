@@ -32,7 +32,7 @@ constexpr std::uint8_t kCarrierType = 0;  // SettlerType 0: carriers
 
 std::uint16_t GoodsInArea(const Agent& agent, Good good) {
     const std::uint8_t goods = Value(good);
-    return static_cast<std::uint16_t>(AI_AreaGoodsAmount(&goods, &agent.area));
+    return AI_AreaGoodsAmount(goods, agent.area);
 }
 
 // The node's buildings of a type.
@@ -41,26 +41,25 @@ std::uint16_t NodeCount(B type) { return g_aiPlayerData->building_counts[Value(t
 }  // namespace
 
 std::uint32_t T_ECONOMY_AGENT_TakeAreaSnapshot(Agent* agent);
-std::uint32_t AI_AreaPopulation(const std::uint16_t* area);
 
 S3RE_FUNCTION(0x00567910, T_ECONOMY_AGENT_TakeAreaSnapshot);
 S3RE_FUNCTION(0x0059dcc0, AI_AreaPopulation);
 
 // 0x59dcc0: How many civilians the player has in an economy area (the economy agent's population, and the land
 // evaluation's).
-std::uint32_t AI_AreaPopulation(const std::uint16_t* area) { return g_aiWorld->CountAreaSettlersOfClass0(*area); }
+std::uint32_t AI_AreaPopulation(std::uint16_t area) { return g_aiWorld->CountAreaSettlersOfClass0(area); }
 
 // 0x567910: Before the economy agent decides what to build, it notes the area's population, carriers, goods in stock
 // and buildings per type. A race above 3 leaves the race-specific fields as they are.
 std::uint32_t T_ECONOMY_AGENT_TakeAreaSnapshot(Agent* agent) {
     const std::uint8_t carrier = kCarrierType;
-    agent->carriers = static_cast<std::uint16_t>(AI_CountAreaSettlersOfType(&carrier, &agent->area));
+    agent->carriers = static_cast<std::uint16_t>(AI_CountAreaSettlersOfType(carrier, agent->area));
     const AiAgentData& census = g_aiCensus;
     if (census.settlers_counted != 0) {
         // The census's settlers of the player (the low word).
         agent->population = static_cast<std::uint16_t>(census.all_settlers[g_aiPlayerNumber]);
     } else {
-        agent->population = static_cast<std::uint16_t>(AI_AreaPopulation(&agent->area));
+        agent->population = static_cast<std::uint16_t>(AI_AreaPopulation(agent->area));
     }
     agent->logs = GoodsInArea(*agent, Good::Log);
     agent->boards = GoodsInArea(*agent, Good::Board);

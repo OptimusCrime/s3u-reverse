@@ -81,8 +81,6 @@ void CountSettler(AiAgentData* census, std::uint32_t id) {
 
 }  // namespace
 
-std::uint32_t AI_Census_CountSettlers(AiAgentData* self);
-
 S3RE_FUNCTION(0x0055b880, AI_Census_CountSettlers);
 
 // 0x55b880: Counts the settlers of every player for the computer players (soldiers by kind, geologists, thieves,

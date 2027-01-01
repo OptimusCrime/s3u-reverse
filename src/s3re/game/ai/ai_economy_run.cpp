@@ -45,14 +45,13 @@ std::uint8_t StockEntry(const std::uint8_t (&table)[4][5], Race race) {
 void UpdateShortage(EconomyAgent* self, std::uint16_t stock, std::uint8_t entry, std::uint32_t AiArea::* isShort,
                     EmergencyFn emergency) {
     const auto shortFlag = [isShort] { return g_aiPlayerData->*isShort; };
-    std::uint8_t on = 0;
+    bool on = false;
     if (stock < static_cast<std::uint8_t>(entry / kShortBelow) && shortFlag() == 0 && !HasBasicEconomy()) {
-        on = 1;
+        on = true;
     } else if (static_cast<std::int32_t>(stock) <= entry / kEnoughAbove || shortFlag() == 0) {
         return;
     }
-    const std::uint16_t player = g_aiPlayerNumber;
-    emergency(&player, &self->area, &on);
+    emergency(g_aiPlayerNumber, self->area, on);
 }
 
 }  // namespace

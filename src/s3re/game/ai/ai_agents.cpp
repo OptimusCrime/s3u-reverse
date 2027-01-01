@@ -35,7 +35,6 @@ std::uint32_t T_ATTACK_AGENT_Init(s3re::game::ai::AttackAgent* self);
 std::uint32_t T_ECONOMY_AGENT_Init(s3re::game::ai::EconomyAgent* self);
 std::uint32_t T_SAFETY_AGENT_Init(s3re::game::ai::SafetyAgent* self);
 std::uint32_t CCentrumCheckAgent_Init(s3re::game::ai::CentrumCheckAgent* self);
-std::uint32_t AI_CountPlayersTakingPart();
 
 // ---------------------------------------------------------------- the agents' Init and constructors
 

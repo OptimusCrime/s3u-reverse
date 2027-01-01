@@ -66,7 +66,7 @@ std::uint32_t CountAround(const CellScan& scan, Good goods) {
     const auto x = static_cast<std::uint32_t>(scan.cellX);
     const auto y = static_cast<std::uint32_t>(scan.cellY);
     const auto kind = static_cast<std::uint32_t>(Value(goods));
-    return AI_CountPlayersResourcesAround(ai::LowWord(x), ai::LowWord(y), ai::LowWord(scan.player), ai::LowWord(kind));
+    return AI_CountPlayersResourcesAround(x, y, scan.player, kind);
 }
 
 // A count (the callees' low word) that isn't 0 goes in with its low byte.
@@ -271,15 +271,13 @@ void ForEachAreaCell(AiLandEvaluation* land, std::uint32_t player, std::uint16_t
     const auto height = static_cast<std::int32_t>(land->height);
     for (std::int32_t cellX = 0; cellX < width; ++cellX) {
         for (std::int32_t cellY = 0; cellY < height; ++cellY) {
-            const auto owner =
-                AI_CellCentreOwner(land, static_cast<std::uint32_t>(cellX), static_cast<std::uint32_t>(cellY));
-            if (static_cast<std::uint16_t>(owner) != static_cast<std::uint16_t>(player)) {
+            const std::uint16_t owner =
+                AI_CellCentreOwner(static_cast<std::uint32_t>(cellX), static_cast<std::uint32_t>(cellY));
+            if (owner != static_cast<std::uint16_t>(player)) {
                 continue;
             }
-            std::uint16_t x;
-            std::uint16_t y;
-            AI_TileCentre_554880(land, static_cast<std::uint32_t>(cellX), static_cast<std::uint32_t>(cellY), &x, &y);
-            if (static_cast<std::uint16_t>(ai::AreaAlongRow(x, y)) != area) {
+            const auto [x, y] = AI_CellCentre(static_cast<std::uint32_t>(cellX), static_cast<std::uint32_t>(cellY));
+            if (AI_AreaAlongRow(x, y) != area) {
                 continue;
             }
             const AiGridCell* cell = land->GridCell(cellX, cellY);

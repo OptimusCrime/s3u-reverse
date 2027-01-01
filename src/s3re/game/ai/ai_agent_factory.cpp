@@ -15,8 +15,6 @@ namespace s3re::game {
 
 using namespace ai;
 
-std::unique_ptr<ai::BlackBoardAgent> AI_CreateAgent(std::uint32_t kind);
-
 S3RE_FUNCTION(0x0056f6d0, AI_CreateAgent);
 
 // 0x56f6d0: Makes a computer player's agent of a kind (economy, attack, safety, map worker, the request handlers,...).

@@ -75,7 +75,6 @@ constexpr std::int32_t kMaxAttackingGroups = 50;
 constexpr std::uint32_t kAttackDelay = 2200;  // - up to 549
 constexpr std::uint32_t kAttackDelaySpread = 550;
 constexpr std::int32_t kStealSurplus = 10;  // soldiers beyond the towers and castles needed to steal
-constexpr std::uint8_t kMilitarySite = 3;   // AI::SiteKindOf of a military building
 constexpr std::int32_t kStealReach = 120;
 constexpr std::uint32_t kStealDelay = 900;  // - up to 224
 constexpr std::uint32_t kStealDelaySpread = 225;
@@ -225,7 +224,7 @@ void HuntEnemies(AiGroupOrders* self, std::uint32_t player, SettlerType type) {
         }
         if (record.active != kHumanPlayer) {
             using TeamFn = std::uint32_t (*)(void*, std::uint32_t player);
-            if ((AI_TeamHasActivePlayer(other) & 0xff) == 0) {
+            if (!AI_TeamHasActivePlayer(other)) {
                 continue;
             }
         }
@@ -267,7 +266,7 @@ std::uint32_t StartRegion(std::uint32_t player) {
 
 bool TeamHasActivePlayer(std::uint32_t player) {
     using TeamFn = std::uint32_t (*)(void*, std::uint32_t player);
-    return (AI_TeamHasActivePlayer(player) & 0xff) != 0;
+    return AI_TeamHasActivePlayer(player);
 }
 
 std::int32_t FindSpareGroup(std::uint32_t player, std::uint32_t building, std::uint32_t anyDelay) {
@@ -399,7 +398,7 @@ void TrySteal(std::uint32_t player, std::int32_t mySoldiers) {
         if (owner == 0xff || building.buildup != 0) {
             continue;
         }
-        if (ai::SiteKindOf(Value(building.art)) != kMilitarySite) {
+        if (AI_SiteKindOf(Value(building.art)) != GroundKind::Military) {
             continue;
         }
         world = g_aiMapWorld;
@@ -446,11 +445,6 @@ void TrySteal(std::uint32_t player, std::int32_t mySoldiers) {
 
 }  // namespace
 
-void AI_ArmyState_TickAttackDelays(AiArmyState* self);
-void AI_RecruitGeologistsAndThieves(ai::AiGroupOrders* ecx);
-
-void AI_StartAttack(std::uint32_t player, float ratio);
-
 S3RE_FUNCTION(0x00594000, AI_ArmyState_TickAttackDelays);
 S3RE_METHOD(0x00593180, ai::AiGroupOrders::AttackEnemyCatapults);
 S3RE_METHOD(0x005935b0, ai::AiGroupOrders::SendHunter);
@@ -486,7 +480,7 @@ void ai::AiGroupOrders::AttackEnemyCatapults(std::uint32_t player) {
         }
         if (record.active != kHumanPlayer) {
             using TeamFn = std::uint32_t (*)(void*, std::uint32_t player);
-            if ((AI_TeamHasActivePlayer(other) & 0xff) == 0) {
+            if (!AI_TeamHasActivePlayer(other)) {
                 continue;
             }
         }

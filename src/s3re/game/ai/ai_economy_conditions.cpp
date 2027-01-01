@@ -45,13 +45,13 @@ void Request(B type, std::uint32_t priority) { AI_RecordBestCandidate(Value(type
 
 // The computer player's finished buildings of a type in the agent's area.
 std::uint16_t FinishedInArea(const Agent& agent, B type) {
-    return static_cast<std::uint16_t>(AI_CountBuildings(g_aiPlayerNumber, Value(type), agent.area));
+    return AI_CountBuildings(g_aiPlayerNumber, Value(type), agent.area);
 }
 
 // Units of a goods type on the piles of the agent's area.
 std::uint32_t GoodsInArea(const Agent& agent, Good good) {
     const std::uint8_t goods = Value(good);
-    return AI_AreaGoodsAmount(&goods, &agent.area);
+    return AI_AreaGoodsAmount(goods, agent.area);
 }
 
 std::uint16_t PopulationStage(std::uint16_t population) {
@@ -133,37 +133,6 @@ void RequestMine(Agent& agent, B type, std::uint16_t supply, std::int32_t users,
 }
 
 }  // namespace
-
-void T_ECONOMY_AGENT_ConsiderSawmill(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderWoodcutter(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderStonecutter(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderForester(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderCoalMine(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderIronMine(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderIronSmelter(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderToolsmith(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderWeaponsmith(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderRiceFarm(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderFishery(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderFarm(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderMill(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderBakery(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderPigFarm(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderSlaughterhouse(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderWaterworks(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderBarracks(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderGoldMine(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderGoldSmelter(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderStorehouse(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderHospital(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderGemMine(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderSulfurMine(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderPowderMaker(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderCharcoalBurner(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderSmallTemple(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderLargeTemple(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderApiary(Agent* agent);
-void T_ECONOMY_AGENT_ConsiderDrinkBuilding(Agent* agent);
 
 S3RE_FUNCTION(0x00567e00, T_ECONOMY_AGENT_ConsiderWoodcutter);
 S3RE_FUNCTION(0x00568420, T_ECONOMY_AGENT_ConsiderStonecutter);
@@ -765,8 +734,6 @@ void T_ECONOMY_AGENT_ConsiderLargeTemple(Agent* agent) {
 // 0x568890: the residences
 // ---------------------------------------------------------------------------
 
-void T_ECONOMY_AGENT_ConsiderResidences(Agent* agent);
-
 S3RE_FUNCTION(0x00568890, T_ECONOMY_AGENT_ConsiderResidences);
 
 namespace {
@@ -778,7 +745,7 @@ constexpr B kResidences[] = {B::SmallResidence, B::MediumResidence, B::LargeResi
 // Whether the agent's area has a construction site of a type.
 bool HasSiteOfType(Agent& agent, B type) {
     const std::uint8_t typeByte = Value(type);
-    return static_cast<std::uint16_t>(AI_CountSitesOfType(&g_aiPlayerNumber.get(), &typeByte, &agent.area)) != 0;
+    return AI_CountSitesOfType(g_aiPlayerNumber, typeByte, agent.area) != 0;
 }
 
 // The carriers wanted for the population: the stage's start value plus (population - stage start) times the stage's slope,

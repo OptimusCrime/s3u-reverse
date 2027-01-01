@@ -8,19 +8,19 @@
 
 namespace s3re::game {
 
-std::uint32_t AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area);
-std::uint32_t AI_TeamHasActivePlayer(std::uint32_t player);
-std::uint32_t AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);
-std::uint32_t AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);
-std::uint32_t AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);
-std::uint32_t AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);
-std::uint32_t AI_BuildingRecordArea(const layout::Building* building);
-std::uint32_t AI_AreaAt(const std::uint16_t* x, const std::uint16_t* y);
+std::uint16_t AI_CountSitesInArea(std::uint8_t player, std::uint16_t area);
+bool AI_TeamHasActivePlayer(std::uint32_t player);
+std::uint16_t AI_StoneAmountAt(std::uint16_t x, std::uint16_t y);
+bool AI_IsTreeAt(std::uint16_t x, std::uint16_t y);
+std::uint16_t AI_ResourceKindAt(std::uint16_t x, std::uint16_t y);
+std::uint16_t AI_ResourceAmountAt(std::uint16_t x, std::uint16_t y);
+std::uint16_t AI_BuildingRecordArea(const layout::Building* building);
+std::uint16_t AI_AreaAt(std::uint16_t x, std::uint16_t y);
 void AI_TakeBestCandidate(std::uint32_t typeArg);
-std::uint32_t AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area);
-std::uint32_t AI_WalkRegionAlongRow(std::uint32_t xArg, std::uint32_t yArg);
-std::uint32_t AI_AreaInDirection(const std::uint16_t* x, const std::uint16_t* y, const std::uint16_t* direction);
-std::uint32_t AI_TerritoryRadius(const std::uint16_t* type);
-std::uint32_t AI_BuildingAt(const std::uint16_t* x, const std::uint16_t* y);
+std::uint32_t AI_CountAreaSettlersOfType(std::uint8_t type, std::uint16_t area);
+std::uint16_t AI_WalkRegionAlongRow(std::uint16_t x, std::uint16_t y);
+std::uint16_t AI_AreaInDirection(std::uint16_t x, std::uint16_t y, std::uint16_t direction);
+std::uint16_t AI_TerritoryRadius(std::uint16_t type);
+std::uint16_t AI_BuildingAt(std::uint16_t x, std::uint16_t y);
 
 }  // namespace s3re::game

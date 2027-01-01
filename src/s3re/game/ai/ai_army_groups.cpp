@@ -141,9 +141,6 @@ bool IsMeleeSoldier(SettlerType type) {
 
 }  // namespace
 
-AiGroupOrders* AI_Army_Army(AiGroupOrders* self);
-AiArmyState* AI_ArmyState_ArmyState(AiArmyState* self);
-
 S3RE_FUNCTION(0x00591c10, AI_Army_Army);
 S3RE_FUNCTION(0x00593f40, AI_ArmyState_ArmyState);
 S3RE_METHOD(0x00591fb0, ai::AiGroupOrders::CountSpareGroups);

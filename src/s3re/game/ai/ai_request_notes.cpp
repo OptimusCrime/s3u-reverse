@@ -118,7 +118,6 @@ void T_DO_BUILD_HOUSE_NOTE_Init(ai::DoBuildHouseNote* self, std::uint32_t buildi
 
 namespace {
 
-constexpr std::uint8_t kMilitarySite = 3;  // AI_SiteKindOf's kind for military buildings
 constexpr std::uint16_t kNoValue = 0xffff;
 
 }  // namespace
@@ -142,7 +141,7 @@ void ai::HouseGroundRequestNote::Init(std::uint32_t buildingType, std::uint32_t 
     spiral_ring = 0;
     found = 0;
     skip_check = 0;
-    military = ai::SiteKindOf(building_type) == kMilitarySite ? 1 : 0;
+    military = AI_SiteKindOf(building_type) == GroundKind::Military ? 1 : 0;
 }
 
 // ---------------------------------------------------------------- the note classes

@@ -77,8 +77,6 @@ std::int32_t DistanceBetween(std::uint32_t x0, std::uint32_t y0, std::uint32_t x
 
 bool IsOnMap(std::int32_t v) { return AI_IsOnMap(v); }
 
-std::uint32_t ClampToMap(std::int32_t* x, std::int32_t* y) { return AI_ClampToMap(x, y); }
-
 std::int32_t CountEnemySoldiersNear(std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player) {
     return AI_CountEnemySoldiersNear(&g_aiEnemySearch.get(), x, y, distance, player);
 }
@@ -235,16 +233,16 @@ std::int32_t RandomOffset(std::uint32_t mask) {
     return static_cast<std::int32_t>(Random() & 0xffff & mask);
 }
 
-std::uint32_t RandomPointNear(std::uint32_t settler, std::int32_t* x, std::int32_t* y, std::uint32_t mask) {
+void RandomPointNear(std::uint32_t settler, std::int32_t* x, std::int32_t* y, std::uint32_t mask) {
     const std::int32_t dx = RandomOffset(mask);
     const std::int32_t dy = RandomOffset(mask);
     const layout::Settler& record = SettlerAt(g_aiMapWorld, settler);
     *x = record.x + dx;
     *y = record.y + dy;
-    return ClampToMap(x, y);
+    AI_ClampToMap(x, y);
 }
 
-using PointFn = std::uint32_t (*)(std::uint32_t settler, std::int32_t* x, std::int32_t* y);
+using PointFn = void (*)(std::uint32_t settler, std::int32_t* x, std::int32_t* y);
 
 // 0x594ec0 / 0x595226..0x59529d: a random point without enemy
 // soldiers near it, and the settler sent there. After the first point up
@@ -272,20 +270,8 @@ void SendToSafePoint(PointFn point, std::uint32_t player, std::uint32_t settler,
 
 }  // namespace
 
-std::uint32_t AI_NearestFreeInteriorMilitaryBuilding(void* self, std::uint32_t player, std::uint32_t x,
-                                                     std::uint32_t y);
-std::uint32_t AI_WeakestFrontierMilitaryBuilding(void* self, std::uint32_t unused, std::uint32_t player,
-                                                 std::int32_t region);
-std::uint32_t AI_NearestInteriorMilitaryBuilding(void* self, std::uint32_t player, std::uint32_t x, std::uint32_t y);
-std::uint32_t AI_FreeInteriorMilitaryBuildingNear_AlwaysNone(void* self, std::uint32_t player, std::uint32_t x,
-                                                             std::uint32_t y);
-std::uint32_t AI_FirstUnassignedMilitaryBuilding(void* self, std::uint32_t player);
-void AI_Mission56FinalAssault(void* ecx);
-void AI_Army_CheckGroupTargets(std::uint32_t player, float ratio);
-std::uint32_t AI_RandomPointNearSettler(std::uint32_t settler, std::int32_t* x, std::int32_t* y);
-std::uint32_t AI_RandomPointNearSettlerFar(std::uint32_t settler, std::int32_t* x, std::int32_t* y);
-void AI_SendThieves(std::uint32_t player);
-void AI_SendGeologists(std::uint32_t player);
+void AI_RandomPointNearSettler(std::uint32_t settler, std::int32_t* x, std::int32_t* y);
+void AI_RandomPointNearSettlerFar(std::uint32_t settler, std::int32_t* x, std::int32_t* y);
 
 S3RE_FUNCTION(0x0058aa70, AI_NearestFreeInteriorMilitaryBuilding);
 S3RE_FUNCTION(0x0058acd0, AI_NearestInteriorMilitaryBuilding);
@@ -493,14 +479,14 @@ void AI_Army_CheckGroupTargets(std::uint32_t player, float ratio) {
 }
 
 // 0x594f70: A random point within 63 tiles of a settler (on the map), where the military AI sends a thief.
-std::uint32_t AI_RandomPointNearSettler(std::uint32_t settler, std::int32_t* x, std::int32_t* y) {
-    return RandomPointNear(settler, x, y, kNearMask);
+void AI_RandomPointNearSettler(std::uint32_t settler, std::int32_t* x, std::int32_t* y) {
+    RandomPointNear(settler, x, y, kNearMask);
 }
 
 // 0x5952d0: A random point within 127 tiles of a settler (on the map), where the military AI sends a geologist that
 // found no mountain.
-std::uint32_t AI_RandomPointNearSettlerFar(std::uint32_t settler, std::int32_t* x, std::int32_t* y) {
-    return RandomPointNear(settler, x, y, kFarMask);
+void AI_RandomPointNearSettlerFar(std::uint32_t settler, std::int32_t* x, std::int32_t* y) {
+    RandomPointNear(settler, x, y, kFarMask);
 }
 
 // 0x594e70: Sends a computer player's thieves out to random places near them (away from enemy soldiers), six per call;
@@ -574,7 +560,7 @@ void AI_SendGeologists(std::uint32_t player) {
             }
             x = dx + homeX;
             y = dy + homeY;
-            ClampToMap(&x, &y);
+            AI_ClampToMap(&x, &y);
             if (TileAt(g_aiMapWorld, x, y).terrain == kTerrainClassMountain) {
                 break;
             }

@@ -33,7 +33,7 @@ namespace s3re::game {
 using namespace ai;
 using B = BuildingType;
 
-void COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);  // below
+void COMP_ForceProduction(std::uint16_t player, std::uint16_t area, bool on);  // below
 
 namespace {
 
@@ -44,34 +44,11 @@ constexpr std::uint16_t kNoteFlagWorkedOn = 8;  // BLACK_BOARD_NOTE::SetFlags(8)
 constexpr std::uint32_t kToolFound = 100;
 constexpr std::uint16_t kWorkOnNoteResult = 100;
 
-std::uint32_t GoodsInArea(std::uint8_t goods, const std::uint16_t* area) { return AI_AreaGoodsAmount(&goods, area); }
-
 bool HasToolsmith(std::uint8_t player, std::uint16_t area) {
-    return static_cast<std::uint16_t>(AI_CountBuildings(player, Value(B::Toolsmith), area)) != 0;
-}
-
-std::uint16_t AreaAlongRow(std::uint16_t x, std::uint16_t y) {
-    return static_cast<std::uint16_t>(ai::AreaAlongRow(x, y));
-}
-
-std::uint16_t IdleWorkersInArea(std::uint8_t type, const std::uint16_t* area) {
-    return static_cast<std::uint16_t>(AI_CountAreaSettlersOfType(&type, area));
-}
-
-void SetAreaCondition(std::uint8_t player, const std::uint16_t* area, std::uint8_t kind, std::uint8_t value) {
-    AI_SendSetAreaCondition(&player, area, &kind, &value);
-}
-
-void RaiseGoodsPriority(const std::uint8_t* goods, const std::uint8_t* player, const std::uint16_t* area) {
-    AI_SendRaiseGoodsPriority(goods, player, area);
+    return AI_CountBuildings(player, Value(B::Toolsmith), area) != 0;
 }
 
 bool IsForceProduction(std::uint16_t player, std::uint16_t area) { return AI_IsForceProduction(player, area) != 0; }
-
-void ForceProduction(const std::uint16_t* player, const std::uint16_t* area, bool on) {
-    const std::uint8_t flag = on ? 1 : 0;
-    COMP_ForceProduction(player, area, &flag);
-}
 
 void LogDebugString(const char* text) { TellDebugger(text); }
 
@@ -83,10 +60,6 @@ struct AreaCondition {
 
 }  // namespace
 
-void COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
-void COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
-std::uint32_t AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player, const std::uint16_t* area);
-void AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area);
 std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* self, RequestNote* note);
 
 S3RE_FUNCTION(0x00572fc0, COMP_ForceProduction);
@@ -99,14 +72,14 @@ S3RE_FUNCTION(0x0057abc0, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool);
 namespace {
 
 // 0x573074: the commands when production is forced on.
-void ForceOn(const std::uint16_t* player, const std::uint16_t* area) {
-    const std::uint32_t coal = GoodsInArea(Value(Good::Coal), area);
-    const std::uint32_t iron = GoodsInArea(Value(Good::Iron), area);
+void ForceOn(std::uint16_t player, std::uint16_t area) {
+    const std::uint32_t coal = AI_AreaGoodsAmount(Value(Good::Coal), area);
+    const std::uint32_t iron = AI_AreaGoodsAmount(Value(Good::Iron), area);
     const CGameData* world = g_aiWorld;
-    const auto race = static_cast<std::uint16_t>((&world->players[0])[*player].race);  // (read again)
-    const auto playerByte = static_cast<std::uint8_t>(*player);
+    const auto race = static_cast<std::uint16_t>((&world->players[0])[player].race);
+    const auto playerByte = static_cast<std::uint8_t>(player);
     const auto set = [&](AreaCondition condition) {
-        SetAreaCondition(playerByte, area, condition.kind, condition.value);
+        AI_SendSetAreaCondition(playerByte, area, condition.kind, condition.value);
     };
     if (coal < kEnoughCoal) {
         set({3, 16});
@@ -126,7 +99,7 @@ void ForceOn(const std::uint16_t* player, const std::uint16_t* area) {
     set({7, 16});
     set({9, 4});
     set({8, 8});
-    switch (race) {  //
+    switch (race) {
     case Value(Race::Roman): set({10, 4}); break;
     case Value(Race::Egyptian): set({11, 4}); break;
     case Value(Race::Asian): set({12, 4}); break;
@@ -136,14 +109,16 @@ void ForceOn(const std::uint16_t* player, const std::uint16_t* area) {
 }
 
 // 0x57330b: the commands when it is switched off.
-void ForceOff(std::uint8_t player, const std::uint16_t* area, std::uint16_t race) {
-    const auto set = [&](AreaCondition condition) { SetAreaCondition(player, area, condition.kind, condition.value); };
+void ForceOff(std::uint8_t player, std::uint16_t area, std::uint16_t race) {
+    const auto set = [&](AreaCondition condition) {
+        AI_SendSetAreaCondition(player, area, condition.kind, condition.value);
+    };
     for (AreaCondition condition :
          {AreaCondition{4, 16}, AreaCondition{8, 16}, AreaCondition{1, 16}, AreaCondition{2, 12}, AreaCondition{3, 4},
           AreaCondition{7, 4}, AreaCondition{9, 4}}) {
         set(condition);
     }
-    switch (race) {  //
+    switch (race) {
     case Value(Race::Roman): set({10, 8}); break;
     case Value(Race::Egyptian): set({11, 8}); break;
     case Value(Race::Asian):
@@ -160,24 +135,24 @@ void ForceOff(std::uint8_t player, const std::uint16_t* area, std::uint16_t race
 
 // 0x572fc0: Switches "force production" of a computer player's economy area on or off: records it in the area's node
 // and sets the area's production conditions (which ones depend on the coal and iron in stock and on the race).
-void COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on) {
+void COMP_ForceProduction(std::uint16_t player, std::uint16_t area, bool on) {
     char text[kTextBytes];
     // (the original logs "AUS" (off) when switching on and "AN" when off)
-    const GameText& format = *on != 0 ? texts::kForceProductionOff : texts::kForceProductionOn;
-    msvc6::Sprintf(text, format.c_str(), static_cast<std::uint32_t>(*player), static_cast<std::uint32_t>(*area));
+    const GameText& format = on ? texts::kForceProductionOff : texts::kForceProductionOn;
+    msvc6::Sprintf(text, format.c_str(), static_cast<std::uint32_t>(player), static_cast<std::uint32_t>(area));
     LogDebugString(text);
-    AiArea* record = g_aiLandEvaluation->FindArea(*player, *area);
+    AiArea* record = g_aiLandEvaluation->FindArea(player, area);
     if (record == nullptr) {
         LogDebugString(texts::kForceProductionNotOwner.c_str());
         return;
     }
-    record->force_production = *on;
+    record->force_production = on;
     const CGameData* world = g_aiWorld;
-    const auto race = static_cast<std::uint16_t>((&world->players[0])[*player].race);  // (not range-checked)
-    if (*on != 0) {
+    const auto race = static_cast<std::uint16_t>((&world->players[0])[player].race);  // (not range-checked)
+    if (on) {
         ForceOn(player, area);
     } else {
-        ForceOff(static_cast<std::uint8_t>(*player), area, race);
+        ForceOff(static_cast<std::uint8_t>(player), area, race);
     }
 }
 
@@ -194,32 +169,30 @@ bool KeepsWorking(BuildingType art) {
 
 // 0x573670: In a wood emergency of a computer player's economy area, stops (or, when it is over, restarts) the
 // construction sites still waiting for boards, except those of the wood industry and small towers.
-void COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on) {
-    AiArea* record = g_aiLandEvaluation->FindArea(*player, *area);
+void COMP_EmergencyPowersActWood(std::uint16_t player, std::uint16_t area, bool on) {
+    AiArea* record = g_aiLandEvaluation->FindArea(player, area);
     if (record == nullptr) {
         LogDebugString(texts::kEmergencyWoodNotOwner.c_str());
         return;
     }
-    record->short_of_wood = *on;
+    record->short_of_wood = on;
     std::uint32_t error = 0;
     std::uint32_t id = 0;
     do {
         ++id;
         const layout::Building* building = ai::BuildingOf(id, &error);
-        if (building == nullptr || *player != building->owner || building->buildup == 0) {
+        if (building == nullptr || player != building->owner || building->buildup == 0) {
             continue;
         }
-        const std::uint32_t number = id;
-        using BuildingAreaFn = std::uint32_t (*)(const std::uint32_t* building);
-        if (*area != static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(number)))) {
+        if (area != AI_BuildingArea(id)) {
             continue;
         }
         if (KeepsWorking(building->art) || building->site.boards_missing == 0) {
             continue;
         }
-        const std::uint8_t working = *on == 0 ? 1 : 0;
-        const auto playerByte = static_cast<std::uint8_t>(*player);
-        AI_SendSetBuildingWorking(&playerByte, &number, &working);
+        const bool working = !on;
+        const auto playerByte = static_cast<std::uint8_t>(player);
+        AI_SendSetBuildingWorking(playerByte, id, working);
     } while (error == 0);
 }
 
@@ -236,61 +209,58 @@ bool KeepsStones(BuildingType art) {
 // 0x573560: In a stone emergency of a computer player's economy area, stops (or, when it is over, restarts) the
 // construction sites still waiting for stones, except those of the wood industry and small towers; the stonecutter
 // sites get priority, whether it starts or ends.
-void COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on) {
-    AiArea* record = g_aiLandEvaluation->FindArea(*player, *area);
+void COMP_EmergencyPowersActStone(std::uint16_t player, std::uint16_t area, bool on) {
+    AiArea* record = g_aiLandEvaluation->FindArea(player, area);
     if (record == nullptr) {
         LogDebugString(texts::kEmergencyStoneNotOwner.c_str());
         return;
     }
-    record->short_of_stone = *on;
+    record->short_of_stone = on;
     std::uint32_t error = 0;
     std::uint32_t id = 0;
     do {
         ++id;
         const layout::Building* building = ai::BuildingOf(id, &error);
-        if (building == nullptr || *player != building->owner || building->buildup == 0) {
+        if (building == nullptr || player != building->owner || building->buildup == 0) {
             continue;
         }
-        const std::uint32_t number = id;
-        using BuildingAreaFn = std::uint32_t (*)(const std::uint32_t* building);
-        if (*area != static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(number)))) {
+        if (area != AI_BuildingArea(id)) {
             continue;
         }
-        const auto playerByte = static_cast<std::uint8_t>(*player);
+        const auto playerByte = static_cast<std::uint8_t>(player);
         if (building->art == B::Stonecutter) {
-            AI_SendPrioritizeSite(&number, &playerByte);
+            AI_SendPrioritizeSite(id, playerByte);
             continue;
         }
         if (KeepsStones(building->art) || building->site.stones_missing == 0) {
             continue;
         }
-        const std::uint8_t working = *on == 0 ? 1 : 0;
-        AI_SendSetBuildingWorking(&playerByte, &number, &working);
+        const bool working = !on;
+        AI_SendSetBuildingWorking(playerByte, id, working);
     } while (error == 0);
 }
 
 // 0x573760: Makes sure an economy area of a computer player gets a goods type (a tool): fine if it is in stock;
 // impossible without a toolsmith; otherwise forces production and raises the goods' priority.
-std::uint32_t AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player, const std::uint16_t* area) {
-    if (static_cast<std::uint16_t>(GoodsInArea(*goods, area)) != 0) {
+std::uint32_t AI_EnsureGoodsSupply(std::uint8_t goods, std::uint8_t player, std::uint16_t area) {
+    if ((AI_AreaGoodsAmount(goods, area)) != 0) {
         return 1;
     }
-    if (!HasToolsmith(*player, *area)) {
+    if (!HasToolsmith(player, area)) {
         return 0;
     }
     const CGameData* world = g_aiWorld;
-    if (world->areas[*area].settings1[*goods] != 0) {  // (neither index range-checked)
+    if (world->areas[area].settings1[goods] != 0) {  // (neither index range-checked)
         return 1;
     }
-    const std::uint16_t playerWord = *player;
-    ForceProduction(&playerWord, area, true);
-    RaiseGoodsPriority(goods, player, area);
+    COMP_ForceProduction(player, area, true);
+    AI_SendRaiseGoodsPriority(goods, player, area);
     return 1;
 }
 
 // 0x59bf70: Gets tools made for a computer player's buildings that stand without a worker for lack of a tool (raising
 // the tool's priority and forcing production), and stops the forced production when no tool is missing any more.
-void AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area) {
+void AI_OrderMissingTools(std::uint16_t player, std::uint16_t area) {
     const CGameData* world = g_aiWorld;
     std::uint32_t error = 0;
     bool needed = false;
@@ -298,32 +268,32 @@ void AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area
     do {
         ++id;
         const layout::Building* building = ai::BuildingOf(id, &error);
-        if (building == nullptr || *player != building->owner) {
+        if (building == nullptr || player != building->owner) {
             continue;
         }
-        if (*area != AreaAlongRow(building->x, building->y) || building->buildup != 0 || building->worker != 0) {
+        if (area != AI_AreaAlongRow(building->x, building->y) || building->buildup != 0 || building->worker != 0) {
             continue;
         }
         // (art up to 255: past the table)
         const AiToolAndWorker& entry = g_aiBuildingToolAndWorker[Value(building->art)];
         const std::uint16_t tool = entry.tool;
-        if (tool == 0 || IdleWorkersInArea(entry.worker, area) != 0 ||
-            static_cast<std::uint16_t>(GoodsInArea(static_cast<std::uint8_t>(tool), area)) != 0 ||
-            !HasToolsmith(static_cast<std::uint8_t>(*player), *area)) {
+        if (tool == 0 || AI_CountAreaSettlersOfType(entry.worker, area) != 0 ||
+            (AI_AreaGoodsAmount(static_cast<std::uint8_t>(tool), area)) != 0 ||
+            !HasToolsmith(static_cast<std::uint8_t>(player), area)) {
             continue;
         }
-        if (world->areas[*area].settings1[tool] == 0) {
+        if (world->areas[area].settings1[tool] == 0) {
             const auto goods = static_cast<std::uint8_t>(tool);
-            const auto playerByte = static_cast<std::uint8_t>(*player);
-            RaiseGoodsPriority(&goods, &playerByte, area);
-            if (!IsForceProduction(*player, *area)) {
-                ForceProduction(player, area, true);
+            const auto playerByte = static_cast<std::uint8_t>(player);
+            AI_SendRaiseGoodsPriority(goods, playerByte, area);
+            if (!IsForceProduction(player, area)) {
+                COMP_ForceProduction(player, area, true);
             }
         }
         needed = true;
     } while (error == 0);
-    if (!needed && IsForceProduction(*player, *area)) {
-        ForceProduction(player, area, false);
+    if (!needed && IsForceProduction(player, area)) {
+        COMP_ForceProduction(player, area, false);
     }
 }
 
@@ -335,12 +305,12 @@ std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* /*self*/, Request
     if (tool == 0) {
         return 1;
     }
-    const std::uint32_t area = ai::AreaAlongRow(note->x, note->y);  // passed by address
-    if (IdleWorkersInArea(entry.worker, ai::LowWord(area)) != 0) {
+    const std::uint32_t area = AI_AreaAlongRow(note->x, note->y);
+    if (AI_CountAreaSettlersOfType(entry.worker, area) != 0) {
         return 1;
     }
     const auto goods = static_cast<std::uint8_t>(tool);
-    if (AI_EnsureGoodsSupply(&goods, &g_aiPlayerNumber.get(), ai::LowWord(area)) != 0) {
+    if (AI_EnsureGoodsSupply(goods, g_aiPlayerNumber, area) != 0) {
         return 1;
     }
     LogDebugString(texts::kAiNoSuitableTool.c_str());

@@ -29,7 +29,6 @@ using layout::kMapRowTiles;
 
 namespace {
 
-using TileQuery = decltype(&AI_ResourceKindAt);  // (const std::uint16_t* x, const std::uint16_t* y)
 constexpr std::uint32_t kCellTiles = 8;
 constexpr unsigned kCellShift = 3;        // tile -> cell: / 8
 constexpr std::uint32_t kSteepSlope = 7;  // TileSlope from here on: wine land, below: grain land
@@ -39,12 +38,7 @@ constexpr std::uint16_t kCellFlagsStart = kGridCellNoWater | kGridCellNoLand;
 constexpr std::uint32_t kMaxCellsVisited = 64;  // UpdateNextCells
 constexpr std::uint32_t kMaxCellsUpdated = 4;
 constexpr std::uint16_t kNoOwner8 = 0xff;
-constexpr std::uint16_t kNoOwner16 = 0xffff;  // CellCentreOwner off the map
-
-std::uint32_t AskTile(TileQuery query, std::uint32_t x, std::uint32_t y) {
-    const std::uint32_t copyX = x, copyY = y;
-    return query(ai::LowWord(copyX), ai::LowWord(copyY));
-}
+constexpr std::uint16_t kNoOwner16 = 0xffff;  // AI_CellCentreOwner off the map
 
 // What EvaluateCell counts over a cell's 64 tiles.
 struct CellTally {
@@ -69,12 +63,12 @@ void CountGrainOrWineLand(CellTally& tally, std::uint32_t x, std::uint32_t y) {
 }
 
 // 0x5541ab: a grass-class tile.
-void CountGrassTile(CellTally& tally, const layout::Tile& tile, std::uint32_t x, std::uint32_t y) {
+void CountGrassTile(CellTally& tally, const layout::Tile& tile, std::uint16_t x, std::uint16_t y) {
     ++tally.grass;
-    const auto stones = static_cast<std::uint16_t>(AskTile(&AI_StoneAmountAt, x, y));
+    const auto stones = AI_StoneAmountAt(x, y);
     if (stones != 0) {
         tally.stones += stones;
-    } else if (AskTile(&AI_IsTreeAt, x, y) != 0) {
+    } else if (AI_IsTreeAt(x, y)) {
         ++tally.trees;
     } else if ((tile.flags & kTileNotFree) != 0) {
         return;
@@ -89,9 +83,9 @@ void CountGrassTile(CellTally& tally, const layout::Tile& tile, std::uint32_t x,
 }
 
 // 0x5542fd: a mountain tile (both queries are made first).
-void CountMountainTile(CellTally& tally, std::uint32_t x, std::uint32_t y) {
-    const auto kind = static_cast<std::uint16_t>(AskTile(&AI_ResourceKindAt, x, y));
-    const auto amount = static_cast<std::uint16_t>(AskTile(&AI_ResourceAmountAt, x, y));
+void CountMountainTile(CellTally& tally, std::uint16_t x, std::uint16_t y) {
+    const auto kind = AI_ResourceKindAt(x, y);
+    const auto amount = AI_ResourceAmountAt(x, y);
     switch (kind) {
     case kResourceIron: tally.resources[kGridIron] += amount; break;
     case kResourceCoal: tally.resources[kGridCoal] += amount; break;
@@ -103,9 +97,9 @@ void CountMountainTile(CellTally& tally, std::uint32_t x, std::uint32_t y) {
 }
 
 // 0x5541e6: a water tile.
-void CountWaterTile(CellTally& tally, std::uint32_t x, std::uint32_t y) {
-    if (static_cast<std::uint16_t>(AskTile(&AI_ResourceKindAt, x, y)) == kResourceFish) {
-        tally.resources[kGridFish] += static_cast<std::uint16_t>(AskTile(&AI_ResourceAmountAt, x, y));
+void CountWaterTile(CellTally& tally, std::uint16_t x, std::uint16_t y) {
+    if (AI_ResourceKindAt(x, y) == kResourceFish) {
+        tally.resources[kGridFish] += AI_ResourceAmountAt(x, y);
     }
 }
 
@@ -197,7 +191,7 @@ void ai::AiLandEvaluation::UpdateNextCells() {
                 evaluation->cursor_y = 0;
             }
         }
-        const auto owner = ai::CellCentreOwner(this, evaluation->cursor_x, evaluation->cursor_y);
+        const auto owner = AI_CellCentreOwner(evaluation->cursor_x, evaluation->cursor_y);
         if (owner == kNoOwner16 || owner == kNoOwner8) {
             continue;
         }
@@ -309,8 +303,7 @@ void DiscountRingsAround(std::int32_t cellX, std::int32_t cellY, std::uint16_t p
         --y;
         for (int side = 0; side < 4; ++side) {
             for (std::int32_t step = 0; step < side_length; ++step) {
-                const auto owner = ai::CellCentreOwner(g_aiLandEvaluation.get(), static_cast<std::uint32_t>(x),
-                                                       static_cast<std::uint32_t>(y));
+                const auto owner = AI_CellCentreOwner(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
                 if (owner == player) {
                     // the type is read again from the record for every cell
                     ShiftResourceSum(CellAt(x, y), building.art, kExploitedShift - ring);
@@ -323,8 +316,6 @@ void DiscountRingsAround(std::int32_t cellX, std::int32_t cellY, std::uint16_t p
 }
 
 }  // namespace
-
-void AI_DiscountExploitedResources(std::uint32_t player);
 
 S3RE_FUNCTION(0x0059bc20, AI_DiscountExploitedResources);
 
@@ -365,22 +356,18 @@ constexpr std::uint32_t kUnownedTilesLimit = 19;  // FewUnownedTilesNear
 
 }  // namespace
 
-std::uint32_t AI_HasForeignCellAround(const std::uint16_t* x, const std::uint16_t* y);
-std::uint32_t AI_FewUnownedTilesNear(const std::uint16_t* x, const std::uint16_t* y);
-std::uint32_t AI_MarkBuildingTypesInLandGrid();
-
 S3RE_FUNCTION(0x0059c200, AI_HasForeignCellAround);
 S3RE_FUNCTION(0x0059c2c0, AI_FewUnownedTilesNear);
 S3RE_FUNCTION(0x005723a0, AI_MarkBuildingTypesInLandGrid);
 
 // 0x59c200: Whether, next to a tile's cell, there is a cell with land that isn't the computer player's (probably a sign
 // that the place is at the border, where the AI wants to expand).
-std::uint32_t AI_HasForeignCellAround(const std::uint16_t* x, const std::uint16_t* y) {
+bool AI_HasForeignCellAround(std::uint16_t x, std::uint16_t y) {
     const ai::AiLandEvaluation* land = g_aiLandEvaluation.get();
     const auto* evaluation = land;
     const std::uint32_t width = evaluation->width, height = evaluation->height;
-    const auto firstX = static_cast<std::uint16_t>((*x >> kCellShift) - 1);
-    const auto firstY = static_cast<std::uint16_t>((*y >> kCellShift) - 1);
+    const auto firstX = static_cast<std::uint16_t>((x >> kCellShift) - 1);
+    const auto firstY = static_cast<std::uint16_t>((y >> kCellShift) - 1);
     for (std::uint16_t i = 0; i < 3; ++i) {
         const auto cellX = static_cast<std::int16_t>(firstX + i);
         if (cellX < 0 || static_cast<std::uint32_t>(cellX) >= width) {
@@ -393,25 +380,25 @@ std::uint32_t AI_HasForeignCellAround(const std::uint16_t* x, const std::uint16_
             }
             const auto cx = static_cast<std::uint32_t>(static_cast<std::int32_t>(cellX));
             const auto cy = static_cast<std::uint32_t>(static_cast<std::int32_t>(cellY));
-            const auto owner = ai::CellCentreOwner(g_aiLandEvaluation.get(), cx, cy);
+            const auto owner = AI_CellCentreOwner(cx, cy);
             if (owner == g_aiPlayerNumber) {
                 continue;
             }
             const auto* cell = g_aiLandEvaluation->GridCell(cx, cy);
             if ((cell->flags & kGridCellNoLand) == 0) {
-                return 1;
+                return true;
             }
         }
     }
-    return 0;
+    return false;
 }
 
 // 0x59c2c0: Meant to tell whether few tiles near a place are unowned, but always says yes: it counts the 3 x 3 tiles at
 // (x / 8, y / 8) (cell coordinates used as tile coordinates), and 9 tiles never exceed the limit of 19 (original bug,
 // kept).
-std::uint32_t AI_FewUnownedTilesNear(const std::uint16_t* x, const std::uint16_t* y) {
-    const auto left = static_cast<std::uint16_t>(*x >> kCellShift);
-    const auto top = static_cast<std::uint16_t>(*y >> kCellShift);
+bool AI_FewUnownedTilesNear(std::uint16_t x, std::uint16_t y) {
+    const auto left = static_cast<std::uint16_t>(x >> kCellShift);
+    const auto top = static_cast<std::uint16_t>(y >> kCellShift);
     const CGameData* world = g_aiWorld;
     std::uint32_t unowned = 0;
     for (std::uint16_t j = 0; j < 3; ++j) {
@@ -423,7 +410,7 @@ std::uint32_t AI_FewUnownedTilesNear(const std::uint16_t* x, const std::uint16_t
             }
         }
     }
-    return static_cast<std::uint16_t>(unowned) <= kUnownedTilesLimit ? 1 : 0;
+    return static_cast<std::uint16_t>(unowned) <= kUnownedTilesLimit;
 }
 
 // 0x5723a0: Records in the land evaluation grid which building types each player has in each cell (at the start of a

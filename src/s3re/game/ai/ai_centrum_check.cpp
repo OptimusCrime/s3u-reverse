@@ -30,7 +30,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <vector>
+#include <optional>
 
 namespace s3re::game {
 
@@ -46,24 +46,17 @@ constexpr std::uint8_t kStones = 2;
 constexpr std::uint32_t kForesterDistance = 30;
 constexpr std::int32_t kWorstMinePercent = 6;  // a mine at 1..6 % is torn down
 
-// A building's position.
-struct Position {
-    std::uint16_t x, y;
-};
+void Reevaluate(const SitePlace& at) { g_aiLandEvaluation->ReevaluateAroundTile(at.x, at.y); }
 
-const std::uint8_t* PlayerNumber() { return &g_aiPlayerNumber.get(); }
-
-void Reevaluate(const Position& at) { g_aiLandEvaluation->ReevaluateAroundTile(at.x, at.y); }
-
-void SendWorkArea(std::uint32_t id, Position& at) {
+void SendWorkArea(std::uint32_t id, const SitePlace& at) {
     Reevaluate(at);
-    AI_SendSetWorkArea(&id, PlayerNumber(), &at.x, &at.y);
+    AI_SendSetWorkArea(id, g_aiPlayerNumber, at.x, at.y);
 }
 
-void Destroy(std::uint32_t id) { AI_SendDestroyBuilding(&id, PlayerNumber()); }
+void Destroy(std::uint32_t id) { AI_SendDestroyBuilding(id, g_aiPlayerNumber); }
 
 // Resources next to the player's own fields: moves `at` there (0: none).
-std::uint32_t FindNearOwnFields(bool woodcutter, Position& at) {
+std::uint32_t FindNearOwnFields(bool woodcutter, SitePlace& at) {
     return woodcutter ? AI_FindTreesNearOwnFields(&at.x, &at.y) : AI_FindStonesNearOwnFields(&at.x, &at.y);
 }
 
@@ -72,21 +65,19 @@ bool WorkCellHasResource(bool woodcutter, const layout::Building* building) {
     return (woodcutter ? AI_WorkCellHasTrees(building) : AI_WorkCellHasStones(building)) != 0;
 }
 
-std::uint32_t FindCutterWorkArea(bool woodcutter, const layout::Building* building, Position& at) {
-    return woodcutter ? AI_FindWoodcutterWorkArea(building, &at.x, &at.y)
-                      : AI_FindStonecutterWorkArea(building, &at.x, &at.y);
+std::optional<SitePlace> FindCutterWorkArea(bool woodcutter, const layout::Building& building) {
+    return woodcutter ? AI_FindWoodcutterWorkArea(building) : AI_FindStonecutterWorkArea(building);
 }
 
 // 0x560e90 (woodcutter) and 0x560feb..0x561102 (stonecutter).
-void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcutter, Position& at) {
-    at = Position{building->x, building->y};
-    const std::uint32_t area = AI_BuildingRecordArea(building);
+void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcutter) {
+    SitePlace at{building->x, building->y};
+    const std::uint16_t area = AI_BuildingRecordArea(building);
     const std::uint8_t goods = woodcutter ? kLogs : kStones;
-    if (AI_AreaGoodsAmount(&goods, ai::LowWord(area)) > kPlentyInStock) {
+    if (AI_AreaGoodsAmount(goods, area) > kPlentyInStock) {
         if (FindNearOwnFields(woodcutter, at) != 0) {
             const std::uint8_t type = woodcutter ? Value(BuildingType::Woodcutter) : Value(BuildingType::Stonecutter);
-            const std::uint32_t taken = AI_HasSameTypeWorkAreaNear(id, &type, PlayerNumber(), &at.x, &at.y);
-            if ((taken & 0xff) == 0) {
+            if (!AI_HasSameTypeWorkAreaNear(id, type, g_aiPlayerNumber, at.x, at.y)) {
                 SendWorkArea(id, at);
                 return;
             }
@@ -95,12 +86,12 @@ void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcu
     if (WorkCellHasResource(woodcutter, building)) {
         return;
     }
-    if (FindCutterWorkArea(woodcutter, building, at) != 0) {
-        SendWorkArea(id, at);
+    if (const auto found = FindCutterWorkArea(woodcutter, *building)) {
+        SendWorkArea(id, *found);
         return;
     }
     if (woodcutter) {
-        if (AI_IsFarmLand(PlayerNumber(), &at.x, &at.y) == 0) {
+        if (!AI_IsFarmLand(g_aiPlayerNumber, at.x, at.y)) {
             return;
         }
         if (AI_HasBuildingNear(Value(BuildingType::Forester), at.x, at.y, kForesterDistance, g_aiPlayerNumber) != 0) {
@@ -129,8 +120,6 @@ void CentrumCheckAgent::Run() {
     run_count = 0;
     std::uint32_t error = 0;
     std::uint32_t id = 0;
-    // One position for the whole loop: the waterworks' finder writes it when it finds a work area.
-    Position at{};
     do {
         ++id;
         const layout::Building* building = ai::BuildingOf(id, &error);
@@ -140,8 +129,8 @@ void CentrumCheckAgent::Run() {
         }
         using B = BuildingType;
         switch (building->art) {
-        case B::Woodcutter: CheckCutter(building, id, true, at); break;
-        case B::Stonecutter: CheckCutter(building, id, false, at); break;
+        case B::Woodcutter: CheckCutter(building, id, true); break;
+        case B::Stonecutter: CheckCutter(building, id, false); break;
         case B::Forester:
             if (++forester_steps > kSlowCheckSteps) {
                 forester_steps = 0;
@@ -152,8 +141,8 @@ void CentrumCheckAgent::Run() {
                 break;
             }
             waterworks_steps = 0;
-            if (AI_FindWaterworksWorkArea(building, &at.x, &at.y) == 1) {
-                SendWorkArea(id, at);
+            if (const auto found = AI_FindWaterworksWorkArea(*building)) {
+                SendWorkArea(id, *found);
             }
             break;
         }
@@ -162,8 +151,7 @@ void CentrumCheckAgent::Run() {
         case B::IronMine:
         case B::SulfurMine:
         case B::GemMine: {
-            const std::uint32_t building16 = id;
-            const auto percent = static_cast<std::int32_t>(AI_MineSuccessPercent(ai::LowWord(building16)));
+            const auto percent = static_cast<std::int32_t>(AI_MineSuccessPercent(id));
             if (percent > 0 && percent <= kWorstMinePercent) {
                 Destroy(id);
             }

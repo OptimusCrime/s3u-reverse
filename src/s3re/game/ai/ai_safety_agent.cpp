@@ -159,14 +159,12 @@ void T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self) {
             self->cell_y = 0;
         }
     }
-    const std::uint16_t owner = ai::CellCentreOwner(g_aiLandEvaluation, self->cell_x, self->cell_y);
+    const std::uint16_t owner = AI_CellCentreOwner(self->cell_x, self->cell_y);
     const std::uint8_t player = g_aiPlayerNumber;
     if (owner != player) {
         return;
     }
-    std::uint16_t centreX = 0;
-    std::uint16_t centreY = 0;
-    ai::CellCentre(g_aiLandEvaluation.get(), self->cell_x, self->cell_y, &centreX, &centreY);
+    const auto [centreX, centreY] = AI_CellCentre(self->cell_x, self->cell_y);
     const std::uint16_t race = static_cast<std::uint16_t>(g_aiWorld.get()->players[g_aiPlayerNumber].race);
     const auto left = static_cast<std::int16_t>(self->cell_x - kAround);
     const auto top = static_cast<std::int16_t>(self->cell_y - kAround);

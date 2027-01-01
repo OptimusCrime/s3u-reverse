@@ -36,8 +36,6 @@ constexpr AiGroupPosition kGatherOffsets[kUnitGroups] = {
 
 }  // namespace
 
-AiGroupOrders* AI_Army_Reset(AiGroupOrders* self);
-
 S3RE_FUNCTION(0x00591e00, AI_Army_Reset);
 S3RE_METHOD(0x00593040, ai::AiGroupOrders::GroupFightingShareAbove);
 S3RE_METHOD(0x005934a0, ai::AiGroupOrders::PruneHunters);

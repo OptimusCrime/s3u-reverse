@@ -100,8 +100,7 @@ std::uint32_t HouseGroundRequestAgent::WorkOnNote(BlackBoardNote* activeNote) {
         if (note->skip_check == 0) {
             const std::uint32_t x = static_cast<std::uint16_t>(note->spiral.x);
             const std::uint32_t y = static_cast<std::uint16_t>(note->spiral.y);
-            if (static_cast<std::uint16_t>(AI_TileOwner(ai::LowWord(x), ai::LowWord(y))) == g_aiPlayerNumber &&
-                note->CheckAndImproveSite() != 0) {
+            if (AI_TileOwner(x, y) == g_aiPlayerNumber && note->CheckAndImproveSite() != 0) {
                 note->found = 1;
                 g_aiPlayer->DeactivateNoteOf(note);
                 SetFlags(note, kNoteFlagReported);
@@ -187,7 +186,7 @@ constexpr std::uint16_t kMaxTries = 5;
 
 // 0x565617: the order's building type may be tried again in the area.
 void UnblockTypeInArea(const RequestNote* note) {
-    const auto area = static_cast<std::uint16_t>(ai::AreaAlongRow(note->x, note->y));
+    const auto area = AI_AreaAlongRow(note->x, note->y);
     for (AiArea& record : g_aiLandEvaluation->areas[g_aiPlayerNumber]) {
         if (record.area == area) {
             record.type_blocked[note->building_type] = 0;

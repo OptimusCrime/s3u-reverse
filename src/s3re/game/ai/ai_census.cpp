@@ -37,11 +37,6 @@ static_assert(offsetof(PtrVector, first) == 4);
 
 }  // namespace
 
-ai::AiAgentData* AI_Census_Construct(s3re::game::ai::AiAgentData* self);
-std::uint32_t AI_Census_CountBuildings(s3re::game::ai::AiAgentData* self);
-ai::AiAgentData* AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self);
-std::uint32_t AI_StartPositionWalkRegion(std::uint32_t player);
-
 S3RE_FUNCTION(0x0055b6b0, AI_Census_Construct);
 
 // 0x55b6b0: Constructor of the computer players' census of the world.

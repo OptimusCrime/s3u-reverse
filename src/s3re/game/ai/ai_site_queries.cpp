@@ -51,17 +51,6 @@ bool IsMilitary(BuildingType type) {
 
 }  // namespace
 
-std::uint32_t AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area);
-std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
-                                 std::uint32_t player);
-std::uint32_t AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
-                                    std::uint32_t player);
-std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t start, std::uint32_t player);
-std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, AiArea* data);
-void AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area);
-std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);
-s3re::game::ai::AiArmyState* AI_ArmyState_Reset(AiArmyState* self);
-
 S3RE_FUNCTION(0x00571d00, AI_HasSiteNoteInArea);
 S3RE_FUNCTION(0x00571d90, AI_HasBuildingNear);
 S3RE_FUNCTION(0x00571e30, AI_CountBuildingsNear);
@@ -73,16 +62,16 @@ S3RE_FUNCTION(0x00593f50, AI_ArmyState_Reset);
 
 // 0x571d00: Whether the computer player already has a building order for this type (or a ground request for another
 // type) in an economy area, probably so that it doesn't plan the same site twice.
-std::uint32_t AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area) {
+std::uint32_t AI_HasSiteNoteInArea(std::uint16_t type, std::uint16_t area) {
     for (std::size_t id = 0; id < kMaxNotes; ++id) {
         const auto* note = static_cast<const RequestNote*>(g_aiPlayer.get()->notes[id].get());
         if (note == nullptr) {
             continue;
         }
-        const bool sameType = note->building_type == *type;
+        const bool sameType = note->building_type == type;
         const bool candidate =
             (note->type == kBuildHouseNote && sameType) || (note->type == kGroundRequestNote && !sameType);
-        if (candidate && static_cast<std::uint16_t>(ai::AreaAlongRow(note->x, note->y)) == *area) {
+        if (candidate && AI_AreaAlongRow(note->x, note->y) == area) {
             return 1;
         }
     }
@@ -162,10 +151,10 @@ std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uin
 
 // 0x5720c0: Whether a computer player's node has its basic economy (a sawmill, woodcutters, a small tower and the
 // race's stone and forestry buildings), stored in the node.
-std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, AiArea* data) {
+std::uint32_t AI_CheckBasicEconomy(std::uint16_t player, AiArea* data) {
     const auto& counts = data->building_counts;
     // The race is compared as a word.
-    const auto race = static_cast<std::uint16_t>(g_aiWorld.get()->players[*player].race);
+    const auto race = static_cast<std::uint16_t>(g_aiWorld.get()->players[player].race);
     const bool sawmill = counts[Value(BuildingType::Sawmill)] != 0;
     const bool stone = counts[Value(BuildingType::Stonecutter)] != 0;
     const bool wood = counts[Value(BuildingType::Woodcutter)] != 0;
@@ -187,8 +176,8 @@ std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, AiArea* data) {
 
 // 0x572420: Recounts the player's buildings per type in one of its economy areas (the economy agent's build decisions
 // read these counts), when the land evaluation adds or updates the area.
-void AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area) {
-    AiArea* record = g_aiLandEvaluation->FindArea(*player, *area);
+void AI_CountNodeBuildingsByType(std::uint16_t player, std::uint16_t area) {
+    AiArea* record = g_aiLandEvaluation->FindArea(player, area);
     if (record == nullptr) {
         return;
     }
@@ -200,8 +189,7 @@ void AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_
     do {
         ++id;
         const auto* building = ai::BuildingOf(id, &error);
-        if (building != nullptr && *player == building->owner &&
-            *area == static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(id)))) {
+        if (building != nullptr && player == building->owner && area == AI_BuildingArea(id)) {
             ++(&record->building_counts[0])[Value(building->art)];  // not range-checked
         }
     } while (error == 0);

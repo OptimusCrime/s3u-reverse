@@ -45,7 +45,6 @@ constexpr std::uint32_t kTowerNoteValue = 32;
 constexpr std::uint16_t kRootNote = kNoNote;
 constexpr const BlackBoardAgent* kNoRequester = nullptr;
 constexpr std::int32_t kTilesPerCellShift = 3;  // 8 x 8 tiles per grid cell
-constexpr std::int32_t kCellCentre = 4;
 // Resource amounts a cell needs (GridSumAround's sums, AiGridCell).
 constexpr std::uint8_t kManyTrees = 10;
 constexpr std::uint16_t kManyStones = 10;
@@ -74,12 +73,6 @@ std::uint32_t SiteCount(const AiArea* record, SiteKind kind) {
     return static_cast<std::uint32_t>(record->site_trees[kind].size());
 }
 
-std::uint32_t WalkRegionAlongRow(std::uint32_t x, std::uint32_t y) { return AI_WalkRegionAlongRow(x, y); }
-
-using TileQuery = decltype(&AI_TileOwner);  // (const std::uint16_t* x, const std::uint16_t* y)
-
-std::uint32_t AskTile(TileQuery query, std::uint16_t x, std::uint16_t y) { return query(&x, &y); }
-
 std::uint32_t Advance(WrappedPos* pos, std::uint32_t direction, std::uint32_t count) {
     return pos->Advance(direction, count);
 }
@@ -87,7 +80,7 @@ std::uint32_t Advance(WrappedPos* pos, std::uint32_t direction, std::uint32_t co
 std::uint16_t AreaInDirection(const WrappedPos& pos, std::uint16_t direction) {
     const auto x = static_cast<std::uint16_t>(pos.x);
     const auto y = static_cast<std::uint16_t>(pos.y);
-    return static_cast<std::uint16_t>(AI_AreaInDirection(&x, &y, &direction));
+    return AI_AreaInDirection(x, y, direction);
 }
 
 std::uint32_t Random() { return g_aiWorld->Random(); }
@@ -97,7 +90,7 @@ bool BlockedByOtherOwner(std::uint16_t owner, std::uint16_t x, std::uint16_t y) 
     if (owner == kNoOwner || owner == g_aiPlayerNumber) {
         return false;
     }
-    return AskTile(&AI_FewUnownedTilesNear, x, y) != 0;
+    return AI_FewUnownedTilesNear(x, y);
 }
 
 // The candidate position: another area, the same walk region, and
@@ -111,17 +104,16 @@ bool IsExpansionSite(const WrappedPos& pos, std::uint16_t direction, std::uint16
     }
     const auto x = static_cast<std::uint16_t>(pos.x);
     const auto y = static_cast<std::uint16_t>(pos.y);
-    // The original passes (x | y << 16, y | width << 16); the callee reads words.
-    if (static_cast<std::uint16_t>(WalkRegionAlongRow(x, y)) != region) {
+    if (AI_WalkRegionAlongRow(x, y) != region) {
         return false;
     }
     if (checkOwner) {
-        const auto owner = static_cast<std::uint16_t>(AskTile(&AI_TileOwner, x, y));
+        const auto owner = AI_TileOwner(x, y);
         if (BlockedByOtherOwner(owner, x, y)) {
             return false;
         }
     }
-    return AskTile(&AI_HasForeignCellAround, x, y) != 0;
+    return AI_HasForeignCellAround(x, y);
 }
 
 // What the resource search looks for: the kinds of
@@ -237,16 +229,15 @@ bool FindResourceCell(const WrappedPos& pos, const WantedResources& wanted, std:
                 static_cast<std::uint32_t>(cy) >= land->height) {
                 continue;
             }
-            const std::uint32_t tileX = static_cast<std::uint32_t>(cellX) * 8 + kCellCentre;
-            const std::uint32_t tileY = static_cast<std::uint32_t>(cellY) * 8 + kCellCentre;
-            if (static_cast<std::uint16_t>(ai::AreaAlongRow(tileX, tileY)) == area) {
+            const auto [tileX, tileY] = AI_CellCentre(cellX, cellY);
+            if (AI_AreaAlongRow(tileX, tileY) == area) {
                 continue;
             }
-            if (static_cast<std::uint16_t>(WalkRegionAlongRow(tileX, tileY)) != region) {
+            if (AI_WalkRegionAlongRow(tileX, tileY) != region) {
                 continue;
             }
             const auto owner = static_cast<std::uint16_t>(
-                AI_CellCentreOwner(g_aiLandEvaluation, static_cast<std::uint32_t>(cx), static_cast<std::uint32_t>(cy)));
+                AI_CellCentreOwner(static_cast<std::uint32_t>(cx), static_cast<std::uint32_t>(cy)));
             if (BlockedByOtherOwner(owner, static_cast<std::uint16_t>(tileX), static_cast<std::uint16_t>(tileY))) {
                 continue;
             }
@@ -298,7 +289,7 @@ void ExpandEmpireAgent::Run() {
     }
     const layout::Building* building = AI_BuildingIfUsed_58e1c0(id);
     const std::uint16_t type = Value(building->art);
-    const std::uint32_t radius = AI_TerritoryRadius(&type);
+    const std::uint32_t radius = AI_TerritoryRadius(type);
     GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(this, building->x, building->y, radius);
 }
 
@@ -308,11 +299,11 @@ void ExpandEmpireAgent::Run() {
 // of adds an option to a second draw: 0 builds at once, anything else only when such a resource is near.
 void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* /*self*/, std::uint32_t x, std::uint32_t y,
                                                 std::uint32_t radius) {
-    const auto area = static_cast<std::uint16_t>(ai::AreaAlongRow(x, y));
+    const auto area = AI_AreaAlongRow(x, y);
     if (area == kNone) {
         return;
     }
-    const auto region = static_cast<std::uint8_t>(WalkRegionAlongRow(x, y));
+    const auto region = static_cast<std::uint8_t>(AI_WalkRegionAlongRow(x, y));
     WrappedPos pos;  // (the constructor sets every field)
     pos.ConstructXywh(x, y, g_aiMapSizeX, g_aiMapSizeY);
     const std::uint32_t steps = radius + kExtraSteps;

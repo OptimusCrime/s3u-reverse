@@ -26,10 +26,6 @@ std::weak_ptr<AiLandEvaluation> g_sharedLandEvaluation;
 
 }  // namespace
 
-std::shared_ptr<AiLandEvaluation> AI_CEvaLand_Acquire();
-void AI_CEvaLand_ResetGlobals();
-std::uint32_t AI_IsForceProduction(std::uint32_t player, std::uint32_t area);
-
 S3RE_METHOD(0x00558e80, ai::AiLandEvaluation::RemoveArea);
 S3RE_METHOD(0x00573be0, ai::AiLandEvaluation::FindArea);
 S3RE_METHOD(0x00553e10, ai::AiLandEvaluation::AiLandEvaluation);

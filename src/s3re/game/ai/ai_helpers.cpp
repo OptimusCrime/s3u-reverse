@@ -4,6 +4,7 @@
 // g_aiPlayerNumber, g_aiPlayerSetup (the player's settings) and g_aiPlayerData (the record of its current economy area).
 
 #include "game/ai/ai_helpers.h"
+#include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/globals.h"
 #include "game/layout.h"
@@ -33,24 +34,10 @@ constexpr int kAreaSearchSteps = 16;
 // x * 100 / 576 (the 3x3 cells of 64 tiles) as the compiler's multiply:
 // (x * 0x38e38e39) >> 39.
 constexpr std::uint32_t kDivide576Multiplier = 0x38e38e39u;
-constexpr std::uint32_t kDivide576Shift = 7;  // after taking the high dword
-// AI_ResetAgentData's return value (EAX of its last loop).
-constexpr std::uint32_t kResetAgentDataResult = 10;
-
+constexpr std::uint32_t kDivide576Shift = 7;
 }  // namespace
 
-std::uint32_t AI_BuildingArea(const std::uint16_t* building);
-std::uint32_t AI_FreeTileArea(std::int32_t x, std::int32_t y);
-
-void AI_SetCurrentPlayer(ai::ComputerPlayer* player);
-std::uint32_t AI_WordListInsert(std::uint32_t value, std::uint16_t* list, std::uint32_t count);
-std::uint32_t AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::uint32_t count);
-bool AI_IsOnMap(std::int32_t v);
-std::uint32_t AI_ClampToMap(std::int32_t* x, std::int32_t* y);
-std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);
 s3re::game::layout::Building* AI_GetBuilding(std::uint32_t id, std::uint32_t* error);
-std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);
-void BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, std::uint32_t value);
 
 S3RE_FUNCTION(0x00551a30, AI_SetCurrentPlayer);
 
@@ -108,7 +95,7 @@ bool AI_IsOnMap(std::int32_t v) { return v >= 0 && v < static_cast<std::int32_t>
 S3RE_FUNCTION(0x00572050, AI_ClampToMap);
 
 // 0x572050: Pulls a position a computer player computed back onto the map.
-std::uint32_t AI_ClampToMap(std::int32_t* x, std::int32_t* y) {
+void AI_ClampToMap(std::int32_t* x, std::int32_t* y) {
     if (*x < 0) {
         *x = 0;
     }
@@ -119,21 +106,19 @@ std::uint32_t AI_ClampToMap(std::int32_t* x, std::int32_t* y) {
     if (*x > size) {
         *x = size;
     }
-    const auto size2 = static_cast<std::int32_t>(g_aiWorld.get()->map_size);
-    if (*y > size2) {
-        *y = size2;
+    if (*y > size) {
+        *y = size;
     }
-    return static_cast<std::uint32_t>(size2);
 }
 
 S3RE_FUNCTION(0x0059dc10, AI_AreaGoodsAmount);
 
 // 0x59dc10: How many units of a goods type lie on the piles of an economy area, as the computer players see it.
-std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area) {
+std::uint16_t AI_AreaGoodsAmount(std::uint8_t goods, std::uint16_t area) {
     CGameData* world = g_aiWorld.get();
     // Neither the area (word) nor the goods type (byte) is range-checked:
     // indexes past the arrays read what lies there, as the original does.
-    std::uint16_t pile = world->areas[*area].piles_by_goods[*goods];
+    std::uint16_t pile = world->areas[area].piles_by_goods[goods];
     std::uint32_t sum = 0;
     while (pile != 0) {
         const layout::Pile& record = world->piles[pile];
@@ -163,19 +148,18 @@ S3RE_FUNCTION(0x0058ec50, AI_RecordBestCandidate);
 
 // 0x58ec50: Remembers, per building type, the highest priority asked for so far and the place, after resetting the
 // type's countdown.
-std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b) {
+void AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b) {
     const std::uint32_t i = index & 0xffff;
     AiArea* data = g_aiPlayerData;
     // (The index is not range-checked.)
     data->candidate_values[i] = g_aiCandidateDefaults[i];
     AiCandidate& candidate = data->best[i];
     if (candidate.score >= static_cast<std::uint16_t>(score)) {
-        return i * 6;
+        return;
     }
     candidate.score = static_cast<std::uint16_t>(score);
     candidate.a = static_cast<std::uint16_t>(a);
     candidate.b = static_cast<std::uint16_t>(b);
-    return i * 3 + 0x15;
 }
 
 S3RE_METHOD(0x00554700, ai::AiLandEvaluation::GridCell);
@@ -197,9 +181,9 @@ void BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, std::uint32_t
 S3RE_FUNCTION(0x00599610, AI_BuildingArea);
 
 // 0x599610: The economy area a building stands in, for the computer players (0xffff for a position off the map).
-std::uint32_t AI_BuildingArea(const std::uint16_t* building) {
+std::uint16_t AI_BuildingArea(std::uint16_t building) {
     CGameData* world = g_aiWorld.get();
-    const std::uint32_t id = *building;
+    const std::uint32_t id = building;
     const layout::Building& record = world->buildings[id];
     const std::uint16_t x = record.door_x;
     const std::uint16_t y = record.door_y;
@@ -236,65 +220,44 @@ std::uint32_t AI_FreeTileArea(std::int32_t x, std::int32_t y) {
 
 // ---------------------------------------------------------------- counts, areas, the land grid
 
-std::uint32_t AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);
-std::uint32_t AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);
-std::uint32_t AI_ResetAgentData(s3re::game::ai::AiAgentData* self);
-
 S3RE_FUNCTION(0x0059dac0, AI_CountBuildings);
 
 // 0x59dac0: Counts a computer player's finished buildings of one type in an economy area. Original quirk, kept: an area
 // other than 0 counts them everywhere.
-std::uint32_t AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area) {
+std::uint16_t AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area) {
     std::uint32_t count = 0;
     std::uint32_t error = 0;
     std::uint32_t id = 0;
     do {
         ++id;
-        const auto* building = static_cast<const layout::Building*>(AI_GetBuilding(id, &error));
+        const layout::Building* building = AI_GetBuilding(id, &error);
         if (building != nullptr && building->owner == static_cast<std::uint8_t>(player) && building->buildup == 0 &&
             Value(building->art) == static_cast<std::uint8_t>(type)) {
-            const std::uint16_t number = static_cast<std::uint16_t>(id);
-            const auto found = static_cast<std::uint16_t>(AI_BuildingArea(&number));
-            if (static_cast<std::uint16_t>(area) == found || static_cast<std::uint16_t>(area) != 0) {
+            if (static_cast<std::uint16_t>(area) == AI_BuildingArea(static_cast<std::uint16_t>(id)) ||
+                static_cast<std::uint16_t>(area) != 0) {
                 ++count;
             }
         }
     } while (error == 0);
-    return (error & 0xffff0000u) | (count & 0xffffu);
+    return static_cast<std::uint16_t>(count);
 }
 
 S3RE_FUNCTION(0x005996c0, AI_AreaAlongRow);
 
 // 0x5996c0: The economy area at a map position for the computer players; on a tile without an area it looks up to 16
 // tiles further in +x (0xffff off the map).
-std::uint32_t AI_AreaAlongRow(std::uint32_t x, std::uint32_t y) {
-    const std::uint16_t sizeX = g_aiMapSizeX;
-    if (static_cast<std::uint16_t>(x) >= sizeX || static_cast<std::uint16_t>(y) >= g_aiMapSizeY) {
+std::uint16_t AI_AreaAlongRow(std::uint16_t x, std::uint16_t y) {
+    if (x >= g_aiMapSizeX || y >= g_aiMapSizeY) {
         return 0xffff;
     }
-    CGameData* world = g_aiWorld.get();
-    y &= 0xffff;
-    // The original's register holds (tile index + kTileAreaIndex) * 3; times
-    // 8 it is the offset of the tile's area word (see AI_BuildingArea).
-    const auto index3 = [&](std::uint32_t tx) {
-        return ((tx & 0xffff) * static_cast<std::uint32_t>(layout::kMapRowTiles) + y + kTileAreaIndex) * 3;
-    };
-    const auto area = [&](std::uint32_t tx) { return TileAtOffset(world, TileOffset(tx & 0xffff, y)).area; };
-    std::uint32_t upper = index3(x);
-    if (area(x) == 0) {
-        for (int steps = 0; steps < kAreaSearchSteps; ++steps) {
-            ++x;
-            if (static_cast<std::int32_t>(x & 0xffff) >= static_cast<std::int32_t>(sizeX) - 1) {
-                upper = 0;
-                break;
-            }
-            upper = index3(x);
-            if (area(x) != 0) {
-                break;
-            }
+    const CGameData* world = g_aiWorld;
+    for (int step = 0; step < kAreaSearchSteps && world->tiles[x][y].area == 0; ++step) {
+        ++x;
+        if (x >= g_aiMapSizeX - 1) {
+            break;
         }
     }
-    return (upper & 0xffff0000u) | area(x);
+    return world->tiles[x][y].area;
 }
 
 S3RE_METHOD(0x00551910, ai::ComputerPlayer::DoomNote);
@@ -370,7 +333,7 @@ S3RE_FUNCTION(0x0055b770, AI_ResetAgentData);
 
 // 0x55b770: Clears the computer players' census (at the start of a game or when it is created), and empties the
 // players' hunter vectors.
-std::uint32_t AI_ResetAgentData(AiAgentData* data) {
+void AI_ResetAgentData(AiAgentData* data) {
     for (std::uint32_t& value : data->dwords18e4) {
         value = 0;
     }
@@ -398,7 +361,6 @@ std::uint32_t AI_ResetAgentData(AiAgentData* data) {
             data->group_defending[p][group] = 0;
         }
     }
-    return kResetAgentDataResult;
 }
 
 }  // namespace s3re::game

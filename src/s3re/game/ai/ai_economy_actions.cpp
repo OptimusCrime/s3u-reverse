@@ -29,7 +29,7 @@ constexpr std::uint8_t kPromotionKinds[] = {0x81, 0x82, 0x83};
 
 enum class ResidenceSize { Small = 1, Medium = 2, Large = 3 };
 
-void DestroyBuilding(std::uint32_t building) { AI_SendDestroyBuilding(&building, &g_aiPlayerNumber.get()); }
+void DestroyBuilding(std::uint32_t building) { AI_SendDestroyBuilding(building, g_aiPlayerNumber); }
 
 }  // namespace
 
@@ -96,7 +96,7 @@ void ai::EconomyAgent::PromoteSoldiers() {
     computer->steps = 0;
     g_aiPlayer.get()->promotions += 1;
     for (const std::uint8_t kind : kPromotionKinds) {
-        AI_SendPromoteSoldiers(&g_aiPlayerNumber.get(), &kind);
+        AI_SendPromoteSoldiers(g_aiPlayerNumber, kind);
     }
 }
 

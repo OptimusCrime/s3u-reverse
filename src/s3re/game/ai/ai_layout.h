@@ -799,10 +799,10 @@ struct HouseGroundRequestNote : TrackedRequestNote {  // type 1
     std::uint16_t max_radius;   // 0x42
     // 0x44 0 after Init; non-zero: WorkOnNote clears it and moves on without checking the position
     std::uint32_t skip_check;
-    std::uint32_t military;  // 0x48 1 if the building needs a military site (AI_SiteKindOf == 3)
+    std::uint32_t military;  // 0x48 1 if the building needs a military site (AI_SiteKindOf)
 
     std::uint32_t CheckAndImproveSite();
-    std::uint32_t CheckSite(const void* xArg, const void* yArg);
+    std::uint8_t CheckSite(std::uint16_t x, std::uint16_t y);
     void Init(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t radius);
     std::uint32_t NextSpiralPosition();
     std::uint32_t PlaceBuilding();

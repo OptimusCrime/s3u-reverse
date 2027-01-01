@@ -68,7 +68,7 @@ void ai::EconomyAgent::AdjustSoldierShares() {
         std::uint8_t up = steps > 0 ? 1 : 0;
         for (std::int32_t n = std::abs(steps); n > 0; --n) {
             std::uint8_t kind = static_cast<std::uint8_t>(k + 1);
-            AI_SendChangeToolSettings(&g_aiPlayerNumber.get(), &this->area, &kind, &up);
+            AI_SendChangeToolSettings(g_aiPlayerNumber, this->area, kind, up);
         }
     }
 }

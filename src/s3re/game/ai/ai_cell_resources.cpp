@@ -40,22 +40,18 @@ constexpr std::uint16_t kGoodsWater = 26;
 constexpr std::int32_t kCellTiles = 8;
 constexpr unsigned kCellShift = 3;  // tile -> cell: / 8
 
-using TileQuery = decltype(&AI_ResourceKindAt);  // (const std::uint16_t* x, const std::uint16_t* y)
-
 bool OwnedBy(std::int32_t x, std::int32_t y, std::uint16_t player) {
-    const std::uint32_t copyX = static_cast<std::uint32_t>(x), copyY = static_cast<std::uint32_t>(y);
-    return static_cast<std::uint16_t>(AI_TileOwner(ai::LowWord(copyX), ai::LowWord(copyY))) == player;
+    return AI_TileOwner(static_cast<std::uint16_t>(x), static_cast<std::uint16_t>(y)) == player;
 }
 
 // The resource test of one owned tile.
 bool TileHasResource(std::int32_t x, std::int32_t y, std::uint16_t player, std::uint16_t goods) {
-    const std::uint32_t copyX = static_cast<std::uint32_t>(x), copyY = static_cast<std::uint32_t>(y);
+    const auto tileX = static_cast<std::uint16_t>(x), tileY = static_cast<std::uint16_t>(y);
     switch (goods) {
     case kGoodsStone:
         // the stone pile reaches over (x+2, y+2): that tile must be the player's too
-        return static_cast<std::uint16_t>(AI_StoneAmountAt(ai::LowWord(copyX), ai::LowWord(copyY))) != 0 &&
-               OwnedBy(x + 2, y + 2, player);
-    case kGoodsLog: return AI_IsTreeAt(ai::LowWord(copyX), ai::LowWord(copyY)) != 0 && OwnedBy(x + 1, y + 1, player);
+        return AI_StoneAmountAt(tileX, tileY) != 0 && OwnedBy(x + 2, y + 2, player);
+    case kGoodsLog: return AI_IsTreeAt(tileX, tileY) && OwnedBy(x + 1, y + 1, player);
     case kGoodsWater: {
         const CGameData* world = g_aiWorld;
         return ((&world->tiles[0][0])[x * kMapRowTiles + y].terrain & kTerrainClassMask) == kTerrainClassStream;
@@ -66,20 +62,11 @@ bool TileHasResource(std::int32_t x, std::int32_t y, std::uint16_t player, std::
 
 }  // namespace
 
-std::uint32_t AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
-                                       std::uint32_t goods);
-std::uint32_t AI_WorkCellHasTrees(const layout::Building* building);
-std::uint32_t AI_WorkCellHasStones(const layout::Building* building);
 std::uint32_t AI_FindResourceCellAround(std::uint16_t* x, std::uint16_t* y, std::uint32_t player, std::uint32_t goods);
 
 S3RE_FUNCTION(0x00599df0, AI_OwnersLandHasResource);
 S3RE_FUNCTION(0x0059a380, AI_WorkCellHasTrees);
 S3RE_FUNCTION(0x0059a8b0, AI_WorkCellHasStones);
-
-std::uint32_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
-                                           std::uint32_t goods);
-std::uint32_t AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY,
-                                             const std::uint16_t* player, const std::uint16_t* goods);
 
 S3RE_FUNCTION(0x00599a30, AI_CountResourceInOwnersLand);
 S3RE_FUNCTION(0x00599f50, AI_CountPlayersResourcesAround);
@@ -148,7 +135,9 @@ std::uint32_t AI_FindResourceCellAround(std::uint16_t* x, std::uint16_t* y, std:
             }
             if (AI_OwnersLandHasResource(static_cast<std::uint16_t>(cellX), static_cast<std::uint16_t>(cellY), player,
                                          goods) != 0) {
-                ai::CellCentre(g_aiLandEvaluation, cellX, cellY, x, y);
+                const SitePlace centre = AI_CellCentre(cellX, cellY);
+                *x = centre.x;
+                *y = centre.y;
                 return 1;
             }
         }
@@ -161,17 +150,9 @@ namespace {
 constexpr std::uint32_t kFieldSlope = 7;  // grain and rice up to 7, wine from 7
 constexpr std::uint8_t kTileNotFree = layout::kTileBlocked | layout::kTileBuildingFootprint;
 
-std::uint32_t AskTile(TileQuery query, std::int32_t x, std::int32_t y) {
-    const std::uint32_t copyX = static_cast<std::uint32_t>(x), copyY = static_cast<std::uint32_t>(y);
-    return query(ai::LowWord(copyX), ai::LowWord(copyY));
-}
-
 // The amount of a mine resource of the given kind on the tile, else 0.
-std::uint32_t ResourceOfKind(std::int32_t x, std::int32_t y, std::uint8_t kind) {
-    if (static_cast<std::uint16_t>(AskTile(&AI_ResourceKindAt, x, y)) != kind) {
-        return 0;
-    }
-    return static_cast<std::uint16_t>(AskTile(&AI_ResourceAmountAt, x, y));
+std::uint32_t ResourceOfKind(std::uint16_t x, std::uint16_t y, std::uint8_t kind) {
+    return AI_ResourceKindAt(x, y) == kind ? AI_ResourceAmountAt(x, y) : 0;
 }
 
 // Field land: a grass-class tile (or swampy grass 0x15 for rice) without tile flags 0x01 / 0x08 whose slope is at most 7
@@ -188,21 +169,21 @@ bool IsFieldLand(std::int32_t x, std::int32_t y, bool swampyGrass, bool steep) {
     return steep ? slope >= kFieldSlope : slope <= kFieldSlope;
 }
 
-// What one tile owned by the player adds (the switch at 0x599aab, jump
-// table 0x599d9c).
+// What one tile owned by the player adds.
 std::uint32_t TileResource(std::int32_t x, std::int32_t y, std::uint16_t player, std::uint16_t goods) {
+    const auto tileX = static_cast<std::uint16_t>(x), tileY = static_cast<std::uint16_t>(y);
     switch (goods) {
     case Value(Good::Stone): {
         // the stone pile reaches over (x+2, y+2): that tile must be the player's too
-        const auto amount = static_cast<std::uint16_t>(AskTile(&AI_StoneAmountAt, x, y));
+        const std::uint16_t amount = AI_StoneAmountAt(tileX, tileY);
         return amount != 0 && OwnedBy(x + 2, y + 2, player) ? amount : 0;
     }
-    case Value(Good::Log): return AskTile(&AI_IsTreeAt, x, y) != 0 && OwnedBy(x + 1, y + 1, player) ? 1 : 0;
-    case Value(Good::Coal): return ResourceOfKind(x, y, kResourceCoal);
-    case Value(Good::GoldOre): return ResourceOfKind(x, y, kResourceGold);
-    case Value(Good::IronOre): return ResourceOfKind(x, y, kResourceIron);
-    case Value(Good::Sulfur): return ResourceOfKind(x, y, kResourceSulfur);
-    case Value(Good::Gems): return ResourceOfKind(x, y, kResourceGems);
+    case Value(Good::Log): return AI_IsTreeAt(tileX, tileY) && OwnedBy(x + 1, y + 1, player) ? 1 : 0;
+    case Value(Good::Coal): return ResourceOfKind(tileX, tileY, kResourceCoal);
+    case Value(Good::GoldOre): return ResourceOfKind(tileX, tileY, kResourceGold);
+    case Value(Good::IronOre): return ResourceOfKind(tileX, tileY, kResourceIron);
+    case Value(Good::Sulfur): return ResourceOfKind(tileX, tileY, kResourceSulfur);
+    case Value(Good::Gems): return ResourceOfKind(tileX, tileY, kResourceGems);
     case Value(Good::Grain): return IsFieldLand(x, y, /*swampyGrass=*/false, /*steep=*/false) ? 1 : 0;
     case Value(Good::Wine): return IsFieldLand(x, y, /*swampyGrass=*/false, /*steep=*/true) ? 1 : 0;
     case Value(Good::Rice): return IsFieldLand(x, y, /*swampyGrass=*/true, /*steep=*/false) ? 1 : 0;
@@ -219,7 +200,7 @@ std::uint32_t TileResource(std::int32_t x, std::int32_t y, std::uint16_t player,
 
 // 0x599a30: How much of a resource (stone, trees, ore, field land, water) a computer player's own land in a grid cell
 // holds, to rate places for the buildings that use it.
-std::uint32_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
+std::uint16_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
                                            std::uint32_t goods) {
     const std::int32_t left = static_cast<std::int32_t>(cellX & 0xffff) * kCellTiles;
     const std::int32_t top = static_cast<std::int32_t>(cellY & 0xffff) * kCellTiles;
@@ -233,15 +214,12 @@ std::uint32_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t ce
             }
         }
     }
-    // AX = the sum; the upper half is that of the inner loop's bound (left + 8)
-    const auto bound = static_cast<std::uint32_t>(left + kCellTiles);
-    return (bound & 0xffff0000u) | (sum & 0xffff);
+    return static_cast<std::uint16_t>(sum);
 }
 
 namespace {
 
-// AiGridCell's byte that says whether the cell has any of the goods'
-// resource (jump table 0x59a0d4); nullptr for goods without one.
+// AiGridCell's byte that says whether the cell has any of the goods' resource; nullptr for goods without one.
 const std::uint8_t* PresenceByte(const AiGridCell& cell, std::uint16_t goods) {
     switch (goods) {
     case Value(Good::Stone): return &cell.stones;
@@ -263,12 +241,12 @@ const std::uint8_t* PresenceByte(const AiGridCell& cell, std::uint16_t goods) {
 
 // 0x599f50: How much of a resource a computer player's land holds in and around a grid cell (the 3 x 3 cells), skipping
 // cells the land evaluation says have none; used to rate building places.
-std::uint32_t AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY,
-                                             const std::uint16_t* player, const std::uint16_t* goods) {
+std::uint32_t AI_CountPlayersResourcesAround(std::uint16_t cellX, std::uint16_t cellY, std::uint16_t player,
+                                             std::uint16_t goods) {
     const auto* evaluation = g_aiLandEvaluation.get();
     const std::uint32_t width = evaluation->width, height = evaluation->height;
-    const auto firstX = static_cast<std::uint16_t>(*cellX - 1);
-    const auto firstY = static_cast<std::uint16_t>(*cellY - 1);
+    const auto firstX = static_cast<std::uint16_t>(cellX - 1);
+    const auto firstY = static_cast<std::uint16_t>(cellY - 1);
     std::uint32_t sum = 0;
     for (std::uint16_t i = 0; i < 3; ++i) {
         const auto x = static_cast<std::int16_t>(firstX + i);
@@ -278,8 +256,7 @@ std::uint32_t AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const s
                 continue;
             }
             const AiGridCell* cell = g_aiLandEvaluation->GridCell(x, y);
-            const std::uint16_t kind = *goods;
-            const std::uint8_t* present = PresenceByte(*cell, kind);
+            const std::uint8_t* present = PresenceByte(*cell, goods);
             if (present == nullptr) {
                 DebugLog(texts::kAiCountAroundDefault);
                 continue;
@@ -287,18 +264,14 @@ std::uint32_t AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const s
             if (*present == 0) {
                 continue;
             }
-            sum += static_cast<std::uint16_t>(AI_CountResourceInOwnersLand(
-                static_cast<std::uint16_t>(x), static_cast<std::uint16_t>(y), *player, kind));
+            sum += AI_CountResourceInOwnersLand(static_cast<std::uint16_t>(x), static_cast<std::uint16_t>(y), player,
+                                                goods);
         }
     }
     return sum;
 }
 
 // --------------------------------------------------------------------------- Trees and stones near the fields
-//              byte as the player and goods stone.
-
-std::uint32_t AI_FindTreesNearOwnFields(std::uint16_t* x, std::uint16_t* y);
-std::uint32_t AI_FindStonesNearOwnFields(std::uint16_t* x, std::uint16_t* y);
 
 S3RE_FUNCTION(0x0059a260, AI_FindTreesNearOwnFields);
 S3RE_FUNCTION(0x0059a7a0, AI_FindStonesNearOwnFields);
@@ -315,7 +288,7 @@ bool IsFieldBuilding(BuildingType art) {
 
 // The shared search of AI::FindTreesNearOwnFields / AI::FindStonesNearOwnFields.
 std::uint32_t FindNearOwnFields(std::uint16_t* x, std::uint16_t* y, bool stones, std::uint32_t maxDistance) {
-    const auto area = static_cast<std::uint16_t>(ai::AreaAlongRow(*x, *y));
+    const auto area = AI_AreaAlongRow(*x, *y);
     if (area == kNoArea) {
         return 0;
     }
@@ -328,8 +301,7 @@ std::uint32_t FindNearOwnFields(std::uint16_t* x, std::uint16_t* y, bool stones,
             !IsFieldBuilding(building->art)) {
             continue;
         }
-        const std::uint32_t number = id;
-        if (static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(number))) != area) {
+        if (AI_BuildingArea(id) != area) {
             continue;
         }
         const std::uint32_t distance = TileDistance(building->work_x, building->work_y, *x, *y);

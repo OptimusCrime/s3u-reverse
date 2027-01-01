@@ -6,9 +6,9 @@
 
 namespace s3re::game {
 
-std::uint32_t AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player, const std::uint16_t* area);
-void AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area);
-void COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
-void COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
+std::uint32_t AI_EnsureGoodsSupply(std::uint8_t goods, std::uint8_t player, std::uint16_t area);
+void AI_OrderMissingTools(std::uint16_t player, std::uint16_t area);
+void COMP_EmergencyPowersActWood(std::uint16_t player, std::uint16_t area, bool on);
+void COMP_EmergencyPowersActStone(std::uint16_t player, std::uint16_t area, bool on);
 
 }  // namespace s3re::game

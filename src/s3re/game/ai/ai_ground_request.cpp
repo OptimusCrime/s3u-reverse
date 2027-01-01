@@ -28,10 +28,6 @@ using layout::kMapRowTiles;
 
 namespace {
 
-// AI::SiteKindOf's kinds used here.
-constexpr std::uint8_t kSiteKindMine = 4;
-constexpr std::uint8_t kSiteKindField = 5;
-
 // Field work radii: the distance of these map offsets (sorted by distance).
 constexpr std::size_t kVineyardRadiusOffset = 150;
 constexpr std::size_t kFarmRadiusOffset = 300;
@@ -76,7 +72,7 @@ bool MeetsTypeConditions(const HouseGroundRequestNote& note, std::uint16_t x, st
     using B = BuildingType;
     const std::uint16_t type = note.building_type;
     if (const std::uint8_t resource = MineResource(type); resource != 0) {
-        const auto amount = static_cast<std::uint16_t>(AI_ResourceAmountNear(x, y, resource));
+        const auto amount = AI_ResourceAmountNear(x, y, resource);
         return amount >= g_aiPlayerSetup.get()->min_mine_resources;
     }
     std::uint32_t radius = 0;
@@ -97,7 +93,7 @@ bool NearOwnFieldWork(std::uint16_t x, std::uint16_t y) {
     for (std::uint32_t id = 1; end == 0; ++id) {
         const layout::Building* building = ai::BuildingOf(id, &end);
         if (building == nullptr || building->owner != g_aiPlayerNumber || building->buildup != 0 ||
-            ai::SiteKindOf(Value(building->art)) != kSiteKindField) {
+            AI_SiteKindOf(Value(building->art)) != GroundKind::Field) {
             continue;
         }
         std::uint32_t radius = 0;
@@ -105,7 +101,7 @@ bool NearOwnFieldWork(std::uint16_t x, std::uint16_t y) {
         case B::Vineyard: radius = OffsetDistance(kVineyardRadiusOffset) + kFieldMargin; break;
         case B::Farm: radius = OffsetDistance(kFarmRadiusOffset) + kFieldMargin; break;
         case B::RiceFarm: radius = OffsetDistance(kRiceFarmRadiusOffset) + kFieldMargin; break;
-        default: break;  // not reached: SiteKindOf gives 5 for these three only
+        default: break;  // not reached: these three are the field buildings
         }
         if (Distance(building->work_x, building->work_y, x, y) < radius) {
             return true;
@@ -123,15 +119,11 @@ S3RE_METHOD(0x005763a0, ai::HouseGroundRequestNote::NextSpiralPosition);
 // 0x5760d0: Rates a tile as the place for the building a computer player asked ground for: 0 if it can't go there (not
 // the player's land, too few resources for a mine, too close to its fields or to a building of the same type, a field
 // building too close to the request's place), else how much earth would have to be moved (lower is better).
-std::uint32_t ai::HouseGroundRequestNote::CheckSite(const void* xArg, const void* yArg) {
+std::uint8_t ai::HouseGroundRequestNote::CheckSite(std::uint16_t x, std::uint16_t y) {
     const auto& note = *this;
-    const auto* xPointer = static_cast<const std::uint16_t*>(xArg);
-    const auto* yPointer = static_cast<const std::uint16_t*>(yArg);
-    const auto owner = static_cast<std::uint16_t>(AI_TileOwner(xPointer, yPointer));
-    if (owner != g_aiPlayerNumber) {
+    if (AI_TileOwner(x, y) != g_aiPlayerNumber) {
         return 0;
     }
-    const std::uint16_t x = *xPointer, y = *yPointer;
     if (!MeetsTypeConditions(note, x, y)) {
         return 0;
     }
@@ -141,11 +133,11 @@ std::uint32_t ai::HouseGroundRequestNote::CheckSite(const void* xArg, const void
     if (value == 0) {
         return 0;
     }
-    const std::uint16_t distance = g_aiSameTypeDistance[note.building_type];  // the type read again
+    const std::uint16_t distance = g_aiSameTypeDistance[note.building_type];
     if (distance != 0 && AI_HasBuildingNear(type, x, y, distance, g_aiPlayerNumber) != 0) {
         return 0;
     }
-    if (ai::SiteKindOf(type) == kSiteKindMine) {
+    if (AI_SiteKindOf(type) == GroundKind::Mine) {
         return value;
     }
     return NearOwnFieldWork(x, y) ? 0 : value;
@@ -202,9 +194,8 @@ void FindBetterPlace(ai::HouseGroundRequestNote* self, std::uint16_t x, std::uin
         if (placeX >= world->map_size || placeY >= world->map_size) {
             continue;
         }
-        // CheckSite reads the words of these dwords
-        const std::uint32_t copyX = placeX, copyY = placeY;
-        const auto rating = static_cast<std::uint8_t>(self->CheckSite(&copyX, &copyY));
+        const std::uint8_t rating =
+            self->CheckSite(static_cast<std::uint16_t>(placeX), static_cast<std::uint16_t>(placeY));
         if (rating == 0) {
             continue;
         }
@@ -228,27 +219,24 @@ void FindBetterPlace(ai::HouseGroundRequestNote* self, std::uint16_t x, std::uin
 // building can go there.
 std::uint32_t ai::HouseGroundRequestNote::CheckAndImproveSite() {
     auto& note = *this;
-    // CheckSite reads the words of these dwords
-    const std::uint32_t spiralX = static_cast<std::uint16_t>(note.spiral.x);
-    const std::uint32_t spiralY = static_cast<std::uint16_t>(note.spiral.y);
-    const auto value = static_cast<std::uint8_t>(CheckSite(&spiralX, &spiralY));
+    const auto spiralX = static_cast<std::uint16_t>(note.spiral.x);
+    const auto spiralY = static_cast<std::uint16_t>(note.spiral.y);
+    const std::uint8_t value = CheckSite(spiralX, spiralY);
     if (value == 0) {
         return 0;
     }
     std::uint32_t bestX = spiralX, bestY = spiralY;
     const std::uint16_t type = note.building_type;
-    const auto kind = ai::SiteKindOf(type);
-    if (kind == kSiteKindMine) {
+    const auto kind = AI_SiteKindOf(type);
+    if (kind == GroundKind::Mine) {
         // a mine type without a resource (none exists) would compare with the value
         const std::uint8_t resource = MineResource(note.building_type);
         const std::uint8_t wanted = resource != 0 ? resource : value;
-        if (!FindBestMinePlace(note, static_cast<std::uint16_t>(spiralX), static_cast<std::uint16_t>(spiralY), wanted,
-                               bestX, bestY)) {
+        if (!FindBestMinePlace(note, spiralX, spiralY, wanted, bestX, bestY)) {
             return 0;
         }
     } else if (note.building_type != Value(BuildingType::SmallTower) && value >= kGoodEnoughSite) {
-        FindBetterPlace(this, static_cast<std::uint16_t>(spiralX), static_cast<std::uint16_t>(spiralY), value, bestX,
-                        bestY);
+        FindBetterPlace(this, spiralX, spiralY, value, bestX, bestY);
     }
     note.spiral.x = static_cast<std::uint16_t>(bestX);
     note.spiral.y = static_cast<std::uint16_t>(bestY);

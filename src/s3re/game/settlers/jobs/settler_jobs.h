@@ -67,8 +67,8 @@ struct SettlerContext {
     CGameData* world;
     std::uint32_t number;
     Settler& settler;
-    std::uint32_t job;       // the job the dispatch used
-    std::uint32_t type;      // the settler type read at the loop head
+    std::uint32_t job;   // the job the dispatch used
+    std::uint32_t type;  // the settler type read at the loop head
     std::int32_t typeClass;
     FrameSlots& frame;
 };

@@ -102,7 +102,7 @@ void ai::ComputerPlayer::Step() {
         AI_DiscountExploitedResources(ecx);
         const std::uint32_t area = WordSlot(this->area);
         const std::uint32_t player = WordSlot(this->player);
-        AI_SetForestersWorking(ai::LowWord(area), ai::LowWord(player));
+        AI_SetForestersWorking(area, player);
         return;
     }
     UpdateBlackboard();
@@ -113,9 +113,9 @@ void ai::ComputerPlayer::Step() {
         timer27c = static_cast<std::uint16_t>(this->player + kEconomyStart);
         const std::uint32_t player = WordSlot(this->player);
         const std::uint32_t area = WordSlot(this->area);
-        AI_OrderMissingTools(ai::LowWord(player), ai::LowWord(area));
-        COMP_FoodForMines(ai::LowWord(player), ai::LowWord(area));
-        AI_CheckBasicEconomy(ai::LowWord(player), data);
+        AI_OrderMissingTools(player, area);
+        COMP_FoodForMines(player, area);
+        AI_CheckBasicEconomy(player, data);
     }
     RaiseBuildPriorities();
     ++data->steps_since_expansion;

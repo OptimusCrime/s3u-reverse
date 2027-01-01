@@ -181,7 +181,7 @@ bool Passes(const SiteCheck& check, SitePlace site) {
     case Check::NoOrderInArea: {
         const std::uint16_t type = check.type;
         const auto area = static_cast<std::uint16_t>(g_aiPlayer.get()->area);
-        return AI_HasSiteNoteInArea(&type, &area) == 0;
+        return AI_HasSiteNoteInArea(type, area) == 0;
     }
     case Check::NoOrderNear: {
         return AI_HasSiteNoteNear(check.type, site.x, site.y, check.distance) == 0;
@@ -234,21 +234,21 @@ bool IsAllowed(const BuildOrderRule& rule) {
 
 // 0x57da85 / 0x57db41: the large tower and the castle, at the taken
 // candidate's place.
-void OrderAtPosition(const BuildOrderRule& rule, const std::uint16_t* x, const std::uint16_t* y) {
+void OrderAtPosition(const BuildOrderRule& rule, std::uint16_t x, std::uint16_t y) {
     const bool castle = rule.note_type == Value(BuildingType::Castle);
     OutputDebugText(castle ? texts::kBuildCastleQ : texts::kBuildLargeTowerQ);
     if (!IsAllowed(rule)) {
         return;
     }
     // The castle's first check is inverted: it needs an own castle near (sic).
-    if (castle && Passes(rule.checks[0], SitePlace{*x, *y})) {
+    if (castle && Passes(rule.checks[0], SitePlace{x, y})) {
         return;
     }
-    if (!Passes(rule.checks[castle ? 1 : 0], SitePlace{*x, *y})) {
+    if (!Passes(rule.checks[castle ? 1 : 0], SitePlace{x, y})) {
         return;
     }
     OutputDebugText(castle ? texts::kBuildCastleGo : texts::kBuildLargeTowerGo);
-    OrderAt(rule, SitePlace{*x, *y});
+    OrderAt(rule, SitePlace{x, y});
 }
 
 // 0x57e38f: the small residence goes to the next garrisoned military
@@ -338,8 +338,7 @@ std::uint32_t ai::AiLandEvaluation::HasBuildingTypeNear(std::uint32_t x, std::ui
     }
 }
 
-void T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, std::uint32_t type, const std::uint16_t* x,
-                                        const std::uint16_t* y);
+void T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, std::uint32_t type, std::uint16_t x, std::uint16_t y);
 
 S3RE_METHOD(0x0057cde0, MapWorkerAgent::Run);
 S3RE_FUNCTION(0x0057ce90, T_MAP_WORKER_AGENT_MakeBuildOrders);
@@ -360,7 +359,7 @@ void MapWorkerAgent::Run() {
         }
         const std::uint16_t x = taken.a;
         const std::uint16_t y = taken.b;
-        T_MAP_WORKER_AGENT_MakeBuildOrders(this, type, &x, &y);
+        T_MAP_WORKER_AGENT_MakeBuildOrders(this, type, x, y);
         // (g_aiPlayerData is read again for each store)
         g_aiPlayerData->best[kOrderedCandidates + type].score = 0;
         g_aiPlayerData->best[kOrderedCandidates + type].a = kNoPlace;
@@ -374,8 +373,7 @@ void MapWorkerAgent::Run() {
 // order or building of the kind is already near, and posts a build order for it. Types of their own: the large tower
 // and the castle are built at (x, y), the castle only where another own castle is within 60 (sic); the small residence
 // goes to the next garrisoned military building; the medium and large residences take a farm's site.
-void T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, std::uint32_t type, const std::uint16_t* x,
-                                        const std::uint16_t* y) {
+void T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, std::uint32_t type, std::uint16_t x, std::uint16_t y) {
     const std::uint32_t index = type & 0xffff;  // the jump table covers 1..55
     if (index == 0 || index >= kRuleCount) {
         return;
