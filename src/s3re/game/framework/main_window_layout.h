@@ -19,6 +19,8 @@ struct DirectInputEvent;
 
 namespace s3re::game {
 
+struct InputMessage;
+
 struct CSiedlerMainWindow : framework::CGameMainWindow {
     CSiedlerMainWindow(CConsoleThread* consoleThread, MessageQueue* consoleQueue);  // 0x45aca0
     ~CSiedlerMainWindow() noexcept(false) override;                                 // 0x45ad60
@@ -117,13 +119,31 @@ struct CSiedlerMainWindow : framework::CGameMainWindow {
     void SetActiveMode(std::uint32_t mode, bool active);
 
     bool IsRightButtonHeld() const;
+    // Posts an input message, with the modifier keys of now, to the console queue.
+    void PostInput(InputMessage& message) const;
     void SetMouse(framework::CDIMouse* mouse);
 };
 
+// The mouse mode in which the window keeps the pointer (ClipCursorToPoint).
+constexpr std::uint32_t kMouseModeClip = 1;
+
+// The types of the input messages.
+namespace input {
+constexpr std::uint8_t kKeyDown = 0x01;
+constexpr std::uint8_t kKeyUp = 0x02;
+constexpr std::uint8_t kChar = 0x03;
+constexpr std::uint8_t kLeftDown = 0x10;  // + 1 for a double click
+constexpr std::uint8_t kLeftUp = 0x12;
+constexpr std::uint8_t kRightDown = 0x13;  // + 1 for a double click
+constexpr std::uint8_t kRightUp = 0x15;
+constexpr std::uint8_t kMouseMove = 0x16;
+constexpr std::uint8_t kMouseDelta = 0x17;  // the mouse's own movement (DirectInput)
+constexpr std::uint8_t kMciNotify = 0x20;
+}  // namespace input
+
 // The input message the window posts to the console queue.
 struct InputMessage {
-    std::uint8_t
-        type;  // 1 / 2 key down / up, 3 character, 0x10 / 0x11 left button down (double click), 0x12 up, 0x13 / 0x14 right button down, 0x15 up, 0x16 mouse move, 0x17 mouse movement (DirectInput), 0x20 MCI notification
+    std::uint8_t type;       // input::kKeyDown and so on
     std::uint8_t modifiers;  // the window's modifier keys
     std::uint8_t value;      // (0x20: the MCI notification flags)
     std::uint8_t unk03;

@@ -27,20 +27,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kMessageDwords = sizeof(InputMessage) / 4;
-constexpr std::uint32_t kMouseModeClip = 1;
 constexpr std::int32_t kUnexpectedDataLine = 0x39a;
-
-// The input message types.
-namespace input {
-constexpr std::uint8_t kLeftDown = 0x10;  // + 1 for a double click
-constexpr std::uint8_t kLeftUp = 0x12;
-constexpr std::uint8_t kRightDown = 0x13;  // + 1 for a double click
-constexpr std::uint8_t kRightUp = 0x15;
-constexpr std::uint8_t kMouseMove = 0x16;
-constexpr std::uint8_t kMouseDelta = 0x17;
-constexpr std::uint8_t kMciNotify = 0x20;
-}  // namespace input
 
 // DIDEVICEOBJECTDATA's dwOfs values of the mouse (DIMOFS_*).
 constexpr std::uint32_t kOffsetX = 0;
@@ -49,18 +36,12 @@ constexpr std::uint32_t kOffsetWheel = 8;
 constexpr std::uint32_t kOffsetButton0 = 12;
 constexpr std::uint32_t kOffsetButton3 = 15;
 
-// Posts an input message to the console queue (when the window is active).
-void Post(const CSiedlerMainWindow* self, InputMessage& message) {
-    message.modifiers = self->modifiers;
-    replay::Hooked_MessageQueue_Push(self->console_queue, &message, kMessageDwords, self->signal_queue != 0);
-}
-
 void PostAt(const CSiedlerMainWindow* self, std::uint8_t type, std::uint32_t x, std::uint32_t y) {
     InputMessage message{};
     message.type = type;
     message.x = static_cast<std::int16_t>(x);
     message.y = static_cast<std::int16_t>(y);
-    Post(self, message);
+    self->PostInput(message);
 }
 
 // Moves the software cursor; if that fails, the cursor falls back to Windows'.
@@ -240,7 +221,7 @@ void CSiedlerMainWindow::OnMciNotify(SystemWindow*, std::uint32_t flags, std::ui
     InputMessage message{};  // (only type and value: no modifiers, no position)
     message.type = input::kMciNotify;
     message.value = static_cast<std::uint8_t>(flags);
-    replay::Hooked_MessageQueue_Push(console_queue, &message, kMessageDwords, signal_queue != 0);
+    replay::Hooked_MessageQueue_Push(console_queue, &message, sizeof(InputMessage) / 4, signal_queue != 0);
 }
 
 // Collects the DirectInput mouse movement and, when asked, posts what was collected as one input message.
