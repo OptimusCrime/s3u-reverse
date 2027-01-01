@@ -2,12 +2,11 @@
 
 #include "game/enums/directions.h"
 #include "game/world.h"
+#include "tests/empty_world.h"
 
 #include <gtest/gtest.h>
 
 #include <cstdint>
-#include <cstdlib>
-#include <memory>
 
 namespace s3re::game {
 // game/world/random.cpp
@@ -19,14 +18,6 @@ std::uint32_t NeighbourY(std::uint32_t y, std::uint32_t direction);
 
 namespace s3re::game {
 namespace {
-
-struct Free {
-    void operator()(void* block) const { std::free(block); }
-};
-using World = std::unique_ptr<CGameData, Free>;
-
-// A world of zeros (22 MB): enough for functions that only read and write its fields.
-World EmptyWorld() { return World(static_cast<CGameData*>(std::calloc(1, sizeof(CGameData)))); }
 
 TEST(Random, IsTheOriginalsSequence) {
     // (Computed apart from our code, from the original's instructions: random.cpp.)
