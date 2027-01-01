@@ -1,7 +1,5 @@
 #pragma once
 
-// What protocol_lifetime.cpp offers the other files.
-
 #include "game/class_types.h"
 #include "game/net/message_handler.h"
 

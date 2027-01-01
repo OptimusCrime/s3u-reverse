@@ -1,7 +1,5 @@
 #pragma once
 
-// What protocol_players.cpp offers the other files.
-
 #include "game/net/protocol_layout.h"
 
 #include <cstdint>

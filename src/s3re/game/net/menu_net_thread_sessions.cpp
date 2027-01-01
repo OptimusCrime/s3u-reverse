@@ -1,51 +1,4 @@
-// Menus::CNetThread::RefreshSessionLists (0x00461f60; was Menu_sub_461f60;
-// Dirk\MenuNetThread.cpp, r20-part3): thiscall () ret 0, called by
-// Menus::CNetThread::Step 0x45f4c0 (EAX not used). The rows 0x462127 and
-// 0x46241f are continuations inside it (after the catch blocks).
-//
-//   A local session list L (WCValSortedVector<CRunningSession>, 0x462cf0(10,
-//   5), vtable 0x657384). Under the shared data's lock: enumerate when the
-//   net state (+8) is 2 or 3 (connection open / session selected):
-//   - try: EnumSessions 0x5bbd60 on the session (+0x48) with a session
-//     description (0x50 bytes: size 0x50, the application GUID 0x6970f8,
-//     the password +0xe0's text or "") and flags 0x11; L = the result when
-//     it differs (resize(0) 0x463bc0, assign 0x463b80); the result destroyed
-//     (vtable 0x6573ec, 0x463730). catch (NetworkException* e): the
-//     message "NET: Caught DPlay-Exception " + e->Describe() built and
-//     dropped (no log), hr = e's HRESULT (+0x18), e deleted.
-//   - Under the lock: last error (+0x6c) = hr, status text (+0x78) =
-//     0x90013; error != NetworkError::kNone: LeaveSession 0x461c00(1, 1) and SetNetError 0x468200
-//     (hr); the shared session list (+0x34) = L when it differs.
-//   Under the lock again, with net state >= 3 and no error flag (+0x70):
-//   - state 3: the selected session (+0xcc) looked up in the shared list
-//     (its slot 3 (key, 0, &index)); found: `selected` (and with error != NetworkError::kNone the
-//     reset below); not found (or the list empty): hr = 0x88770136
-//     (DPERR_SESSIONLOST) and the reset: the selected session = a fresh
-//     description (Init_5bb040 0x5bb040; its words 1.. are stack leftovers,
-//     see below), its name (+0x11c) = "" , net state 2, last error
-//     0x88770136, status text 0x90012.
-//   - states 4..: the player vector (+0x50) = GetPlayers 0x5bbfe0(0) when
-//     it differs (resize(0) 0x437fe0, assign 0x463ab0); the result
-//     destroyed (vtable 0x6573d4, 0x462f10).
-//   - otherwise (state < 3 or the error flag): the player vector emptied
-//     (each non-null entry deleted through its slot 0 with 1, resize(0)
-//     0x429a00, length 0).
-//   With `selected`: a local vector V (0x462c70(10, 5), vtable 0x6573bc);
-//   a copy D of the selected session (under the lock); try: V = GetPlayers
-//   (&D) when it differs; catch (NetworkException* e): hr = its
-//   HRESULT, e deleted. Under the lock: the player vector emptied and = V;
-//   with error != NetworkError::kNone the reset (a second fresh description). D's name destroyed,
-//   V destroyed (vtable 0x6573a8, 0x462eb0).
-//   L destroyed (vtable 0x65739c; the empty hook 0x59f200, each of its
-//   `filled` elements (0x60 bytes) 0x4639c0(0), its block deleted).
-//
-// Uninitialized stack data: the fresh descriptions' words 1..19 are left
-// by Init_5bb040 as they were. The first one lies over the enumeration's
-// description (words 4.. of it); ours keeps the same overlap in a zeroed
-// frame area, the second one is zeros (known difference: the original
-// copies its caller's leftovers into the selected session +0xd0..+0x11b).
-// Other exceptions than NetworkException don't
-// destroy L, V and D (no unwinding; known difference).
+// The menus' network thread refreshes the lists of games and players (Dirk\MenuNetThread.cpp).
 
 #include "containers/vector.h"
 #include "game/framework/directx_input_layout.h"
@@ -80,7 +33,7 @@ using framework::NetworkError;
 using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
-// 0x461fe4..0x46209d: the enumeration (the try block); the error from the catch.
+// Looks for sessions; returns the error.
 NetworkError FindSessions(const menus::CNetThread* thread, SessionVector* list) {
     try {
         *list = thread->session->FindSessions(thread->password);
@@ -98,8 +51,7 @@ void ResetSelectedSession(MenuSharedData* shared) {
     shared->status_text = kStatusSessionLost;
 }
 
-// 0x46239a..0x4623fb: the selected session's players (the second try);
-// the error from the catch.
+// The selected session's players; returns the error.
 void FetchSelectedPlayers(const menus::CNetThread* thread, PlayerVector* players, const CRunningSession* copy,
                           NetworkError* error) {
     try {
@@ -109,7 +61,7 @@ void FetchSelectedPlayers(const menus::CNetThread* thread, PlayerVector* players
     }
 }
 
-// 0x46233b..0x46257d: the selected session's players.
+// The selected session's players (0x46233b).
 void RefreshSelectedPlayers(const menus::CNetThread* thread, NetworkError error) {
     MenuSharedData* const shared = thread->shared;
     CRunningSession selected;
@@ -131,9 +83,8 @@ void RefreshSelectedPlayers(const menus::CNetThread* thread, NetworkError error)
 
 S3RE_METHOD(0x00461f60, menus::CNetThread::RefreshSessionLists);
 
-// Purpose: In the network game menu, refreshes the list of open sessions
-// (games) and the players of the selected one for the dialogs, and falls
-// back to "no session" when the selected game disappeared.
+// In the network game menu, refreshes the list of open sessions (games) and the players of the selected one for the
+// dialogs, and falls back to "no session" when the selected game disappeared.
 void menus::CNetThread::RefreshSessionLists() {
     const menus::CNetThread* const thread = this;
     SessionVector list;

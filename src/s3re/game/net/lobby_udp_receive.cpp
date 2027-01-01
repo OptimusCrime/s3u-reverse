@@ -1,29 +1,4 @@
-// Lobby::CUDPSession::Receive (0x005ee5d0, Dirk\Lobby.cpp; was
-// Lobby_sub_5ee5d0; r19-part7): (char* buffer, int length, CSocketAddress**
-// lplpFrom) ret 0Ch, on a CUDPSession (socket +0x28; the sender list, a
-// WCPtrSortedVector<CSocketAddress> at +0x2c, see lobby_udp_senders.cpp).
-//
-// n = recvfrom(socket, buffer, length, 0, &from, &fromLength = 16) through
-// CWinsockLoader 0x5ec990; SOCKET_ERROR: Lobby's socket error
-// (0x5edd80("retval != SOCKET_ERROR", Lobby.cpp, 2486, WSAGetLastError
-// 0x5ec8c0); throws). A temporary CSocketAddress(&from) 0x5ecd00 (its +0x14
-// string's allocator byte: the low byte of &from, a local of the
-// original's frame at the return slot - 0x64); the list is searched for it
-// (slot 3 (&pointer, 0, &index), skipped when empty); the temporary's
-// string destroyed (erase(0, npos) 0x407b10, _Tidy(true) 0x402170). Not
-// found: *lplpFrom = new CSocketAddress(&from) (operator new(0x24); null:
-// ThrowOutOfMemory("*lplpFrom", Lobby.cpp, 2492) 0x610960), inserted
-// sorted (index 0, slot 3 (&pointer, 3, &index) unless empty, insertAt
-// 0x428d10). Then a second temporary CSocketAddress(&from) is looked up
-// (slot 3 (&pointer, 1, &index) unless empty; not found -1) and *lplpFrom
-// = the entry at the inlined checked index (containers::Vector::At with the
-// pointer vector's resize 0x429a00 and the length clamp); the temporary's
-// string destroyed (the inlined _Split 0x4020a0 + erase(0, npos), _Tidy).
-// EAX = n.
-// The temporaries' strings are always empty (the constructor leaves them
-// so), so ours destroys both with erase 0x407b10 (which splits first) and
-// _Tidy. The original's unwinding (FuncInfo 0x68a1d0) destroys a live
-// temporary's string; ours does the same in __finally blocks.
+// Receiving on the lobby's UDP socket (Dirk\Lobby.cpp).
 
 #include "game/net/lobby_socket_error.h"
 #include "game/net/lobby_winsock.h"
@@ -40,7 +15,6 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here.
 namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
@@ -53,9 +27,8 @@ constexpr std::int32_t kLineSocketError = 2486;
 
 }  // namespace
 
-// Purpose: Receives one datagram on the lobby's UDP socket and returns the
-// sender's address object (added to the session's sender list the first
-// time it is seen).
+// Receives one datagram on the lobby's UDP socket and returns the sender's address object (added to the session's
+// sender list the first time it is seen).
 std::uint32_t lobby::CUDPSession::Receive(char* buffer, std::uint32_t length,
                                           s3re::game::lobby::SocketAddress** lplpFrom) {
     std::uint8_t from[kSockAddrBytes] = {};

@@ -24,8 +24,7 @@ S3RE_METHOD(0x00467390, MenuSharedData::RequestOpenConnection);
 S3RE_METHOD(0x00467900, MenuSharedData::RequestCreateSession);
 S3RE_METHOD(0x00467e00, MenuSharedData::RequestJoinLobbyGame);
 
-// Purpose: Asks the menu net thread to open the connection the player
-// picked in the connection dialog, with the typed address,
+// Asks the menu net thread to open the connection the player picked in the connection dialog, with the typed address,
 // forgetting any chosen session.
 std::uint32_t MenuSharedData::RequestOpenConnection(const std::string* typed) {
     Lock();
@@ -41,8 +40,7 @@ std::uint32_t MenuSharedData::RequestOpenConnection(const std::string* typed) {
     return Unlock();
 }
 
-// Purpose: Asks the menu net thread to host a new multiplayer game with
-// the given game name and password, on this machine.
+// Asks the menu net thread to host a new multiplayer game with the given game name and password, on this machine.
 void MenuSharedData::RequestCreateSession(const std::string* gameName, const std::string* newPassword) {
     Lock();
     requested_state = static_cast<std::int32_t>(MenuNetState::kCreate);
@@ -56,8 +54,8 @@ void MenuSharedData::RequestCreateSession(const std::string* gameName, const std
     Unlock();
 }
 
-// Purpose: Asks the menu net thread to join a game found in the online
-// lobby: its host's address and session become the connection to open.
+// Asks the menu net thread to join a game found in the online lobby: its host's address and session become the
+// connection to open.
 void MenuSharedData::RequestJoinLobbyGame(lobby::Group* game, const std::string* gamePassword) {
     Lock();
     if (net_state == static_cast<std::int32_t>(MenuNetState::kNone) ||

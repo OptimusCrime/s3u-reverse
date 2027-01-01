@@ -1,5 +1,4 @@
-// LobbyClient::priv::CLobbySession (Dirk\lobbyclient.cpp): what the player
-// asks of the lobby server (logon, logout, groups, texts).
+// What the player asks of the lobby server: logon, logout, groups, texts (Dirk\lobbyclient.cpp).
 
 #include "game/net/lobby_socket_address.h"
 #include "game/debug_log.h"
@@ -17,8 +16,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// Our replacement called here (net/lobby_socket_address.cpp).
 
 using namespace lobby_handlers;
 
@@ -48,8 +45,8 @@ S3RE_METHOD(0x005ca7d0, lobby::LobbySession::CreateGameGroup);
 S3RE_METHOD(0x005cb4d0, lobby::LobbySession::GetTextMessage);
 S3RE_METHOD(0x005cbad0, lobby::LobbySession::Send);
 
-// Purpose: logs in to the first of the lobby servers that answers: sends
-// the logon to all of them. The result is the logon's state so far.
+// Logs in to the first of the lobby servers that answers: sends the logon to all of them. The result is the logon's
+// state so far.
 std::uint32_t lobby::LobbySession::Logon(const lobby::SocketAddressVector& addresses, const std::string* user,
                                          const std::string* password, std::uint32_t version,
                                          const std::string* serial) {
@@ -78,9 +75,8 @@ std::uint32_t lobby::LobbySession::Logon(const lobby::SocketAddressVector& addre
     return logonRetval;
 }
 
-// Purpose: logs out of the lobby server (when connected) and forgets the
-// session's own player, groups, chat messages and the other per-login
-// state.
+// Logs out of the lobby server (when connected) and forgets the session's own player, groups, chat messages and the
+// other per-login state.
 void lobby::LobbySession::Logout() {
     if ((IsConnectionLost() & 0xff) != 0) {
         return;
@@ -106,8 +102,7 @@ void lobby::LobbySession::Logout() {
     chatMessages.Clear();
 }
 
-// Purpose: hands out a text of the server's and its arguments once it has
-// arrived; the first call asks the server for it.
+// Hands out a text of the server's and its arguments once it has arrived; the first call asks the server for it.
 bool lobby::LobbySession::GetTextMessage(std::uint32_t id, std::string* result, lobby::TextVector* arguments) {
     if ((IsConnectionLost() & 0xff) != 0) {
         return true;
@@ -131,7 +126,7 @@ bool lobby::LobbySession::GetTextMessage(std::uint32_t id, std::string* result, 
     return true;
 }
 
-// Purpose: joins a lobby group (a chat room or a game) with its password.
+// Joins a lobby group (a chat room or a game) with its password.
 void lobby::LobbySession::JoinGroup(const lobby::Group* group, const std::string* password) {
     if ((IsConnectionLost() & 0xff) != 0) {
         return;
@@ -141,8 +136,7 @@ void lobby::LobbySession::JoinGroup(const lobby::Group* group, const std::string
     connection->SendProtocolMessage(server, &message, 0);
 }
 
-// Purpose: makes a group of the player's own (a chat room or a game) inside
-// `parent`.
+// Makes a group of the player's own (a chat room or a game) inside `parent`.
 void lobby::LobbySession::CreateGameGroup(const lobby::Group* parent, const std::string* name,
                                           const std::string* description, std::uint32_t flags,
                                           const std::string* password, std::uint32_t maxPlayers,
@@ -168,7 +162,7 @@ void lobby::LobbySession::CreateGameGroup(const lobby::Group* parent, const std:
     connection->SendProtocolMessage(server, &message, 0);
 }
 
-// Purpose: sends a datagram of the lobby's protocol.
+// Sends a datagram of the lobby's protocol.
 std::uint32_t lobby::LobbySession::Send(const framework::CLMMessageBlock* block) {
     auto* const message = const_cast<framework::CLMMessageBlock*>(block);
     if (static_cast<std::int32_t>(msvc6::Rand()) >= kSendBelow) {

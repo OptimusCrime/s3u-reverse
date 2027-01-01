@@ -1,7 +1,5 @@
 #pragma once
 
-// What lobby_winsock.cpp offers the other files.
-
 #include "game/net/socket_address.h"
 
 #include <cstdint>

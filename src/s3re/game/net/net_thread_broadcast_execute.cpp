@@ -1,25 +1,4 @@
-// CNetThread::BroadcastCorrectExecuteTo (0x0046f250; was Net_sub_46f250;
-// Dirk\Net.cpp, wip/r18-part4). thiscall () ret 0. Callers:
-// CNetThread::OnMaxExecuteTo 0x46d7c0 (net message 0x17) and 0x46e290.
-//
-// A CorrectExecuteTo message {0x18, 0, 8, 0; step 0} on the stack; a local
-// WCValVector<int> (0x4376b0(10, 5), vtable 0x655a0c) assigned the game
-// settings' player ids of type 1 (0x434cd0 into a temporary; unless it is
-// the local itself: resize 0x429a00(0), on success a non-zero length set
-// to 0; assign 0x463ab0), the temporary destroyed (vtable 0x6559f8,
-// 0x414590). For each id (operator[]'s check 0x428ee0 for the first read,
-// inlined for the others; the length re-read): a player without
-// max_execute_received (+0x364) clears the "all reported" flag, which ends
-// the walk at the next step; otherwise step = the largest max_execute_to
-// (+0x314, unsigned). When all reported (also with no ids):
-// CorrectExecuteTo(&message) 0x46d820 with step, then the message (as it
-// is after that call) behind its CRC (0x46dbd0 over 2 dwords) sent through
-// the local player (+0x98) slot 4 (to 0, flags 1, packet, 12). The local
-// destroyed the same way. EAX: its destructor's (0x414590).
-//
-// The inlined operator[] paths for an index outside 0 .. length - 1 (the
-// empty vector's resize(1) 0x437fe0, the clamp) are left out: the loop
-// index is always inside.
+// The step all may run to (Dirk\Net.cpp).
 
 #include "game/net/message_bytes.h"
 #include "containers/vector.h"
@@ -33,7 +12,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
 namespace s3re::game {
 
 namespace {
@@ -48,9 +26,8 @@ constexpr framework::CPlayer* kSendToAll = nullptr;
 
 S3RE_METHOD(0x0046f250, net::NetThread::BroadcastCorrectExecuteTo);
 
-// Purpose: Once every network player has reported how far it may execute,
-// fixes the step all may run to (the largest reported) and announces it
-// to everyone.
+// Once every network player has reported how far it may execute, fixes the step all may run to (the largest reported)
+// and announces it to everyone.
 void net::NetThread::BroadcastCorrectExecuteTo() {
     bool allReported = true;
     net::ExecuteToMessage message{{kMessageCorrectExecuteTo, 0, kMessageBytes, 0}, 0};

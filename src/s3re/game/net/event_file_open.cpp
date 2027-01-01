@@ -1,32 +1,4 @@
-// Dirk\nethelp.cpp (b3-part3): CEventFile::Open, the opening of the event
-// file of the game's `-record` / `-play` options (re/commands_lockstep.md;
-// the other CEventFile members are in net/net_player_setup.cpp).
-//
-// CEventFile::Open (0x0049db10): thiscall (const string* path, mode) ret 8.
-//   The object is an fstream (MSVCIRT, old iostream) with the istream part
-//   at +4, the ostream part at +0x10 and a virtual ios base (its offset in
-//   the istream's vbtable, entry 1).
-//   Mode 0 (read, -play): fstream::open(path, in | nocreate | binary
-//     (0xa1), filebuf::openprot). When that fails (ios state != 0): the
-//     state is cleared (ios::clear(0) inlined: under the ios lock when
-//     LockFlg < 0), then the game folder is tried: tmp = g_gameFolder +
-//     path (0x4077f0), open(tmp) again, tmp erased and freed (the inlined
-//     erase(0, npos), _Tidy(true)). EH states: 0 while open runs (~string
-//     0x401b60 on tmp), 1 during the erase (_Tidy_free 0x401d20). When it
-//     still fails: throw new Win32::CFileNotFound(path, 1) (0x611db0; the
-//     block freed if the constructor throws, EH state 2; a failed new
-//     throws a null pointer), throw info 0x67b828.
-//     Then: read(+0x6c, 8) (the header), pos = tellg(), seekg(0, end),
-//     +0x78 = tellg() - 8, seekg(pos), +0x74 = operator new(+0x78) (null:
-//     Win32::ThrowOutOfMemory("filebuf", nethelp.cpp, 270)), read(+0x74,
-//     +0x78), DebugLog("%u, %u", istream gcount (+0xc), +0x78), close,
-//     +0x7c = 0.
-//   Mode 1 (write, -record): open(path, out | binary (0x82), openprot),
-//     ostream::write(+0x6c, 8) on the ostream part (+0x10).
-//   Other modes: Win32::ThrowAssertmentFailed("Falscher EventFileMode",
-//     nethelp.cpp, 289) (0x6119b0; returns only from a test stub).
-//   Finally +0x68 = mode. EAX: not read by the callers (CNetThread::OnStart
-//   0x46a710); ours returns the mode.
+// The opening of the event file of the game's -record / -play options.
 
 #include "game/framework/win32_errors.h"
 #include "game/framework/exceptions.h"
@@ -62,16 +34,15 @@ constexpr std::int32_t kWrongModeLine = 289;
 
 using framework::GameFile;
 
-// 0x49dba2..0x49dc45: open(g_gameFolder + path), the temporary erased and freed.
+// Opens the file in the game's folder.
 void OpenInGameFolder(CEventFile* file, const std::string* path) {
     const std::string joined = g_gameFolder.get() + *path;
     file->stream.Open(joined.c_str(), GameFile::Mode::kRead, false);
 }
 
-// 0x49dc56..0x49dca0
 [[noreturn]] void ThrowFileNotFound(const std::string* path) { throw new framework::CFileNotFound(path->c_str()); }
 
-// 0x49dca5..0x49dd31: the header, then the rest of the file into a buffer.
+// The header, then the rest of the file into a buffer.
 void ReadWholeFile(CEventFile* file) {
     GameFile& stream = file->stream;
     stream.Read(file->header, kHeaderBytes);
@@ -89,9 +60,8 @@ void ReadWholeFile(CEventFile* file) {
 
 }  // namespace
 
-// Purpose: Opens the event file of a recorded game: for -play the whole
-// file is read into memory (from the game folder if not found as given),
-// for -record a new file is started with its header.
+// Opens the event file of a recorded game: for -play the whole file is read into memory (from the game folder if not
+// found as given), for -record a new file is started with its header.
 std::uint32_t net::CEventFile::Open(const std::string* path, std::uint32_t mode) {
     CEventFile* const file = this;
     if (mode == kReadMode) {

@@ -1,9 +1,4 @@
-// Menus::CNetThread's handlers of two menu requests (Dirk\MenuNetThread.cpp,
-// wip/net-r16; called by its step, slot 9 0x45f4c0). thiscall; the thread's
-// fields in menu_net_thread.cpp (+0x44 the CMenuSharedData, layout in
-// net/menu_shared_layout.h; +0x48 the CNetSession; +0x70 the chosen
-// DirectX::CRunningSession, its string at +0xc0). Both take their argument
-// by value and destroy it at the end.
+// The menus' network thread carries out two requests of the menus (Dirk\MenuNetThread.cpp).
 
 #include "game/net/menu_net_thread_requests.h"
 #include "game/framework/critical_section.h"
@@ -35,8 +30,7 @@ void MenuCNetThread_SelectSession(menus::CNetThread* self, const framework::CRun
 S3RE_FUNCTION(0x004602d0, MenuCNetThread_OpenConnection);
 S3RE_FUNCTION(0x00460420, MenuCNetThread_SelectSession);
 
-// Purpose: Opens the chosen connection for the
-// multiplayer menus and forgets the sessions listed so far.
+// Opens the chosen connection for the multiplayer menus and forgets the sessions listed so far.
 void MenuCNetThread_OpenConnection(menus::CNetThread* self, const std::optional<std::string>& address) {
     MenuSharedData* const shared = self->shared;
     shared->BeginNetOperation(0);
@@ -54,8 +48,7 @@ void MenuCNetThread_OpenConnection(menus::CNetThread* self, const std::optional<
     shared->EndNetOperation(0);
 }
 
-// Purpose: Remembers the session the player chose in the multiplayer menu's
-// list and forgets the list.
+// Remembers the session the player chose in the multiplayer menu's list and forgets the list.
 void MenuCNetThread_SelectSession(menus::CNetThread* self, const framework::CRunningSession& session) {
     MenuSharedData* const shared = self->shared;
     const GameLock locked(shared->GetLock());

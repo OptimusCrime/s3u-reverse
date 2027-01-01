@@ -1,6 +1,4 @@
-// CLobbySession::AddChatMessage (0x005cbd00) and ToggleChatLog (0x005c8e50)
-// (Dirk\lobbyclient.cpp): the lobby's chat lines and their log file
-// "Chatlog.txt".
+// The lobby's chat lines and their log file "Chatlog.txt" (Dirk\lobbyclient.cpp).
 
 #include "game/framework/game_file.h"
 #include "game/net/lobby_client_layout.h"
@@ -91,9 +89,8 @@ void AddStatusLine(LobbySession* session, const lobby::Group* group, const GameT
 S3RE_METHOD(0x005cbd00, lobby::LobbySession::AddChatMessage);
 S3RE_METHOD(0x005c8e50, lobby::LobbySession::ToggleChatLog);
 
-// Purpose: keeps a chat line (sent, received or a status text) in the lobby
-// session and writes it to the chat log file when the log is on (otherwise
-// into the backlog of the last 100 lines).
+// Keeps a chat line (sent, received or a status text) in the lobby session and writes it to the chat log file when the
+// log is on (otherwise into the backlog of the last 100 lines).
 void lobby::LobbySession::AddChatMessage(lobby::ChatMessage* message) {
     chatMessages.Append(*message);
     if (chatLogEnabled != 0) {
@@ -110,9 +107,8 @@ void lobby::LobbySession::AddChatMessage(lobby::ChatMessage* message) {
     }
 }
 
-// Purpose: the lobby chat command "/CHATLOG": switches the chat log file on
-// (writing the backlog of lines kept while it was off) or off, and says so
-// in the chat.
+// The lobby chat command "/CHATLOG": switches the chat log file on (writing the backlog of lines kept while it was off)
+// or off, and says so in the chat.
 void lobby::LobbySession::ToggleChatLog(const lobby::Group* group) {
     if (chatLogEnabled != 0) {
         AddStatusLine(this, group, texts::kChatLogOff);

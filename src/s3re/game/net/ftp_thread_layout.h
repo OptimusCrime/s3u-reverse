@@ -1,7 +1,6 @@
 #pragma once
 
-// Menus::priv::CFTPThread: the thread that fetches a file by FTP: the
-// game's patches, or the lobby's banner (net/ftp_thread_*.cpp).
+// The thread that fetches files by FTP: the game's patches, or the lobby's banner (ftp_thread_*.cpp).
 
 #include "containers/vector.h"
 #include "game/framework/framework_layout.h"
@@ -14,7 +13,7 @@
 
 namespace s3re::game::menus {
 
-// A Win32::CInternetHandle and the field a derived class adds.
+// An internet handle and the field a derived class adds.
 struct InternetHandle {
     std::uint32_t words[4];
     std::uint32_t unk10;
@@ -28,21 +27,21 @@ struct CFTPThread : framework::CMessagedThread {
                const containers::Vector<std::uint32_t>& sizes,
                std::uint32_t threadOwner);                                               // 0x464a10
     CFTPThread(const std::string* url, std::uint32_t value, std::uint32_t threadOwner);  // 0x464df0
-    ~CFTPThread() noexcept(false) override;                                              // 0x466280; slot 0: 0x466240
-    std::uint32_t Main() override;                                                       // slot 5: 0x465520
+    ~CFTPThread() noexcept(false) override;                                              // 0x466280
+    std::uint32_t Main() override;                                                       // 0x465520
 
-    framework::CInternetConnection connection;  // +0x08
-    framework::CFTPSession session;             // +0x18
-    std::uint32_t owner;                        // +0x2c (0: patches; otherwise the lobby banner)
-    std::string host;                           // +0x30
-    std::string path;                           // +0x40
-    containers::Vector<std::string> files;      // +0x50
-    containers::Vector<unsigned> versions;      // +0x6c the files' versions (registered with patches)
-    std::uint32_t progress;                     // +0x88
-    std::uint8_t done;                          // +0x8c
+    framework::CInternetConnection connection;
+    framework::CFTPSession session;
+    std::uint32_t owner;  // (0: patches; otherwise the lobby banner)
+    std::string host;
+    std::string path;
+    containers::Vector<std::string> files;
+    containers::Vector<unsigned> versions;  // the files' versions (registered with patches)
+    std::uint32_t progress;
+    std::uint8_t done;
     std::uint8_t unk08d[3];
-    std::uint32_t error;  // +0x90 the caught error's code
-    std::string status;   // +0x94
+    std::uint32_t error;  // the caught error's code
+    std::string status;
 
     // Waits up to `timeout` ms for the thread's end (CWin32Waitable's Wait).
     void Stop(std::uint32_t timeout, std::uint32_t throwOnTimeout) { Wait(timeout, throwOnTimeout); }
@@ -59,10 +58,4 @@ struct CFTPThread : framework::CMessagedThread {
 
 }  // namespace s3re::game::menus
 
-namespace s3re::game {
-
-// The download thread for a list of files on one server (url: its folder),
-// and for one file given by its full address. `mostDerived` builds the
-// virtual bases too.
-
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game

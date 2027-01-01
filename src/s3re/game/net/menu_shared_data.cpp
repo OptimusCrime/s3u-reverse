@@ -1,43 +1,4 @@
-// The small members of CMenuSharedData (Dirk\MenuShared.cpp, wip/console-r13;
-// layout in game/net/menu_shared_layout.h). All thiscall on the shared data
-// unless said otherwise. "The settings lock" is the critical section at the
-// start of g_gameSettings (0x7a7a18), which ReturnThis 0x5b6c20 hands back.
-//
-// CMenuSharedData::GetLock (0x004672d0): -> the settings lock (ECX unused).
-// CMenuSharedData::Lock (0x00467290) / Unlock (0x004672b0): enter / leave the
-//   settings lock (Win32::CCriticalSection::Enter 0x60d670 / Leave 0x60d680;
-//   EAX: theirs). ECX unused.
-// CMenuSharedData::IsRequestSuperseded (0x004682d0): -> 1 when the net
-//   thread works on a request (+0x10 != -1) other than the current one
-//   (+0x10 != +0xc), else 0.
-// CMenuSharedData::BeginNetOperation (0x00468270) / EndNetOperation
-//   (0x004682a0): (bool keep) ret 4: under Lock / Unlock, busy (+0x14) = 1
-//   / 0 and, unless keep (its low byte), the request being processed
-//   (+0x10) = the requested one (+0xc) / -1.
-// CMenuSharedData::SetNetError (0x00468200): (code) ret 4: under Lock /
-//   Unlock: superseded = IsRequestSuperseded (through its address);
-//   DebugLog "NET: Error buffered %i selected %i" (+0x10, +0xc); status
-//   text (+0x78) = 0x90010, net state (+8) = 1; unless superseded the
-//   requested state = 1, error flag (+0x70) = 1 and last error (+0x6c) =
-//   code (the original tests the online flag +0x15c, but both of its
-//   branches do the same); then +0x10 = +0xc. EAX: Unlock's.
-// CMenuSharedData::RequestLeaveSession (0x004672e0): holding the settings
-//   lock (Win32::CLock): the requested state = 0 when online (+0x15c), else
-//   2 when the session description's GUID (Net_sub_5bb200 on +0xcc: its +8
-//   part, or GUID_NULL when its +0 is 0) is GUID_NULL, else 3; DebugLog
-//   "NET: Buffered %i New %i" (+0x10, +0xc).
-// CMenuSharedData::DisconnectFromLobby (0x00467890): holding the lock (from
-//   GetLock): the lobby client (+0x160) disconnected (Lobby_sub_5dd380),
-//   online = 0, the lobby group (+0x168) reset (Lobby_sub_5dadf0).
-// CMenuSharedData::UnlinkFromLobbyGame (0x004681d0): +0x15d = 1, then the
-//   lobby manager (+0x164) gets Lobby_sub_454c20(GameSettings::
-//   TeamLayoutKind 0x436b90 on g_gameSettings). EAX: that call's.
-// WCValOrderedVector<DirectX::CConnectionShortcut>::IndexCheck (0x004684c0):
-//   the shared IndexCheck (containers::Vector::At) with the bare vector's
-//   resize Menu_sub_463c10 (0x40-byte elements).
-// WCValOrderedVector<DirectX::CConnectionShortcut>::resize (0x004685b0): (n)
-//   ret 4: the bare resize 0x463c10(n); when it succeeds, a length above n
-//   (unsigned) is clamped to n. EAX: the bare resize's.
+// The small members of the menus' shared data (Dirk\MenuShared.cpp). Its lock is the one of the game settings.
 
 #include "game/debug_log.h"
 #include "game/framework/critical_section.h"
@@ -61,31 +22,29 @@ namespace {
 constexpr std::int32_t kNoRequest = -1;
 constexpr std::uint32_t kStatusTextNetError = 0x90010;  // a text id, not an offset (raw-ok)
 
-// The settings lock, as the original asks for it (ReturnThis on g_gameSettings).
+// The settings' lock.
 framework::CCriticalSection* SettingsLock() {
     return static_cast<framework::CCriticalSection*>(ReturnThis(&g_gameSettings));
 }
 
 }  // namespace
 
-// Purpose: The critical section that guards the menus' shared data.
+// The critical section that guards the menus' shared data.
 framework::CCriticalSection* MenuSharedData::GetLock() { return SettingsLock(); }
 
-// Purpose: Locks the menus' shared data.
+// Locks the menus' shared data.
 std::uint32_t MenuSharedData::Lock() { return SettingsLock()->Enter(); }
 
-// Purpose: Unlocks the menus' shared data.
+// Unlocks the menus' shared data.
 std::uint32_t MenuSharedData::Unlock() { return SettingsLock()->Leave(); }
 
-// Purpose: Tells whether the net thread is still busy with an older request
-// than the one the menus asked for last.
+// Tells whether the net thread is still busy with an older request than the one the menus asked for last.
 std::uint32_t MenuSharedData::IsRequestSuperseded() const {
     const std::int32_t processing = processing_request;
     return processing != kNoRequest && processing != requested_state ? 1 : 0;
 }
 
-// Purpose: The net thread marks itself busy before a blocking network call
-// (and takes over the current request).
+// The net thread marks itself busy before a blocking network call (and takes over the current request).
 void MenuSharedData::BeginNetOperation(std::uint32_t keep) {
     Lock();
     busy = 1;
@@ -95,7 +54,7 @@ void MenuSharedData::BeginNetOperation(std::uint32_t keep) {
     Unlock();
 }
 
-// Purpose: The net thread marks itself idle after a blocking network call.
+// The net thread marks itself idle after a blocking network call.
 void MenuSharedData::EndNetOperation(std::uint32_t keep) {
     Lock();
     busy = 0;
@@ -105,8 +64,8 @@ void MenuSharedData::EndNetOperation(std::uint32_t keep) {
     Unlock();
 }
 
-// Purpose: The net thread reports a failed network operation to the menus
-// (unless the menus have already asked for something newer).
+// The net thread reports a failed network operation to the menus (unless the menus have already asked for something
+// newer).
 void MenuSharedData::SetNetError(framework::NetworkError error) {
     Lock();
     const bool superseded = static_cast<std::uint8_t>(this->IsRequestSuperseded()) != 0;
@@ -122,8 +81,8 @@ void MenuSharedData::SetNetError(framework::NetworkError error) {
     Unlock();
 }
 
-// Purpose: The menus ask the net thread to leave the current session: go
-// offline in the lobby, else back to the open connection or the session list.
+// The menus ask the net thread to leave the current session: go offline in the lobby, else back to the open connection
+// or the session list.
 void MenuSharedData::RequestLeaveSession() {
     GameLock lock(SettingsLock());
     if (online != 0) {
@@ -135,7 +94,7 @@ void MenuSharedData::RequestLeaveSession() {
     DebugLog(texts::kNetBufferedNew, processing_request, requested_state);
 }
 
-// Purpose: Logs off from the online lobby.
+// Logs off from the online lobby.
 void MenuSharedData::DisconnectFromLobby() {
     GameLock lock(GetLock());
     lobby_client->Logout();
@@ -143,8 +102,7 @@ void MenuSharedData::DisconnectFromLobby() {
     lobby_group.Clear();
 }
 
-// Purpose: Tells the lobby that this game has left its lobby entry (so the
-// shared data's destructor doesn't log off).
+// Tells the lobby that this game has left its lobby entry (so the shared data's destructor doesn't log off).
 void MenuSharedData::UnlinkFromLobbyGame() {
     unlinked = 1;
     lobby_manager->UnlinkGameGroups();

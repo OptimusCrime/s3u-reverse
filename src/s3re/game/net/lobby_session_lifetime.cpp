@@ -1,30 +1,4 @@
-// LobbyClient::priv::CLobbySession's destructor and the stop of its helper
-// thread (the code between DirectX\Dsound.cpp and Dirk\lobbyclient.cpp;
-// layout lobby::LobbySession in lobby_client_layout.h). All thiscall;
-// names are ours.
-//
-// StopHelperThread (0x005c4f30, was Win32_sub_5c4f30; the code at 0x5c4f9e
-//   is part of it, a false start after the catch): with a helper thread
-//   (+0x50): in a try block, WM_QUIT posted to it (Win32::CMessagedThread::
-//   PostThreadMessage 0x60f480 (0x12, 0, 0)) and its CThread base's slot 0
-//   (5000, 1) (Win32::CWin32Waitable::Wait: up to 5 s); a Win32::CHResult*
-//   caught there is deleted (its slot 0 with 1). Then, with a thread still
-//   at +0x50, its deleting destructor (the slot 0 of the vtable 4 bytes
-//   after the CThread base, with 1); +0x50 = 0. EAX: the deleting
-//   destructor's, or 0 without a thread.
-// ~CLobbySession (0x005c4d30): the vtables 0x65d0c4 (+0) and 0x65d01c
-//   (+0x48); StopHelperThread; 0x44d4e0 (0) on the group vector at +0x11c
-//   and its count +0x130 = 0; the connection (+0x54) deleted (its slot 0
-//   with 1) and +0x54 = 0; the critical section (+0x4c) destroyed
-//   (Win32::CCriticalSection::~CCriticalSection 0x60d660) and freed
-//   (operator delete 0x61e4ef) and +0x4c = 0; 0x5ee520; then the members
-//   from the last to the first, each Watcom vector by its base vtable and
-//   base destructor (table kMembers below), the string at +0x1a8 by erase
-//   (0, npos) and _Tidy(1), the stream at +0x1e0 by 0x61cd79 / ios::~ios
-//   0x61cb9e; last Lobby::CUDPSession::~CUDPSession (0x5ee0e0) on the
-//   object. EAX: ~CUDPSession's. The original's unwind table (17 states)
-//   runs the out-of-line destructors of the members not destroyed yet when
-//   one of these calls throws; ours does the same (Unwind, a __finally).
+// The lobby session's end.
 
 #include "game/net/protocol_layout.h"
 #include "game/framework/thread_layout.h"
@@ -59,8 +33,7 @@ void QuitAndWait(framework::CMessagedThread* thread) {
 
 S3RE_METHOD(0x005c4f30, lobby::LobbySession::StopHelperThread);
 
-// Purpose: stops the session's helper thread (a quit message, up to five
-// seconds' wait) and deletes it.
+// Stops the session's helper thread (a quit message, up to five seconds' wait) and deletes it.
 void lobby::LobbySession::StopHelperThread() {
     LobbySession* const session = this;
     if (session->helperThread != nullptr) {
@@ -78,8 +51,8 @@ void lobby::LobbySession::StopHelperThread() {
 
 S3RE_METHOD(0x005c4d30, lobby::LobbySession::~LobbySession);
 
-// Purpose: destructor of the lobby client's session: stops its helper
-// thread, deletes the connection and the lock, and destroys its lists.
+// Destructor of the lobby client's session: stops its helper thread, deletes the connection and the lock, and destroys
+// its lists.
 lobby::LobbySession::~LobbySession() noexcept(false) {
     StopHelperThread();
     delete connection;

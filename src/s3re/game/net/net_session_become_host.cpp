@@ -1,22 +1,4 @@
-// CNetSession::BecomeHost (0x00470b40, CNetSession slot 7; was
-// CNetSession::vf07; Dirk\Net.cpp, wip/r18-part4). thiscall (unused) ret 4.
-//
-// A local WCValVector<int> (0x4376b0(10, 5), vtable 0x655a0c). When the
-// session is closed (+0x100, CloseJoining 0x471510) and this has not run
-// yet (+0x101 clear): +0xfc = 0; the game settings' is_host byte (+0x7c)
-// set (0x5b7160(1), an identical-code-folded setter); the local assigned
-// the settings' player ids of type 1 (0x434cd0 into a temporary; unless it
-// is the local itself: resize 0x429a00(0), on success a non-zero length
-// set to 0; assign 0x463ab0), the temporary destroyed (vtable 0x6559f8,
-// 0x414590); for each id (the length re-read) other than LocalPlayerId()
-// (0x434cb0, asked each time): GameSettings::DestroyPlayer(id, 1)
-// (0x434a00; marks the setup as type 3). Always: +0x101 = 1. The local
-// destroyed the same way. EAX: its destructor's (0x414590).
-// Probably the host's migration while a game runs: the local player
-// becomes the host and the other players are marked as gone.
-//
-// The inlined operator[] paths for an index outside 0 .. length - 1 are
-// left out (unreachable, as in net_thread_min_step.cpp).
+// The session's host is gone (Dirk\Net.cpp).
 
 #include "containers/vector.h"
 #include "game/framework/directx_drawer.h"
@@ -39,9 +21,8 @@ constexpr std::uint32_t kMarkGone = 1;           // DestroyPlayer's flag: SetTyp
 
 S3RE_METHOD(0x00470b40, net::NetSession::OnSessionLost);
 
-// Purpose: Probably called when the local player becomes the session's
-// host while the game runs: marks the game settings as host and every
-// other player as gone (once per session).
+// The local player becomes the session's host while the game runs: marks the game settings as host and every other
+// player as gone (once per session).
 void net::NetSession::OnSessionLost() {
     containers::SortedVector<int> ids;
     if (closed != 0 && became_host == 0) {

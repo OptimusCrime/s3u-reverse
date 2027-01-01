@@ -1,23 +1,5 @@
-// Lobby::CLMMessageHandler (Dirk\Lobby.cpp; vtable 0x65d108, 41 slots): the
-// lobby client's handler of the lobby server's messages. Its dispatcher
-// calls one virtual per message id; the class itself handles none of them:
-// every handler slot is an assertion that throws.
-//
-// Dispatch (slot 4, 0x005eec50): thiscall (block, message) ret 8. key =
-//   block->+0x14, its sender's address (GetAddress 0x49f590); id = the message's first byte
-//   (0x6021a0, Dirk\protocol.cpp); a switch (jump table 0x5eeed4): ids
-//   4..38 except 19 call their handler slot (CLMMessageHandler,
-//   this->OnMessageNN(key, message)); every other id goes to the
-//   base class's dispatcher 0x603c20 (this, block, message). EAX: the
-//   called function's.
-// The handlers (slots 5, 7..40; ret 8, the two arguments unused): the
-//   inlined ASSERT(false): a string with "E:\Siedler3\Dirk\Lobby.cpp" and
-//   one with "false", each built through two temporaries (as a
-//   string-from-C-string helper the compiler inlined does), then
-//   Lobby::ThrowDataError (0x5ffcc0) with the handler's source line
-//   (0xa8f..0xb4f). Never returns. The frame's strings are not destroyed:
-//   only the original's unwinding would free them (known difference of the
-//   throwers, see framework/win32_exceptions.cpp).
+// The handler of the lobby server's messages (Dirk\Lobby.cpp): one virtual function per message id. The class itself
+// handles none of them: each is an assertion that throws the lobby's data error.
 
 #include "game/framework/win32_exceptions.h"
 #include "game/net/lobby_invalid_message.h"
@@ -37,7 +19,6 @@
 #include <utility>
 #include <vector>
 
-// Our replacements called here.
 namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
@@ -56,25 +37,20 @@ namespace {}  // namespace
 // ASSERT(false) at Dirk\Lobby.cpp `line`: throws the lobby's data error.
 [[noreturn]] void LobbyAssertFalse(std::int32_t line) { LobbyAssertFailed(texts::kFalse, line); }
 
-// Purpose (each): A lobby message the client doesn't expect: the base
-// handler class's slot for it is an assertion that throws a data error
-// (the lobby session then reports the error and closes).
+// A lobby message the client doesn't expect: an assertion that throws (the lobby session then reports the error and
+// closes).
 #define S3RE_LOBBY_UNHANDLED(slot, line)                                                                        \
     void lobby::CLMMessageHandler::slot(lobby::SocketAddress* /*sender*/, framework::CLMGeneric* /*message*/) { \
         LobbyAssertFalse(line);                                                                                 \
     }
 
-// Purpose: The base handler's answer to a closed connection: an assertion
-// that throws, as for the messages. (The slot's third argument is unused and
-// the function never returns.)
+// The same for a closed connection.
 void lobby::CLMMessageHandler::OnConnectionClosed(lobby::SocketAddress* /*player*/, std::uint32_t /*lost*/,
                                                   std::uint32_t /*kind*/) {
     LobbyAssertFalse(0xa8f);
 }
 
-// The filters accept everything (the hooked 0x5eec30 / 0x5eec40 are in
-// lobby_handler_constant_slots.cpp), and a timeout request is ignored
-// (0x45c380).
+// The filters accept everything, and a timeout request is ignored.
 std::uint32_t lobby::CLMMessageHandler::FilterMessageBegin(framework::CLMMessageBlock* /*block*/) { return 1; }
 std::uint32_t lobby::CLMMessageHandler::FilterMessage(framework::CLMMessageBlock* /*block*/,
                                                       framework::CLMGeneric* /*message*/) {
@@ -155,9 +131,7 @@ S3RE_METHOD(0x005f3790, lobby::CLMMessageHandler::OnMessage28);
 S3RE_METHOD(0x005f39c0, lobby::CLMMessageHandler::OnMessage31);
 // clang-format on
 
-// Purpose: Hands a message from the lobby server to the handler for its
-// id (the lobby client's handler class overrides them); ids the class
-// doesn't know go to the base class's dispatcher.
+// Hands a message from the lobby server to the handler for its id; an unknown id is an invalid message.
 void lobby::CLMMessageHandler::Dispatch(framework::CLMMessageBlock* block, framework::CLMGeneric* message) {
     lobby::SocketAddress* const sender = block->GetAddress();
     const std::uint32_t id = static_cast<std::uint8_t>(message->GetId());

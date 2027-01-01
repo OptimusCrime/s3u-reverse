@@ -1,20 +1,4 @@
-// Menus::priv::CLMGameDescription, the lobby message that describes a game
-// on offer (Dirk\LobbyManager.cpp; lobbydialogs-r15). A Lobby::CLMGeneric
-// (Dirk\protocol.cpp) with its own vtable 0x65718c:
-//   CLMGameDescription(name, a, b, c) (0x004504e0): thiscall ret 0x10:
-//     CLMGeneric(id 0) (0x601e80), the vtable, then AppendDword a, b,
-//     c & 0xff (a byte argument), AppendString name; an exception while
-//     appending destroys the CLMGeneric on the way out (as in
-//     lobby_messages.cpp). EAX = this.
-//   CLMGameDescription(data, size) (0x00450560): thiscall ret 8:
-//     CLMGeneric(data, size, 0) (0x601ef0), the vtable. EAX = this.
-//   GetName(result) (0x00450590, lobbydialogs-r16): thiscall ret 4, hidden
-//     result string: a local string read by CLMGeneric::ReadString
-//     (0x602af0) at cursor 12 (behind the three dwords), *result a copy
-//    , the local destroyed (erase, free).
-//     The same code as the protocol text getters (lobby_message_fields.cpp,
-//     e.g. CLMChatMessage2::GetText 0x5e2b50). EAX = result.
-// (Argument names a, b, c: what the lobby manager passes is not yet known.)
+// The lobby message that describes a game on offer (Dirk\LobbyManager.cpp).
 
 #include "game/net/lobby_game_description.h"
 #include "game/call.h"
@@ -38,9 +22,7 @@ void AppendString(framework::CLMGeneric* self, const std::string* text) { (self)
 
 }  // namespace
 
-// Purpose: Builds the lobby message describing a game on offer (its name
-// and three values), probably sent when a game is announced in the lobby.
-// Purpose: Rebuilds a received game description message from its bytes.
+// Builds the message from the game's name and three values, probably when a game is announced in the lobby.
 lobby::CLMGameDescription::CLMGameDescription(const std::string* name, std::uint32_t a, std::uint32_t b,
                                               std::uint32_t c)
     : CLMGeneric(kGameDescriptionId) {
@@ -52,8 +34,7 @@ lobby::CLMGameDescription::CLMGameDescription(const std::string* name, std::uint
 
 lobby::CLMGameDescription::CLMGameDescription(const void* data, std::uint32_t size) : CLMGeneric(data, size, 0) {}
 
-// Purpose: Reads the name of the game a received game description message
-// describes.
+// Reads the name of the game a received game description message describes.
 std::string CLMGameDescription_GetName(s3re::game::framework::CLMGeneric* self) {
     std::int32_t cursor = kNameCursor;
     return self->ReadString(&cursor);

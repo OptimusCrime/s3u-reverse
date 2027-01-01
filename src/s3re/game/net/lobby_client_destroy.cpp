@@ -1,15 +1,4 @@
-// LobbyClient::CLobbyClient::~CLobbyClient (0x005dca40; Dirk\lobbyclient.cpp;
-// the layout in lobby_client_construct.cpp). thiscall, no arguments.
-//   The vtable 0x65d284; with a session (+4): Logout (0x5dd380), then, if
-//   the session is still set, its deleting destructor (vtable slot 1, flag
-//   1). The strings from +0xa0 down: +0xa0 and +0x90 erased (0x407b10 (0,
-//   npos)) and freed by _Tidy(true) (0x402170); +0x80 and +0x6c erased and
-//   freed inline. The vectors from +0x40 down, each after storing its bare
-//   base's vtable: +0x40 (0x65d28c, ~ 0x5deb60), +0x24 (0x65d1d8, ~
-//   0x5dff70), +8 (0x65d28c, ~ 0x5deb60). Then ~Win32::CObject (0x610330),
-//   which leaves EAX alone: EAX is the last vector destructor's.
-// Unwinding (0x64bb3e): the remaining members on a throw (none of these
-// calls throws in practice); ours destroys the vectors.
+// The lobby client's destructor (Dirk\lobbyclient.cpp).
 
 #include "game/framework/virtuals.h"
 #include "game/framework/thread_layout.h"
@@ -27,8 +16,7 @@ namespace s3re::game {
 
 S3RE_METHOD(0x005dca40, lobby::LobbyClient::~LobbyClient);
 
-// Purpose: tears the lobby client down: logs out and deletes the session,
-// then frees its texts and lists.
+// Tears the lobby client down: logs out and deletes the session, then frees its texts and lists.
 lobby::LobbyClient::~LobbyClient() noexcept(false) {
     if (session != nullptr) {
         Logout();

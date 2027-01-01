@@ -1,6 +1,4 @@
-// CLobbySession's handlers of the lobby server's messages about groups,
-// texts and the logon (Dirk\lobbyclient.cpp), and the two CGroup members
-// that show and hide a group inside another (0x005db880, 0x005dbb60).
+// The lobby server's messages about groups, texts and the logon (Dirk\lobbyclient.cpp).
 
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -139,8 +137,7 @@ void AssertAnswerAwaited(const LobbySession* session, std::int32_t line) {
 
 S3RE_METHOD(0x005db880, lobby::Group::AddVisibleGroup);
 
-// Purpose: adds a group to this group's sorted list of visible groups
-// (asserting that it isn't there yet).
+// Adds a group to this group's sorted list of visible groups (asserting that it isn't there yet).
 void lobby::Group::AddVisibleGroup(lobby::Group* group) {
     if (groups.Contains(*group)) {
         FailWithSyncError(texts::kNotVisibleGroup, kNotVisibleLine);
@@ -148,9 +145,8 @@ void lobby::Group::AddVisibleGroup(lobby::Group* group) {
     groups.Insert(*group);
 }
 
-// Purpose: receives the lobby server's answer to a text-message request
-// (GetTextMessage): when it is the text asked for, keeps its text and
-// arguments for GetTextMessage to hand out.
+// Receives the lobby server's answer to a text-message request (GetTextMessage): when it is the text asked for, keeps
+// its text and arguments for GetTextMessage to hand out.
 void lobby::LobbySession::OnMessage21(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kTextLine);
@@ -162,8 +158,7 @@ void lobby::LobbySession::OnMessage21(lobby::SocketAddress* sender, framework::C
     session->textArguments = Lobby_CLMTextList_GetTextList(message);
 }
 
-// Purpose: probably the lobby server's numbers (players, games, ...) for the
-// groups that show them (flag bit 7).
+// Probably the lobby server's numbers (players, games, ...) for the groups that show them (flag bit 7).
 void lobby::LobbySession::OnMessage27(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kServerNumbersLine);
@@ -176,8 +171,7 @@ void lobby::LobbySession::OnMessage27(lobby::SocketAddress* sender, framework::C
     }
 }
 
-// Purpose: the ids of a group's texts: stored in the session's copy of that
-// group.
+// The ids of a group's texts: stored in the session's copy of that group.
 void lobby::LobbySession::OnMessage20(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kGroupTextIdsLine);
@@ -185,8 +179,7 @@ void lobby::LobbySession::OnMessage20(lobby::SocketAddress* sender, framework::C
     group->text_ids = Lobby_CLMIdList_GetIds(message);
 }
 
-// Purpose: probably the lobby server's image list of a group: stored in
-// the session's copy of that group.
+// Probably the lobby server's image list of a group: stored in the session's copy of that group.
 void lobby::LobbySession::OnMessage28(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kGroupImagesLine);
@@ -194,20 +187,17 @@ void lobby::LobbySession::OnMessage28(lobby::SocketAddress* sender, framework::C
     group->images = Lobby_CLMImageList_GetImageList(message);
 }
 
-// Purpose: probably the lobby server's update of a group: every group that
-// shows it among its visible groups gets the new data.
+// Probably the lobby server's update of a group: every group that shows it among its visible groups gets the new data.
 void lobby::LobbySession::OnMessage25(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     HandleUpdateGroup(SessionOf(this), sender, message, kUpdateGroup);
 }
 
-// Purpose: the same for the message's second form (message 33), whose group
-// entry has flags and a league.
+// The same for the message's second form (message 33), whose group entry has flags and a league.
 void lobby::LobbySession::OnMessage33(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     HandleUpdateGroup(SessionOf(this), sender, message, kUpdateGroup2);
 }
 
-// Purpose: the lobby server's new player counts of a group: applied in
-// every group that shows it among its visible groups.
+// The lobby server's new player counts of a group: applied in every group that shows it among its visible groups.
 void lobby::LobbySession::OnMessage26(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kPlayerCountsLine);
@@ -218,8 +208,7 @@ void lobby::LobbySession::OnMessage26(lobby::SocketAddress* sender, framework::C
     }
 }
 
-// Purpose: the lobby server removed a group from another group: the parent
-// group (in the session's list) forgets it.
+// The lobby server removed a group from another group: the parent group (in the session's list) forgets it.
 void lobby::LobbySession::OnMessage16(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kRemoveGroupLine);
@@ -230,8 +219,7 @@ void lobby::LobbySession::OnMessage16(lobby::SocketAddress* sender, framework::C
     DebugLog(texts::kLogRemoveGroupFromGroup, parent, child);
 }
 
-// Purpose: the list of lobby servers GetLobbyServer asked for: stores them
-// and updates the protocol's players.
+// The list of lobby servers GetLobbyServer asked for: stores them and updates the protocol's players.
 void lobby::LobbySession::OnMessage06(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kServerListLine);
@@ -246,8 +234,8 @@ void lobby::LobbySession::OnMessage06(lobby::SocketAddress* sender, framework::C
     session->server = nullptr;
 }
 
-// Purpose: the index server's answer to GetPatchInfos: stores its lists,
-// makes the sender the session's server and updates the protocol's players.
+// The index server's answer to GetPatchInfos: stores its lists, makes the sender the session's server and updates the
+// protocol's players.
 void lobby::LobbySession::OnMessage18(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     if (session->indexServer == 0) {
@@ -274,8 +262,7 @@ void lobby::LobbySession::OnMessage18(lobby::SocketAddress* sender, framework::C
     }
 }
 
-// Purpose: the lobby server's chat response: each of its texts becomes a
-// chat message for the session (and is logged).
+// The lobby server's chat response: each of its texts becomes a chat message for the session (and is logged).
 void lobby::LobbySession::OnMessage35(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kChatResponseLine);

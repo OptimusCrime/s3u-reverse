@@ -1,31 +1,4 @@
-// Lobby::priv::CPlayerProtocol::ReceivedAcknowledge (0x006051d0,
-// Dirk\protocol.cpp; was Lobby_sub_6051d0; r19-part7; our name): (msgid)
-// ret 4, on a CPlayerProtocol: the other side acknowledged message block
-// msgid. EAX: callers ignore it.
-//
-// The acknowledged ids: msgid == +0x198 + 1 (the next one in sequence):
-// +0x198 = msgid, then while the sorted dword vector +0x140 (length +0x154)
-// is not empty and its first entry (IndexCheck(0) 0x428ee0) is +0x198 + 1:
-// the entry is removed (RemoveAt(IndexCheck(0)) 0x60b1e0; the vector cannot
-// be empty there) and +0x198 += 1. msgid above +0x198 + 1: unless the vector
-// holds it already (slot 3 (&msgid, 0, &index), skipped when empty; found:
-// return at once) it is inserted sorted (slot 3 (&msgid, 3, &index) unless
-// empty, insertAt(index, &msgid) 0x428d10). msgid below: return at once.
-// Then: state +0x278 2 and msgid 1: state 3. The block must be in the
-// dictionary of unacknowledged blocks +0x20 (a WCValSkipListDict<uint,
-// CLMMessageBlock>; key slot +0x78 = msgid, base_find 0x60bab0): else
-// CheckFailedFormatted("vNonAckMessages.contains (msgid)", 1291, "Ungültige
-// ID %i", msgid). Then the statistics, each dictionary access a find-or-
-// insert (the key into the dictionary's +0x78, base_find, else base_insert
-// 0x60bbe0; the value just before the node, or null when the insert fails):
-// sends = the resend counter dictionary +0xc0's value (a dword at node - 4);
-// +0x294 += GetSize(the block at node - 0x24 of +0x20) 0x601550 * sends;
-// +0x288 += +0xc0's value; +0x28c += 1; +0x290 = max(+0x290, *0x60a7a0(
-// +0xc0, &msgid)) (signed, read twice); then msgid is removed from +0xc0 and
-// +0x20 (0x609c10).
-// The failed check's strings leak in ours (as in the other protocol checks,
-// known_differences.md); the original's unwinding destroys them (FuncInfo
-// 0x68cf88). The library's empty error-hook call (0x59f200) is left out.
+// A sent block was acknowledged (Dirk\protocol.cpp).
 
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -51,7 +24,7 @@ constexpr std::int32_t kStateOpen = 3;
 constexpr std::uint32_t kOpeningMessageId = 1;
 constexpr std::int32_t kLineContains = 1291;
 
-// The ids acknowledged so far; false: msgid was acknowledged before.
+// Notes the id; false: msgid was acknowledged before.
 bool RecordAcknowledged(PlayerProtocol* p, std::uint32_t* msgid) {
     lobby_protocol::IdVector* const ids = &p->acknowledgedAhead;
     if (*msgid == p->acknowledgedInOrder + 1) {
@@ -74,9 +47,8 @@ bool RecordAcknowledged(PlayerProtocol* p, std::uint32_t* msgid) {
 
 }  // namespace
 
-// Purpose: Handles the acknowledgement of a sent message block: advances
-// the in-sequence acknowledgement counter, adds the block's sends and bytes
-// to the statistics and forgets the block.
+// Advances the in-sequence acknowledgement counter, adds the block's sends and bytes to the statistics and forgets the
+// block.
 void lobby_protocol::PlayerProtocol::ReceivedAcknowledge(std::uint32_t msgid) {
     PlayerProtocol* const p = this;
     if (!RecordAcknowledged(p, &msgid)) {

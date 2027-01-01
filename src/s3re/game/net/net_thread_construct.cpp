@@ -1,25 +1,4 @@
-// CNetThread::CNetThread (0x0046a0d0; Dirk\Net.cpp, netb-r17): thiscall ()
-// -> this. CNetThread fields: net/net_thread_layout.h (only partly typed;
-// the constructor's fields are listed here by offset).
-//
-//   CNetThreadBase() 0x46a000; bytes +0x88..+0x8a = 0, +0x8c..+0x98 = 0,
-//   +0x9c = -1, +0xa0 = 0, byte +0xa4 = 0, +0xa8 = -1; the waitable bag at
-//   +0xac: CObject() 0x610320, its list (+0xb0) WCPtrListBase(0, 0)
-//   0x4639e0, vtables (list 0x657344, bag 0x65733c, list 0x65732c), +0xb4 =
-//   0x7f; the execute-type dictionary +0xc8: WCSkipNonTempBase(3, 8, 0)
-//   0x60b9f0, vtable 0x6575f4, its vector +0x144 (10, 5) 0x4728a0, vtable
-//   0x6575d8; three vectors (10, 5): +0x160 (0x468330, vtable 0x6575c4),
-//   +0x17c (0x4727a0, vtable 0x6575c4), +0x198 (0x462c70, vtable 0x6575ac);
-//   +0x1b4 (0x4727a0, vtable 0x657598); byte +0x1d0 = 0, +0x224 = 1, +0x234
-//   = 0, byte +0x23c = 0, +0x308 = 30000, byte +0x30c = 0, +0x310 = 0;
-//   +0xe70 = timeGetTime(), +0xe74 = 0; the vtables 0x657568 (+0) and
-//   0x65755c (+4); the vectors' +4 (+0xcc, +0x164, +0x19c, +0x1b8; not
-//   +0x180) = 0x6f; +0x1d4..+0x223 (20 dwords) = 0; bytes +0x89 / +0x8a =
-//   the -record / -play options (0x7a800a / 0x7a800b); with either: +0x94
-//   = new (0x80) CEventFile 0x49da20 (none: ThrowOutOfMemory("lpEventFile",
-//   Net.cpp, 244)); +0x37c = 500; per player (20): +0x380, +0x3d0, +0x420
-//   and +0xdd0 (dwords) = 0, the 30 dwords at +0x470 + 0x78 * player = -1;
-//   SetTimesFromPing 0x46f100; +0x234 = timeGetTime() - +0x230. EAX: this.
+// The in-game network thread's constructor (Dirk\Net.cpp).
 
 #include "game/framework/thread_layout.h"
 #include "game/net/event_file_layout.h"
@@ -51,8 +30,8 @@ std::uint32_t Now() { return Milliseconds(); }
 
 S3RE_METHOD(0x0046a0d0, net::NetThread::NetThread);
 
-// Purpose: builds the network thread object (the lockstep command queues,
-// the per-player timing tables and, with -record / -play, the event file).
+// Builds the network thread object (the lockstep command queues, the per-player timing tables and, with -record /
+// -play, the event file).
 net::NetThread::NetThread() {
     debug_log = 0;
     recording = 0;

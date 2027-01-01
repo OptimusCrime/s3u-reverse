@@ -1,23 +1,4 @@
-// CNetThread::CheckPlayersOverdue (0x0046bd40, Dirk\Net.cpp; was
-// Net_sub_46bd40; r18-part3). thiscall () -> bool (AL); called twice by
-// CNetThread::SendStepMessages 0x46b270. Name provisional.
-//
-//   A local WCValSortedVector<int> (0x4376b0(10, 5), vtable 0x655a0c).
-//   With the byte +0xa4: the local assigned from
-//   GameSettings::SortedPlayerIdsOfType1 0x434cd0 (a temporary; the inlined
-//   operator=: resize(0) 0x429a00 and on success a positive length set to 0,
-//   DwordVector_Assign 0x463ab0; the temporary destroyed: vtable 0x6559f8,
-//   ~WCBareVectorBase<int> 0x414590). For each index i < length
-//   (IndexCheck 0x428ee0): id = data[i]; when the byte +0x23d[id] is set
-//   and id != +0x9c and now (+0x378) - +0x268[id] >= 5000 (unsigned): the
-//   result is set. (The ids are read again through an inlined bounds check
-//   whose out-of-range paths cannot run: i < length.) Then (int)(now -
-//   +0xe70 - 30000) >= 0 sets it too.
-//   Without +0xa4: with the byte +0x30c, (int)(now - +0x310) >= 5000; else
-//   now - +0x268[+0xa8] >= 5000 (unsigned) sets the result.
-//   Finally: (int)(now - +0xe70) <= 5000 clears it; else a set result
-//   stores now in +0xe70. The local destroyed (vtable 0x6559f8, 0x414590).
-//   EAX: the result in AL, the upper bytes from 0x414590 (compared as AL).
+// Players who have not been heard from (Dirk\Net.cpp).
 
 #include "containers/vector.h"
 #include "game/call.h"
@@ -45,9 +26,8 @@ using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 
 S3RE_METHOD(0x0046bd40, net::NetThread::CheckPlayersOverdue);
 
-// Purpose: Probably decides whether some player has not been heard from
-// for five seconds (at most once every five seconds), so the net thread can
-// react to a stalled game.
+// Probably decides whether some player has not been heard from for five seconds (at most once every five seconds), so
+// the net thread can react to a stalled game.
 std::uint32_t net::NetThread::CheckPlayersOverdue() {
     containers::SortedVector<int> ids;
     bool overdue = false;
@@ -82,7 +62,7 @@ std::uint32_t net::NetThread::CheckPlayersOverdue() {
     } else if (overdue) {
         last_overdue = at;
     }
-    return overdue ? 1 : 0;  // (AL; the callers test only that)
+    return overdue ? 1 : 0;
 }
 
 }  // namespace s3re::game

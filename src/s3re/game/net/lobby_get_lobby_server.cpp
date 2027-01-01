@@ -1,4 +1,4 @@
-// CLobbySession::GetLobbyServer (0x005c5730, Dirk\lobbyclient.cpp).
+// The list of lobby servers (Dirk\lobbyclient.cpp).
 
 #include "game/framework/critical_section.h"
 #include "game/framework/framework_layout.h"
@@ -21,9 +21,7 @@ constexpr std::uint32_t kErrorNoServer = 30;  // CLobbyClientError's code
 
 S3RE_METHOD(0x005c5730, lobby::LobbySession::GetLobbyServer);
 
-// Purpose: the list of lobby servers: asks the lobby server list for it
-// once, and returns the servers when its answer is there (an error when
-// it named none).
+// Asks the lobby server list once, and returns the servers when its answer is there (an error when it named none).
 lobby::LobbyServerVector lobby::LobbySession::GetLobbyServer() {
     lobby::LobbyServerVector list;
     if (connectionLost != 0) {

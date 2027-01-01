@@ -1,109 +1,6 @@
-// Lobby protocol messages (Dirk\protocol.cpp): the reading and writing
-// members of Lobby::CLMGeneric, the small message classes derived from it,
-// and Lobby::CLMMessageBlock (a block of messages waiting to be sent). The
-// byte buffer itself (Lobby::CMemoryBlock) and CLMGeneric's constructor
-// from an id, SetHeader, Equal and destructor are in lobby_memory_block.cpp.
-// All thiscall; names are ours where the RTTI has none.
-//
-// A message is a CLMGeneric (vtable at +0, its bytes as a CMemoryBlock at
-// +4). The bytes start with a four-byte header: the message id (byte 0), a
-// zero byte, and the message size including the header (word at +2); the
-// payload follows. A failed check throws Lobby's CDataError with the check's
-// text, the file "E:\Siedler3\Dirk\protocol.cpp" and the line
-// (protocol::CheckFailed, below).
-//
-// Lobby::CMemoryBlock::CheckedAt (0x00600f10): (index) ret 4: if index >=
-//   used: DebugLog("LOB: Data access error! ...", index, used), then
-//   (checked again) CheckFailed("iIndex < iUsed", 127). EAX = data + index.
-// CLMGeneric::GetHeader (0x00602ff0): (dword* out) ret 4: if the block holds
-//   fewer than 4 bytes: CheckFailedFormatted("data.Length () >= 4", 601,
-//   "PROT: Die Nachricht umfaßt nicht mindestens den Header. %i", size). The
-//   four bytes are read with CheckedAt(0..3); *out = them. EAX = out.
-// CLMGeneric::GetSize (0x006021b0): () checks the block holds 4 bytes
-//   (CheckFailed line 432) and the header's size word is at least 4 (line
-//   433), then EAX = the size word, zero-extended (GetHeader is called twice
-//   when the checks pass).
-// CLMGeneric::GetId (0x006021a0): () AL = byte 0 of GetHeader. The upper
-//   bytes of EAX are those of the address of the original's stack temporary
-//   (every caller reads AL only).
-// CLMGeneric::GetData (0x00602580): () checks the block holds 4 bytes (line
-//   439); EAX = the block (this + 4).
-// CLMGeneric::Write (0x006027f0): (const void* p, n) ret 8: the header's
-//   size word grows by n (16 bits, wrapping) through SetHeader, then the n
-//   bytes are appended. EAX = AppendBytes's (0).
-// CLMGeneric::WriteString (0x00602830): (const string* s) ret 4: Write of
-//   the text with its terminating zero (the empty buffer 0x6553a0 when the
-//   string has none). EAX = Write's.
-// CLMGeneric::Read (0x00602850): (void* out, n, int* offset) ret 0Ch: pos =
-//   4 + *offset (4 without offset); signed check GetSize() >= pos + n (line
-//   503); n bytes from CheckedAt(GetData(), pos) to out; *offset += n.
-//   EAX = n.
-// CLMGeneric::ReadDword (0x00602e20): (int* offset) ret 4: Read of 4 bytes
-//   (into the original's argument slot). EAX = the dword.
-// CLMGeneric::ReadString (0x00602af0): (string* result, int* offset) ret 8:
-//   the zero-terminated text at pos (as Read) into a local string through a
-//   temporary (the empty text when the pointer is null: dead), unsigned check
-//   GetSize() >= pos + length + 1 (line 521), *offset += length + 1, *result
-//   = the local,
-//   then the local is erased (a shared buffer gets copied first, as erase
-//   does) and freed. EAX = result.
-// CLMGeneric::CLMGeneric(data, size, maxSize) (0x00601ef0): ret 0Ch: an
-//   empty CMemoryBlock at +4, vtable 0x65d52c. With data: size 0 means the
-//   size word of data's header, which must be at most maxSize (signed;
-//   CheckFailedFormatted("iDatasize <= iMaxSize", 411, "Ungültige Länge der
-//   Nachricht %i %i", size, maxSize)); then the size bytes are appended
-//   (nothing for 0). EAX = this.
-// CLMGeneric::CLMGeneric() (0x00601e40), its scalar deleting destructor
-//   (0x00601e60).
-// CLMMessageId::CLMMessageId(id) (0x006032b0): CLMGeneric(2), vtable
-//   0x65d534, Write(&id, 4). CLMMessageId::GetMessageId (0x00603310):
-//   check GetSize() - 4 == 4 (line 654), EAX = the dword at CheckedAt(
-//   GetData(), 4).
-// CLMAcknowledgeMessages() (0x00603560): CLMGeneric(0), vtable 0x65d53c.
-// CLMMinMissingAcknowledge(v) (0x00603880): CLMGeneric(1), vtable 0x65d544,
-//   Write(&v, 4) unless v is 0.
-// CLMGeneric::WriteDword (0x006038e0): (v) Write(&v, 4), EAX = Write's.
-// CLMGeneric::GetDwordPayload (0x006038f0): GetMessageId with the check
-//   "GetSize () == sizeof (MsgHeader) + sizeof (unsigned int)" (line 735).
-// CLMCloseConnection() (0x00603b40): CLMGeneric(3), vtable 0x65d54c.
-// CLMOpenConnection(v) (0x00603b60): CLMGeneric(255), vtable 0x65d554,
-//   WriteDword(v). CLMAdjustConnectionTimeout(v) (0x00603bc0): the same
-//   with id 254 and vtable 0x65d55c.
-//
-// CLMMessageBlock (vtable 0x65d4fc, layout in framework_layout.h):
-// CLMMessageBlock(key, messageId) (0x00601370): ret 8: an empty block,
-//   key, the three resend fields 0, vtable; AppendMessageId(messageId) unless
-//   it is 0. EAX = this.
-// CLMMessageBlock(key, p, n) (0x00601400): ret 0Ch: the same with the n
-//   bytes at p as its contents. EAX = this.
-// ~CLMMessageBlock (0x006014b0): vtable, Clear, ~CMemoryBlock (EAX = its 0);
-//   the scalar deleting destructor (0x006013e0).
-// CLMMessageBlock::operator= (0x00601510): (other) ret 4: unless the same
-//   object: Clear, the bytes (CMemoryBlock::operator=) and the four fields.
-//   EAX = this.
-// GetResendAt (0x006017a0): (dword* out) *out = +0x1c, EAX = out.
-// SetSent (0x006017b0): (time) +0x18 = +0x1c = time, EAX = time.
-// ScheduleResend (0x006017c0): (now) +0x1c = now + delay[resends] (table
-//   0x65d498); resends + 1 unless it is above 3 (signed). EAX = resends.
-// AppendMessage (0x006017f0): (const CLMGeneric* msg) the message's bytes
-//   (GetData) are appended. EAX = Append's.
-// AppendMessageId (0x00601d10): (id) a CLMMessageId(id) is appended and
-//   destroyed. EAX = ~CLMGeneric's.
-// FirstMessageId (0x00601d70): () the first message of the block (a
-//   CLMGeneric built from CheckedAt(0) with the header's size, at most the
-//   block's size, assigned into a default-constructed one); EAX = its
-//   GetMessageId if its id is 2 (a CLMMessageId), else 0.
-// Clear (0x00601e20): FreeBlock, the four fields 0, EAX = 0.
-// Lobby_sub_603ef0 (0x00603ef0): an unidentified record's reset: +0, +4,
-//   +0x14, +0x18 = 0, EAX = this.
-//
-// Known difference: a failed check throws from inside the function; the
-// original's exception frame destroys its temporaries (a ReadString's local
-// string, the base object of a half-built message) while the exception
-// unwinds, ours leak them. That only happens on the way to the lobby's error
-// report (same convention as Lobby_ThrowDataError). The check's own two
-// strings are freed as the original's unwinding does (since r21-part4: the
-// receive loop 0x6075b0 catches the CDataError and goes on).
+// Lobby protocol messages (Dirk\protocol.cpp): a message's reading and writing members, the small message classes, and
+// blocks of messages waiting to be sent. A message starts with a four-byte header: the message id (byte 0), a zero byte
+// and the size including the header (word at +2); the payload follows. A failed check throws the lobby's data error.
 
 #include "game/framework/framework_helpers.h"
 #include "game/framework/win32_exceptions.h"
@@ -128,10 +25,7 @@
 #include <string>
 #include <vector>
 
-// The functions called here.
-namespace s3re::game {
-// 0x600e00
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 namespace s3re::game::framework {
 struct CMemoryBlock;
 }  // namespace s3re::game::framework
@@ -168,15 +62,9 @@ constexpr std::int32_t kLineGetHeader = 601;
 constexpr std::int32_t kLineMessageIdSize = 654;
 constexpr std::int32_t kLineDwordPayloadSize = 735;
 
-// Game functions called through their S3.EXE addresses.
-
-// --- the game's std::string members ----------------------------------------
-
 }  // namespace
 
-// ---------------------------------------------------------------------------
-// The checks
-// ---------------------------------------------------------------------------
+// --- The checks
 
 namespace protocol {
 
@@ -236,8 +124,8 @@ constexpr std::uint32_t IdNumber(MessageId id) { return static_cast<std::uint32_
 
 S3RE_METHOD(0x00600f10, framework::CMemoryBlock::CheckedAt);
 
-// Purpose: The address of byte `index` of a protocol buffer, with a check
-// that it lies inside the used bytes (reading a received message).
+// The address of byte `index` of a protocol buffer, with a check that it lies inside the used bytes (reading a received
+// message).
 std::uint8_t* framework::CMemoryBlock::CheckedAt(std::uint32_t index) {
     CMemoryBlock* const block = this;
     if (index >= block->used) {
@@ -253,7 +141,7 @@ std::uint8_t* framework::CMemoryBlock::CheckedAt(std::uint32_t index) {
 
 S3RE_METHOD(0x00602ff0, framework::CLMGeneric::GetHeader);
 
-// Purpose: Reads a protocol message's header dword (its id and size).
+// Reads a protocol message's header dword (its id and size).
 std::uint32_t* framework::CLMGeneric::GetHeader(std::uint32_t* out) {
     framework::CMemoryBlock* block = &this->block;
     if (BlockSize(block) < kHeaderBytes) {
@@ -270,8 +158,7 @@ std::uint32_t* framework::CLMGeneric::GetHeader(std::uint32_t* out) {
 
 S3RE_METHOD(0x006021b0, framework::CLMGeneric::GetSize);
 
-// Purpose: The size of a protocol message from its header (header
-// included), with checks that it has a valid header.
+// The size of a protocol message from its header (header included), with checks that it has a valid header.
 std::uint32_t framework::CLMGeneric::GetSize() {
     if (BlockSize(&block) < kHeaderBytes) {
         protocol::CheckFailed(texts::kDataLengthAtLeast4, kLineSizeHasHeader);
@@ -284,14 +171,12 @@ std::uint32_t framework::CLMGeneric::GetSize() {
 
 S3RE_METHOD(0x006021a0, framework::CLMGeneric::GetId);
 
-// Purpose: The id of a protocol message (which kind of message it is).
-std::uint32_t framework::CLMGeneric::GetId() {
-    return Header(this) & 0xFF;  // AL only (see the file header)
-}
+// The id of a protocol message (which kind of message it is).
+std::uint32_t framework::CLMGeneric::GetId() { return Header(this) & 0xFF; }
 
 S3RE_METHOD(0x00602580, framework::CLMGeneric::GetData);
 
-// Purpose: The bytes of a protocol message, checked to hold a header.
+// The bytes of a protocol message, checked to hold a header.
 CMemoryBlock* framework::CLMGeneric::GetData() {
     CMemoryBlock* const block = &this->block;
     if (BlockSize(block) < kHeaderBytes) {
@@ -302,8 +187,7 @@ CMemoryBlock* framework::CLMGeneric::GetData() {
 
 S3RE_METHOD(0x006027f0, framework::CLMGeneric::Write);
 
-// Purpose: Appends n bytes to a protocol message's payload and adds them to
-// the size in its header.
+// Appends n bytes to a protocol message's payload and adds them to the size in its header.
 std::uint32_t framework::CLMGeneric::Write(const void* p, std::uint32_t n) {
     const std::uint32_t header = Header(this);
     const auto size = static_cast<std::uint16_t>((header >> 16) + n);
@@ -313,7 +197,7 @@ std::uint32_t framework::CLMGeneric::Write(const void* p, std::uint32_t n) {
 
 S3RE_METHOD(0x00602830, framework::CLMGeneric::WriteString);
 
-// Purpose: Appends a text with its terminating zero to a protocol message.
+// Appends a text with its terminating zero to a protocol message.
 std::uint32_t framework::CLMGeneric::WriteString(const std::string* s) {
     const char* text = s->c_str();
     return Write(text, static_cast<std::uint32_t>(s->size() + 1));
@@ -321,8 +205,8 @@ std::uint32_t framework::CLMGeneric::WriteString(const std::string* s) {
 
 S3RE_METHOD(0x00602850, framework::CLMGeneric::Read);
 
-// Purpose: Reads n bytes of a protocol message's payload at *offset (0
-// without one) and advances the offset (parsing a received message).
+// Reads n bytes of a protocol message's payload at *offset (0 without one) and advances the offset (parsing a received
+// message).
 std::uint32_t framework::CLMGeneric::Read(void* out, std::uint32_t n, std::int32_t* offset) {
     const std::uint32_t pos = ReadPos(offset);
     if (static_cast<std::int32_t>(MessageSize(this)) < static_cast<std::int32_t>(pos + n)) {
@@ -337,17 +221,16 @@ std::uint32_t framework::CLMGeneric::Read(void* out, std::uint32_t n, std::int32
 
 S3RE_METHOD(0x00602e20, framework::CLMGeneric::ReadDword);
 
-// Purpose: Reads a dword of a protocol message's payload at *offset.
+// Reads a dword of a protocol message's payload at *offset.
 std::uint32_t framework::CLMGeneric::ReadDword(std::int32_t* offset) {
-    std::uint32_t value = 0;  // (the original reads into its argument slot)
+    std::uint32_t value = 0;
     Read(&value, sizeof(value), offset);
     return value;
 }
 
 S3RE_METHOD(0x00602af0, framework::CLMGeneric::ReadString);
 
-// Purpose: Reads a zero-terminated text of a protocol message's payload at
-// *offset into a string.
+// Reads a zero-terminated text of a protocol message's payload at *offset into a string.
 std::string framework::CLMGeneric::ReadString(std::int32_t* offset) {
     const std::uint32_t pos = ReadPos(offset);
     const std::string text(MessageAs<char>(CheckedAt(Data(this), pos)));
@@ -365,9 +248,7 @@ std::string framework::CLMGeneric::ReadString(std::int32_t* offset) {
 
 S3RE_METHOD(0x00601ef0, framework::CLMGeneric::CLMGeneric);
 
-// Purpose: Constructor of a protocol message from received bytes (size 0:
-// take the size from their header, which may not exceed maxSize).
-// Purpose: Default constructor of a protocol message (no bytes yet).
+// A protocol message from received bytes (size 0: take the size from their header, which may not exceed maxSize).
 framework::CLMGeneric::CLMGeneric(const void* data, std::uint32_t size, std::int32_t maxSize) {
     Lobby_CMemoryBlock_Construct(&block);
     if (data != nullptr) {
@@ -394,15 +275,14 @@ framework::CLMGeneric::CLMGeneric() { Lobby_CMemoryBlock_Construct(&block); }
 
 S3RE_METHOD(0x006032b0, lobby::CLMMessageId::CLMMessageId);
 
-// Purpose: Constructor of the protocol message that carries a message
-// number (id 2).
+// Constructor of the protocol message that carries a message number (id 2).
 lobby::CLMMessageId::CLMMessageId(std::uint32_t id) : CLMGeneric(IdNumber(MessageId::MessageId)) {
     Write(&id, sizeof(id));
 }
 
 namespace {
 
-// 0x603310 / 0x6038f0: the dword payload of a message that holds exactly one.
+// The payload of a message that holds exactly one dword.
 std::uint32_t DwordPayload(framework::CLMGeneric* self, const GameText& check, std::int32_t line) {
     if (MessageSize(self) - kHeaderBytes != sizeof(std::uint32_t)) {
         protocol::CheckFailed(check, line);
@@ -416,21 +296,21 @@ std::uint32_t DwordPayload(framework::CLMGeneric* self, const GameText& check, s
 
 S3RE_FUNCTION(0x00603310, Lobby_CLMMessageId_GetMessageId);
 
-// Purpose: The message number a CLMMessageId carries.
+// The message number a CLMMessageId carries.
 std::uint32_t Lobby_CLMMessageId_GetMessageId(s3re::game::framework::CLMGeneric* self) {
     return DwordPayload(self, texts::kMessageIdPayloadSize, kLineMessageIdSize);
 }
 
 S3RE_METHOD(0x00603560, lobby::CLMAcknowledgeMessages::CLMAcknowledgeMessages);
 
-// Purpose: Constructor of the protocol message that acknowledges received
-// messages (id 0; the numbers are written by the caller).
+// Constructor of the protocol message that acknowledges received messages (id 0; the numbers are written by the
+// caller).
 lobby::CLMAcknowledgeMessages::CLMAcknowledgeMessages() : CLMGeneric(IdNumber(MessageId::AcknowledgeMessages)) {}
 
 S3RE_METHOD(0x00603880, lobby::CLMMinMissingAcknowledge::CLMMinMissingAcknowledge);
 
-// Purpose: Constructor of the protocol message that names the lowest
-// message number still missing an acknowledgement (id 1; no payload for 0).
+// Constructor of the protocol message that names the lowest message number still missing an acknowledgement (id 1; no
+// payload for 0).
 lobby::CLMMinMissingAcknowledge::CLMMinMissingAcknowledge(std::uint32_t value)
     : CLMGeneric(IdNumber(MessageId::MinMissingAcknowledge)) {
     if (value != 0) {
@@ -440,35 +320,32 @@ lobby::CLMMinMissingAcknowledge::CLMMinMissingAcknowledge(std::uint32_t value)
 
 S3RE_METHOD(0x006038e0, framework::CLMGeneric::WriteDword);
 
-// Purpose: Appends a dword to a protocol message's payload.
+// Appends a dword to a protocol message's payload.
 std::uint32_t framework::CLMGeneric::WriteDword(std::uint32_t value) { return Write(&value, sizeof(value)); }
 
 S3RE_METHOD(0x006038f0, framework::CLMGeneric::GetDwordPayload);
 
-// Purpose: The dword payload of a protocol message that holds exactly one
-// (e.g. a CLMMinMissingAcknowledge's or CLMOpenConnection's value).
+// The dword payload of a protocol message that holds exactly one (e.g. a CLMMinMissingAcknowledge's or
+// CLMOpenConnection's value).
 std::uint32_t framework::CLMGeneric::GetDwordPayload() {
     return DwordPayload(this, texts::kDwordPayloadSize, kLineDwordPayloadSize);
 }
 
 S3RE_METHOD(0x00603b40, lobby::CLMCloseConnection::CLMCloseConnection);
 
-// Purpose: Constructor of the protocol message that closes a connection
-// (id 3).
+// Constructor of the protocol message that closes a connection (id 3).
 lobby::CLMCloseConnection::CLMCloseConnection() : CLMGeneric(IdNumber(MessageId::CloseConnection)) {}
 
 S3RE_METHOD(0x00603b60, lobby::CLMOpenConnection::CLMOpenConnection);
 
-// Purpose: Constructor of the protocol message that opens a connection
-// (id 255, with a dword).
+// Constructor of the protocol message that opens a connection (id 255, with a dword).
 lobby::CLMOpenConnection::CLMOpenConnection(std::uint32_t value) : CLMGeneric(IdNumber(MessageId::OpenConnection)) {
     WriteDword(value);
 }
 
 S3RE_METHOD(0x00603bc0, lobby::CLMAdjustConnectionTimeout::CLMAdjustConnectionTimeout);
 
-// Purpose: Constructor of the protocol message that changes a connection's
-// timeout (id 254, with the new value).
+// Constructor of the protocol message that changes a connection's timeout (id 254, with the new value).
 lobby::CLMAdjustConnectionTimeout::CLMAdjustConnectionTimeout(std::uint32_t value)
     : CLMGeneric(IdNumber(MessageId::AdjustConnectionTimeout)) {
     WriteDword(value);
@@ -478,10 +355,8 @@ lobby::CLMAdjustConnectionTimeout::CLMAdjustConnectionTimeout(std::uint32_t valu
 
 S3RE_METHOD(0x00601370, framework::CLMMessageBlock::CLMMessageBlock);
 
-// Purpose: Constructor of a block of protocol messages from their bytes
-// (probably a received block).
-// Purpose: Constructor of a block of protocol messages to send, starting
-// with a message number unless it is 0.
+// A block of protocol messages to send, starting with a message number unless it is 0, or a received one from its
+// bytes.
 framework::CLMMessageBlock::CLMMessageBlock(lobby::SocketAddress* key_, std::uint32_t messageId) {
     Lobby_CMemoryBlock_Construct(&block);
     key = key_;
@@ -506,13 +381,12 @@ framework::CLMMessageBlock::CLMMessageBlock(lobby::SocketAddress* key_, const vo
 
 S3RE_METHOD(0x006014b0, framework::CLMMessageBlock::~CLMMessageBlock);
 
-// Purpose: Destructor of a block of protocol messages.
+// Destructor of a block of protocol messages.
 framework::CLMMessageBlock::~CLMMessageBlock() noexcept(false) { Clear(); }
 
 S3RE_METHOD(0x00601510, framework::CLMMessageBlock::Assign);
 
-// Purpose: Assignment of a block of protocol messages (bytes and resend
-// state).
+// Assignment of a block of protocol messages (bytes and resend state).
 s3re::game::framework::CLMMessageBlock* framework::CLMMessageBlock::Assign(
     const s3re::game::framework::CLMMessageBlock* other) {
     if (this != other) {
@@ -530,7 +404,7 @@ s3re::game::framework::CLMMessageBlock* framework::CLMMessageBlock::Assign(
 
 S3RE_METHOD(0x006017b0, framework::CLMMessageBlock::SetSent);
 
-// Purpose: Stamps a block of protocol messages with the time it was sent.
+// Stamps a block of protocol messages with the time it was sent.
 void framework::CLMMessageBlock::SetSent(std::uint32_t time) {
     firstSent = time;
     resendAt = time;
@@ -538,7 +412,7 @@ void framework::CLMMessageBlock::SetSent(std::uint32_t time) {
 
 S3RE_METHOD(0x006017f0, framework::CLMMessageBlock::AppendMessage);
 
-// Purpose: Appends a protocol message to a block of messages to send.
+// Appends a protocol message to a block of messages to send.
 void framework::CLMMessageBlock::AppendMessage(const void* message) {
     CMemoryBlock* const bytes = Data(static_cast<CLMGeneric*>(const_cast<void*>(message)));
     block.Append(bytes);
@@ -546,8 +420,7 @@ void framework::CLMMessageBlock::AppendMessage(const void* message) {
 
 S3RE_METHOD(0x00601d10, framework::CLMMessageBlock::AppendMessageId);
 
-// Purpose: Appends a message number message (CLMMessageId) to a block of
-// messages to send.
+// Appends a message number message (CLMMessageId) to a block of messages to send.
 void framework::CLMMessageBlock::AppendMessageId(std::uint32_t id) {
     lobby::CLMMessageId message(id);
     AppendMessage(&message);
@@ -555,8 +428,7 @@ void framework::CLMMessageBlock::AppendMessageId(std::uint32_t id) {
 
 S3RE_METHOD(0x00601d70, framework::CLMMessageBlock::FirstMessageId);
 
-// Purpose: The message number at the start of a block of protocol messages
-// (0 if the block doesn't start with one).
+// The message number at the start of a block of protocol messages (0 if the block doesn't start with one).
 std::uint32_t framework::CLMMessageBlock::FirstMessageId() {
     framework::CLMGeneric first;
     framework::CMemoryBlock* bytes = &block;
@@ -572,8 +444,7 @@ std::uint32_t framework::CLMMessageBlock::FirstMessageId() {
 
 S3RE_METHOD(0x00601e20, framework::CLMMessageBlock::Clear);
 
-// Purpose: Empties a block of protocol messages and resets its resend
-// state.
+// Empties a block of protocol messages and resets its resend state.
 std::uint32_t framework::CLMMessageBlock::Clear() {
     CLMMessageBlock* const block = this;
     Lobby_FreeBlock_601250(&block->block);
@@ -586,9 +457,7 @@ std::uint32_t framework::CLMMessageBlock::Clear() {
 
 S3RE_FUNCTION(0x00603ef0, Lobby_ResetRecord_603ef0);
 
-// Purpose: Resets four fields of a record that both the lobby protocol and a
-// player's protocol state hold (its meaning is not known; their
-// constructors call this).
+// Resets four fields of the record both protocol classes hold (its meaning is not known).
 lobby_protocol::ProtocolRecord* Lobby_ResetRecord_603ef0(lobby_protocol::ProtocolRecord* self) {
     self->unk00[0] = 0;
     self->unk00[1] = 0;

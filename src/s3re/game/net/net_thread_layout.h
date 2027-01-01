@@ -1,9 +1,6 @@
 #pragma once
 
-// CNetThread (Dirk\Net.cpp; the in-game lockstep thread, base
-// CNetThreadBase, its handle part at +4; 0x1278 bytes or more): the fields
-// our code uses (net_small.cpp, net_thread_step.cpp). Moved out of
-// net_small.cpp in wip/net-r15.
+// The in-game network thread: the lockstep of a multiplayer game (Dirk\Net.cpp).
 
 #include "containers/dictionary.h"
 #include "containers/vector.h"
@@ -36,96 +33,91 @@ using RequestVector = containers::PointerVector<CRequestType>;
 using AnnounceVector = containers::SortedPointerVector<CAnnounceType>;
 using AcknowledgeVector = containers::PointerVector<CAcknowledgeType>;
 
-// CNetThreadBase's own fields (net_thread_base.cpp; in this header so that
-// the derived threads' constructors can declare its constructor).
+// What the two in-game network threads have in common (net_thread_base.cpp).
 struct NetThreadBase : framework::CGameThread {
     NetThreadBase();                            // 0x46a000
-    ~NetThreadBase() noexcept(false) override;  // 0x46a050; the handle part's slot 0: 0x46a020
-    void OnStart() override;                    // slot 4: 0x46a090; CNetBounceThread's own, 0x46f6a0, only calls it
+    ~NetThreadBase() noexcept(false) override;  // 0x46a050
+    void OnStart() override;                    // 0x46a090; CNetBounceThread's own, 0x46f6a0, only calls it
 
-    NetSession* session;                       // +0x44 the net session (CConsoleThread +0x9c)
-    s3re::game::MessageQueue* to_net_queue;    // +0x48 logic -> net messages
-    s3re::game::MessageQueue* from_net_queue;  // +0x4c net -> logic messages
-    std::uint32_t game_counter;                // +0x50 CConsoleThread +0xb8
+    NetSession* session;                       // the net session (CConsoleThread +0x9c)
+    s3re::game::MessageQueue* to_net_queue;    // logic -> net messages
+    s3re::game::MessageQueue* from_net_queue;  // net -> logic messages
+    std::uint32_t game_counter;                // CConsoleThread +0xb8
 };
 
-// CNetThreadBase: +0x44 the session, +0x48 logic -> net messages (+0x24
-// the queue's count), +0x4c net -> logic messages, +0x50 the game counter.
 struct NetThread : NetThreadBase {
     NetThread();                            // 0x46a0d0
-    ~NetThread() noexcept(false) override;  // 0x46a3c0; the handle part's slot 0: 0x46a390
-    void OnStart() override;                // slot 4: 0x46a710
-    void OnExit() override;                 // slot 6: 0x46ab00
-    void Step() override;                   // slot 9: 0x46ab50
+    ~NetThread() noexcept(false) override;  // 0x46a3c0
+    void OnStart() override;                // 0x46a710
+    void OnExit() override;                 // 0x46ab00
+    void Step() override;                   // 0x46ab50
 
-    std::uint32_t packets_received;  // +0x54 packets accepted from players
-    std::uint32_t bytes_received;    // +0x58 their bytes
-    std::uint32_t bytes_sent;        // +0x5c
-    std::uint32_t bad_packets;       // +0x60 packets with a wrong CRC
-    std::uint32_t bundles_sent;      // +0x64
-    std::uint32_t requests;          // +0x68 counters of messages, for the debug log
-    std::uint32_t announces;         // +0x6c
-    std::uint32_t acknowledges;      // +0x70
-    std::uint32_t duplicates;        // +0x74
-    std::uint32_t misses;            // +0x78
-    std::uint32_t unmatched;         // +0x7c
-    std::uint32_t late_ticks;        // +0x80
-    std::uint32_t tick_count;        // +0x84
-    std::uint8_t debug_log;          // +0x88 network debug logging on
-    std::uint8_t recording;          // +0x89 the game's -record option
-    std::uint8_t playing;            // +0x8a the game's -play option
+    std::uint32_t packets_received;  // packets accepted from players
+    std::uint32_t bytes_received;    // their bytes
+    std::uint32_t bytes_sent;
+    std::uint32_t bad_packets;  // packets with a wrong CRC
+    std::uint32_t bundles_sent;
+    std::uint32_t requests;  // counters of messages, for the debug log
+    std::uint32_t announces;
+    std::uint32_t acknowledges;
+    std::uint32_t duplicates;
+    std::uint32_t misses;
+    std::uint32_t unmatched;
+    std::uint32_t late_ticks;
+    std::uint32_t tick_count;
+    std::uint8_t debug_log;  // network debug logging on
+    std::uint8_t recording;  // the game's -record option
+    std::uint8_t playing;    // the game's -play option
     std::uint8_t unk08b;
-    std::uint32_t play_last_step;           // +0x8c -play: the event file's header value (its last step)
-    std::uint32_t play_next_step;           // +0x90 -play: the ExecuteStep of the last packet played
-    CEventFile* event_file;                 // +0x94 the CEventFile
-    framework::CLocalPlayer* local_player;  // +0x98 (a CGameLocalPlayer)
-    std::uint32_t local_index;              // +0x9c the local player's index in the per-player arrays
-    // +0xa0 the host's player record (OnNetNewHost; Step transfers when it or is_host
+    std::uint32_t play_last_step;           // -play: the event file's header value (its last step)
+    std::uint32_t play_next_step;           // -play: the ExecuteStep of the last packet played
+    CEventFile* event_file;                 // the CEventFile
+    framework::CLocalPlayer* local_player;  // (a CGameLocalPlayer)
+    std::uint32_t local_index;              // the local player's index in the per-player arrays
+    // the host's player record
     framework::CPlayer* host_player;
-    //       is set)
-    std::uint8_t is_host;  // +0xa4 we are the host (the log's "time server"): requests are handled locally,
-                           //       PostStatus sends 0 / 0 (was status_zero)
+    std::uint8_t is_host;  // we are the host (the log's "time server"): requests are handled locally,
     std::uint8_t unk0a5[3];
-    std::uint32_t host_index;       // +0xa8 the host's index (-1: none); PostStatus reports it (was status_player)
-    framework::CWaitableBag waits;  // +0xac what Step waits for
-    containers::Dictionary<std::uint32_t, ExecuteTypes> execute_types;  // +0xc8 the commands per ExecuteStep
-    RequestVector outgoing;                // +0x160 CRequestType*: requests to send, our announces not seen back yet
-    RequestVector requests_sorted;         // +0x17c
-    AnnounceVector pending;                // +0x198 sent, not yet acknowledged by everyone
-    AcknowledgeVector acknowledge_vector;  // +0x1b4
-    std::uint8_t sequence;                 // +0x1d0 of the requests we send (OnLogicRequest counts it up)
+    std::uint32_t host_index;       // the host's index (-1: none); PostStatus reports it
+    framework::CWaitableBag waits;  // what Step waits for
+    containers::Dictionary<std::uint32_t, ExecuteTypes> execute_types;  // the commands per ExecuteStep
+    RequestVector outgoing;  // CRequestType*: requests to send, our announces not seen back yet
+    RequestVector requests_sorted;
+    AnnounceVector pending;  // sent, not yet acknowledged by everyone
+    AcknowledgeVector acknowledge_vector;
+    std::uint8_t sequence;  // of the requests we send (OnLogicRequest counts it up)
     std::uint8_t unk1d1[3];
-    std::uint32_t player_steps[kNetPlayers];  // +0x1d4 each player's current step (net)
-    std::uint32_t last_step;                  // +0x224 the last ExecuteStep
-    std::int32_t ping_steps228;               // +0x228 clamp(2.4 * ping, 500, 6500) / 68 (SetTimesFromPing 0x46f100)
-    std::int32_t ping_steps22c;               // +0x22c clamp(2.5 * ping, 500, 7000) / 68 (SetTimesFromPing)
-    std::int32_t transfer_interval;           // +0x230 Step: after this many ms the step counts as changed
-    std::uint32_t last_transfer;              // +0x234 Step: when it last transferred (ms)
-    std::int32_t transfer_min;                // +0x238 Step: the shortest time between two transfers (ms)
-    std::uint8_t step_changed;                // +0x23c the combined step changed
-    std::uint8_t player_active[kNetPlayers];  // +0x23d per player: packets accepted from it
-    std::uint8_t player_marks[kNetPlayers];   // +0x251 per player (MarkPlayerAndUpdate); packets then ignored
+    std::uint32_t player_steps[kNetPlayers];  // each player's current step (net)
+    std::uint32_t last_step;                  // the last ExecuteStep
+    std::int32_t ping_steps228;               // clamp(2.4 * ping, 500, 6500) / 68 (SetTimesFromPing 0x46f100)
+    std::int32_t ping_steps22c;               // clamp(2.5 * ping, 500, 7000) / 68 (SetTimesFromPing)
+    std::int32_t transfer_interval;           // Step: after this many ms the step counts as changed
+    std::uint32_t last_transfer;              // Step: when it last transferred (ms)
+    std::int32_t transfer_min;                // Step: the shortest time between two transfers (ms)
+    std::uint8_t step_changed;                // the combined step changed
+    std::uint8_t player_active[kNetPlayers];  // per player: packets accepted from it
+    std::uint8_t player_marks[kNetPlayers];   // per player (MarkPlayerAndUpdate); packets then ignored
     std::uint8_t unk265[0x268 - 0x265];
-    std::uint32_t player_times[kNetPlayers];   // +0x268 per player: when its last packet came (PostStatus: now - it)
-    std::uint32_t player_misses[kNetPlayers];  // +0x2b8 per player: zeroed by every packet from it
-    std::uint32_t silence_timeout;  // +0x308 ms, by GameSettings::ValueC8 (probably when a player counts as silent)
-    std::uint8_t ttp_refused;       // +0x30c (log: "CurrentStep due to TTP not accepted")
+    std::uint32_t player_times[kNetPlayers];   // per player: when its last packet came (PostStatus: now - it)
+    std::uint32_t player_misses[kNetPlayers];  // per player: zeroed by every packet from it
+    std::uint32_t silence_timeout;             // ms, by GameSettings::ValueC8 (probably when a player counts as silent)
+    std::uint8_t ttp_refused;                  // (log: "CurrentStep due to TTP not accepted")
     std::uint8_t unk30d[0x310 - 0x30d];
-    std::uint32_t new_host_time;                     // +0x310 OnNetNewHost: `now` when the host changed
-    std::uint32_t max_execute_to[kNetPlayers];       // +0x314 per player: the step it may execute to (MaxExecuteTo)
-    std::uint8_t max_execute_received[kNetPlayers];  // +0x364 per player: a MaxExecuteTo came
-    std::uint32_t now;                               // +0x378 the current time (ms; timeGetTime at each Step)
-    std::uint32_t ping;  // +0x37c the measured ping time (ms; CNetThread::OnPingTimeReceived 0x46ec90)
-    // +0x380 per player: the average ping (OnPingTimeReceived 0x46ec90 writes it, PostStatus reports it; was status_steps)
+    std::uint32_t new_host_time;                     // OnNetNewHost: `now` when the host changed
+    std::uint32_t max_execute_to[kNetPlayers];       // per player: the step it may execute to (MaxExecuteTo)
+    std::uint8_t max_execute_received[kNetPlayers];  // per player: a MaxExecuteTo came
+    std::uint32_t now;                               // the current time (ms; timeGetTime at each Step)
+    std::uint32_t ping;  // the measured ping time (ms; CNetThread::OnPingTimeReceived 0x46ec90)
+    // per player: the average ping
     std::uint32_t average_ping[kNetPlayers];
-    std::uint32_t ping_sum[kNetPlayers];          // +0x3d0 of the ring (OnPingTimeReceived)
-    std::uint32_t ping_next[kNetPlayers];         // +0x420 the ring's next place
-    std::uint32_t ping_ring[kNetPlayers][30];     // +0x470 per player: the last ping times
-    std::uint32_t ping_count[kNetPlayers];        // +0xdd0 how many there are
-    std::uint32_t bad_packet_times[kNetPlayers];  // +0xe20 per player: when a bad packet was last reported
-    std::uint32_t last_overdue;                   // +0xe70 CheckPlayersOverdue: when it last reported; set at the start
-    std::uint32_t last_status;                    // +0xe74 when PostStatus last posted
-    std::uint32_t crc_table[256];                 // +0xe78
+    std::uint32_t ping_sum[kNetPlayers];          // of the ring (OnPingTimeReceived)
+    std::uint32_t ping_next[kNetPlayers];         // the ring's next place
+    std::uint32_t ping_ring[kNetPlayers][30];     // per player: the last ping times
+    std::uint32_t ping_count[kNetPlayers];        // how many there are
+    std::uint32_t bad_packet_times[kNetPlayers];  // per player: when a bad packet was last reported
+    std::uint32_t last_overdue;                   // CheckPlayersOverdue: when it last reported; set at the start
+    std::uint32_t last_status;                    // when PostStatus last posted
+    std::uint32_t crc_table[256];
 
     void BroadcastCorrectExecuteTo();
     void BundleNetDataClient(std::uint32_t arg1, const PingInfoMessage* arg2);
@@ -157,27 +149,24 @@ struct NetThread : NetThreadBase {
     std::uint32_t MinActivePlayerStep();
 };
 
-// Net messages as the CNetThread members that take them read them (in
-// this header so that their callers can declare those members):
-// CorrectExecuteTo 0x46d820 (net_thread_correct_execute.cpp), SendToPlayerMask
-// 0x46c6e0 (net_thread_send_mask.cpp), OnLogicCurrentStep 0x46c170
-// (net_thread_tick_message.cpp).
+// --- The messages the thread's members take
+//
 // A player's "max execute to" message.
 struct MaxExecuteToMessage {
     std::uint8_t header[4];
-    std::uint32_t execute_to;  // +0x04
-    std::uint32_t step;        // +0x08
+    std::uint32_t execute_to;
+    std::uint32_t step;
 };
 struct ExecuteToMessage {
     std::uint8_t header[4];
     std::uint32_t step;  // +4
 };
-// "I am the new host" (OnNetNewHost 0x46d6a0, which doesn't read it).
+// "I am the new host".
 struct NewHostMessage {
     std::uint8_t header[4];
     std::uint32_t step;  // +4 the sender's last step
 };
-// A player's "current step" message (OnNetCurrentStep 0x46d610 reads +4).
+// A player's "current step" message.
 struct CurrentStepMessage {
     std::uint8_t header[4];
     std::uint32_t step;  // +4 the player's step
@@ -195,16 +184,15 @@ struct TickMessage {
     std::uint8_t unk3;
     std::uint32_t value;
 };
-// The ping information (FillPingInfo 0x46bfe0 writes it, PostStatus
-// 0x46db40 passes it on to the logic).
+// The ping information (FillPingInfo writes it, PostStatus passes it on to the logic).
 struct PingTimes {
     std::uint16_t average_ping;
     std::uint16_t silence;  // ms since the player's last packet
 };
 struct PingInfoMessage {
     std::uint8_t header[4];
-    PingTimes host;                  // +0x04 the host's (0 / 0 from the host itself)
-    PingTimes players[kNetPlayers];  // +0x08 filled in by the host
+    PingTimes host;                  // the host's (0 / 0 from the host itself)
+    PingTimes players[kNetPlayers];  // filled in by the host
 };
 static_assert(sizeof(PingInfoMessage) == 0x58);
 static_assert(sizeof(MaxExecuteToMessage) == 12 && offsetof(MaxExecuteToMessage, step) == 8);

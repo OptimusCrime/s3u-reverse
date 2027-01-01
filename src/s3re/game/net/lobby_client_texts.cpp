@@ -1,12 +1,4 @@
-// LobbyClient::CLobbyClient::SetTexts (0x005dce50, was Lobby_sub_5dce50;
-// between Dirk\lobbyclient.cpp and Dirk\Lobby.cpp; the layout in
-// lobby_client_construct.cpp). thiscall (const string& a, const string& b,
-// const string& c) ret 0xC; the name is ours (its only caller is 0x43b488,
-// probably the login texts).
-//   +0x6c = a, +0x80 = b, +0x90 = c, each by an inlined operator= (assign(x,
-//   0, npos): the self-assignment erases, a whole unshared text is shared,
-//   otherwise _Grow(n, true) and a copy). EAX is what the last inlined
-//   assign left (the caller ignores it); ours is void.
+// The lobby client's login texts (Dirk\lobbyclient.cpp).
 
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"
@@ -20,8 +12,7 @@ namespace s3re::game {
 
 S3RE_METHOD(0x005dce50, lobby::LobbyClient::SetTexts);
 
-// Purpose: stores three texts in the lobby client (probably the login
-// name, password and a third login field).
+// Stores three texts in the lobby client (probably the login name, password and a third login field).
 void lobby::LobbyClient::SetTexts(const std::string* a, const std::string* b, const std::string* c) {
     logon6c = *a;
     logon80 = *b;

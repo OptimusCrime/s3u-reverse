@@ -1,4 +1,4 @@
-// CLobbySession::GetPatchInfos (0x005c50a0, Dirk\lobbyclient.cpp).
+// The question which patches exist (Dirk\lobbyclient.cpp).
 
 #include "game/framework/critical_section.h"
 #include "game/framework/framework_layout.h"
@@ -63,9 +63,8 @@ void AskServers(LobbySession* session, const lobby::GameVersion& version) {
 
 S3RE_METHOD(0x005c50a0, lobby::LobbySession::GetPatchInfos);
 
-// Purpose: asks the lobby's index servers which patches exist for this
-// version of the game (a CheckFileVersion request to every server address)
-// and, on a later call, hands back their answer.
+// Asks the lobby's index servers which patches exist for this version of the game (a CheckFileVersion request to every
+// server address) and, on a later call, hands back their answer.
 bool lobby::LobbySession::GetPatchInfos(const GameVersion& version, PatchInfos* infos) {
     if (connectionLost != 0) {
         Fail(texts::kLobbyGetPatchInfos, kErrorLost);

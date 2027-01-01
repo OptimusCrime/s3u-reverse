@@ -1,49 +1,5 @@
-// Lobby::CMemoryBlock, the growable byte buffer of the lobby/network
-// protocol (Dirk\protocol.cpp), and the members of Lobby::CLMGeneric (a
-// protocol message: a CMemoryBlock at +4 whose first dword is the header)
-// that only use it. All thiscall; names are ours where the RTTI has none.
-//
-// CMemoryBlock (0x10 bytes): +0 vtable 0x65d4f4, +4 data (operator new),
-// +8 the size last reserved (not rounded; see Reserve), +0xc used size.
-//
-// Size (0x00601270): () EAX = +0xc.
-// Reserve (0x00601280): (n) ret 4. n == 0: FreeBlock (0x601250: delete the
-//   data, +4 = +8 = +0xc = 0). Otherwise the capacity is n rounded up to 16;
-//   when that equals +8 nothing happens (sic: +8 holds the unrounded n, so
-//   only sizes that are multiples of 16 are ever skipped). New block of
-//   that capacity (null: ThrowOutOfMemory("lpNewData", "E:\Siedler3\Dirk\
-//   protocol.cpp", 0xc2)); the old data, min(n, used) bytes, is copied and
-//   freed; +4 = new block, +8 = n. The used size is not changed, even if it
-//   is now larger than n. A catch(...) logs "PROT: During Resize" and
-//   rethrows. EAX: not used by callers.
-// Append (0x00601170): (const CMemoryBlock& other) ret 4: if other's used
-//   size is not 0: Reserve(used + other.used), copy other's bytes after
-//   ours, used += other.used.
-// AppendBytes (0x006011c0): (const void* p, n) ret 8: if n: Reserve(used +
-//   n), copy, used += n. catch(...): "PROT: During Append", rethrow.
-// At (0x00600ee0): (index) ret 4: if index == used: Reserve(used + 1),
-//   used += 1. EAX = data + index.
-// Equal (0x00600ea0): (const CMemoryBlock& other) ret 4: AL = same used size
-//   and same bytes. The upper bytes of EAX are those of `this` when the
-//   sizes differ or are both 0 (the original computes in EAX = this), else 0.
-// CMemoryBlock copy constructor (0x00600e40): (other) ret 4: +4, +8, +0xc =
-//   0, vtable, Append(other). EAX = this.
-// ~CMemoryBlock (0x00600e70): vtable 0x65d4f4, then FreeBlock (EAX = 0).
-//
-// CLMGeneric (vtable 0x65d52c): +4 the message bytes (a CMemoryBlock).
-// SetHeader (0x00603270): (dword header) ret 4: if the block is empty,
-//   AppendBytes(&header, 4), else the four bytes go to positions 0..3 with
-//   At(). EAX: not used by callers.
-// CLMGeneric(id) (0x00601e80): (id) ret 4: CMemoryBlock() at +4, vtable,
-//   SetHeader(id | 0 << 8 | 4 << 16) (message id, a zero byte, the size 4 as
-//   a word). EAX = this.
-// Equal (0x006027d0): (const CLMGeneric& other) ret 4: the blocks' Equal.
-// ~CLMGeneric (0x00602190): vtable 0x65d52c, then ~CMemoryBlock of +4.
-//
-// The catch(...) blocks of Reserve and AppendBytes are a __finally here
-// that makes the same DebugLog call while the exception unwinds (the
-// original logs in the handler after the inner frames are unwound and
-// rethrows; DebugLog is silent in the release build).
+// The growable byte buffer of the lobby's protocol, and the members of a protocol message (CLMGeneric: a buffer whose
+// first dword is the header) that only use it (Dirk\protocol.cpp).
 
 #include "game/framework/framework_helpers.h"
 #include "game/framework/win32_errors.h"
@@ -77,7 +33,7 @@ void LogAndPass(const GameText& text) { DebugLog(text); }
 
 S3RE_METHOD(0x00601270, framework::CMemoryBlock::Size);
 
-// Purpose: The number of bytes in a protocol buffer.
+// The number of bytes in a protocol buffer.
 std::uint32_t framework::CMemoryBlock::Size() { return used; }
 
 namespace {
@@ -117,8 +73,7 @@ void AppendBytesBody(framework::CMemoryBlock* self, const void* p, std::uint32_t
 
 S3RE_METHOD(0x00601280, framework::CMemoryBlock::Reserve);
 
-// Purpose: Makes a protocol buffer big enough for n bytes (moving the data
-// to a new block), or frees it for 0.
+// Makes a protocol buffer big enough for n bytes (moving the data to a new block), or frees it for 0.
 std::uint32_t framework::CMemoryBlock::Reserve(std::uint32_t n) {
     try {
         ReserveBody(this, n);
@@ -131,7 +86,7 @@ std::uint32_t framework::CMemoryBlock::Reserve(std::uint32_t n) {
 
 S3RE_METHOD(0x00601170, framework::CMemoryBlock::Append);
 
-// Purpose: Appends the bytes of another protocol buffer.
+// Appends the bytes of another protocol buffer.
 void framework::CMemoryBlock::Append(const framework::CMemoryBlock* other) {
     const std::uint32_t n = other->used;
     if (n != 0) {
@@ -143,7 +98,7 @@ void framework::CMemoryBlock::Append(const framework::CMemoryBlock* other) {
 
 S3RE_METHOD(0x006011c0, framework::CMemoryBlock::AppendBytes);
 
-// Purpose: Appends n bytes to a protocol buffer (building a message).
+// Appends n bytes to a protocol buffer (building a message).
 std::uint32_t framework::CMemoryBlock::AppendBytes(const void* p, std::uint32_t n) {
     try {
         AppendBytesBody(this, p, n);
@@ -156,8 +111,7 @@ std::uint32_t framework::CMemoryBlock::AppendBytes(const void* p, std::uint32_t 
 
 S3RE_METHOD(0x00600ee0, framework::CMemoryBlock::At);
 
-// Purpose: The address of byte `index` of a protocol buffer; writing just
-// past the end grows it by one byte.
+// The address of byte `index` of a protocol buffer; writing just past the end grows it by one byte.
 std::uint8_t* framework::CMemoryBlock::At(std::uint32_t index) {
     const std::uint32_t used = this->used;
     if (index == used) {
@@ -169,14 +123,14 @@ std::uint8_t* framework::CMemoryBlock::At(std::uint32_t index) {
 
 S3RE_METHOD(0x00600ea0, framework::CMemoryBlock::operator==);
 
-// Purpose: Compares two protocol buffers byte by byte (e.g. two messages).
+// Compares two protocol buffers byte by byte (e.g. two messages).
 bool framework::CMemoryBlock::operator==(const CMemoryBlock& other) const {
     return used == other.used && (used == 0 || std::memcmp(data, other.data, used) == 0);
 }
 
 S3RE_METHOD(0x00600e40, framework::CMemoryBlock::CMemoryBlock);
 
-// Purpose: Copy constructor of a protocol buffer.
+// Copy constructor of a protocol buffer.
 framework::CMemoryBlock::CMemoryBlock(const CMemoryBlock& other) {
     data = nullptr;
     reserved = 0;
@@ -188,8 +142,7 @@ framework::CMemoryBlock::~CMemoryBlock() noexcept(false) { Lobby_FreeBlock_60125
 
 S3RE_METHOD(0x00603270, framework::CLMGeneric::SetHeader);
 
-// Purpose: Writes a protocol message's header dword (message id and size)
-// at the start of its bytes.
+// Writes a protocol message's header dword (message id and size) at the start of its bytes.
 void framework::CLMGeneric::SetHeader(std::uint32_t header) {
     framework::CMemoryBlock* block = &this->block;
     if (block->Size() == 0) {
@@ -203,8 +156,7 @@ void framework::CLMGeneric::SetHeader(std::uint32_t header) {
 
 S3RE_METHOD(0x00601e80, framework::CLMGeneric::CLMGeneric);
 
-// Purpose: Constructor of a protocol message with the given message id and
-// an empty body (header only).
+// Constructor of a protocol message with the given message id and an empty body (header only).
 framework::CLMGeneric::CLMGeneric(std::uint32_t id) {
     Lobby_CMemoryBlock_Construct(&block);
     const std::uint32_t header = (id & 0xFFu) | (4u << 16);
@@ -213,7 +165,7 @@ framework::CLMGeneric::CLMGeneric(std::uint32_t id) {
 
 S3RE_METHOD(0x006027d0, framework::CLMGeneric::operator==);
 
-// Purpose: Compares two protocol messages byte by byte.
+// Compares two protocol messages byte by byte.
 bool framework::CLMGeneric::operator==(const CLMGeneric& other) const { return block == other.block; }
 
 S3RE_METHOD(0x00602190, framework::CLMGeneric::~CLMGeneric);

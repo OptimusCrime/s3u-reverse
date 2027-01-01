@@ -1,17 +1,4 @@
-// LobbyClient::priv::CHelperThread, the lobby client's worker thread (a
-// Win32::CMessagedThread with virtual bases; the code sits in the
-// DirectX\Dsound.cpp range): its OnStart and Main overrides. Both are
-// reached through the vtordisp thunks 0x5e1650 / 0x5e1660 (slots 4 and 5
-// of the thread's vtable), so ECX points 0x18 bytes into the object; the
-// object's vbtable pointer is at ECX - 0x18.
-//
-// OnStart (0x005c44f0, was Sound_sub_5c44f0): Win32::CMessagedThread::
-//   OnStart (0x60f430) on ECX - 0xc, then Win32::CThread::SetPriority(2)
-//   (0x60e9d0) on the virtual base CThread (vbtable entry 1). EAX:
-//   SetPriority's.
-// Main (0x005c4510, was Sound_sub_5c4510): Win32::CMessageQueue::
-//   RunWithIdle (0x60d6d0) on the virtual base CMessageQueue (vbtable
-//   entry 2), as a tail jump. EAX: RunWithIdle's.
+// The start and body of the lobby client's worker thread.
 
 #include "game/framework/thread_layout.h"
 #include "game/call.h"
@@ -23,7 +10,6 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here.
 namespace s3re::game {
 
 using lobby::CHelperThread;
@@ -36,8 +22,7 @@ constexpr std::uint32_t kHelperPriority = 2;  // THREAD_PRIORITY_HIGHEST
 
 S3RE_METHOD(0x005c44f0, CHelperThread::OnStart);
 
-// Purpose: start-up of the lobby client's worker thread: the messaged
-// thread's start-up, then a high thread priority.
+// The messaged thread's start-up, then a high thread priority.
 void CHelperThread::OnStart() {
     framework::CMessagedThread::OnStart();
     SetPriority(kHelperPriority);
@@ -45,7 +30,7 @@ void CHelperThread::OnStart() {
 
 S3RE_METHOD(0x005c4510, CHelperThread::Main);
 
-// Purpose: the worker thread's body: the message loop of its queue.
+// The worker thread's body: the message loop of its queue.
 std::uint32_t CHelperThread::Main() { return RunWithIdle(); }
 
 }  // namespace s3re::game

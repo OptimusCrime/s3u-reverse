@@ -1,53 +1,4 @@
-// Lobby::CSocketAddress (Dirk\Lobby.cpp; vtable 0x65d380, base
-// Lobby::CAddress 0x65d388, Lobby::CWinsockLoader as an empty base at +4),
-// the group records built on it, and small readers/writers of lobby
-// message fields.
-//
-// CSocketAddress (0x24 bytes): +0 vtable, +4 a sockaddr_in (+4 family,
-// +6 port in network order, +8 the IPv4 address, +0xc 8 bytes zero padding),
-// +0x14 a host name (std::string; empty once resolved).
-//
-// CSocketAddress(address, port) (0x005ec9f0) ret 8: CAddress vtable,
-//   CWinsockLoader(this + 4), host name empty, CSocketAddress vtable, family AF_INET, port =
-//   htons(port), address = htonl(address) (the lobby's wrappers 0x5ec830 /
-//   0x5ec810). The padding is not written. EAX = this.
-// CSocketAddress(const sockaddr*) (0x005ecd00) ret 4: the 16 bytes copied;
-//   host name empty.
-// CSocketAddress(const CSocketAddress&) (0x005ecd50) ret 4: the 16 bytes
-//   and a copy of the host name (string(x, 0, npos) inlined; allocator: the
-//   low byte of the other object's address).
-// SetPort (0x005ecec0) (port) ret 4: +6 = htons(port).
-// GetSockAddr (0x005ed200): Resolve (0x5ed710), EAX = this + 4.
-// CopySockAddr (0x005ed1d0) (hidden result) ret 4: Resolve, the 16 bytes
-//   copied to the result; EAX = result.
-// IsEqual (0x005ed210, was vf00; slot 0) (a) ret 4: forwards to 0x5ed220(a) (thiscall).
-//
-// The group records (names ours; the lobby's group descriptions, probably):
-// CGroupInfo (0x40 bytes): a CSocketAddress, +0x24 a GUID, +0x34, +0x38,
-//   +0x3c dwords. Its constructor (0x005e2d20): CSocketAddress(0, 0), GUID
-//   = GUID_NULL (0x65c0b8), +0x34 = 0.
-// CGroupEntry (0x48 bytes): a CGroupInfo and +0x40, +0x44. Its constructor
-//   (0x005e3aa0): CGroupInfo's, then +0x40 = +0x44 = 0. Its copy
-//   constructor (0x005e3af0) (other) ret 4: CSocketAddress(other), GUID and
-//   +0x34..+0x3c copied, +0x40 = +0x44 = 0.
-//
-// Message fields (the protocol's reader 0x602e20 (this, cursor*) returns
-// the dword at the cursor (null: from the start, probably)):
-// 0x005e9b60: 0x602e20(this, null); 0x005eb160 / 0x005eb180 / 0x005eb1a0:
-//   with a cursor at 4 / 8 / 12 (the field after the header, the second,
-//   the third).
-// AppendSizedBlock (0x005e3c90) (const void* p, n) ret 8: AppendDword(n),
-//   AppendField(p, n).
-// ReadGamePlayerStatus (0x005ebf10) (hidden result) ret 4: a zeroed 0x18-byte
-//   CGamePlayerStatus (0x5ec1e0), filled by the reader 0x602850(this, &it,
-//   0x18, null) (ret 0xc), copied to the result. EAX = result.
-// CImageDescription::operator== (0x005ebfd0) (other) ret 4: the first two
-//   dwords equal -> 1, else 0.
-// CGamePlayerStatus::operator== (0x005ec200) (other) ret 4: all six dwords
-//   equal -> 1, else 0. operator< (0x005ec250) (other) ret 4: by +0
-//   (signed), ties by +4 (signed); AL is the result; on the first path the
-//   upper bytes of EAX are those of this->+0 (EAX was loaded with it), on
-//   the second they are 0.
+// The lobby's network addresses, and small readers and writers of lobby message fields (Dirk\Lobby.cpp).
 
 #include "game/net/lobby_socket_address.h"
 #include "game/net/lobby_winsock.h"
@@ -82,10 +33,7 @@ constexpr std::uint32_t kGamePlayerStatusBytes = 0x18;
 
 lobby::CAddress::CAddress() = default;
 
-// Purpose: Makes a lobby socket address from a WinSock sockaddr (e.g. the
-// sender of a received packet).
-// Purpose: Makes a lobby socket address from an IPv4 address and a port
-// (host order).
+// An address from a sockaddr (e.g. the sender of a received packet), or from an IPv4 address and a port (host order).
 lobby::SocketAddress::SocketAddress(std::uint32_t address_, std::uint32_t port_) {
     Lobby_CWinsockLoader_Construct(this);
     family = kAfInet;
@@ -104,23 +52,21 @@ lobby::SocketAddress::SocketAddress(const SocketAddress& other) : CAddress() {
     host = other.host;
 }
 
-// Purpose: The address as a WinSock sockaddr, after resolving a pending
-// host name.
+// The address as a WinSock sockaddr, after resolving a pending host name.
 void* lobby::SocketAddress::GetSockAddr() {
     Resolve();
     return &family;
 }
 
-// Purpose: A copy of the address as a WinSock sockaddr, after resolving a
-// pending host name (the lobby messages that carry an address).
+// A copy of the address as a WinSock sockaddr, after resolving a pending host name (the lobby messages that carry an
+// address).
 void* lobby::SocketAddress::CopySockAddr(void* result) {
     Resolve();
     std::memcpy(result, &family, 16);
     return result;
 }
 
-// Purpose: The socket address's virtual slot 0: tells whether two
-// addresses are the same (operator==, 0x5ed220).
+// Tells whether two addresses are the same.
 std::uint32_t lobby::SocketAddress::IsEqual(const s3re::game::lobby::SocketAddress* a) { return *this == *a; }
 
 namespace {
@@ -131,7 +77,7 @@ constexpr std::int32_t kThirdField = 12;
 
 }  // namespace
 
-// Purpose (the four readers): a dword field of a received lobby message.
+// The first four dword fields of a received lobby message.
 std::uint32_t framework::CLMGeneric::FirstDword() { return ReadDword(nullptr); }
 std::uint32_t framework::CLMGeneric::DwordAt4() {
     std::int32_t cursor = kFirstField;
@@ -146,30 +92,26 @@ std::uint32_t framework::CLMGeneric::DwordAt12() {
     return ReadDword(&cursor);
 }
 
-// Purpose: Appends a block of bytes with its size in front to a lobby
-// message.
+// Appends a block of bytes with its size in front to a lobby message.
 void Lobby_AppendSizedBlock(framework::CLMGeneric* self, const void* bytes, std::uint32_t size) {
     self->WriteDword(size);
     self->Write(bytes, size);
 }
 
-// Purpose: Reads a game player's status record (0x18 bytes) from a lobby
-// message.
+// Reads a game player's status record (0x18 bytes) from a lobby message.
 void* Lobby_ReadGamePlayerStatus(s3re::game::framework::CLMGeneric* self, void* result) {
     lobby::GamePlayerStatus status;
-    self->Read(&status, kGamePlayerStatusBytes,
-               nullptr);  // ret 0xc
+    self->Read(&status, kGamePlayerStatusBytes, nullptr);
     std::memcpy(result, &status, kGamePlayerStatusBytes);
     return result;
 }
 
-// Purpose: Compares two lobby image descriptions (their two ids).
+// Compares two lobby image descriptions (their two ids).
 bool lobby::ImageDescription::operator==(const ImageDescription& other) const {
     return id == other.id && second == other.second;
 }
 
-// Purpose: Orders lobby game-player status records (by the first value,
-// then the second; the sorted vector of statuses).
+// Orders lobby game-player status records (by the first value, then the second; the sorted vector of statuses).
 bool lobby::GamePlayerStatus::operator<(const GamePlayerStatus& other) const {
     if (player != other.player) {
         return static_cast<std::int32_t>(player) < static_cast<std::int32_t>(other.player);

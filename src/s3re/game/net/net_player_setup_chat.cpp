@@ -1,47 +1,4 @@
-// Dirk\nethelp.cpp (wip/net-r16): DirkPlayer's chat line and its
-// player data message (layout in game/ui/game_settings_layout.h; the 16-bit
-// string at +0x28 is the line being typed in the game launch dialog, the
-// Watcom vector of 16-bit keys at +0x38 holds the keys typed since they were
-// last sent). thiscall unless noted; the 16-bit strings are MSVC 6
-// std::basic_string<unsigned short>, their members called
-// through their S3.EXE addresses.
-//
-// Dirk::CPlayer::ChatLine (0x0049f620; was Net_sub_49f620): (WString*
-//   result) ret 4: result = a copy of +0x28. EAX =
-//   result.
-// WString_PlusChar (0x004a1240; was Net_sub_4a1240; operator+(const
-//   wstring&, unsigned short)): cdecl (result, left, ch): a local copy of
-//   left (allocator byte from left; assign 0x428400), _Xlen when the length
-//   is npos - 1 or more, _Grow(len + 1, 0) and on success ch and a zero
-//   appended; result = the local (assign; it shares the local's buffer),
-//   then the local's buffer released (inlined _Tidy(true)). EAX = result.
-// Dirk::CPlayer::TypeChatKey (0x0049f750; was Net_sub_49f750): (ch) ret
-//   4: 0 clears the line (assign of the text 0x7a8248) and, when the setup
-//   is attached (CSoundData::IsEnabled 0x5ff4d0 on it, the folded getter of
-//   the byte +0xc), empties the key vector (bare resize 0x463d30(0), length
-//   0) and inserts the key at 0; 8 (backspace) removes the last character
-//   when the line isn't empty (through a local: assign(line, 0, len - 1),
-//   line = local) and, attached, appends the key to the vector; any other
-//   key appends it to the line (WString_PlusChar) and, attached, to the
-//   vector. Then the line keeps its last 100 characters at most (a local
-//   substring, assigned back, released). EAX: left over,
-//   no caller reads it (0x47130d, 0x48d829 jump to code that sets EAX).
-// Dirk::CPlayer::TakeTypedKeys (0x0049f9d0; was Dirk::CPlayer::
-//   TakeVector38): (hidden result vector*) ret 4: a local copy of the key
-//   vector (WCBareVectorBase<ushort>(0) 0x462df0, copy part 0x4a1350, the
-//   grow step and the length), the member emptied (bare resize 0x463d30(0),
-//   length 0), the result built from the local the same way, the local's
-//   block freed. EAX = result.
-// Dirk::CPlayer::SendSetup (0x0049fdf0; was Net_sub_49fdf0): with a
-//   network player (+0) and attached (+0xc): a local CLMPlayerdata(flag54,
-//   value58, race6c, party70, request74, the player's DirectPlay version
-//   0x5c0f70, clan +0xb8, &textBC +0xbc) 0x49ca80, then net player->
-//   SetPlayerData(GetData()->+4 0x618250, GetSize(), 0) 0x5c0f50 and the
-//   local destroyed (~CLMGeneric 0x602190). The flag's dword carries the
-//   upper bytes of +0x70 (MSVC loaded the byte into CL after pushing ECX =
-//   +0x70); CLMPlayerdata writes only its low byte. EAX: ~CLMGeneric's;
-//   without a network player the SEH chain head read at entry, not attached
-//   that value with its low byte replaced by the flag byte (0).
+// The chat line a player types in the game launch dialog, and the message with a player's setup (Dirk\nethelp.cpp).
 
 #include "containers/vector.h"
 #include "game/net/net_session_layout.h"
@@ -71,13 +28,11 @@ S3RE_METHOD(0x0049f750, DirkPlayer::TypeChatKey);
 S3RE_METHOD(0x0049f9d0, DirkPlayer::TakeTypedKeys);
 S3RE_METHOD(0x0049fdf0, DirkPlayer::SendSetup);
 
-// Purpose: A copy of the chat line the player is typing (the game launch
-// dialog shows it in the player list and the chat cell).
+// A copy of the chat line the player is typing (the game launch dialog shows it in the player list and the chat cell).
 std::u16string DirkPlayer::ChatLine() { return wtext28; }
 
-// Purpose: A key typed into the chat line of the game launch dialog: clear,
-// backspace or a character; an attached player also collects the keys to
-// send them to the others. The line keeps its last 100 characters.
+// A key typed into the chat line of the game launch dialog: clear, backspace or a character; an attached player also
+// collects the keys to send them to the others. The line keeps its last 100 characters.
 void DirkPlayer::TypeChatKey(std::uint32_t ch) {
     const auto key = static_cast<char16_t>(ch);
     if (key == kKeyClear) {
@@ -100,16 +55,14 @@ void DirkPlayer::TypeChatKey(std::uint32_t ch) {
     }
 }
 
-// Purpose: Hands over the keys typed since the last call (to send them to
-// the other players) and empties the setup's list.
+// Hands over the keys typed since the last call (to send them to the other players) and empties the setup's list.
 containers::Vector<unsigned short> DirkPlayer::TakeTypedKeys() {
     containers::Vector<unsigned short> taken(keys);
     keys.Clear();
     return taken;
 }
 
-// Purpose: Sends the player's setup (race, party, team request, clan and
-// name) to the others as the network player's data.
+// Sends the player's setup (race, party, team request, clan and name) to the others as the network player's data.
 void DirkPlayer::SendSetup() {
     DirkPlayer* const setup = this;
     if (setup->net_player == nullptr) {

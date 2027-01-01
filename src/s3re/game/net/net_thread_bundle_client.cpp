@@ -1,23 +1,4 @@
-// CNetThread::BundleNetDataClient (0x0046b940, Dirk\Net.cpp; was
-// Net_sub_46b940; r18-part3). thiscall (unused, unused) ret 8; called by
-// CNetThread::SendStepMessages 0x46b270 on a client (with 0 and the status
-// buffer, which it never reads). Named from its DebugLog "NET:
-// BundleNetDataClient %i %i".
-//
-//   With the byte +0x30c nothing. Else a packet in a 0x9c40-byte frame
-//   buffer: a checksum dword, a message {0x20, 0, 8, 1, +0x1d4[+0x9c]} (3
-//   dwords so far); +0x64 counted up. The outgoing packets (+0x160; each
-//   object's +4 is its record; IndexCheck 0x428ee0 before each access):
-//   from index 0 while index < +0x174 and not (index >= 3 and count >=
-//   start + 125): the record's byte 3 counted up, the record (size byte +2)
-//   copied at dword `count`, count += size / 4. With the byte +0x88 and
-//   packets left over: DebugLog 0x428720(0x69cb0c, left). Then every packet
-//   of the vector +0x1b4 (length +0x1c8; each object's +0 is its record;
-//   inlined bounds checks only, their fallbacks unreachable): byte 3 counted
-//   up, copied, count += size / 4. Checksum = CNetThread::Crc32 0x46dbd0
-//   (dword 1, count - 1); +0x5c += count * 4; twice the sender object
-//   +0x98's slot 4 (+0xa0, 0, &packet, count * 4). With +0x88:
-//   DebugLog(0x69cb2c, +0x1d4[+0x9c], count * 4). EAX: unused.
+// A client's packet to the host (Dirk\Net.cpp).
 
 #include "game/net/message_bytes.h"
 #include "game/framework/local_player.h"
@@ -43,20 +24,19 @@ constexpr int kSendTimes = 2;
 
 using Member4 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
 
-// A packet: byte 2 its size, byte 3 counts how often it was sent.
-// acknowledge_vector[index]'s packet (a CAcknowledgeType's block).
+// acknowledge_vector[index]'s packet: byte 2 its size, byte 3 counts how often it was sent.
 std::uint8_t* RepeatedPacket(const net::NetThread* thread, std::uint32_t index) {
     return thread->acknowledge_vector[index]->block;
 }
-// outgoing[index]'s packet (a CRequestType's).
+// outgoing[index]'s packet.
 std::uint8_t* OutgoingPacket(net::NetThread* thread, std::uint32_t index) { return thread->outgoing[index]->packet; }
 
 }  // namespace
 
 S3RE_METHOD(0x0046b940, net::NetThread::BundleNetDataClient);
 
-// Purpose: A client's packet to the host: its current step and the packets
-// it still has to deliver or repeat, checksummed and sent twice.
+// A client's packet to the host: its current step and the packets it still has to deliver or repeat, checksummed and
+// sent twice.
 void net::NetThread::BundleNetDataClient(std::uint32_t, const net::PingInfoMessage*) {
     if (ttp_refused != 0) {
         return;
@@ -69,7 +49,7 @@ void net::NetThread::BundleNetDataClient(std::uint32_t, const net::PingInfoMessa
     std::uint32_t count = (header[2] >> 2) + 1;
     const std::uint32_t start = count;
 
-    // 0x46b9d1: the outgoing packets.
+    // the outgoing packets
     std::uint32_t index = 0;
     for (; index < outgoing.size(); ++index) {
         if (index >= kFirstPacketsAlways && count >= start + kBundleDwords) {
@@ -84,14 +64,14 @@ void net::NetThread::BundleNetDataClient(std::uint32_t, const net::PingInfoMessa
     if (debug_log != 0 && index < outgoing.size()) {
         DebugLog(texts::kNetUnsentAnnounces, outgoing.size() - index);
     }
-    // 0x46baab: the packets to repeat, all of them.
+    // the packets to repeat, all of them
     for (std::uint32_t i = 0; i < acknowledge_vector.size(); ++i) {
         ++RepeatedPacket(this, i)[3];
         const std::uint8_t* const repeated = RepeatedPacket(this, i);
         std::memcpy(packet.bytes + 4 * count, repeated, repeated[2]);
         count += RepeatedPacket(this, i)[2] >> 2;
     }
-    // 0x46bcc0: checksum and send.
+    // checksum and send
     packet.dwords[0] = Crc32(packet.bytes + 4, count - 1);
     const std::uint32_t size = count * 4;
     bytes_sent += size;

@@ -1,11 +1,8 @@
 #pragma once
 
-// CMenuSharedData (no RTTI; the name comes from the assert text
-// "lpMenuSharedData"; Dirk\MenuShared.cpp): the state the menu dialogs share
-// with the menu net thread (Menus::CNetThread keeps it at +0x44). 0x2dc
-// bytes, made by CConsoleThread::EnterMenus 0x405450 into the thread's
-// +0xa4. Every access holds the critical section at the start of
-// g_gameSettings (0x7a7a18). Field notes: re/ui_classes.md "CMenuSharedData".
+// The state the menu dialogs share with the menus' network thread (Dirk\MenuShared.cpp; the name comes from the assert
+// text "lpMenuSharedData"). Every access holds the game settings' lock. Field notes: re/ui_classes.md
+// "CMenuSharedData".
 
 #include "containers/vector.h"
 #include "game/class_types.h"
@@ -30,8 +27,7 @@ struct LobbyClient;
 
 namespace s3re::game {
 
-// The requested / current net states (+0x0c / +0x08; Menus::CNetThread::Step
-// 0x45f4c0 steps toward the request one level at a time).
+// The requested and the current net state (the thread steps toward the request one level at a time).
 enum class MenuNetState : std::int32_t {
     kNone = 0,             // offline (leave the lobby game)
     kIdle = 1,             // idle or error
@@ -53,35 +49,35 @@ struct MenuSharedData {
     void ForgetPlayers();
     void ForgetSessions();
 
-    s3re::game::framework::CEvent* net_to_event = nullptr;    // +0x000 CEvent* lpNetToEvent
-    s3re::game::framework::CEvent* net_from_event = nullptr;  // +0x004 CEvent* lpNetFromEvent
-    std::int32_t net_state = 0;                               // +0x008 written by the net thread (MenuNetState)
-    std::int32_t requested_state = 0;                         // +0x00c the dialogs' request (MenuNetState)
-    std::int32_t processing_request = -1;                     // +0x010 the request the net thread works on (-1: none)
-    std::uint8_t busy = 0;                                    // +0x014 inside a blocking network call
-    containers::Vector<std::string> connections;              // +0x018 the names of the connections there are
-    containers::SortedVector<framework::CRunningSession> sessions;        // +0x034
-    containers::SortedPointerVector<framework::CPlayer> players;          // +0x050
-    framework::NetworkError last_error = framework::NetworkError::kNone;  // +0x06c
-    std::uint8_t error_flag = 0;                                          // +0x070
-    framework::CLocalPlayer* unk074 = nullptr;                            // +0x074
-    std::uint32_t status_text = 0x90010;  // +0x078 text id (0x90010: error)  raw-ok: a text id
-    // +0x07c the connection in use: the computer whose sessions are looked for (empty: the local network); nullopt: none
+    s3re::game::framework::CEvent* net_to_event = nullptr;    // CEvent* lpNetToEvent
+    s3re::game::framework::CEvent* net_from_event = nullptr;  // CEvent* lpNetFromEvent
+    std::int32_t net_state = 0;                               // written by the net thread (MenuNetState)
+    std::int32_t requested_state = 0;                         // the dialogs' request (MenuNetState)
+    std::int32_t processing_request = -1;                     // the request the net thread works on (-1: none)
+    std::uint8_t busy = 0;                                    // inside a blocking network call
+    containers::Vector<std::string> connections;              // the names of the connections there are
+    containers::SortedVector<framework::CRunningSession> sessions;
+    containers::SortedPointerVector<framework::CPlayer> players;
+    framework::NetworkError last_error = framework::NetworkError::kNone;
+    std::uint8_t error_flag = 0;
+    framework::CLocalPlayer* unk074 = nullptr;
+    std::uint32_t status_text = 0x90010;  // text id (0x90010: error)  raw-ok: a text id
+    // the connection in use: the computer whose sessions are looked for (empty: the local network); nullopt: none
     std::optional<std::string> address;
-    std::string text_bc;                 // +0x0bc the address as last typed
-    framework::CRunningSession session;  // +0x0cc the chosen session
-    std::string game_name;               // +0x12c
-    std::string player_name;             // +0x13c the player name (logon / session; OpenSession, CreateSession)
-    std::string password;                // +0x14c the session password (was player_name, renamed wip/b1-part3)
-    std::uint8_t online = 0;             // +0x15c logged in to the lobby
-    std::uint8_t unlinked = 0;           // +0x15d the lobby game already unlinked
-    s3re::game::lobby::LobbyClient* lobby_client;      // +0x160 (constructor argument)
-    s3re::game::CLobbyManager* lobby_manager;          // +0x164 (constructor argument)
-    lobby::Group lobby_group;                          // +0x168 LobbyClient::CGroup
-    lobby::TextVector patch_servers;                   // +0x284 the FTP servers of the patch
-    lobby::TextVector patch_files;                     // +0x2a0
-    containers::Vector<std::uint32_t> patch_versions;  // +0x2bc one per file
-    std::uint32_t patch_offered = 0;                   // +0x2d8 CLobbyClient::GetPatchInfos' last result
+    std::string text_bc;                 // the address as last typed
+    framework::CRunningSession session;  // the chosen session
+    std::string game_name;
+    std::string player_name;                       // the player name (logon / session; OpenSession, CreateSession)
+    std::string password;                          // the session password
+    std::uint8_t online = 0;                       // logged in to the lobby
+    std::uint8_t unlinked = 0;                     // the lobby game already unlinked
+    s3re::game::lobby::LobbyClient* lobby_client;  // (constructor argument)
+    s3re::game::CLobbyManager* lobby_manager;      // (constructor argument)
+    lobby::Group lobby_group;                      // LobbyClient::CGroup
+    lobby::TextVector patch_servers;               // the FTP servers of the patch
+    lobby::TextVector patch_files;
+    containers::Vector<std::uint32_t> patch_versions;  // one per file
+    std::uint32_t patch_offered = 0;                   // CLobbyClient::GetPatchInfos' last result
 
     void BeginNetOperation(std::uint32_t keep);
     void ConnectToLobby();

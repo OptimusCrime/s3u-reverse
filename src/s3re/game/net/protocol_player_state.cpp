@@ -1,77 +1,4 @@
-// Members of the lobby protocol's per-player state Lobby::priv::CPlayerProtocol
-// (Dirk\protocol.cpp; session-r16): its reset, taking a received message
-// block and handing out the next block in sequence, and a check over a
-// message list. All thiscall; names are ours. Callees go through their
-// S3.EXE addresses (most are ours).
-//
-// CPlayerProtocol::Reset (0x006042e0): () the message vector at +4 resized
-//   to 0 (0x60a1d0) and its length (+0x18) 0; the skip lists +0x20 and +0xc0
-//   cleared (0x60bd80); the dword vectors +0x140, +0x15c, +0x178 resized to
-//   0 (0x429a00) and their lengths 0; +0x194, +0x198, +0x19c = 0, byte
-//   +0x1a0 = 0; the dictionary +0x1a4 cleared; +0x244 = 0; +0x248 = the time
-//   since +0x250 (a stamp of now (0x604410), Since (0x609910) of a stack
-//   copy of +0x250 (0x609900), Set (0x609c30)); +0x24c = 0; +0x254 =
-//   timeGetTime(); +0x258..+0x273 and +0x274, +0x278 (the state), +0x288,
-//   +0x290, +0x294, +0x298, +0x28c, byte +0x29c, +0x2a4 = 0; +0x2a8 = 60000
-//   (the connection timeout); +0x2a0 = rand() % 255 + 1 (the CRT's rand
-//   0x61f802). EAX = rand() / 255 (the division's quotient).
-// CPlayerProtocol::ReceiveBlock (0x00605970): (const CLMMessageBlock* block,
-//   bool flag) ret 8 -> AL: id = the block's first message id (0x601d70);
-//   the timer (SetTimer_6062f0 0x6062f0) set to timeGetTime(). id 0: 1.
-//   Closed or idle (0x604980): 0. flag: byte +0x1a0 = 1, 1. In state 1 a
-//   block whose id is not 1: 0. Otherwise, with blocks pending (+0x244):
-//   0x605a40(id) (takes the id in sequence); when that returns AL != 0 the
-//   block is inserted under id into the dictionary +0x1a4 (0x609b10) and
-//   +0x244 = max(+0x244, id); AL 0. Without: 0x605a40(id)'s EAX.
-// CPlayerProtocol::TakeNextBlock (0x00605840): (CLMMessageBlock* out) ret 4
-//   -> AL: with blocks pending (+0x244): a WCValSkipListDictIter over the
-//   dictionary +0x1a4 moved to its first node (the key at node - 0x28; none:
-//   0). When that key is not above +0x194 (unsigned): out = the iterator's
-//   value (0x60acf0 into a temporary, operator= 0x601510, the temporary
-//   destroyed 0x6014b0), AL = 1, and the out block's first message id
-//   (0x601d70) is removed from the dictionary (the key stored at dict+0x78,
-//   base_remove 0x60be20). Then +0x244 = 0 when +0x194 >= +0x244 and +0x218
-//   (dict+0x74, probably its entry count) is 0. Without pending blocks: AL 0. (Callers read AL only.)
-// CPlayerProtocol::Open (0x00604420): () Reset (0x6042e0), byte +0x29c = 1, a
-//   local CLMOpenConnection(+0x2a0) (0x603b60) appended to the message
-//   vector at +4 (its insertAt(length, message) inlined: a negative index
-//   0; a full vector grows by its step +0x1c (0: nothing appended) through
-//   the resize 0x60a1d0, the length clamped; at the end the CLMGeneric copy
-//   constructor 0x6045a0 (the address null-checked); else the last element
-//   copied one up, the ones from length - 2 down to the index assigned one
-//   up (their CMemoryBlocks, 0x600e80) and the message's block assigned at
-//   the index; length and filled + 1), the local destroyed (0x602190),
-//   state (+0x278) = 1. EAX: the destructor's.
-// CPlayerProtocol::Answer (0x006045c0): (bool accept, dword value) ret 8: only
-//   in state 0 (else EAX = the state, nothing done): Reset, byte +0x29c =
-//   accept; accepting: +0x2a4 = value, a CLMOpenConnection(+0x2a0) appended
-//   as in Open, state = 2, EAX: the message's destructor's; refusing: state
-//   = 3, EAX = Reset's with AL = accept (0).
-// CPlayerProtocol::SendAcknowledgements (0x00604e70): () a local
-//   CLMMessageBlock(+0x280, 0) (0x601370), a CLMAcknowledgeMessages
-//   (0x603560) and a CLMMinMissingAcknowledge(0) (0x603880); the block's
-//   message id +0x274 appended (0x601d10). With ids waiting (+0x18c, re-read
-//   per id): each id of the vector +0x178 (checked index, resize 0x429a00)
-//   written into the acknowledgement (0x6038e0), which is appended to the
-//   block (0x6017f0). Then +0x198 + 1 written into the other message, which
-//   is appended too; the block sent through the connection +0x284's slot 0;
-//   the three locals destroyed (0x602190, 0x602190, 0x6014b0). EAX: the
-//   block destructor's.
-// CPlayerProtocol::SendQueuedMessages (0x00604ff0): (value) ret 4: a local
-//   CLMMessageBlock(+0x280, 0); +0x274 + 1 stored and appended as its id
-//   (0x601d10); SetSent(value) (0x6017b0). For each queued message (+4,
-//   length re-read): its id read through IndexCheck 0x60a390 and GetId
-//   0x6021a0 (the result unused), then the message (the checked index
-//   inlined with the resize 0x60b1c0) appended to the block (0x6017f0).
-//   The queue resized to 0 (0x60a1d0) and its length 0; {+0x274, a copy of
-//   the block (0x601470)} inserted into the skip list +0x20 (0x60bbe0) and
-//   the copy destroyed; {+0x274, 0} inserted into the skip list +0xc0;
-//   +0x298 += 0x601550 of the block; the block destroyed (0x6014b0). EAX:
-//   the destructor's (the caller ignores it).
-// Lobby_MessagesHaveOnlyIds0And1 (0x00608080): (const WCValOrderedVector<
-//   CLMGeneric>* messages) ret 4 -> AL (`this` is not used): 1 unless a
-//   message's id (0x6021a0, read twice through the checked index
-//   0x60a390's inlined code) is neither 1 nor 0. (Callers read AL only.)
+// A lobby player's connection: opening and closing it, and the blocks received and sent (Dirk\protocol.cpp).
 
 #include "game/net/protocol_player_state.h"
 #include "game/net/protocol_players.h"
@@ -101,7 +28,6 @@
 #include <initializer_list>
 #include <vector>
 
-// Our replacements called here.
 namespace s3re::game {}  // namespace s3re::game
 namespace s3re::game {
 
@@ -109,13 +35,9 @@ namespace {
 
 using lobby_protocol::PlayerProtocol;
 
-// The protocol states (+0x278; wip/b1-part3, named from the writes and the
-// check texts "(state == iStateOpen) || (state == iStateCloseMe)"):
-// 0 idle, 1 opening (our CLMOpenConnection sent), 2 answered (an incoming
-// open answered, its acknowledgement awaited), 3 open (iStateOpen; also
-// after a refusing Answer), 4 closed by the peer (its CLMCloseConnection
-// arrived while open), 5 close me (iStateCloseMe: our Close sent while
-// open), 6 closed (both sides), 7 timed out, 8 SetClosed.
+// The protocol states: 0 idle, 1 opening (our CLMOpenConnection sent), 2 answered (an incoming open answered, its
+// acknowledgement awaited), 3 open (also after a refusing Answer), 4 closed by the peer (its CLMCloseConnection arrived
+// while open), 5 close me (our Close sent while open), 6 closed (both sides), 7 timed out, 8 SetClosed.
 constexpr std::int32_t kStateOpen = 3;          // iStateOpen; Close: 3 -> 5
 constexpr std::int32_t kStateClosedByPeer = 4;  // Close: 4 -> 6
 constexpr std::int32_t kStateCloseMe = 5;       // iStateCloseMe
@@ -152,9 +74,8 @@ S3RE_METHOD(0x00605e90, lobby_protocol::PlayerProtocol::ReceivedOpenConnection);
 S3RE_METHOD(0x00606050, lobby_protocol::PlayerProtocol::ReceivedCloseConnection);
 S3RE_FUNCTION(0x00608080, Lobby_MessagesHaveOnlyIds0And1);
 
-// Purpose: Resets a player's protocol state for a new connection: empties
-// its message lists, restarts its timers, picks a new random id and the
-// default timeout.
+// Resets a player's protocol state for a new connection: empties its message lists, restarts its timers, picks a new
+// random id and the default timeout.
 void lobby_protocol::PlayerProtocol::Reset() {
     PlayerProtocol* const p = this;
     p->sendQueue.Clear();
@@ -195,8 +116,8 @@ void lobby_protocol::PlayerProtocol::Reset() {
 
 namespace {}  // namespace
 
-// Purpose: Opens the connection to a player: resets the state and queues
-// the "open connection" message with the player's random id.
+// Opens the connection to a player: resets the state and queues the "open connection" message with the player's random
+// id.
 void lobby_protocol::PlayerProtocol::Open() {
     PlayerProtocol* const p = this;
     Reset();
@@ -206,14 +127,8 @@ void lobby_protocol::PlayerProtocol::Open() {
     p->state = kStateOpening;
 }
 
-// CPlayerProtocol::Close (0x00604790, session-r17): () only in state 3 or
-// 4: a local CLMCloseConnection (0x603b40) appended to the message vector
-// at +4 (insertAt(length) inlined as in Open), the local destroyed
-// (0x602190); then state 3 -> 5, or 4 -> 6 with the byte +0x1a0 = 0;
-// another state there (not reachable): Win32::ThrowAssertmentFailed
-// ("Invalid state", protocol.cpp, 1010). EAX: the state read last.
-// Purpose: Closes the connection to a player (probably): queues the "close
-// connection" message and moves to the matching closed state.
+// Closes the connection to a player: queues the "close connection" message and moves to the matching closed state. Only
+// an open connection, or one the peer closed, can be closed.
 std::uint32_t lobby_protocol::PlayerProtocol::Close() {
     PlayerProtocol* const p = this;
     if (p->state != kStateOpen && p->state != kStateClosedByPeer) {
@@ -233,25 +148,9 @@ std::uint32_t lobby_protocol::PlayerProtocol::Close() {
     return static_cast<std::uint32_t>(state);
 }
 
-// CPlayerProtocol::ReceivedOpenConnection (0x00605e90, session-r17):
-// (value, bool flag) ret 8. In state 1 (opening): with the flag set, state
-// 3 and +0x2a4 = value (EAX = value); without, nothing (AL = 0, the upper
-// bytes of EAX are the original's leftover SEH frame pointer: ours 0).
-// Otherwise, a value equal to +0x2a4: nothing (EAX = +0x2a4). Else the
-// connection's (+0x284) slot 5 (key +0x280, 1, 2), Reset (0x6042e0),
-// Answer(1, value) (0x6045c0), and a Lobby::priv::CReparseError is thrown
-// by pointer (ThrowInfo 0x68d148): operator new(0x18) (null: a null
-// pointer thrown), its message the string "CPlayerProtocol::
-// ReceivedOpenConnection" built through two temporaries (the strings'
-// allocator bytes are the flag's byte: the original reuses its argument
-// slot), CReparseError(message, true) 0x600a90. The message string is
-// destroyed (~string 0x401b60: erase, then _Tidy) by the original's unwinding after the throw, by ours just
-// before it (nothing else happens between). Known difference: a throwing
-// CReparseError constructor leaks the block and the string (the original's
-// EH frame frees them).
-// Purpose: The player's side of the connection reported an "open
-// connection" (probably): accepts it while opening, otherwise restarts the
-// connection and throws a reparse error so the caller starts over.
+// The peer opens the connection. While we are opening too, its value is taken when `flag` is set. Otherwise the same
+// value again means nothing; another one is a new connection: the listener is told, the state reset and answered, and
+// the received block is to be read again (CReparseError).
 void lobby_protocol::PlayerProtocol::ReceivedOpenConnection(std::uint32_t value, std::uint32_t flag) {
     PlayerProtocol* const p = this;
     const auto flagByte = static_cast<std::uint8_t>(flag);
@@ -272,15 +171,8 @@ void lobby_protocol::PlayerProtocol::ReceivedOpenConnection(std::uint32_t value,
     throw new lobby::CReparseError(texts::kReceivedOpenConnection.c_str());
 }
 
-// CPlayerProtocol::ReceivedCloseConnection (0x00606050, session-r17, our
-// name): () the state must be 3 or 5 ("(state == iStateOpen) || (state ==
-// iStateCloseMe)", line 1508: CheckFailed, never returns; so 3 is the open
-// state and 5 "close me"). State 3: CheckIdle (0x606310), state 4, the
-// connection's slot 5 (key, 0, 0) (EAX: its). State 5: the byte +0x1a0 =
-// 0, state 6 (EAX 5).
-// Purpose: The player closed the connection (probably): an open
-// connection waits for the idle check and tells the connection; one this
-// side asked to close is finished.
+// The peer closed the connection: an open one waits for the idle check and tells the listener; one this side asked to
+// close is finished.
 void lobby_protocol::PlayerProtocol::ReceivedCloseConnection() {
     PlayerProtocol* const p = this;
     if (p->state != kStateOpen && p->state != kStateCloseMe) {
@@ -299,8 +191,8 @@ void lobby_protocol::PlayerProtocol::ReceivedCloseConnection() {
     }
 }
 
-// Purpose: Answers a player's request to open a connection (probably):
-// accepting queues the "open connection" message, refusing only records it.
+// Answers a player's request to open a connection (probably): accepting queues the "open connection" message, refusing
+// only records it.
 void lobby_protocol::PlayerProtocol::Answer(std::uint32_t accept, std::uint32_t value) {
     PlayerProtocol* const p = this;
     if (p->state != kStateIdle) {
@@ -319,8 +211,7 @@ void lobby_protocol::PlayerProtocol::Answer(std::uint32_t accept, std::uint32_t 
     p->state = kStateAnswered;
 }
 
-// Purpose: Sends the player a block acknowledging the ids received
-// (probably) and naming the next id expected.
+// Sends the player a block acknowledging the ids received (probably) and naming the next id expected.
 void lobby_protocol::PlayerProtocol::SendAcknowledgements() {
     PlayerProtocol* const p = this;
     framework::CLMMessageBlock block(p->key, 0);
@@ -338,8 +229,8 @@ void lobby_protocol::PlayerProtocol::SendAcknowledgements() {
     p->connection->Send(&block);
 }
 
-// Purpose: Packs the queued messages into one numbered block, keeps the
-// block until it is acknowledged (probably) and empties the queue.
+// Packs the queued messages into one numbered block, keeps the block until it is acknowledged (probably) and empties
+// the queue.
 void lobby_protocol::PlayerProtocol::SendQueuedMessages(std::uint32_t value) {
     PlayerProtocol* const p = this;
     framework::CLMMessageBlock block(p->key, 0);
@@ -355,9 +246,8 @@ void lobby_protocol::PlayerProtocol::SendQueuedMessages(std::uint32_t value) {
     p->sentBytes += block.GetSize();
 }
 
-// Purpose: Takes a message block received from a player: answers whether
-// the caller may handle it now; blocks that arrive ahead of their turn are
-// kept in the player's dictionary.
+// Takes a message block received from a player: answers whether the caller may handle it now; blocks that arrive ahead
+// of their turn are kept in the player's dictionary.
 std::uint32_t lobby_protocol::PlayerProtocol::ReceiveBlock(s3re::game::framework::CLMMessageBlock* block,
                                                            std::uint32_t flag) {
     PlayerProtocol* const p = this;
@@ -388,15 +278,15 @@ std::uint32_t lobby_protocol::PlayerProtocol::ReceiveBlock(s3re::game::framework
     return 0;
 }
 
-// Purpose: Hands out the next held-back message block when it is the one
-// in sequence (and forgets the held-back state when none is left).
+// Hands out the next held-back message block when it is the one in sequence (and forgets the held-back state when none
+// is left).
 std::uint32_t lobby_protocol::PlayerProtocol::TakeNextBlock(s3re::game::framework::CLMMessageBlock* out) {
     PlayerProtocol* const p = this;
     std::uint8_t taken = 0;
     if (p->pendingBlocks == 0) {
         return taken;
     }
-    // (Without one the original goes on with an empty block under the key 0.)
+    // (without one: an empty block under the key 0)
     const auto first = p->blocks.begin();
     const bool none = first == p->blocks.end();
     if (p->nextReceived >= (none ? 0 : first->first)) {
@@ -410,8 +300,7 @@ std::uint32_t lobby_protocol::PlayerProtocol::TakeNextBlock(s3re::game::framewor
     return taken;
 }
 
-// Purpose: Whether every message of a list has the id 0 or 1 (probably:
-// only connection messages).
+// Whether every message of a list has the id 0 or 1 (probably: only connection messages).
 std::uint32_t Lobby_MessagesHaveOnlyIds0And1(void* /*self*/, s3re::game::lobby_protocol::MessageVector* messages) {
     for (framework::CLMGeneric& message : *messages) {
         if (const std::uint8_t id = Al(message.GetId()); id != 0 && id != 1) {

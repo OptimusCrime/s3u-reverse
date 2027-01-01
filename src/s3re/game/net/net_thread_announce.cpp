@@ -1,60 +1,5 @@
-// CNetThread::OnNetAnnounce (0x0046cbd0, Dirk\Net.cpp; s5, a passthrough
-// for --log-commands before). thiscall (packet) ret 4, EAX not read. Every
-// announce packet (type 0x12: a player's or computer player's command for
-// an ExecuteStep; layout in net_thread.cpp) passes through it: from the
-// network, from our own sends and from -play (PlayEventsFromFile 0x46b080).
-//
-//   ttp_refused (+0x30c): with debug logging (+0x88) DebugLog "NET:
-//     Announce due to TTP not accepted"; nothing else.
-//   Otherwise, with debug logging DebugLog "NET: OnNetAnnounce %i %i %i %i"
-//   (sender +4, sequence +5, ExecuteStep +6, command +1); announces (+0x6c)
-//   + 1.
-//   1. Our own packet (is_host +0xa4 clear and the sender == the local
-//      index +0x9c): a CRequestType(sender, sequence) (new 0x14, 0x49d7b0;
-//      null: ThrowOutOfMemory("lpReq", Net.cpp, 1226)) is looked up in the
-//      sent requests (+0x160, a pointer vector; its slot 3 find(&value, 1,
-//      &index) on a non-empty one). Found: the entry removed (the later
-//      pointers moved down, signed compare with length - 1; length and
-//      filled - 1); a non-null entry: the ping
-//      OnPingTimeReceived(host_index +0xa8, now +0x378 - its send time
-//      +0x10 (0x49f4d0)) 0x46ec90 and the entry appended to the
-//      acknowledged requests (+0x17c, PtrVector::insertAt(length, &entry)
-//      0x428d10). Not found or a null entry: `missed` set and the misses
-//      (+0x78) + 1. The CRequestType is deleted (its slot 0 with 1).
-//   2. The command for the logic: a block of size - 6 bytes (size: the
-//      packet's byte +2; null: ThrowOutOfMemory("exe", 1250)) with the
-//      packet's first dword, then byte 0 = 1, byte 2 = size - 8 (a byte),
-//      byte 3 = 0, and the payload (packet +12, byte 2 - 4 bytes) at +4; a
-//      CExecuteType(block, sender, sequence) (new 0xc, 0x5dc820, folded with
-//      CStatusMessage's constructor; null:
-//      ThrowOutOfMemory("temp1", 1261)).
-//   3. The step's list: the skip list +0xc8 keyed by the ExecuteStep (the
-//      key stored in +0x140; base_find 0x60bab0, else base_insert 0x60bbe0;
-//      the entry is the node - 0x1c, a WCPtrSortedVector<CExecuteType>).
-//      When it is not empty and its slot 3 find(&message, 0, &index) finds
-//      the message (a repeat): the message destroyed (~CExecuteType
-//      0x49d980) and deleted; then for our
-//      own packet DebugLog "NET: bMultiple == false" unless `missed`, for
-//      others the misses + 1; done.
-//   4. With recording (+0x89): DebugLog "NET: OnNetAnnounce: Event recorded
-//      at ExecuteStep: %u" (with debug logging) and CEventFile::WriteEvent
-//      (+0x94)(packet) 0x49ddf0.
-//   5. The message inserted into the step's list (looked up again as in 3)
-//      at the index its slot 3 find(&message, 3, &index) gives (0 for an
-//      empty list), the inlined WCValOrderedVector insert of
-//      net_thread_play_events.cpp (clamped to 0..length with the error hook
-//      0x59f200; when full, grow 0 or a failing resize 0x429a00 inserts
-//      nothing).
-//   6. The acknowledge: a block of 8 bytes (null: ThrowOutOfMemory("ack",
-//      1289)): byte 0 = 0x13, 2 = 8, 3 = 0, 4/5 the sender and sequence
-//      (1, 6, 7 not written). With is_host: OnNetAcknowledge(block,
-//      local index) 0x46d190 and the block deleted. Otherwise a
-//      NetSession pair (new 8, 0x5bd200(block, ExecuteStep); null:
-//      ThrowOutOfMemory("temp2", 1304)) appended to the outgoing list
-//      +0x1b4 (inlined insert at its length; a negative one: the error hook
-//      and 0), and step_changed (+0x23c) = 1.
-//   EH states: the new blocks of CRequestType / CExecuteType / the pair
-//   are deleted when their constructors throw (as ours).
+// The handler of net message 0x12 (Dirk\Net.cpp): every announce packet passes through it, from the network, from our
+// own sends and from -play.
 
 #include "game/framework/folded_getters.h"
 #include "game/framework/win32_errors.h"
@@ -77,12 +22,9 @@
 #include <cstring>
 #include <vector>
 
-// The functions called here.
 namespace s3re::game {}  // namespace s3re::game
 
-namespace s3re::game {
-// game/net/lobby_client_records.cpp, game/framework/framework_helpers.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -115,8 +57,7 @@ std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
     return step;
 }
 
-// 1. Our own announce came back: its sent request is answered. Returns
-// whether none was found (`missed`).
+// Our own announce came back: its sent request is answered. Returns whether none was found (`missed`).
 bool MatchSentRequest(net::NetThread* self, net::NetThread* view, const std::uint8_t* packet) {
     net::CRequestType* const request = new net::CRequestType(packet[kPacketSender], packet[kPacketSequence]);
     net::CRequestType* entry = nullptr;
@@ -133,11 +74,11 @@ bool MatchSentRequest(net::NetThread* self, net::NetThread* view, const std::uin
         missed = true;
         ++view->misses;
     }
-    delete request;  // slot 0, its scalar deleting destructor, with flags 1
+    delete request;
     return missed;
 }
 
-// 2. The block the logic executes: the packet without its network header.
+// The block the logic executes: the packet without its network header.
 std::uint8_t* NewCommandBlock(const std::uint8_t* packet) {
     auto* const block =
         static_cast<std::uint8_t*>(msvc6::GameOperatorNew(static_cast<std::uint32_t>(packet[kPacketSize]) - 6));
@@ -154,9 +95,8 @@ std::uint8_t* NewCommandBlock(const std::uint8_t* packet) {
 
 }  // namespace
 
-// Purpose: Takes an announced command (a player's, or a computer player's)
-// into the queue of its ExecuteStep, records it with -record, matches our
-// own announces with their sent requests and acknowledges the packet.
+// Takes an announced command (a player's, or a computer player's) into the queue of its ExecuteStep, records it with
+// -record, matches our own announces with their sent requests and acknowledges the packet.
 std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t* packet) {
     net::NetThread* const view = self;
     if (self->ttp_refused != 0) {

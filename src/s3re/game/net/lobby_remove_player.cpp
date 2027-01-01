@@ -1,4 +1,4 @@
-// CLobbySession::OnRemovePlayerFromGroup (0x005d6af0, Dirk\lobbyclient.cpp).
+// The lobby server removed a player from a group (Dirk\lobbyclient.cpp).
 
 #include "game/debug_log.h"
 #include "game/net/lobby_client_layout.h"
@@ -33,9 +33,8 @@ void ClosePartnerChats(LobbySession* session, std::uint32_t groupId, std::uint32
     }
 }
 
-// The original compares the chats with the group at the dropped one's place
-// after dropping it: it closes the chats of the next group (or the last
-// one), not those of the group left. Kept.
+// Original bug kept: it compares the chats with the group at the dropped one's place after dropping it, so it closes
+// the chats of the next group (or the last one), not those of the group left.
 void DropOwnGroup(LobbySession* session, std::uint32_t index) {
     session->groups.RemoveAt(static_cast<std::int32_t>(index));
     auto& chats = session->privateChats;
@@ -51,10 +50,8 @@ void DropOwnGroup(LobbySession* session, std::uint32_t index) {
 
 }  // namespace
 
-// Purpose: the lobby server removed a player from a group: the session's
-// copy of the group loses the player, private chats with that player in
-// the group are closed, and when the player is us, the group and all its
-// private chats are dropped.
+// The lobby server removed a player from a group: the session's copy of the group loses the player, private chats with
+// that player in the group are closed, and when the player is us, the group and all its private chats are dropped.
 void lobby::LobbySession::OnMessage13(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kFromServerLine);

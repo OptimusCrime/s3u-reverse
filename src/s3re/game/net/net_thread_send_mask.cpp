@@ -1,20 +1,4 @@
-// CNetThread::SendToPlayerMask (0x0046c6e0, Dirk\Net.cpp; was Net_sub_46c6e0;
-// r18-part3). thiscall (const message*) ret 4; only caller Net_sub_46ac80.
-//
-//   A local WCValSortedVector<int> (WCBareVectorBase<int>(10) 0x437730,
-//   length 0, grow 5, vtable 0x655a0c). The message (its size is the byte
-//   at +2) copied behind a dword in a 0x400-byte frame buffer, the dword =
-//   CNetThread::Crc32(copy, size / 4) 0x46dbd0. The local assigned from
-//   GameSettings::SortedPlayerIdsOfType1 0x434cd0 (a temporary; the inlined
-//   operator=: resize(0) 0x429a00 and on success a positive length set to
-//   0, DwordVector_Assign 0x463ab0; the temporary destroyed inline: the
-//   WCBareVectorBase<int> vtable, with a block the empty hook 0x59f200 and
-//   operator delete). Then for each player i < 20 whose bit is set in the
-//   message's dword +8, when the local is not empty and contains i (its
-//   slot 3 find(&i, 0, &found)): the object +0x98's slot 4 (NetPlayer
-//   0x49fbb0 of GameSettings::PlayerSetupById(i) 0x435390, 0, &crc, size +
-//   4): probably sends the checksummed message to that player. The local
-//   destroyed inline at the end. EAX: unused by the caller (not compared).
+// A message to some of the players (Dirk\Net.cpp).
 
 #include "game/net/net_thread_send_mask.h"
 #include "game/net/message_bytes.h"
@@ -30,7 +14,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
 namespace s3re::game {
 
 namespace {
@@ -49,12 +32,12 @@ void CNetThread_SendToPlayerMask(net::NetThread* self, const NetMessageHead* mes
 
 S3RE_FUNCTION(0x0046c6e0, CNetThread_SendToPlayerMask);
 
-// Purpose: Probably sends a message, with a checksum in front, to each
-// player named in its player mask who is a network player of the game.
+// Sends a message, with a checksum in front, to each player named in its player mask who is a network player of the
+// game.
 void CNetThread_SendToPlayerMask(net::NetThread* self, const NetMessageHead* message) {
     containers::SortedVector<int> ids;
 
-    // 0x46c730: the checksummed copy.
+    // the checksummed copy
     struct {
         std::uint32_t crc;
         std::uint8_t bytes[kFrameBuffer];
@@ -63,10 +46,9 @@ void CNetThread_SendToPlayerMask(net::NetThread* self, const NetMessageHead* mes
     std::memcpy(packet.bytes, message, size);
     packet.crc = self->Crc32(packet.bytes, size >> 2);
 
-    // 0x46c759: ids = GameSettings::SortedPlayerIdsOfType1().
     ids = g_gameSettings->SortedPlayerIdsOfType1();
 
-    // 0x46c7dd: the players in the mask.
+    // the players in the mask
     const net::NetThread* const thread = self;
     std::uint32_t bit = 1;
     for (int player = 0; player < kPlayers; ++player, bit <<= 1) {

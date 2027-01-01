@@ -1,5 +1,4 @@
-// CNetSession::CreateLocalPlayer (0x00470250; was Net_sub_470250; Dirk\Net.cpp,
-// netb-r17): thiscall (const std::string* name, clan, text) ret 0xc.
+// The local player of the network session (Dirk\Net.cpp).
 
 #include "game/net/lobby_message_classes.h"
 #include "game/framework/local_player.h"
@@ -26,9 +25,8 @@ constexpr std::uint32_t kNoParty = 0xffffffffu;
 
 S3RE_METHOD(0x00470250, net::NetSession::CreateLocalPlayer);
 
-// Purpose: creates the local player in the session under the
-// player's name, with the player data the others
-// receive; the host also sets up its own player slot.
+// Creates the local player in the session under the player's name, with the player data the others receive; the host
+// also sets up its own player slot.
 framework::CLocalPlayer* net::NetSession::CreateLocalPlayer(const std::string* name, std::uint32_t clan,
                                                             std::string* text) {
     lobby::CLMPlayerdata playerdata(0, 0, kNoParty, kNoParty, 0, 0, clan, text);

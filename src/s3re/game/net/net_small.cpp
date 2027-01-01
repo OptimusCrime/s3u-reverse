@@ -1,122 +1,5 @@
-// Small members of the in-game network classes (Dirk\Net.cpp: CNetThread,
-// CNetBounceThread, CNetSession) and of the menu's network thread
-// (Dirk\MenuNetThread.cpp: Menus::CNetThread, Menus::priv::CFTPThread and
-// their helpers); wip/net-r14. thiscall (ECX = the object) unless noted.
-//
-// CNetThread (the in-game lockstep thread; base CNetThreadBase, its handle
-// part at +4, fields in NetThread below):
-// CNetThread scalar deleting destructor (0x0046a390), CNetBounceThread's
-//   (0x0046f610) and Menus::CNetThread's (0x0045f030): ECX = the handle part
-//   (object + 4); (flags) ret 4: the destructor (0x46a3c0 / 0x46f640 /
-//   0x45f170) on the part, operator delete of the object with bit 0 of
-//   flags. EAX = the object.
-// CNetThread::OnExit (0x0046ab00, slot 6): CGameThread::OnExit, then with
-//   `-record` (+0x89) the event file (+0x94) gets the last ExecuteStep
-//   (+0x224) as its header value (0x49ded0) and is closed (0x49dda0); with
-//   `-play` (+0x8a) it is only closed. EAX: Execute ignores it.
-// CNetBounceThread::OnExit (0x0046f6b0, slot 6): the same with the flags at
-//   +0x59 / +0x5a, the file at +0x54 and the header value step (+0x6c) + 5.
-// NetThread::MarkPlayerAndUpdate (0x0046c6c0; was Net_sub_46c6c0): (packet)
-//   ret 4: the byte +0x251[packet[1]] = 1, then CNetThread::UpdatePlayerPresence 0x46e290 (this). EAX:
-//   its.
-// NetThread::PassToLogic (0x0046c8b0; was Net_sub_46c8b0): (packet, unused)
-//   ret 8: MessageQueue::Push(+0x4c the net -> logic queue, packet, packet
-//   size (byte +2) / 4, 1). EAX: Push's.
-// NetThread::InitCrcTable (0x0046dc20; was Net_sub_46dc20): fills the
-//   CRC-32 table (polynomial 0xedb88320) at +0xe78. EAX = its last entry.
-// NetThread::Crc32 (0x0046dbd0; was Net_sub_46dbd0): (data, dwords) ret 8:
-//   the CRC-32 of dwords * 4 bytes (none when that is not positive). EAX =
-//   the CRC.
-//
-// CNetSession (fields in net::NetSession below):
-// CNetSession scalar deleting destructor (0x0046fab0): (flags) ret 4: the
-//   destructor 0x46fad0, operator delete with bit 0. EAX = this.
-// NetSession::RemotePlayer (0x00470df0; was Net_sub_470df0): -> +0xfc.
-// CNetSession::vf11 (0x00470b10): (unused) ret 4: +0xfc = 0; when the byte
-//   +0x100 is 0, the byte +0x101 = 1, else SetMemberByte7CToOne(
-//   g_gameSettings, 1) (which keeps EAX). EAX: AL = the byte +0x100, the
-//   rest the caller's.
-// NetSession::RememberRemotePlayer (0x004714d0; was Net_sub_4714d0):
-//   (player) ret 4: when +0xfc is 0, +0xfc = dynamic_cast<
-//   DirectX::CGameRemotePlayer*>(player as DirectX::CPlayer*). EAX = +0xfc.
-// NetSession::SendKillPlayer (0x00471800; was Net_sub_471800): (to, target,
-//   reason) ret 0xc: DebugLog "NET: Sende KillPlayer reason %i to %i"
-//   (reason, target), then the DirectPlay object (+0xf8) slot 4 (to, 1,
-//   message, 8): the 8-byte message {5, reason, 8, ?, target, ?, ?, ?}
-//   (its bytes 3 and 5..7 are uninitialized stack in the original; ours
-//   sends zeros there). EAX: the slot's.
-// NetSession::KillPlayer (0x004717e0; was Net_sub_4717e0): (target, reason)
-//   ret 8: SendKillPlayer(NetPlayerOfId(target), target, reason). EAX: its.
-// NetPlayerOfId (0x00471590; was Net_sub_471590): (id) ret 4, ECX unused:
-//   the network player object (+0, 0x49fbb0) of GameSettings::
-//   PlayerSetupById(id).
-// Net_IsLocalPlayerId (0x00470440; was Net_sub_470440): (id) ret 4, ECX
-//   unused: the low byte of id is a player of g_gameSettings
-//   (HasPlayerId) whose setup's type (GetMemberDword5C) is 1 (the local
-//   player). AL only (the one caller stores AL).
-// Net_CallSession5bb910 (0x00470160; was Net_sub_470160): Net_sub_5bb910
-//   (this, 0). EAX: its.
-// Net_IsvListFirst20 (0x00473100; was Net_sub_473100) / Net_IsvListFirst0c
-//   (0x00473110; was Net_sub_473110): the list's +0xc (a link) minus 0x20 /
-//   0xc (the record holding it), or 0 for none.
-// Net_EqualsKey20 (0x00472020; was Net_sub_472020) / Net_LessKey20
-//   (0x00472040; was Net_sub_472040): stdcall (link, key*) ret 8: the dword
-//   0x20 before the link == / < (unsigned) *key. Net_LessKey (0x00472420;
-//   was Net_sub_472420): stdcall (a*, b*) ret 8: *a < *b (unsigned).
-// Net_InsertRecord20 (0x00472100; was Net_sub_472100): (link) ret 4 with
-//   ECX passed on: WCSkipNonTempBase::base_insert(link - 0x20) != 0.
-// ConnectionShortcutVector_Assign (0x00472ad0; was Net_sub_472ad0) and
-//   RunningSessionVector_Assign (0x00463b80; was Menu_sub_463b80): (other) ret 4:
-//   the base assignment (0x473120 / 0x463dd0), +0x18 = other +0x18, +0x14
-//   = other +0x14 when the data pointer (+8) is set, else 0. EAX = +8.
-// Net_PtrVectorRemoveAt (0x004730c0; was Net_sub_4730c0): (index) ret 4:
-//   the entry is removed from the data (+8), the later ones moved down
-//   (signed loop to the length +0x14 - 1), length and +0x10 decremented.
-//   EAX = the removed entry.
-//
-// Menus::CNetThread (the menu's network thread; fields in menus::CNetThread):
-// Menus::CNetThread::vf06 (0x0045f4a0, slot 6 OnExit): the list at +0x54
-//   cleared (WCIsvSListBase::clearAndDestroy), the timer (+0x6c) stopped,
-//   CGameThread::OnExit. EAX: its.
-// Menu_LeaveSessionState (0x004619d0; was Menu_sub_4619d0): BeginNet
-//   Operation(0) on the shared data (+0x44), CNetSession::CloseJoining on +0x48,
-//   holding the settings lock: shared data +8 = 6; EndNetOperation(0).
-//   EAX: its.
-// Menu_RemoveWaitable (0x00462ff0; was Menu_sub_462ff0): (key) ret 4:
-//   WCIsvSListBase::get(key); none: EAX = 0; else EAX = its +4 after the
-//   list's slot 1 (the node). Menu_SameWaitable (0x004628d0; was
-//   Menu_sub_4628d0): stdcall (a*, b*) ret 8: CWin32Waitable::IsSame(*a,
-//   *b). EAX: its.
-// Menu_VectorGrowZeroed (0x00463960; was Menu_sub_463960): (n) ret 4: when
-//   n >= +0x10 (signed), the entries +0x10..n of the data (+8) = 0 and
-//   +0x10 = n + 1. EAX: 0 then, else the caller's (no caller reads it).
-// RunningSessionVector_Resize (0x00463bc0; was Menu_sub_463bc0): (n) ret 4: the bare
-//   resize 0x463510(n); when it succeeds a length (+0x14) above n
-//   (unsigned) is clamped to n. EAX: the resize's.
-// CFTPThread::Position (0x004653a0; was Menu_sub_4653a0): GetMemberDword10(
-//   +0x18) + +0x88. CFTPThread::IsDone (0x004653c0; was Menu_sub_4653c0): the
-//   byte +0x8c (AL; all four callers test AL). CFTPThread::CloseConnection
-//   (0x004653d0; was Menu_sub_4653d0): when the internet handle at +8 is
-//   set (LobbyIdObject::GetId), CInternetHandle::Close on it. EAX: Close's, or
-//   0.
-// NetThread::OnNetCurrentStep (0x0046d610; was Net_sub_46d610): (message,
-//   player) ret 8. +0x30c set: only the log "NET: CurrentStep due to TTP
-//   not accepted" (when +0x88, the debug flag). Else: the log "NET:
-//   OnNetCurrentStep: %u %u" (message +4, the player's step +0x1d4[player])
-//   when +0x88; the combined step 0x46dc60 before and after the player's
-//   step is raised to message +4 (unsigned max); +0x23c = 1 when it changed.
-//   EAX: no caller reads it.
-// NetThread::PostStatus (0x0046db40; was Net_sub_46db40): (message) ret 4:
-//   at most every 2500 ms (+0x378 the time, +0xe74 the last post; the
-//   difference signed): a copy of the 0x58-byte message with words +4 / +6
-//   = 0 / 0 (+0xa4 set) or the step of player +0xa8 (+0x380[i]) and the
-//   time since +0x268[i]; pushed to the logic queue (+0x4c, 22 dwords,
-//   flag 0); +0xe74 = +0x378. EAX: no caller reads it.
-// CFTPThread deleting destructor (0x00466240; was Menu_sub_466240): ECX =
-//   the thread part (object + 0xac); (flags) ret 4: ~CFTPThread (0x466280)
-//   on the part, JmpThunk_5befd0 on object + 0xd0, Win32::CThread::
-//   ~CThread on the part, operator delete of the object with bit 0. EAX =
-//   the object.
+// Small members of the in-game network threads, the network session and the menus' network thread (Dirk\Net.cpp,
+// Dirk\MenuNetThread.cpp).
 
 #include "game/framework/folded_getters.h"
 #include "game/framework/win32_timer.h"
@@ -147,7 +30,6 @@
 #include <cstddef>
 #include <cstdint>
 
-// The functions called here.
 namespace s3re::game {}  // namespace s3re::game
 namespace s3re::game::framework {
 struct CTimer;
@@ -192,7 +74,7 @@ using Member3 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t
 using Std1 = std::uint32_t (*)(std::uint32_t a);
 using Std2 = std::uint32_t (*)(std::uint32_t a, std::uint32_t b);
 
-// The shared OnExit of the two in-game network threads.
+// The end of the two in-game network threads: the event file is closed.
 void FinishEventFile(std::uint8_t recording, std::uint8_t playing, net::CEventFile* file, std::uint32_t headerValue) {
     if (recording != 0) {
         file->SetHeaderValue(headerValue);
@@ -204,9 +86,7 @@ void FinishEventFile(std::uint8_t recording, std::uint8_t playing, net::CEventFi
 
 }  // namespace
 
-// ---------------------------------------------------------------------------
-// CNetThread / CNetBounceThread
-// ---------------------------------------------------------------------------
+// --- CNetThread / CNetBounceThread
 
 void net::NetThread::OnExit() {
     framework::CGameThread::OnExit();
@@ -218,22 +98,21 @@ void net::BounceThread::OnExit() {
     FinishEventFile(recording, playing, event_file, execute_step + kBounceHeaderExtra);
 }
 
-// Purpose: Marks the packet's player (probably as having answered) and
-// re-evaluates the thread's state.
+// Marks the packet's player (probably as having answered) and re-evaluates the thread's state.
 void net::NetThread::MarkPlayerAndUpdate(const std::uint8_t* packet) {
     const std::uint8_t player = packet[1];
     player_marks[player] = 1;
     UpdatePlayerPresence();
 }
 
-// Purpose: Hands a packet to the logic thread's message queue.
+// Hands a packet to the logic thread's message queue.
 void net::NetThread::PassToLogic(const std::uint8_t* packet, std::uint32_t) {
     const std::uint32_t dwords = packet[2] >> 2;
-    // The queue takes the message as dwords (a received message is dword aligned).
+    // The queue takes the message as dwords.
     replay::Hooked_MessageQueue_Push(from_net_queue, packet, static_cast<int>(dwords), 1);
 }
 
-// Purpose: Builds the CRC-32 lookup table the thread checks packets with.
+// Builds the CRC-32 lookup table the thread checks packets with.
 void net::NetThread::InitCrcTable() {
     std::uint32_t value = 0;
     for (std::uint32_t index = 0; index < 256; ++index) {
@@ -245,7 +124,7 @@ void net::NetThread::InitCrcTable() {
     }
 }
 
-// Purpose: The CRC-32 of a packet (given in dwords).
+// The CRC-32 of a packet (given in dwords).
 std::uint32_t net::NetThread::Crc32(const void* data, std::int32_t dwords) {
     const NetThread* const thread = this;
     const auto* const bytes = static_cast<const std::uint8_t*>(data);  // the CRC runs over the bytes
@@ -257,15 +136,13 @@ std::uint32_t net::NetThread::Crc32(const void* data, std::int32_t dwords) {
     return ~crc;
 }
 
-// ---------------------------------------------------------------------------
-// CNetSession
-// ---------------------------------------------------------------------------
+// --- CNetSession
 
-// Purpose: The session's remote player (the game's other side), if known.
+// The session's remote player (the game's other side), if known.
 framework::CPlayer* net::NetSession::RemotePlayer() { return remote_player; }
 
-// Purpose: Forgets the remote player; probably the session's reaction to a
-// lost connection (the host side tells the game settings).
+// Forgets the remote player; probably the session's reaction to a lost connection (the host side tells the game
+// settings).
 void net::NetSession::OnHost() {
     remote_player = nullptr;
     if (closed == 0) {
@@ -275,17 +152,15 @@ void net::NetSession::OnHost() {
     }
 }
 
-// Purpose: Remembers the first remote game player the session hears from.
+// Remembers the first remote game player the session hears from.
 void net::NetSession::RememberRemotePlayer(s3re::game::framework::CPlayer* player) {
     if (remote_player == nullptr) {
         remote_player = dynamic_cast<framework::CPlayer*>(player);
     }
 }
 
-// Purpose: Sends a KillPlayer message (a player is thrown out of the game)
-// to one network player.
+// Sends a KillPlayer message (a player is thrown out of the game) to one network player.
 void net::NetSession::SendKillPlayer(s3re::game::framework::CPlayer* to, std::uint32_t target, std::uint32_t reason) {
-    // Bytes 3 and 5..7 are uninitialized stack in the original; ours sends 0.
     std::uint8_t message[kKillPlayerSize] = {};
     message[0] = kMessageKillPlayer;
     message[1] = static_cast<std::uint8_t>(reason);
@@ -295,19 +170,19 @@ void net::NetSession::SendKillPlayer(s3re::game::framework::CPlayer* to, std::ui
     local_player->Send(to, AsBytes(message, kKillPlayerSize));
 }
 
-// Purpose: Throws a player out of the network game.
+// Throws a player out of the network game.
 void net::NetSession::KillPlayer(std::uint32_t target, std::uint32_t reason) {
     framework::CPlayer* const to = NetPlayerOfId(target);
     SendKillPlayer(to, target, reason);
 }
 
-// Purpose: The network player object of the game setup with this id.
+// The network player object of the game setup with this id.
 s3re::game::framework::CPlayer* NetPlayerOfId(std::uint32_t id) {
     auto* setup = g_gameSettings->PlayerSetupById(id);
     return (setup)->NetPlayer();
 }
 
-// Purpose: Tells whether a network player id belongs to the local player.
+// Whether a player of the game has this network id.
 std::uint32_t Net_IsLocalPlayerId(std::uint32_t id) {
     const std::uint32_t player = id & 0xff;
     if ((g_gameSettings->HasPlayerId(player) & 0xff) == 0) {
@@ -317,28 +192,20 @@ std::uint32_t Net_IsLocalPlayerId(std::uint32_t id) {
     return setup->Type() == kLocalPlayerType ? 1 : 0;
 }
 
-// Purpose: Net_IsLocalPlayerId (0x470440) as the net thread calls it, with
-// the session in ECX.
 std::uint32_t CNetSession_IsNetPlayer(net::NetSession*, std::uint32_t id) { return Net_IsLocalPlayerId(id); }
 
-// Purpose: The jump to GameSettings::IsHost (0x470e00) as the net thread
-// calls it, with the session in ECX.
 S3RE_METHOD(0x00470e00, net::NetSession::IsTimeServer);
 std::uint32_t net::NetSession::IsTimeServer() { return g_gameSettings->IsHost(); }
 
-// Purpose: NetPlayerOfId (0x471590) as the net thread calls it, with the
-// session in ECX.
 framework::CPlayer* net::NetSession::PlayerOfId(std::uint32_t id) { return NetPlayerOfId(id); }
 
-// Purpose: The session's own player.
+// The session's own player.
 framework::CLocalPlayer* net::NetSession::LocalPlayer() { return local_player; }
 
-// Purpose: Marks our game as the session's host.
+// Marks our game as the session's host.
 void GameSettings_SetIsHost(GameSettings* self, std::uint32_t) { self->is_host = 1; }
 
-// ---------------------------------------------------------------------------
-// Menus::CNetThread and the FTP thread
-// ---------------------------------------------------------------------------
+// --- Menus::CNetThread and the FTP thread
 
 void menus::CNetThread::OnExit() {
     waits.Clear();
@@ -346,7 +213,7 @@ void menus::CNetThread::OnExit() {
     framework::CGameThread::OnExit();
 }
 
-// Purpose: Leaves the network session for the menus (net state 6).
+// Leaves the network session for the menus (net state 6).
 void Menu_LeaveSessionState(s3re::game::menus::CNetThread* self) {
     const menus::CNetThread* const thread = self;
     thread->shared->BeginNetOperation(0);
@@ -360,14 +227,13 @@ void Menu_LeaveSessionState(s3re::game::menus::CNetThread* self) {
     thread->shared->EndNetOperation(0);
 }
 
-// Purpose: The FTP transfer's position (its stream's +0x10 plus the start
-// offset; probably).
+// How much the FTP transfer has received, with the start offset.
 std::uint32_t menus::CFTPThread::Position() { return CFTPSession_BytesReceived(&session) + progress; }
 
-// Purpose: A flag of the FTP transfer (AL only).
+// Whether the FTP transfer is done.
 std::uint8_t menus::CFTPThread::IsDone() { return done; }
 
-// Purpose: Closes the FTP transfer's internet handle if it is open.
+// Closes the FTP transfer's internet handle if it is open.
 void menus::CFTPThread::CloseConnection() {
     framework::CInternetHandle* const handle = &connection;
     const void* const open = handle->GetHandle();
@@ -377,8 +243,8 @@ void menus::CFTPThread::CloseConnection() {
     handle->Close();
 }
 
-// Purpose: Handles a player's "current step" network message: raises that
-// player's step and notes when the step all players reached moved on.
+// Handles a player's "current step" network message: raises that player's step and notes when the step all players
+// reached moved on.
 void net::NetThread::OnNetCurrentStep(const s3re::game::net::CurrentStepMessage* message, std::uint32_t player) {
     if (ttp_refused != 0) {
         if (debug_log != 0) {
@@ -399,8 +265,8 @@ void net::NetThread::OnNetCurrentStep(const s3re::game::net::CurrentStepMessage*
     }
 }
 
-// Purpose: Passes a network status message on to the logic thread, at most
-// every 2.5 seconds, with the reported player's step and delay filled in.
+// Passes a network status message on to the logic thread, at most every 2.5 seconds, with the reported player's step
+// and delay filled in.
 void net::NetThread::PostStatus(const net::PingInfoMessage* message) {
     alignas(4) net::PingInfoMessage copy = *message;
     if (static_cast<std::int32_t>(now - last_status - kStatusIntervalMs) < 0) {

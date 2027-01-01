@@ -1,27 +1,4 @@
-// CNetThread::OnLogicRequest (0x0046c3d0, Dirk\Net.cpp; was
-// Net_sub_46c3d0; r18-part3). thiscall (const message*) ret 4; message
-// type 0x21 of CNetThread::Step (net_thread_step.cpp). Named from its DebugLog;
-// probably a message of the local player on its way out.
-//
-//   With the byte +0x88 a DebugLog 0x428720 (0x69cbd4, byte 1, byte 2).
-//   A copy 4 bytes longer (operator new(size + 4); null ->
-//   Win32::ThrowOutOfMemory 0x610960 (0x69cbcc, 0x69c6c4; 0x40f)): the
-//   first dword of the message, size byte + 4, byte 3 = 0, byte 4 = the
-//   byte +0x9c, byte 5 = the counter byte +0x1d0 (counted up); bytes 6 and 7
-//   stay as the heap left them; then the message from +4 (size - 4 bytes)
-//   at +8. Then:
-//   - without the byte +0xa4: a 0x14-byte packet (0x49d760(copy, +0x378);
-//     null when new fails) appended to the pointer vector +0x160 (the
-//     inlined insertAt(length)) and the byte +0x23c = 1;
-//   - else with the byte +0x30c: DebugLog(0x69cba4), the same packet
-//     appended to the vector +0x17c;
-//   - else 0x46c8d0(copy, +0x9c) and the copy deleted.
-//   The inlined insertAt: a negative index -> 0 (empty hook 0x59f200); full
-//   (length == capacity): the hook, no growth (grow 0) or a failing resize
-//   0x429a00 -> nothing inserted (the packet leaks, as in the original);
-//   else length clamped to the new capacity; the element stored at the end
-//   or the tail moved up one; length and filled counted up.
-//   EAX: unused by the caller (not compared).
+// The logic's message 0x21: a command of the local player on its way out (Dirk\Net.cpp).
 
 #include "game/framework/win32_errors.h"
 #include "game/net/net_thread_command_message.h"
@@ -38,8 +15,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
-namespace s3re::game {}  // namespace s3re::game
+namespace s3re::game {}     // namespace s3re::game
 namespace s3re::tooling {}  // namespace s3re::tooling
 
 namespace s3re::game {
@@ -64,9 +40,7 @@ std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, const std::uint8_t
 
 // (With --net-fixed-delay the tooling goes around it: tooling/net_schedule.cpp.)
 
-// Purpose: Probably takes a message of the local player, stamps it with the
-// player's slot and a sequence number and queues it for sending (or sends
-// it at once).
+// Stamps the command with the player's slot and a sequence number and queues it for sending (or sends it at once).
 std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, const std::uint8_t* message) {
     if (self->debug_log != 0) {
         DebugLog(texts::kNetOnLogicRequest.c_str(), static_cast<std::uint32_t>(message[1]),

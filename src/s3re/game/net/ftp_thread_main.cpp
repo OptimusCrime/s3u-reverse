@@ -1,62 +1,4 @@
-// Menus::priv::CFTPThread::Main (0x00465520; Dirk\MenuNetThread.cpp, the
-// VERIFYs name Dirk\MenuPrivTools.cpp; r21-part1; was Menu_sub_465520, with
-// its false start 0x465e2d, the code after the inner catch). The thread
-// body of the FTP download thread (vtable slot 5 of its Win32::CThread
-// part, reached through the thunk 0x466220): thiscall on the CThread part
-// (the object - 0xa8 is the CFTPThread, layout in ftp_thread_construct.cpp);
-// EAX = 0.
-//
-//   Locals: CRegistryKey patches (0x616430) and patch; strings folder and
-//   file (EH states 0..3). SetPriority(1) 0x60e9d0 on the CThread base.
-//   try {                                                (states 4..47)
-//     DebugLog("FTP: Run entered");
-//     GetCurrentDirectoryA(0x400, saved) VERIFY(dwRetval != 0) (line 0x6d);
-//     folder = g_gameFolder + (owner == 0 ? "Patches" : "Banner")
-//     (0x401c70, the temporary erased 0x407b10 and freed);
-//     unless SetCurrentDirectoryA(folder): VERIFY(CreateDirectoryA(folder,
-//     0)) (bRetval, line 0x79); VERIFY(SetCurrentDirectoryA(saved)) (line
-//     0x7c);
-//     connection (+8).Open("Siedler3", 1, 0, 0, 0) 0x618a90; DebugLogs;
-//     host == the patch server (compare 0x40a0e0): DebugLog, FTPConnect
-//     0x618cf0 (host, 21, the server's user and password, 0), else
-//     FTPConnect(host, 21, 0, 0, 0), both into a temporary: session (+0x18)
-//     = it (0x6187c0), session +0x10 = its +0x10, ~CInternetHandle 0x618560;
-//     DebugLog("FTP: Session opened");
-//     for i < files.size() (+0x64, unsigned):
-//       progress (+0x88) += session +0x10 (0x49f4d0);
-//       file = owner == 0 ? files[i] (IndexCheck 0x428c80) : "Banner.png";
-//       a log text "FTP: FTPing from " + path + files[i] + " to " +
-//       g_gameFolder + folder + "\" + file, built (0x408e50, 0x4077f0,
-//       0x401c70) and dropped (the release DebugLog is gone);
-//       session.GetFile(path + files[i], folder + "\" + file, 0, 0x80,
-//       0x4000002) 0x619140; the temporaries erased and freed;
-//       DebugLog("FTP: File received");
-//       owner == 0: patches.Create(HKLM, g_ftpPatchesKeyPath, nullptr, 0,
-//       KEY_ALL_ACCESS, nullptr, nullptr) 0x6164a0; id = 1; try { id =
-//       patches.QueryDword("PatchId") 0x617c40 } catch (CHResult* e) {
-//       delete e } (state 46); count = GetSubKeyCount 0x6171f0 + 1, id =
-//       max(id, count) (signed); patches "PatchId" = id + 1 (0x618000);
-//       name = sprintf("%i", id); DebugLog("PATCH: File installed in
-//       registry with key %i, %s"); patch.Create(patches' HKEY 0x618250,
-//       name, nullptr, 0, KEY_ALL_ACCESS, nullptr, nullptr); patch "FileName" =
-//       string(file.c_str(), -1) (SetString 0x617eb0, by value),
-//       "Installed" = 0, "Version" = sizes[i] (IndexCheck 0x428ee0);
-//       Close 0x616b20 both;
-//     session.Close(), connection.Close() 0x618580.
-//   } catch (Win32::CHResult* e) {                       (states 48..54)
-//     error (+0x90) = e +0x18 (0x613900); status (+0x94) = e's message
-//     (0x613910) unless it is "", then e->Describe (slot 1); delete e
-//     (slot 0 with 1).
-//   }
-//   done (+0x8c) = 1; file erased (0x407b10) and freed; folder erased
-//   (inlined) and freed; ~CRegistryKey 0x616490 both.
-// The VERIFYs: location = string("") through two temporaries, then
-// ThrowWin32Error 0x610de0 (expression, file, line, GetLastError(),
-// &location); the unwind destroys the location when the matching bit of a
-// frame flag word is set.
-// Unwinding (funcinfo 0x675320, 57 states): the temporaries as the map
-// gives them (~string 0x401b60, _Tidy_free 0x401d20, the temporary session
-// 0x464de0), mirrored with a state variable; the locals with __finally.
+// The work of the FTP download thread (Dirk\MenuNetThread.cpp, MenuPrivTools.cpp).
 
 #include "game/framework/folded_getters.h"
 #include "game/framework/win32_internet.h"
@@ -103,10 +45,9 @@ constexpr std::uint32_t kLineCreateDirectory = 0x79;
 constexpr std::uint32_t kLineRestoreDirectory = 0x7c;
 constexpr std::size_t kPathBytes = 0x400;
 
-// The test fakes see a CFTPSession by value as its five dwords.
 using menus::CFTPThread;
 
-// The original's VERIFY: a Windows function failed.
+// A failed VERIFY: a system call failed.
 [[noreturn]] void VerifyFailed(const GameText& expression, std::uint32_t line) {
     const std::uint32_t error = LastSystemError();
     const std::string location(texts::kEmpty.c_str());
@@ -197,8 +138,8 @@ void DownloadFiles(CFTPThread* t) {
 
 }  // namespace
 
-// Purpose: The thread that downloads patches or the lobby's banner from an
-// FTP server; an error ends it and is kept for the dialog.
+// The thread that downloads patches or the lobby's banner from an FTP server; an error ends it and is kept for the
+// dialog.
 std::uint32_t CFTPThread::Main() {
     SetPriority(kThreadPriorityAboveNormal);
     try {

@@ -1,20 +1,4 @@
-// CNetThread::MinActivePlayerStep (0x0046dc60; was Net_sub_46dc60;
-// Dirk\Net.cpp, wip/r18-part4). thiscall () ret 0. Callers:
-// CNetThread::PlayEventsFromFile, Net_sub_46b270, 0x46c8d0, 0x46d610.
-//
-// A local WCValVector<int> (0x4376b0(10, 5), vtable 0x655a0c) is assigned
-// the game settings' player ids of type 1 (SortedPlayerIdsOfType1 0x434cd0
-// into a temporary; unless it is the local itself: resize 0x429a00(0), on
-// success a non-zero length set to 0, then assign 0x463ab0); the temporary
-// destroyed (vtable 0x6559f8 WCVectorBase<int>, then 0x414590). Then for
-// each id (operator[]'s check 0x428ee0 for the first read, inlined for the
-// two others) whose player_active byte (+0x23d) is set: the smallest
-// player_steps (+0x1d4) entry (unsigned; start -1). The local destroyed
-// the same way. EAX: the smallest step, -1 for none.
-//
-// The inlined operator[] paths for an index outside 0 .. length - 1 (the
-// empty vector's resize(1) 0x437fe0, the clamp) are left out: the loop
-// index is always inside (length below 0x80000000).
+// The slowest player's step (Dirk\Net.cpp).
 
 #include "containers/vector.h"
 #include "game/call.h"
@@ -38,8 +22,7 @@ constexpr std::uint32_t kNoStep = 0xFFFFFFFFu;
 
 S3RE_METHOD(0x0046dc60, net::NetThread::MinActivePlayerStep);
 
-// Purpose: The lowest step any active network player has reached (the
-// lockstep's limit for how far the game may run).
+// The lowest step any active network player has reached (the lockstep's limit for how far the game may run).
 std::uint32_t net::NetThread::MinActivePlayerStep() {
     containers::SortedVector<int> ids;
     ids = g_gameSettings->SortedPlayerIdsOfType1();

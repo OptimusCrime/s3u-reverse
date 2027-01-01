@@ -1,4 +1,4 @@
-// CLobbySession::OpenPrivateChat (0x005cb0b0, Dirk\lobbyclient.cpp).
+// Opening a private chat (Dirk\lobbyclient.cpp).
 
 #include "game/framework/critical_section.h"
 #include "game/framework/framework_layout.h"
@@ -42,9 +42,8 @@ void SendOpenMessage(LobbySession* session, lobby::SocketAddress* peer, const lo
 
 S3RE_METHOD(0x005cb0b0, lobby::LobbySession::OpenPrivateChat);
 
-// Purpose: opens a private chat with another player of a lobby group:
-// connects to that player directly, tells them, and keeps the chat in the
-// session's list.
+// Opens a private chat with another player of a lobby group: connects to that player directly, tells them, and keeps
+// the chat in the session's list.
 void lobby::LobbySession::OpenPrivateChat(const lobby::Group* group, const Player* partner, std::uint32_t flags) {
     if (connectionLost != 0) {
         return;

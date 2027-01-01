@@ -1,7 +1,5 @@
-// CLobbySession::RunChatCommand (0x005c67a0, Dirk\lobbyclient.cpp): the
-// lobby chat's commands "/IGNORE name", "/UNIGNORE name", "/CHATLOG",
-// "/WHISPER name: text" (also "/W" and "/MSG"; a space may stand for the
-// colon).
+// The lobby chat's commands "/IGNORE name", "/UNIGNORE name", "/CHATLOG", "/WHISPER name: text" (also "/W" and "/MSG";
+// a space may stand for the colon) (Dirk\lobbyclient.cpp).
 
 #include "game/debug_log.h"
 #include "game/framework/critical_section.h"
@@ -134,9 +132,8 @@ void Command::Run() const {
 
 S3RE_METHOD(0x005c67a0, lobby::LobbySession::RunChatCommand);
 
-// Purpose: runs a "/" command typed into the lobby chat: ignoring or
-// no longer ignoring a player, switching the chat log, whispering to a
-// player of the group; any other command goes to the lobby server.
+// Runs a "/" command typed into the lobby chat: ignoring or no longer ignoring a player, switching the chat log,
+// whispering to a player of the group; any other command goes to the lobby server.
 void lobby::LobbySession::RunChatCommand(const lobby::Group* group, const std::string* text) {
     const GameLock locked(lock);
     Command{this, group, *text}.Run();

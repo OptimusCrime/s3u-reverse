@@ -1,7 +1,5 @@
 #pragma once
 
-// What protocol_messages.cpp offers the other files.
-
 #include "game/net/protocol_layout.h"
 
 namespace s3re::game {

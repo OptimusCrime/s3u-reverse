@@ -1,63 +1,5 @@
-// Dirk\nethelp.cpp (wip/net-r14): the event file of the game's `-record` /
-// `-play` options (CEventFile, re/commands_lockstep.md) and the network
-// members of DirkPlayer (layout in game/ui/game_settings_layout.h).
-// thiscall unless noted.
-//
-// CEventFile (vtable 0x658578; the fields in CEventFile below):
-// CEventFile::SetHeaderValue (0x0049ded0; was Net_sub_49ded0; folded, also
-//   used by CLogicThread::ProcessEvents): (value) ret 4: +0x70 = value. EAX
-//   = value.
-// CEventFile::Close (0x0049dda0): write mode (+0x68 == 1): seekp(0) on the
-//   stream (+0x10), the 8-byte header (+0x6c) written again, the file
-//   (+4) closed. Read mode: the read buffer (+0x74) freed and cleared. EAX
-//   is a leftover (close's, operator delete's), no result: the callers, the
-//   ends of two OnExit (0x46ab2a, 0x46ab41, 0x46f6d1, 0x46f6e2), leave it to
-//   CThread::Execute (0x60e322), which doesn't read it.
-// CEventFile::WriteEvent (0x0049ddf0): (packet) ret 4: ostream::write(
-//   packet, its size byte +2). EAX: write's.
-// CEventFile::ReadEvent (0x0049de10): the next packet of the read buffer
-//   (+0x74, size +0x78, position +0x7c) as a new block, or 0: none when
-//   fewer than 4 bytes are left (signed compare); the first dword gives the
-//   size (its byte 2); operator new(size), Win32::ThrowOutOfMemory("lpMsg",
-//   nethelp.cpp, 336) on failure; when the rest doesn't fit (unsigned),
-//   the position goes to the end, the block is freed and 0 returned;
-//   otherwise the rest is copied and the position advanced.
-//
-// DirkPlayer:
-// Dirk::CPlayer::NetPlayer (0x0049fbb0; was Net_sub_49fbb0): -> +0.
-// Dirk::CPlayer::Byte60 (0x0049f4c0; was Net_sub_49f4c0): -> the byte
-//   +0x60 in AL (both callers test AL; ours zero-extends).
-// Dirk::CPlayer::Value58 (0x0049f4e0; was Net_sub_49f4e0): -> +0x58.
-// Dirk::CPlayer::RequestedRace (0x0049f540; was Net_sub_49f540): -> +0x6c.
-// Dirk::CPlayer::Flag54 (0x0049f600; was Net_sub_49f600): the byte +0x54
-//   for the local player (type +0x5c == 1), else 1.
-// Dirk::CPlayer::SetFlag54 (0x0049f610; was Net_sub_49f610): (flag) ret 4:
-//   +0x54 = flag, then SendSetup (0x49fdf0). EAX: its.
-// Dirk::CPlayer::SetValue58 (0x0049f4f0; was Net_sub_49f4f0): (value) ret
-//   4: when it differs from +0x58: +0x58 = value, SendSetup. EAX: SendSetup's,
-//   or value.
-// Dirk::CPlayer::SetRace (0x0049f520; was Net_sub_49f520): (race) ret 4:
-//   when it differs from +0x64 and +0x6c isn't -1: +0x64 = race, then
-//   RefreshSlots (0x49fea0). EAX: its, or race.
-// Dirk::CPlayer::RefreshSlots (0x0049fea0; was Net_sub_49fea0; ECX
-//   unused): in a multiplayer game (GameSettings::IsMultiplayer) tail jump to
-//   GameSettings::RequestSlotInfos. EAX: its, or IsMultiplayer's.
-// Dirk::CPlayer::SetRequestedRace (0x0049f550; was Net_sub_49f550): (race)
-//   ret 4: +0x6c = race; on the host (GameSettings::IsHost) SetRace(+0x6c);
-//   SendSetup. EAX: its.
-// Dirk::CPlayer::RequestParty (0x0049f5a0; was Net_sub_49f5a0): (party)
-//   ret 4: the current party (+0x14): no request (+0x70 = -1, +0x74 = 0;
-//   EAX: the caller's, which is `this` at the one call 0x48ddd2); otherwise
-//   +0x74 = GameSetup_sub_435e90 (a stamp), +0x70 = party, on the host
-//   GameSettings::ResolveTeamRequests, then SendSetup. EAX: its.
-// Dirk::CPlayer::AddPing (0x0049fae0; was Net_sub_49fae0): (sent) ret 4:
-//   the ping time timeGetTime() - sent goes into the ring +0x7c at +0xa4,
-//   +0xa4 = (+0xa4 + 1) % 10 (signed), the count +0x78 grows up to 10.
-//   EAX = the new count.
-// Dirk::CPlayer::PingBars (0x0049fb20; was Net_sub_49fb20): the average
-//   of the measured pings (signed) against the limits 1600, 1200, 950,
-//   750, 600, 450, 300 ms: 7 minus the number of limits above it (0..7); 0
-//   without pings.
+// The event file of the -record / -play options (re/commands_lockstep.md) and the network members of a player's setup
+// (Dirk\nethelp.cpp).
 
 #include "game/framework/win32_errors.h"
 #include "game/net/event_file_layout.h"
@@ -93,15 +35,12 @@ using Member0 = std::uint32_t (*)(std::uintptr_t);
 
 }  // namespace
 
-// ---------------------------------------------------------------------------
-// CEventFile
-// ---------------------------------------------------------------------------
+// --- CEventFile
 
-// Purpose: Sets the value the event file's header ends with (the last step).
+// Sets the value the event file's header ends with (the last step).
 void net::CEventFile::SetHeaderValue(std::uint32_t value) { header[1] = value; }
 
-// Purpose: Closes the event file: a recording gets its final header, a
-// replay's buffer is freed.
+// Closes the event file: a recording gets its final header, a replay's buffer is freed.
 void net::CEventFile::Close() {
     CEventFile* const file = this;
     if (file->mode == kWriteMode) {
@@ -114,13 +53,12 @@ void net::CEventFile::Close() {
     file->buffer = nullptr;
 }
 
-// Purpose: Appends one packet to the recording.
+// Appends one packet to the recording.
 void net::CEventFile::WriteEvent(const std::uint8_t* packet) {
     stream.Write(packet, packet[2]);  // (its third byte is its size)
 }
 
-// Purpose: Takes the next packet of a replay (a new block the caller
-// frees), or 0 at the end.
+// Takes the next packet of a replay (a new block the caller frees), or null at the end.
 std::uint8_t* net::CEventFile::ReadEvent() {
     CEventFile* const file = this;
     const std::int32_t start = file->position;
@@ -144,42 +82,40 @@ std::uint8_t* net::CEventFile::ReadEvent() {
         return nullptr;
     }
     const std::uint8_t* const source = file->buffer + position;
-    for (std::uint32_t i = 0; i < rest; ++i) {  // the original's rep movs (forward)
+    for (std::uint32_t i = 0; i < rest; ++i) {
         packet[4 + i] = source[i];
     }
     file->position = static_cast<std::int32_t>(static_cast<std::uint32_t>(file->position) + rest);
     return packet;
 }
 
-// ---------------------------------------------------------------------------
-// DirkPlayer
-// ---------------------------------------------------------------------------
+// --- DirkPlayer
 
-// Purpose: The setup's network player object.
+// The setup's network player object.
 s3re::game::framework::CPlayer* DirkPlayer::NetPlayer() { return net_player; }
 
-// Purpose: A byte of the setup the launch dialog and the draw thread test.
+// A byte of the setup the launch dialog and the draw thread test.
 std::uint32_t DirkPlayer::Byte60() { return byte60; }
 
-// Purpose: A value of the setup the launch dialog reads (+0x58).
+// A value of the setup the launch dialog reads.
 std::uint32_t DirkPlayer::Value58() { return value58; }
 
-// Purpose: The race the player asked for (-1: none).
+// The race the player asked for (-1: none).
 std::uint32_t DirkPlayer::RequestedRace() { return race6c; }
 
-// Purpose: The flag +0x54 of the local player; other players count as set.
+// A flag of the local player; other players count as set.
 std::uint32_t DirkPlayer::Flag54() {
     const DirkPlayer* const setup = this;
     return setup->type == kLocalPlayerType ? setup->flag54 : 1;
 }
 
-// Purpose: Sets the flag +0x54 and sends the setup to the others.
+// Sets the flag and sends the setup to the others.
 void DirkPlayer::SetFlag54(std::uint32_t flag) {
     flag54 = static_cast<std::uint8_t>(flag);
     SendSetup();
 }
 
-// Purpose: Changes the value +0x58 and sends the setup to the others.
+// Changes the value and sends the setup to the others.
 void DirkPlayer::SetValue58(std::uint32_t value) {
     DirkPlayer* const setup = this;
     if (setup->value58 == value) {
@@ -189,8 +125,7 @@ void DirkPlayer::SetValue58(std::uint32_t value) {
     SendSetup();
 }
 
-// Purpose: Changes the player's race (unless a race request blocks it) and
-// asks for fresh slot infos in a network game.
+// Changes the player's race (unless a race request blocks it) and asks for fresh slot infos in a network game.
 void DirkPlayer::SetRace(std::uint32_t race) {
     DirkPlayer* const setup = this;
     if (setup->race == race || setup->race6c == kNoRequest) {
@@ -200,7 +135,7 @@ void DirkPlayer::SetRace(std::uint32_t race) {
     RefreshSlots();
 }
 
-// Purpose: In a network game, asks for fresh slot infos.
+// In a network game, asks for fresh slot infos.
 void DirkPlayer::RefreshSlots() {
     const std::uint32_t multiplayer = g_gameSettings->IsMultiplayer();
     if ((multiplayer & 0xff) == 0) {
@@ -209,8 +144,7 @@ void DirkPlayer::RefreshSlots() {
     g_gameSettings->RequestSlotInfos();
 }
 
-// Purpose: Records the race the player asks for; the host applies it at
-// once. Sends the setup to the others.
+// Records the race the player asks for; the host applies it at once. Sends the setup to the others.
 void DirkPlayer::SetRequestedRace(std::uint32_t race) {
     DirkPlayer* const setup = this;
     setup->race6c = race;
@@ -220,8 +154,8 @@ void DirkPlayer::SetRequestedRace(std::uint32_t race) {
     SendSetup();
 }
 
-// Purpose: Records the party (team) the player asks for, or drops the
-// request when it is the current one; the host resolves the requests.
+// Records the party (team) the player asks for, or drops the request when it is the current one; the host resolves the
+// requests.
 void DirkPlayer::RequestParty(std::uint32_t party) {
     DirkPlayer* const setup = this;
     if (party == setup->party) {
@@ -237,7 +171,7 @@ void DirkPlayer::RequestParty(std::uint32_t party) {
     SendSetup();
 }
 
-// Purpose: Records the round-trip time of a ping (sent at `sent`).
+// Records the round-trip time of a ping (sent at `sent`).
 void DirkPlayer::AddPing(std::uint32_t sent) {
     DirkPlayer* const setup = this;
     const std::uint32_t now = Milliseconds();
@@ -247,8 +181,7 @@ void DirkPlayer::AddPing(std::uint32_t sent) {
     setup->ping_count = static_cast<std::uint32_t>(count < kPingSlots ? count : kPingSlots);
 }
 
-// Purpose: The connection quality shown for a player: 0..7 bars from the
-// average ping.
+// The connection quality shown for a player: 0..7 bars from the average ping.
 std::uint32_t DirkPlayer::PingBars() {
     const DirkPlayer* const setup = this;
     const std::int32_t count = static_cast<std::int32_t>(setup->ping_count);
@@ -257,7 +190,7 @@ std::uint32_t DirkPlayer::PingBars() {
     }
     const std::int32_t* const times = setup->ping_times;
     std::int32_t sum = 0;
-    for (std::int32_t i = 0; i < count; ++i) {  // count <= 10 in the game; the original reads on past the ring
+    for (std::int32_t i = 0; i < count; ++i) {
         sum += times[i];
     }
     const std::int32_t average = sum / count;
@@ -275,15 +208,10 @@ S3RE_METHOD(0x0049de10, net::CEventFile::ReadEvent);
 S3RE_METHOD(0x0049fbb0, DirkPlayer::NetPlayer);
 S3RE_METHOD(0x0049f4c0, DirkPlayer::Byte60);
 
-// Getters of other classes that the linker folded with DirkPlayer's offsets,
-// under DirkPlayer's type (the methods
-// DirkPlayer::IsLocal / GetRequestStamp):
-// Purpose: Whether the setup is this computer's player (+0x0c; the code of
-// CSoundData::IsEnabled 0x5ff4d0).
+// Whether the setup is this computer's player.
 std::uint8_t DirkPlayer::IsLocal() const { return is_local; }
 
-// Purpose: The stamp of the setup's pending request (+0x74, 0: none; the
-// code of GameSettings::StartGoods 0x412300).
+// The stamp of the setup's pending request (0: none).
 std::uint32_t DirkPlayer::GetRequestStamp() const { return request74; }
 S3RE_METHOD(0x0049f4e0, DirkPlayer::Value58);
 S3RE_METHOD(0x0049f540, DirkPlayer::RequestedRace);

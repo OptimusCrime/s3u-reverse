@@ -1,46 +1,4 @@
-// Small members of the lobby client's records (Dirk\lobbyclient.cpp;
-// layouts in lobby_client_layout.h). All thiscall; names are ours, from
-// what the code reads and writes.
-//
-// CPlayer (LobbyClient::CPlayer):
-//   GetAddress (0x005da4e0): EAX = this + 0x2c (the address record).
-//   GetUnk50 (0x005da4f0): EAX = dword +0x50.
-// CGroup (LobbyClient::CGroup):
-//   GetGuid (0x005db4c0) (result) ret 4: the 4 dwords at +0x54 copied to
-//     result; EAX = result.
-//   GetPlayerCount (0x005db4f0): EAX = dword +0xb0 (the count of the vector
-//     at +0x9c), or dword +0x78 when that is 0.
-//   GetServerNumbers (0x005db500) (result) ret 4: the 6 dwords at +0x84 copied
-//     to result (rep movsd); EAX = result.
-//   GetFlag80 (0x005db520): EAX = dword +0x80 & 1.
-//   GetVector9c / B8 / D4 / 100 (0x005db530 / 540 / 550 / 560): EAX = the
-//     address of the member.
-//   Less (0x005db570) (other) ret 4: EAX = (id < other.id), unsigned (the
-//     order of the sorted group vectors).
-//   SetPlayerCounts (0x005dbf60) (a, b, c) ret 0xc: +0x78 = a, +0x7c = b,
-//     +0x80 = c; EAX = c (the last value loaded; no caller uses it).
-//   SetBlock84 (0x005dc1c0) (source) ret 4: 6 dwords copied to +0x84; EAX
-//     is not set (the caller's).
-// CChatMessage (LobbyClient::CChatMessage):
-//   CChatMessage() (0x005dc1e0): +4 = +8 = 0, the text at +0xc empty;
-// vtable 0x657184; +0x1c untouched. EAX = this.
-//   GetUnk1c (0x005dc4d0): EAX = dword +0x1c.
-// CPrivateChat (LobbyClient::CPrivateChat):
-//   IsFlag174 (0x005dc750): AL = byte +0x174 (upper EAX the caller's).
-//   GetPartner (0x005dc760): EAX = this + 0x120.
-//   GetAddress (0x005dc770): EAX = this + 0x178.
-//   SetFlag174 (0x005dc800): byte +0x174 = 1; EAX not set.
-//   operator== (0x005dc780) (other) ret 4: Lobby::EqualField4 (0x606ac0)
-//     on the partners (this + 0x120, other + 0x120); EAX as returned.
-// CStatusMessage (LobbyClient::CStatusMessage, three dwords):
-//   CStatusMessage(a, b, c) (0x005dc820) ret 0xc: EAX = this.
-//   operator== (0x005dc840) (other) ret 4: all three equal -> EAX 1, else 0.
-// CLobbySession (LobbyClient::priv::CLobbySession):
-//   GetMember11c (0x005c6150): EAX = this + 0x11c.
-//   IsConnectionLost (0x005cb7d0): AL = byte +0x7c (upper EAX the caller's).
-// A class with a virtual base (used by CLobbySession's 0x5c8e50):
-//   ofstream::rdbuf (0x005c9e10): EAX = the dword at +4 (ios::bp) of the first
-//     virtual base (vbtable at +0, its entry 1).
+// Small members of the lobby client's records (Dirk\lobbyclient.cpp).
 
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
@@ -54,20 +12,13 @@ namespace s3re::game {
 using lobby::Group;
 using lobby::PrivateChat;
 
-// The replacements are declared here so that the tests below can name them.
-// The shared functions of the getters below.
+// --- CPlayer
 
-// ---------------------------------------------------------------------------
-// CPlayer
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// CGroup
-// ---------------------------------------------------------------------------
+// --- CGroup
 
 S3RE_METHOD(0x005db4c0, lobby::Group::GetGuid);
 
-// Purpose: a copy of the GUID of the group's game (its network session).
+// A copy of the GUID of the group's game (its network session).
 const framework::Guid* lobby::Group::GetGuid(framework::Guid* result) {
     const Group* const group = this;
     std::memcpy(result, group->entry.guid, sizeof(group->entry.guid));
@@ -76,8 +27,7 @@ const framework::Guid* lobby::Group::GetGuid(framework::Guid* result) {
 
 S3RE_METHOD(0x005db4f0, lobby::Group::GetPlayerCount);
 
-// Purpose: the group's player count: the players in its list, or the count
-// the server told while the list is empty.
+// The group's player count: the players in its list, or the count the server told while the list is empty.
 std::uint32_t lobby::Group::GetPlayerCount() {
     const Group* const group = this;
     return !group->players.empty() ? group->players.size() : group->player_count;
@@ -85,7 +35,7 @@ std::uint32_t lobby::Group::GetPlayerCount() {
 
 S3RE_METHOD(0x005db500, lobby::Group::GetServerNumbers);
 
-// Purpose: a copy of the server's six numbers shown on the lobby's first page.
+// A copy of the server's six numbers shown on the lobby's first page.
 std::uint32_t* lobby::Group::GetServerNumbers(std::uint32_t* result) {
     const Group* const group = this;
     for (int i = 0; i < 6; ++i) {
@@ -98,12 +48,12 @@ S3RE_METHOD(0x005db530, lobby::Group::GetPlayers);
 
 S3RE_METHOD(0x005db570, lobby::Group::operator<);
 
-// Purpose: the order of the sorted group vectors: by group id.
+// The order of the sorted group vectors: by group id.
 bool lobby::Group::operator<(const Group& other) const { return id < other.id; }
 
 S3RE_METHOD(0x005dbf60, lobby::Group::SetPlayerCounts);
 
-// Purpose: sets the group's player count, its limit and +0x80.
+// Sets the group's player count, its limit and its flag.
 void lobby::Group::SetPlayerCounts(std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     player_count = a;
     max_players = b;
@@ -112,48 +62,35 @@ void lobby::Group::SetPlayerCounts(std::uint32_t a, std::uint32_t b, std::uint32
 
 S3RE_METHOD(0x005dc1c0, lobby::Group::SetBlock84);
 
-// Purpose: sets the group's 24-byte record at +0x84.
+// Sets the server's six numbers.
 void lobby::Group::SetBlock84(const std::uint32_t* source) {
     for (int i = 0; i < 6; ++i) {
         server_numbers[i] = source[i];
     }
 }
 
-// ---------------------------------------------------------------------------
-// CChatMessage
-// ---------------------------------------------------------------------------
+// --- CChatMessage
 
 S3RE_METHOD(0x005dc1e0, lobby::ChatMessage::ChatMessage);
 
-// ---------------------------------------------------------------------------
-// CPrivateChat
-// ---------------------------------------------------------------------------
+// --- CPrivateChat
 
 S3RE_METHOD(0x005dc780, lobby::PrivateChat::operator==);
 
-// Purpose: two private chats are the same when they are with the same
-// player.
+// Two private chats are the same when they are with the same player.
 bool lobby::PrivateChat::operator==(const PrivateChat& other) const { return partner == other.partner; }
 
-// Getters of the lobby's records under their own types: the linker kept one
-// function for every class with the same code (the first name below).
-
-// Purpose: The address a message block goes to or came from.
+// The address a message block goes to or came from.
 s3re::game::lobby::SocketAddress* framework::CLMMessageBlock::GetAddress() { return key; }
 
-// Purpose: The bytes of a message block.
+// The bytes of a message block.
 const std::uint8_t* Lobby_CLMMessageBlock_GetBytes(const framework::CLMMessageBlock* self) { return self->block.data; }
 
-// ---------------------------------------------------------------------------
-// CLobbySession and the virtual-base getter
-// ---------------------------------------------------------------------------
+// --- The session
 
 S3RE_METHOD(0x005cb7d0, lobby::LobbySession::IsConnectionLost);
 
-// Purpose: whether the session lost its connection (checked first by most
-// session requests).
-std::uint32_t lobby::LobbySession::IsConnectionLost() {
-    return connectionLost;  // AL; callers test AL only
-}
+// Whether the session lost its connection (checked first by most session requests).
+std::uint32_t lobby::LobbySession::IsConnectionLost() { return connectionLost; }
 
 }  // namespace s3re::game

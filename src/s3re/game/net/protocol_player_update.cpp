@@ -1,36 +1,4 @@
-// Lobby::priv::CPlayerProtocol::Update (0x006049c0; Dirk\protocol.cpp;
-// r20-part5): (now) ret 4, called for every player by
-// CLobbyProtocol::UpdatePlayers (0x607390) with timeGetTime(). Was
-// Lobby_sub_6049c0.
-//
-// - Queued messages (+0x18 != 0): SendQueuedMessages(now) (0x604ff0).
-// - idle = nothing sent unacknowledged (+0x94), no ids to acknowledge
-//   (+0x18c) and +0x19c == +0x194 + 1.
-// - Idle steps (0x65d47c: 750, 2000, 5000, 15000, 30000, 60000, 0): when
-//   now - +0x254 reaches the step +0x24c's time (signed), a non-zero step
-//   moves to the next; on the last step (0) and now - +0x254 >= the timeout
-//   +0x2a8: state (+0x278) = 7.
-// - When now - +0x248 >= +0x250 (signed) and not IsClosedOrIdle (0x604980):
-//   - step < 3: every sent block (iterator ++ 0x499df0) in state 1 or 2
-//     only the block with key 1 (no node: NoOp 0x59f200); its resend time
-//     read (GetResendAt 0x6017a0 of a copy, 0x60acf0, unused) and the copy
-//     destroyed; when now - timeGetTime() is not negative (as the original
-//     computes it): a copy inserted at the end of the resend vector
-//     (insertAt 0x60aea0) and destroyed, and ScheduleResend(now) (0x6017c0)
-//     on a third copy (destroyed).
-//   - With blocks to resend: the local block = the first (IndexCheck
-//     0x60ae10, operator= 0x601510); with ids to acknowledge, each id of
-//     +0x178 (index check 0x428ee0) written into the acknowledgement
-//     (0x6038e0), which is appended (0x6017f0); +0x198 + 1 written into the
-//     other message, appended; the block sent (+0x284's slot 0) and its
-//     first id's resend count (the skip list +0xc0, key at +0x138: find
-//     0x60bab0, else insert 0x60bbe0; the entry is 4 bytes before) + 1.
-//     Then each further block sent and counted the same way; +0x248 = now.
-//   - Otherwise: in state 6 with idle and the close flag (+0x1a0): state 0,
-//     flag 0. Else when idle: now - +0x248 >= 5000, otherwise >= the resend
-//     delay of the step (0x65d498[+0x24c], read past its five entries for
-//     steps 5 and 6 as the original does): SendAcknowledgements (0x604e70),
-//     +0x248 = now.
+// A lobby player's connection, step by step (Dirk\protocol.cpp).
 
 #include "containers/vector.h"
 #include "game/net/lobby_message_classes.h"
@@ -71,9 +39,8 @@ void CountResend(PlayerProtocol* p, framework::CLMMessageBlock& block) { ++p->se
 
 S3RE_METHOD(0x006049c0, lobby_protocol::PlayerProtocol::Update);
 
-// Purpose: the per-player protocol tick: sends queued messages, resends
-// blocks the other side has not acknowledged, sends acknowledgements, and
-// marks the connection timed out when nothing has come back for too long.
+// Sends queued messages, resends blocks the other side has not acknowledged, sends acknowledgements, and marks the
+// connection timed out when nothing has come back for too long.
 void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
     bool idle = false;
     if (!sendQueue.empty()) {
@@ -108,8 +75,8 @@ void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
                 if (static_cast<std::int32_t>(now - Milliseconds()) < 0) {
                     continue;
                 }
-                // (The original schedules the next resend on a copy of the
-                // block: the block itself keeps its times.)
+                // (Original bug kept: the next resend is scheduled on a copy of the block; the block itself keeps its
+                // times.)
                 resend.Append(block);
             }
             resent = !resend.empty();
@@ -144,7 +111,7 @@ void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
             }
             if (!done) {
                 const std::int32_t since = static_cast<std::int32_t>(now - sinceStamp.ms);
-                // Steps 5 and 6 read past the five delays, as the original.
+                // (Original bug kept: steps 5 and 6 read past the five delays.)
                 const std::int32_t* const delays = g_messageResendDelays.get();
                 sendAcknowledgements = idle ? since >= kIdleAcknowledgeDelay : since >= delays[unk24c];
             }

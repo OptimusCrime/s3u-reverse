@@ -1,5 +1,4 @@
-// LobbyClient::priv::CLobbySession::OnConnectionClosed (0x5cc840, Dirk\
-// lobbyclient.cpp).
+// A connection of the lobby session was closed (Dirk\lobbyclient.cpp).
 
 #include "game/debug_log.h"
 #include "game/net/lobby_client_layout.h"
@@ -24,9 +23,8 @@ constexpr std::uint32_t kDisconnected = 6;
 
 S3RE_METHOD(0x005cc840, lobby::LobbySession::OnConnectionClosed);
 
-// Purpose: a lobby connection was closed: the server's (log out, report it
-// in the status messages, forget the server) or a private chat's (close the
-// chat or report its partner gone and drop it).
+// A lobby connection was closed: the server's (log out, report it in the status messages, forget the server) or a
+// private chat's (close the chat or report its partner gone and drop it).
 void lobby::LobbySession::OnConnectionClosed(lobby::SocketAddress* address, std::uint32_t byLocal,
                                              std::uint32_t reason) {
     const bool lost = (byLocal & 0xff) != 0;

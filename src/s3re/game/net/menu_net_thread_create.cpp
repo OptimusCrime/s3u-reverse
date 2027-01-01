@@ -1,42 +1,4 @@
-// Menus::CNetThread::CreateSession (0x004611e0; was Menu_sub_4611e0;
-// Dirk\MenuNetThread.cpp, r20-part3): thiscall (const String* playerName,
-// const String* sessionName, const String* password) ret 0xc, called by
-// Menus::CNetThread::Step 0x45f874 (EAX not used). The row 0x461410 is the
-// continuation after its catch block.
-//
-//   DebugLog "NET: CreateSession begin"; BeginNetOperation(0) 0x468270.
-//   The thread's session description (+0x70, 0x50 bytes, its name +0xc0) =
-//   a fresh one (Init_5bb040 0x5bb040 on a stack temporary; words 1.. are
-//   stack leftovers, see below). +0xd0 = sessionName; +0xe0 = the lobby
-//   games' password "ein13password" when logged in to the lobby (shared
-//   +0x15c), else `password`.
-//   try: CNetSession::OpenGame 0x46ff80(0, &+0xd0, &+0xe0, byte +0xf0) on
-//   the session (+0x48; its result not used). catch (NetworkException*
-//   e): "NET: Caught DPlay-Exception " + e->Describe() built and dropped,
-//   hr = e's HRESULT (+0x18), e deleted.
-//   hr >= 0: online: the own lobby player (CLobbyClient::GetOwnPlayer
-//   0x5dd3b0 on shared +0x160, twice, each copy destroyed 0x5da200): its
-//   id (+8, 0x451100) and name (+0x1c, 0x613910); DebugLog "CLAN-Create %i
-//   %s". +0x4c = CreateLocalPlayer 0x470250(playerName, id, &name); the
-//   list +0x54 gets its link (+0x2c) as in EnterSession; +0xf4 = 5; the
-//   session's instance GUID (GetSessionDesc 0x5bbd10, GetInstance
-//   0x5bb200) kept.
-//   Under the shared lock: net state 5; the session list resize(0)
-//   0x463510, length 0; the player vector (+0x50) emptied; +0x74 = +0x4c;
-//   last error = hr; status text 0x90014. hr < 0: LeaveSession 0x461c00(1,
-//   1), SetNetError 0x468200(hr). Else online with the lobby manager's
-//   (+0x164) Size 0x601270 3 or 4: the map name (IsSavegame 0x4373c0 ?
-//   "\" + "Saved Game" (0x7a8f38) : MapName 0x436a60), then
-//   CLobbyManager::HostGame 0x454780(TeamLayoutKind, &+0xd0, &guid, &map,
-//   HumanPlayerCount, ComputerPlayerCount, TeamCount, Option2A ? (ByClan ?
-//   2 : 1) : 0, RandomRaceAmazons) (the GameSettings at 0x7a7a18).
-//   EndNetOperation(0) 0x4682a0; DebugLog "NET: Leave CreateSession with
-//   result %x: %s" (ErrorCodeToString 0x5c0430). The strings destroyed.
-// Known differences: the fresh
-// description's words 1..19 (copied into +0x74..+0xbf) are the original's
-// stack leftovers, ours zeros; OpenGame's flag argument has the flag byte
-// in its low byte and register leftovers above (ours zeros); other
-// exceptions than NetworkException* don't unwind.
+// The menus' network thread hosts a game (Dirk\MenuNetThread.cpp).
 
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/running_session.h"
@@ -75,10 +37,9 @@ using Member0 = std::uint32_t (*)(std::uint32_t);
 using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 using framework::NetworkError;
 
-// A flag the settings return in AL.
 bool IsSet(std::uint32_t flag) { return (flag & 0xff) != 0; }
 
-// 0x46136a..0x461387: OpenGame (the try block); the error from the catch.
+// Opens the game; returns its error.
 NetworkError OpenGame(const menus::CNetThread* thread) {
     try {
         thread->session->CreateGame(thread->game_name, thread->password);
@@ -88,7 +49,7 @@ NetworkError OpenGame(const menus::CNetThread* thread) {
     }
 }
 
-// 0x461433..0x4614e4: the own lobby player's id and name, logged.
+// The own lobby player's id and name, logged (0x461433).
 std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, std::string* name) {
     const lobby::Player player = shared->lobby_client->GetOwnPlayer();
     const std::uint32_t id = player.clan;
@@ -97,7 +58,7 @@ std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, std::string* name) {
     return id;
 }
 
-// 0x4614ec..0x4615a3: the local player, its list link, the instance GUID.
+// The local player, its list link, the instance GUID (0x4614ec).
 void AddLocalPlayer(menus::CNetThread* thread, const std::string* playerName, std::uint32_t id, std::string* lobbyName,
                     framework::Guid* guid) {
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
@@ -106,7 +67,7 @@ void AddLocalPlayer(menus::CNetThread* thread, const std::string* playerName, st
     *guid = thread->session->GetSessionDesc().instance;
 }
 
-// 0x46167a..0x4617fd: the lobby game's map name.
+// The lobby game's map name (0x46167a).
 void LobbyMapName(std::string* map) {
     if (IsSet(g_gameSettings->IsSavegame())) {
         *map = std::string(texts::kBackslash.c_str()) + g_savedGameName.get();
@@ -115,7 +76,7 @@ void LobbyMapName(std::string* map) {
     }
 }
 
-// 0x461659..0x461872: the lobby game announced (online host).
+// The lobby game announced (online host) (0x461659).
 void HostLobbyGame(menus::CNetThread* thread, std::string* map, const framework::Guid* guid) {
     if (thread->shared->lobby_manager->GetState() != kHostedLobbyState1 &&
         thread->shared->lobby_manager->GetState() != kHostedLobbyState2) {
@@ -135,7 +96,7 @@ void HostLobbyGame(menus::CNetThread* thread, std::string* map, const framework:
                                             (amazons & 0xff) != 0);
 }
 
-// 0x4615a8..0x461877: the shared state under the lock.
+// The shared state under the lock (0x4615a8).
 void PublishCreated(menus::CNetThread* thread, NetworkError error, std::string* map, const framework::Guid* guid) {
     const GameLock locked(thread->shared->GetLock());
     MenuSharedData* const shared = thread->shared;
@@ -156,9 +117,8 @@ void PublishCreated(menus::CNetThread* thread, NetworkError error, std::string* 
 
 S3RE_METHOD(0x004611e0, menus::CNetThread::CreateSession);
 
-// Purpose: In the network game menu, creates (hosts) a new multiplayer
-// session with the given name and password, adds the local player to it
-// and, when playing through the lobby, announces the game there.
+// In the network game menu, creates (hosts) a new multiplayer session with the given name and password, adds the local
+// player to it and, when playing through the lobby, announces the game there.
 void menus::CNetThread::CreateSession(const std::string* playerName, const std::string* sessionName,
                                       const std::string* password) {
     std::string map;

@@ -1,4 +1,4 @@
-// CLobbySession::SendChatMessage (0x005c62b0, Dirk\lobbyclient.cpp).
+// Sending a chat line (Dirk\lobbyclient.cpp).
 
 #include "game/framework/critical_section.h"
 #include "game/framework/framework_layout.h"
@@ -23,9 +23,8 @@ constexpr std::uint32_t kSendDirect = 1;  // SendProtocolMessage's last argument
 
 S3RE_METHOD(0x005c62b0, lobby::LobbySession::SendChatMessage);
 
-// Purpose: sends a chat line typed in the lobby to the other players of a
-// group (and keeps it in the session's chat), or runs it as a command when
-// it starts with "/".
+// Sends a chat line typed in the lobby to the other players of a group (and keeps it in the session's chat), or runs it
+// as a command when it starts with "/".
 void lobby::LobbySession::SendChatMessage(const lobby::Group* group, const std::string* text) {
     const GameLock locked(lock);
     if (connectionLost != 0) {

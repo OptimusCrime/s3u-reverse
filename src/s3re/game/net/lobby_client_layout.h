@@ -1,11 +1,7 @@
 #pragma once
 
-// The lobby client's records (Dirk\lobbyclient.cpp; RTTI names
-// LobbyClient::CLobbyClient, CPlayer, CGroup, CChatMessage, CPrivateChat,
-// LobbyClient::priv::CLobbySession). Only the fields our code touches are
-// named; the rest is padding with its offset. Evidence: the constructors
-// (0x5d9e20 CPlayer, 0x5da750 CGroup, 0x5dc1e0 CChatMessage, 0x5dc4e0
-// CPrivateChat) and the accessors in lobby_client_records.cpp.
+// The lobby client's records (Dirk\lobbyclient.cpp): players, groups, chat lines, private chats, and the client and its
+// session with the lobby server.
 
 #include "containers/vector.h"
 #include "game/class_types.h"
@@ -41,30 +37,28 @@ struct LobbyProtocol;
 
 namespace s3re::game::lobby {
 
-// Lobby::CGamePlayerStatus (the six dwords the game status message sends).
+// A player's line of the game status message.
 struct GamePlayerStatus {
-    std::uint32_t player = 0;   // +0x00 the slot in the game (0..19); the sort key
-    std::uint32_t lobbyId = 0;  // +0x04 the lobby's id of the player (0: none)
-    std::uint32_t team = 0;     // +0x08
-    std::uint32_t race = 0;     // +0x0c
-    std::uint32_t unk10 = 0;    // +0x10 always 0 when the game fills it in
-    std::uint32_t flags = 0;    // +0x14 4: no setup (+0x64 0xff), 1 / 2: the setup's +0x5c is 2 / 3
+    std::uint32_t player = 0;   // the slot in the game (0..19); the sort key
+    std::uint32_t lobbyId = 0;  // the lobby's id of the player (0: none)
+    std::uint32_t team = 0;
+    std::uint32_t race = 0;
+    std::uint32_t unk10 = 0;  // always 0 when the game fills it in
+    std::uint32_t flags = 0;  // 4: no setup (+0x64 0xff), 1 / 2: the setup's +0x5c is 2 / 3
 
     bool operator==(const GamePlayerStatus& other) const = default;  // 0x5ec200
     bool operator<(const GamePlayerStatus& other) const;             // 0x5ec250
 };
 static_assert(sizeof(GamePlayerStatus) == 0x18);
 
-// CStatusMessage (RTTI: the element of the session's WCQueue): what the
-// lobby connection reports. 0x5dc820 sets the fields, 0x5e1190 copies them into a list node.
+// What the lobby connection reports: an element of the session's queue.
 struct StatusMessage {
-    std::uint32_t kind = 0;   // +0x00 1 a group request answered, 2 a group closed, 6 disconnected
-    std::uint32_t value = 0;  // +0x04 kind 1: 0 = it failed; 6: the reason (ReportConnectionError 0x5c4fe0)
-    std::uint32_t id = 0;     // +0x08 kinds 1 and 2: the group; 6: an error code
+    std::uint32_t kind = 0;   // 1 a group request answered, 2 a group closed, 6 disconnected
+    std::uint32_t value = 0;  // kind 1: 0 = it failed; 6: the reason (ReportConnectionError 0x5c4fe0)
+    std::uint32_t id = 0;     // kinds 1 and 2: the group; 6: an error code
 
     bool operator==(const StatusMessage& other) const = default;  // 0x5dc840
 
-    // Shared members (game/net/lobby_group_access.h).
     std::uint32_t GetKind() const;
     std::uint32_t GetValue() const;
     std::uint32_t GetId() const;
@@ -74,33 +68,26 @@ static_assert(sizeof(StatusMessage) == 0x0c);
 // The session's queue of them.
 using StatusMessageQueue = std::deque<StatusMessage>;
 
-// A group record (CGroupInfo; CGroupEntry adds +0x40, +0x44), as far as the
-// lobby message constructors read it (net/lobby_messages.cpp; in this
-// header so that callers can declare those constructors).
+// A group record (CGroupEntry has league and flags, too), as the lobby's messages carry it.
 
-// LobbyClient::CPlayer (0x54 bytes; vtable 0x65d230): a real C++ virtual
-// class (docs/history/virtual_classes_plan.md); its bodies are in
-// lobby_client_objects.cpp and lobby_player_records.cpp.
+// A player in the lobby (lobby_client_objects.cpp, lobby_player_records.cpp).
 struct Player {
     Player();                           // 0x5d9e20
     explicit Player(std::uint32_t id);  // 0x5d9ec0
-    // 0x5d9f40; `address` is the by-value argument's slot, which the
-    // original copies from and destroys (lobby_player_records.cpp).
+    // 0x5d9f40
     Player(std::uint32_t id, std::uint32_t clan, const std::string* name, const std::string* text,
            const SocketAddress& address, std::uint32_t unk50);
     Player(const Player& other) = default;             // 0x5da0a0
     Player& operator=(const Player& other) = default;  // 0x5da500
-    virtual ~Player() = default;                       // 0x5da200; slot 0: 0x5d9ea0
+    virtual ~Player() = default;                       // 0x5da200
 
-    // vptr                      // +0x00
-    std::uint32_t id = 0;     // +0x04 (the comparisons use it)
-    std::uint32_t clan = 0;   // +0x08 probably the clan's id, 0 = none (the game setup shows the clan button)
-    std::string name;         // +0x0c
-    std::string text1c;       // +0x1c
-    SocketAddress address;    // +0x2c
-    std::uint32_t unk50 = 0;  // +0x50
+    std::uint32_t id = 0;    // (the comparisons use it)
+    std::uint32_t clan = 0;  // probably the clan's id, 0 = none (the game setup shows the clan button)
+    std::string name;
+    std::string text1c;
+    SocketAddress address;
+    std::uint32_t unk50 = 0;
 
-    // With typed arguments (game/net/lobby_group_access.h).
     std::uint32_t GetId() const;
     std::uint32_t GetClan() const;
     bool IsSame(const Player* other) const;
@@ -123,18 +110,18 @@ struct PrivateChat;
 
 struct GroupRecord {
     SocketAddress address;
-    std::uint8_t guid[16]{};    // +0x24
-    std::uint32_t version = 0;  // +0x34 100 * major + minor
-    std::uint32_t build[2]{};   // +0x38 the host's net::OwnNetworkBuild (the original: g_buildInfo)
-    std::uint32_t flags = 0;    // +0x40 (CGroupEntry) bit 0: probably running or full
-    std::uint32_t league = 0;   // +0x44 (CGroupEntry) 0 none, 1 league, 2 clan league
+    std::uint8_t guid[16]{};
+    std::uint32_t version = 0;  // 100 * major + minor
+    std::uint32_t build[2]{};   // the host's net::OwnNetworkBuild (the original: g_buildInfo)
+    std::uint32_t flags = 0;    // (CGroupEntry) bit 0: probably running or full
+    std::uint32_t league = 0;   // (CGroupEntry) 0 none, 1 league, 2 clan league
 };
 
 // CImageDescription: a picture the lobby server offers (its banner).
 struct ImageDescription {
-    std::uint32_t id = 0;      // +0x00 0 = none
-    std::uint32_t second = 0;  // +0x04 probably its version
-    std::string name;          // +0x08 the file on the FTP server
+    std::uint32_t id = 0;      // 0 = none
+    std::uint32_t second = 0;  // probably its version
+    std::string name;          // the file on the FTP server
 
     bool operator==(const ImageDescription& other) const;  // 0x5ebfd0: its two ids
 };
@@ -164,8 +151,7 @@ struct GameVersion {
     std::uint32_t build;
 };
 
-// LobbyClient::CGroup (0x11c bytes; vtable 0x65d238): a real C++ virtual
-// class (docs/history/virtual_classes_plan.md); its bodies are in lobby_group.cpp.
+// A chat room or a game of the lobby, with its players and the groups inside it (lobby_group.cpp).
 struct Group {
     Group();  // 0x5da750
     // 0x5da8a0: from the server's data
@@ -173,27 +159,25 @@ struct Group {
           const GroupRecord* entry, const void* data, std::uint32_t size);
     Group(const Group& other) = default;             // 0x5daa50
     Group& operator=(const Group& other) = default;  // 0x5db590
-    virtual ~Group() = default;                      // 0x5dac50; slot 0: 0x5da880
+    virtual ~Group() = default;                      // 0x5dac50
 
-    // vptr                           // +0x00
-    std::uint32_t id = 0;                         // +0x04 (operator< 0x5db570 orders by it)
-    std::string name;                             // +0x08
-    std::string description;                      // +0x18 one with a password starts with "(user) "
-    std::uint8_t joined = 0;                      // +0x28 probably: the client is in the group
-    std::uint8_t pad29[3]{};                      // +0x29
-    std::uint32_t flags = 0;                      // +0x2c 0x400 password, 0x1000 probably open, ...
-    GroupRecord entry;                            // +0x30 CGroupEntry: the address, game and build
-    std::uint32_t player_count = 0;               // +0x78 the count the server told, used while players is empty
-    std::uint32_t max_players = 0;                // +0x7c
-    std::uint32_t settings80 = 0;                 // +0x80 bit 0: the dialogs show it in another colour
-    std::uint32_t server_numbers[6]{};            // +0x84 the server's statistics (constructor 0x5ec1e0)
-    containers::SortedVector<Player> players{0};  // +0x9c (vtable 0x657058)
-    containers::SortedVector<Group> groups{0};    // +0xb8 the groups inside this one (vtable 0x65707c)
-    containers::SortedVector<std::uint32_t> text_ids{0};  // +0xd4 the ids of its texts
-    framework::CMemoryBlock user_data;  // +0xf0 the bytes the group's owner gave it (the "user description" data)
-    ImageVector images{0};              // +0x100
+    std::uint32_t id = 0;  // (operator< 0x5db570 orders by it)
+    std::string name;
+    std::string description;  // one with a password starts with "(user) "
+    std::uint8_t joined = 0;  // probably: the client is in the group
+    std::uint8_t pad29[3]{};
+    std::uint32_t flags = 0;         // 0x400 password, 0x1000 probably open, ...
+    GroupRecord entry;               // CGroupEntry: the address, game and build
+    std::uint32_t player_count = 0;  // the count the server told, used while players is empty
+    std::uint32_t max_players = 0;
+    std::uint32_t settings80 = 0;       // bit 0: the dialogs show it in another colour
+    std::uint32_t server_numbers[6]{};  // the server's statistics (constructor 0x5ec1e0)
+    containers::SortedVector<Player> players{0};
+    containers::SortedVector<Group> groups{0};            // the groups inside this one
+    containers::SortedVector<std::uint32_t> text_ids{0};  // the ids of its texts
+    framework::CMemoryBlock user_data;  // the bytes the group's owner gave it (the "user description" data)
+    ImageVector images{0};
 
-    // Shared members (game/net/lobby_group_access.h).
     std::uint32_t IsValidEax() const;
     bool IsValid() const;
     std::uint32_t IsSameEax(const Group* other) const;
@@ -223,24 +207,20 @@ struct Group {
     void Destroy() { *this = Group(); }
 };
 
-// LobbyClient::CChatMessage (0x20 bytes; vtable 0x657184): a real C++
-// virtual class (docs/history/virtual_classes_plan.md); its bodies are in
-// lobby_chat_message.cpp.
+// A line of the lobby's chat (lobby_chat_message.cpp).
 struct ChatMessage {
     ChatMessage() = default;  // 0x5dc1e0
     // 0x5dc210
     ChatMessage(std::uint32_t unk04, std::uint32_t unk08, const std::string* text, std::uint32_t unk1c);
     ChatMessage(const ChatMessage& other) = default;
     ChatMessage& operator=(const ChatMessage& other) = default;
-    virtual ~ChatMessage() = default;  // 0x5dc350; slot 0: 0x44ebe0
+    virtual ~ChatMessage() = default;  // 0x5dc350
 
-    // vptr                // +0x00
-    std::uint32_t unk04 = 0;  // +0x04
-    std::uint32_t unk08 = 0;  // +0x08
-    std::string text;         // +0x0c
-    std::uint32_t unk1c = 0;  // +0x1c
+    std::uint32_t unk04 = 0;
+    std::uint32_t unk08 = 0;
+    std::string text;
+    std::uint32_t unk1c = 0;
 
-    // Shared members (game/net/lobby_group_access.h).
     std::uint32_t GetMember4() const;
     std::uint32_t GetMember8() const;
 
@@ -250,26 +230,22 @@ struct ChatMessage {
     void Destroy() { *this = ChatMessage(); }
 };
 
-// LobbyClient::CPrivateChat (0x17c bytes; vtable 0x65d27c): a group, the
-// partner and three fields. A real C++ virtual class
-// (docs/history/virtual_classes_plan.md); its bodies are in lobby_private_chat.cpp.
+// A chat between two players: a group, the partner and three fields (lobby_private_chat.cpp).
 struct PrivateChat {
     PrivateChat() = default;                                                                               // 0x5dc4e0
     PrivateChat(const Group* group, const Player* partner, SocketAddress* address, std::uint8_t flag175);  // 0x5dc570
     explicit PrivateChat(std::uint32_t id);                                                                // 0x5dc5f0
     PrivateChat(const PrivateChat& other) = default;                                                       // 0x5dc660
     PrivateChat& operator=(const PrivateChat& other) = default;                                            // 0x5dc7a0
-    virtual ~PrivateChat() = default;  // 0x5dc6f0; slot 0: 0x5dc550
+    virtual ~PrivateChat() = default;                                                                      // 0x5dc6f0
 
-    // vptr                // +0x000
-    Group group;               // +0x004
-    Player partner;            // +0x120
-    std::uint8_t flag174 = 0;  // +0x174 set by 0x5dc800, read by 0x5dc750
-    std::uint8_t flag175 = 0;  // +0x175
+    Group group;
+    Player partner;
+    std::uint8_t flag174 = 0;  // set by 0x5dc800, read by 0x5dc750
+    std::uint8_t flag175 = 0;
     std::uint8_t pad176[2]{};
-    SocketAddress* address = nullptr;  // +0x178 the partner's address (a sender of the UDP session)
+    SocketAddress* address = nullptr;  // the partner's address (a sender of the UDP session)
 
-    // A getter shared with another class (game/net/lobby_group_access.h).
     Group* GetGroup();
 
     PrivateChat* Assign(const PrivateChat* other) {
@@ -282,26 +258,24 @@ struct PrivateChat {
     void Destroy() { *this = PrivateChat(); }
 };
 
-// LobbyClient::CLobbyClient (the part our code touches). RTTI base:
-// Win32::CObject (re/classes.json).
+// The lobby client.
 struct LobbyClient : framework::CObject {
     LobbyClient(containers::Vector<std::string>& serverTexts, const framework::Guid* game);  // 0x5dc870
     LobbyClient(const LobbyClient&) = delete;
-    ~LobbyClient() noexcept(false) override;  // 0x5dca40; slot 0: 0x5dca20
+    ~LobbyClient() noexcept(false) override;  // 0x5dca40
 
-    // vptr +0x00 (CObject's; vtable 0x65d284)
-    LobbySession* session;                     // +0x04 the LobbyClient::priv::CLobbySession (0 when none)
-    SocketAddressVector indexServerAddresses;  // +0x08 handed to a new session (CLobbySession::SetIndexServers)
-    LobbyServerVector servers;                 // +0x24 the lobby servers the player can choose
-    SocketAddressVector addresses;             // +0x40 the addresses of the chosen server (LogonToServer)
-    framework::Guid application;               // +0x5c the game's GUID (a constructor argument)
-    std::string logon6c;                       // +0x6c passed to CLobbySession::Logon (by LogonToServer 0x5dd090)
-    std::uint32_t loginArg;                    // +0x7c the second argument of the last GetPatchInfos (0x5dcc70)
-    std::string logon80;                       // +0x80 passed to Logon
-    std::string logon90;                       // +0x90 passed to Logon
-    std::string serverName;                    // +0xa0 the server LogonToServer was given
-    std::uint8_t loggedIn;                     // +0xb0 cleared by Logout (0x5dd380)
-    std::uint8_t unkB1;  // +0xb1 cleared with it by NewSession (0x5dcbd0); set while LogonToServer runs
+    LobbySession* session;                     // the LobbyClient::priv::CLobbySession (0 when none)
+    SocketAddressVector indexServerAddresses;  // handed to a new session (CLobbySession::SetIndexServers)
+    LobbyServerVector servers;                 // the lobby servers the player can choose
+    SocketAddressVector addresses;             // the addresses of the chosen server (LogonToServer)
+    framework::Guid application;               // the game's GUID (a constructor argument)
+    std::string logon6c;                       // passed to CLobbySession::Logon (by LogonToServer 0x5dd090)
+    std::uint32_t loginArg;                    // the second argument of the last GetPatchInfos (0x5dcc70)
+    std::string logon80;                       // passed to Logon
+    std::string logon90;                       // passed to Logon
+    std::string serverName;                    // the server LogonToServer was given
+    std::uint8_t loggedIn;                     // cleared by Logout (0x5dd380)
+    std::uint8_t unkB1;                        // cleared with it by NewSession (0x5dcbd0); set while LogonToServer runs
     std::uint8_t unkB2[2];
 
     void AnswerPrivateChat(const PrivateChat* a0, std::uint32_t a1);
@@ -342,13 +316,11 @@ struct LobbyClient : framework::CObject {
 
 struct LobbySession;
 
-// LobbyClient::priv::CLobbySession (the part our code touches).
-// A real C++ virtual class (docs/history/virtual_classes_plan.md). Bases: +0x00 its UDP
-// socket (vtable 0x65d0c4), +0x48 the message handler (vtable 0x65d01c),
-// whose slots below are in lobby_session_slots.cpp.
+// The client's session with the lobby server: its UDP socket, and the handler of the server's messages
+// (lobby_session_slots.cpp).
 struct LobbySession : CUDPSession, CLMMessageHandler {
     explicit LobbySession();                   // 0x5c4930
-    ~LobbySession() noexcept(false) override;  // 0x5c4d30; slot 1 of +0x00: 0x5c4d10
+    ~LobbySession() noexcept(false) override;  // 0x5c4d30
 
     std::uint32_t Send(const framework::CLMMessageBlock* block) override;                             // 0x5cbad0
     void OnConnectionClosed(SocketAddress* player, std::uint32_t lost, std::uint32_t kind) override;  // 0x5cc840
@@ -375,46 +347,44 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
     void OnMessage33(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d9090
     void OnMessage28(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d4e50
 
-    // +0x4c the critical section the members lock (Win32::CLock 0x60da00)
+    // the members lock it
     s3re::game::framework::CCriticalSection* lock = nullptr;
-    // +0x50 its LobbyClient::priv::CHelperThread (constructor 0x5c4930)
+    // serves the socket
     s3re::game::lobby::CHelperThread* helperThread = nullptr;
-    // +0x54 the server connection (0x6091c0 is called on it)
+    // the protocol of the server connection
     s3re::game::lobby_protocol::LobbyProtocol* connection = nullptr;
-    // +0x58 lpServer: the server's address (a sender of the UDP session; 0: none),
+    // the server's address (null: none), the key of its player in the protocol
     SocketAddress* server = nullptr;
-    //       the key of its player in the protocol
-    Player* ownPlayer = nullptr;               // +0x5c the own CPlayer record, or 0
-    SocketAddressVector indexServerAddresses;  // +0x60 probably the index servers (SetIndexServers 0x5c5040)
-    std::uint8_t connectionLost = 0;           // +0x7c set by ReportConnectionError (0x5c4fe0)
-    std::uint8_t protocolPending = 0;          // +0x7d bProtocolPending: a request (patch infos, server list) sent,
+    Player* ownPlayer = nullptr;               // the own CPlayer record, or 0
+    SocketAddressVector indexServerAddresses;  // probably the index servers (SetIndexServers 0x5c5040)
+    std::uint8_t connectionLost = 0;           // set by ReportConnectionError (0x5c4fe0)
+    std::uint8_t protocolPending = 0;          // bProtocolPending: a request (patch infos, server list) sent,
     //       its answer awaited; also set while Logon (0x5c5c10) opens the servers
-    std::uint8_t answerReceived = 0;  // +0x7e bProtocolAnswerReceived: its answer arrived
+    std::uint8_t answerReceived = 0;  // bProtocolAnswerReceived: its answer arrived
     std::uint8_t pad7f = 0;
-    std::uint32_t answerCode = 0x66;      // +0x80 the answer's result code (GetPatchInfos: 102 or 9 = success)
-    PatchInfos patch;                     // +0x84 the index server's answer (GetPatchInfos)
-    ServerDataVector serverData;          // +0xdc the lobby servers (GetLobbyServer)
-    SocketAddressVector serverAddresses;  // +0xf8 the servers Logon opens
-    std::uint8_t indexServer = 0;         // +0x114 bIndexServer (OnResult's ASSERTs): set by GetPatchInfos,
+    std::uint32_t answerCode = 0x66;      // the answer's result code (GetPatchInfos: 102 or 9 = success)
+    PatchInfos patch;                     // the index server's answer (GetPatchInfos)
+    ServerDataVector serverData;          // the lobby servers (GetLobbyServer)
+    SocketAddressVector serverAddresses;  // the servers Logon opens
+    std::uint8_t indexServer = 0;         // bIndexServer (OnResult's ASSERTs): set by GetPatchInfos,
                                           //        cleared by GetLobbyServer
-    std::uint8_t lobbyServer = 0;         // +0x115 bLobbyServer: set by Logon, cleared by Logout
+    std::uint8_t lobbyServer = 0;         // bLobbyServer: set by Logon, cleared by Logout
     std::uint8_t pad116[2]{};
-    std::uint32_t logonRetval = 2;           // +0x118 LogonRetval (OnResult): 2 logged out (the constructor's),
-                                             //        3 LogonPending, else OnResult's code for the answer
-    containers::SortedVector<Group> groups;  // +0x11c WCValSortedVector<CGroup> (returned by 0x5c6150)
-    // +0x138 WCValOrderedVector<CPrivateChat> (its slot 3 finds by key)
+    std::uint32_t logonRetval = 2;  // LogonRetval (OnResult): 2 logged out (the constructor's),
+                                    //        3 LogonPending, else OnResult's code for the answer
+    containers::SortedVector<Group> groups;
     containers::Vector<PrivateChat> privateChats;
-    containers::Vector<ChatMessage> chatMessages;  // +0x154 WCValOrderedVector<CChatMessage>
-    // +0x170 WCValSortedVector<unsigned int>: ids of ignored players (IgnorePlayer 0x5c8630)
+    containers::Vector<ChatMessage> chatMessages;
+    // the ids of ignored players
     containers::SortedVector<std::uint32_t> ignoredPlayers;
-    StatusMessageQueue statusList;      // +0x18c (the constructor 0x5c4930)
-    std::uint32_t textId = 0xFFFFFFFF;  // +0x1a4 the id GetTextMessage asked for (-1: none)
-    std::string text;                   // +0x1a8 its text ("" until it arrived)
-    TextVector textArguments;           // +0x1b8 the text's arguments
-    std::uint8_t chatLogEnabled = 0;    // +0x1d4 chat lines go to the chat log (AddChatMessage 0x5cbd00)
+    StatusMessageQueue statusList;      // (the constructor 0x5c4930)
+    std::uint32_t textId = 0xFFFFFFFF;  // the id GetTextMessage asked for (-1: none)
+    std::string text;                   // its text ("" until it arrived)
+    TextVector textArguments;           // the text's arguments
+    std::uint8_t chatLogEnabled = 0;    // chat lines go to the chat log (AddChatMessage 0x5cbd00)
     std::uint8_t pad1d5[3]{};
-    framework::GameFile chatLog;  // +0x1d8 "Chatlog.txt"
-    // +0x230 WCValOrderedVector<CChatMessage>: the last 100 lines while the log is off
+    framework::GameFile chatLog;  // "Chatlog.txt"
+    // the last 100 lines while the log is off
     containers::Vector<ChatMessage> chatBacklog;
 
     void AddChatMessage(ChatMessage* message);
@@ -458,27 +428,22 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
     void SetIndexServers(const SocketAddressVector& addresses);
 };
 inline LobbySession* CLMMessageHandler::Session() { return static_cast<LobbySession*>(this); }
-// Where a session's message handler part lies.
 inline constexpr std::uint32_t kSessionHandlerAt = 0x48;
 
-// The session's Watcom vectors are kept as byte arrays above; this views
-// one as the vector it is.
-
-// LobbyClient::priv::CHelperThread: the thread that serves the session's
-// socket.
+// The thread that serves the session's socket.
 struct CHelperThread : framework::CMessagedThread {
     CHelperThread(lobby_protocol::LobbyProtocol* frameHandler, LobbySession* servedSession,
                   framework::CCriticalSection* sessionLock);  // 0x5c43c0
-    ~CHelperThread() noexcept(false) override;                // 0x5c44a0; slot 0: 0x5e1690
-    void OnStart() override;                                  // slot 4: 0x5c44f0
-    std::uint32_t Main() override;                            // slot 5: 0x5c4510
-    void OnExit() override {}                                 // slot 6: 0x59f200 (folded: empty)
-    void OnIdle() override;                                   // slot 1: 0x5c4520
+    ~CHelperThread() noexcept(false) override;                // 0x5c44a0
+    void OnStart() override;                                  // 0x5c44f0
+    std::uint32_t Main() override;                            // 0x5c4510
+    void OnExit() override {}                                 // 0x59f200
+    void OnIdle() override;                                   // 0x5c4520
 
-    // +0x08 the protocol handler the frames go to (0x6075b0 is called on it)
+    // the protocol handler the frames go to
     lobby_protocol::LobbyProtocol* protocol;
-    LobbySession* session;              // +0x0c the LobbyClient::priv::CLobbySession whose socket it serves
-    framework::CCriticalSection* lock;  // +0x10 the session's critical section (Win32::CLock)
+    LobbySession* session;              // the LobbyClient::priv::CLobbySession whose socket it serves
+    framework::CCriticalSection* lock;  // the session's critical section (Win32::CLock)
 };
 
 }  // namespace s3re::game::lobby

@@ -1,7 +1,5 @@
 #pragma once
 
-// What menu_net_thread_requests.cpp offers the other files.
-
 #include "game/class_types.h"
 
 #include <optional>

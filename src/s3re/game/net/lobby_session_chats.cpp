@@ -1,4 +1,4 @@
-// LobbyClient::priv::CLobbySession's private chats (Dirk\lobbyclient.cpp).
+// The lobby session's private chats (Dirk\lobbyclient.cpp).
 
 #include "game/framework/critical_section.h"
 #include "game/net/lobby_client_layout.h"
@@ -28,15 +28,14 @@ S3RE_METHOD(0x005ca100, lobby::LobbySession::ClosePrivateChat);
 S3RE_METHOD(0x005ca210, lobby::LobbySession::AnswerPrivateChat);
 S3RE_METHOD(0x005ca5e0, lobby::LobbySession::LeaveGroup);
 
-// Purpose: closes the connection of a private chat.
+// Closes the connection of a private chat.
 void lobby::LobbySession::ClosePrivateChat(const lobby::PrivateChat* key) {
     const GameLock locked(lock);
     const lobby::PrivateChat* const chat = FindSame(privateChats, *key);
     connection->Update_608ea0(chat != nullptr ? chat->address : nullptr);
 }
 
-// Purpose: sends a line to the partner of a private chat and shows it to
-// the player too.
+// Sends a line to the partner of a private chat and shows it to the player too.
 void lobby::LobbySession::SendPrivateChatMessage(const lobby::PrivateChat* key, const std::string* text) {
     if ((IsConnectionLost() & 0xff) != 0) {
         return;
@@ -50,12 +49,12 @@ void lobby::LobbySession::SendPrivateChatMessage(const lobby::PrivateChat* key, 
     AddChatMessage(&shown);
 }
 
-// Purpose: answers an invitation to a private chat.
+// Answers an invitation to a private chat.
 void lobby::LobbySession::AnswerPrivateChat(const lobby::PrivateChat* key, std::uint32_t accept) {
     const GameLock locked(lock);
     lobby::PrivateChat* chat = FindSame(privateChats, *key);
     if (chat == nullptr && !privateChats.empty()) {
-        chat = &privateChats[0];  // (the original's list clamps the index -1)
+        chat = &privateChats[0];  // (an unknown chat counts as the first one)
     }
     const bool accepted = (accept & 0xff) != 0;
     lobby::CLMResult message(accepted ? kResultAccepted : kResultDeclined, ownPlayer->id);
@@ -65,8 +64,7 @@ void lobby::LobbySession::AnswerPrivateChat(const lobby::PrivateChat* key, std::
     }
 }
 
-// Purpose: leaves a lobby group (tells the server) and drops the private
-// chats that belong to it.
+// Leaves a lobby group (tells the server) and drops the private chats that belong to it.
 void lobby::LobbySession::LeaveGroup(const lobby::Group* group) {
     if ((IsConnectionLost() & 0xff) != 0) {
         return;

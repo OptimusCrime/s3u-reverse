@@ -1,26 +1,4 @@
-// CNetThread::OnNetRequest (0x0046c8d0; was Net_sub_46c8d0; Dirk\Net.cpp,
-// wip/r18-part4). thiscall (message, player) ret 8: the handler of net
-// message 0x21 (CNetThread::Step 0x46b9b0 ignores EAX).
-//
-//   With debug logging DebugLog "NET: OnNetRequest %i %i %i" (player,
-//   message bytes +1, +2). ttp_refused (+0x30c): with debug logging
-//   DebugLog "NET: Request due to TTP not accepted"; nothing else.
-//   Otherwise requests (+0x68) + 1; the pending packets (+0x198, the length
-//   +0x1ac re-read; inlined operator[]) are searched for one whose data has
-//   the message's bytes +4 and +5. Found: duplicates (+0x74) + 1. Not
-//   found: the request becomes an announce: new (size byte +2 of the
-//   message + 4; none: Win32::ThrowOutOfMemory("lpNew", Net.cpp, 1155))
-//   gets the message's first dword, then type 0x12, size + 4, byte +3 = 0,
-//   bytes +4 / +5 the message's, at +6 (unaligned) the step: the larger of
-//   last_step + 1 and MinActivePlayerStep() 0x46dc60 + ping_steps22c (the
-//   call made again for the value), with debug logging DebugLog "NET:
-//   Announce %u, %u" (MinActivePlayerStep() + ping_steps22c, last_step + 1);
-//   bytes +0xc.. the message's from +8 (new size - 12 bytes; +0xa and +0xb
-//   are left as operator new gave them). A CAnnounceType (new 0x30;
-//   0x49d820(packet, now +0x378, player_active +0x23d); null when new
-//   fails) is inserted into the pending list (find, slot 3 with mode 3, on
-//   a non-empty list; insertAt 0x428d10), the announce handled locally
-//   (CNetThread::OnNetAnnounce 0x46cbd0) and step_changed (+0x23c) = 1.
+// The handler of net message 0x21: another player's command (Dirk\Net.cpp).
 
 #include "game/framework/win32_errors.h"
 #include "game/net/net_thread_request.h"
@@ -38,7 +16,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
 namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
@@ -53,15 +30,13 @@ constexpr std::uint32_t kAnnounceExtra = 4;    // the announce is 4 bytes longer
 constexpr std::uint32_t kAnnounceHeader = 12;  // bytes before the copied payload
 constexpr std::uint32_t kRequestPayload = 8;   // the request's payload offset
 
-// The members of CNetThread used here besides net_thread_layout.h's.
-
 using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 std::uint32_t AheadStep(NetThread* self) {
     return self->MinActivePlayerStep() + static_cast<std::uint32_t>(self->ping_steps22c);
 }
 
-// 0x46ca47..0x46cb8b: the request turned into a pending announce.
+// The request turned into a pending announce (0x46ca47).
 void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message) {
     std::uint8_t* const bytes = framework::AllocateObject<std::uint8_t>(message[2] + kAnnounceExtra);
     if (bytes == nullptr) {
@@ -94,10 +69,8 @@ std::uint32_t CNetThread_OnNetRequest(NetThread* self, const std::uint8_t* messa
 
 // (With --net-fixed-delay the tooling goes around it: tooling/net_schedule.cpp.)
 
-// Purpose: Another player asks us to announce its command: unless it is
-// already pending, the request is stamped with the step it may execute
-// at, queued for resending until everyone acknowledges it, and handled
-// like an announce.
+// Another player asks us to announce its command: unless it is already pending, the request is stamped with the step it
+// may execute at, queued for resending until everyone acknowledges it, and handled like an announce.
 std::uint32_t CNetThread_OnNetRequest(NetThread* self, const std::uint8_t* message, std::uint32_t player) {
     net::NetThread* const view = self;
     if (self->debug_log != 0) {

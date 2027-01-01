@@ -1,20 +1,4 @@
-// CLobbyProtocol::UpdatePlayers (0x00607390, Dirk\protocol.cpp; was
-// Lobby_sub_607390; r18-part7; our name): () on a Lobby::CLobbyProtocol
-// (its player index, a WCValOrderedVector<CPlayerIndex> of 12-byte entries
-// {vtable, key, CPlayerProtocol*}, at +0x20, length +0x34; the listener at
-// +0x3c). EAX: callers ignore it.
-//
-// now = timeGetTime(). For i = 0 while i < length:
-//   the entry at IndexCheck(i) (0x60a940): its protocol's 0x6049c0(now);
-//   the entry at the inlined checked index (i) (as containers::Vector::At, an
-//   empty vector resized with 0x60b280 and no length clamp): when its
-//   protocol is not IsClosedOrIdle (0x604980, AL): i + 1, next.
-//   Otherwise p = that index again, q = the index once more (this time the
-//   resize is 0x60a820 with the clamp); the listener's slot 5 (+0x14)
-//   (entry q's key, 1, CloseKind(entry p's protocol) 0x6049a0); then the
-//   entry i is removed: an empty vector only calls the error hook, else
-//   RemoveAt(the clamped i) 0x60b220 (i stays).
-// The library's empty error-hook calls (0x59f200) are left out.
+// The lobby protocol's periodic step (Dirk\protocol.cpp).
 
 #include "game/framework/virtuals.h"
 #include "game/call.h"
@@ -28,12 +12,10 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here.
 namespace s3re::game {
 
-// Purpose: The lobby protocol's periodic step over its players: updates
-// each player's connection with the current time and drops the players
-// whose connection closed (telling the listener how it closed).
+// Updates each player's connection with the current time and drops the players whose connection closed (telling the
+// listener how it closed).
 void lobby_protocol::LobbyProtocol::UpdatePlayers() {
     lobby_protocol::PlayerIndexVector& players = this->players;
     const std::uint32_t now = Milliseconds();

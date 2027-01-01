@@ -1,45 +1,4 @@
-// LobbyClient::priv::CHelperThread's constructor, destructor and idle
-// handler (the code sits in the DirectX\Dsound.cpp range; OnStart / Main
-// are in lobby_helper_thread.cpp). The object (layout lobby::CHelperThread):
-// a vbtable pointer at +0 (0x65d00c: the virtual bases CThread at +0x18
-// and CMessageQueue at +0x44), the protocol handler (+8), the lobby
-// session (+0xc, a LobbyClient::priv::CLobbySession) and the session's
-// critical section (+0x10). All thiscall; names are ours.
-//
-// CHelperThread(protocol, session, lock, mostDerived) (0x005c43c0) ret 0x10:
-//   when mostDerived: the vbtable pointer, Win32::CThread::CThread (0x60df70)
-//   (0, 0) on +0x18 and Win32::CMessageQueue::CMessageQueue (0x60d690) (0)
-//   on +0x44 (constructed-bases flags 1 and 3: when CMessageQueue's
-//   constructor throws, ~CThread 0x60dff0 on +0x1c). Then Win32::
-//   CMessagedThread::CMessagedThread (0x60f290) (0, 0, 0) on the object
-//   (when it throws: the member at +0x44 destroyed (0x5befd0) if flag 2,
-//   ~CThread on +0x1c if flag 1), the three fields, and the virtual bases'
-//   vtables (0x65cfe8 and 0x65cfdc at the CThread base and 4 bytes after
-//   it, 0x65cfcc at the CMessageQueue base) and vtordisps (the dword before
-//   each base: its offset minus 0x18 / 0x44), both read through the
-//   vbtable. EAX = this.
-// ~CHelperThread (0x005c44a0): entered with ECX = object + 0x1c; the same
-//   five vtable / vtordisp stores, then Win32::CMessagedThread::
-//   ~CMessagedThread (0x60f340) on ECX - 0xc as a tail jump. EAX: its.
-// OnIdle (0x005c4520, was Sound_sub_5c4520): the CMessageQueue's idle
-//   slot 1 (through the vtordisp thunk 0x5e16e0: ECX = object + 0x44).
-//   With a 64 KB frame buffer and timeGetTime (through the import
-//   0x655358; called twice, the first result unused): the session's virtual
-//   slot 0 (500, 0) (probably a socket wait of 500 ms); when that took 2000
-//   ms or more (signed difference), DebugLog "LOB: Sehr lange 500
-//   Millisekunden %i" (0x7a1380) with a new difference. A Lobby::
-//   CSocketError* caught around these: under the session's lock (Win32::
-//   CLock 0x60da00 / 0x60da20), ReportConnectionError (0x5c4fe0) on the
-//   session, the error deleted (its slot 0 with 1) and WM_QUIT posted to
-//   the thread (CMessagedThread::PostThreadMessage 0x60f480 (0x12, 0, 0)).
-//   Then under the lock: while the session has data (0x5eeaf0, AL), it
-//   receives a frame (0x5ee5d0 (buffer, 0x10000, &id): EAX the length)
-//   that the protocol handler takes (0x6075b0 (id, buffer, length)); when
-//   the handler's 0x608ee0 (id) gives AL = 0, the session's 0x5eea60 (id).
-//   After the loop the protocol handler's 0x607390. A CSocketError*
-//   caught in the loop or there: reported as above (no second lock; 0x607390
-//   skipped). Then the lock's release.
-//   EAX: ~CLock's.
+// The lobby client's worker thread: its construction, its end and the work it does while no message waits.
 
 #include "game/framework/critical_section.h"
 #include "game/net/lobby_errors_layout.h"
@@ -75,8 +34,7 @@ constexpr std::int32_t kSlowWaitMilliseconds = 2000;
 
 lobby_protocol::LobbyProtocol* Pointer(lobby_protocol::LobbyProtocol* value) { return value; }
 
-// The catch blocks' body: the error reported to the session and deleted,
-// the thread told to quit.
+// The error reported to the session, the thread told to quit.
 void ReportSocketError(CHelperThread* thread, framework::CException* error) {
     thread->session->ReportConnectionError(error);
 
@@ -85,7 +43,7 @@ void ReportSocketError(CHelperThread* thread, framework::CException* error) {
     thread->Post(kWmQuit, 0, 0);
 }
 
-// The first catch block: the report under the session's lock.
+// The report under the session's lock.
 void ReportSocketErrorLocked(CHelperThread* thread, framework::CException* error) {
     const GameLock locked(thread->lock);
     ReportSocketError(thread, error);
@@ -93,7 +51,7 @@ void ReportSocketErrorLocked(CHelperThread* thread, framework::CException* error
 
 // The wait on the session, with the log of a slow one.
 void WaitForSession(CHelperThread* thread) {
-    Milliseconds();  // (asked twice, as the original does)
+    Milliseconds();
     const std::uint32_t start = Milliseconds();
     thread->session->Wait(kWaitMilliseconds, 0);
     if (static_cast<std::int32_t>(Milliseconds() - start) >= kSlowWaitMilliseconds) {
@@ -132,7 +90,6 @@ void ReceiveFramesLocked(CHelperThread* thread, framework::CLock* lock, char* bu
 
 }  // namespace
 
-// The class's vtables (the constructor and the destructor store them).
 static void StoreHelperThreadVtables([[maybe_unused]] CHelperThread* self) {}
 
 CHelperThread::CHelperThread(lobby_protocol::LobbyProtocol* frameHandler, LobbySession* servedSession,
@@ -150,9 +107,8 @@ CHelperThread::~CHelperThread() noexcept(false) { StoreHelperThreadVtables(this)
 
 S3RE_METHOD(0x005c4520, CHelperThread::OnIdle);
 
-// Purpose: the worker thread's idle work: waits up to half a second on the
-// lobby socket and hands every received frame to the protocol handler; a
-// socket error is reported to the session and ends the thread.
+// The worker thread's idle work: waits up to half a second on the lobby socket and hands every received frame to the
+// protocol handler; a socket error is reported to the session and ends the thread.
 void CHelperThread::OnIdle() {
     char buffer[kFrameBytes];
     try {

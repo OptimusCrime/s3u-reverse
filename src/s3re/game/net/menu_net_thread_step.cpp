@@ -1,62 +1,5 @@
-// Menus::CNetThread::Step (0x0045f4c0, slot 9; was Menus::CNetThread::vf09;
-// Dirk\MenuNetThread.cpp, r21-part1): thiscall () ret 0. The step of the
-// network thread of the multiplayer menus (DirectX::CGameThread::Main
-// 0x5b63d0 calls it in its loop; EAX not used). Thread fields in
-// menu_net_thread.cpp (+0x44 the CMenuSharedData, layout in
-// net/menu_shared_layout.h; +0x48 the CNetSession; +0x4c the local player;
-// +0x50 the waitable bag).
-//
-//   Locals: a CConnectionShortcut S (0x5ba300), a CRunningSession R
-//   (Init_5bb040 0x5bb040), three empty strings (game name, player name,
-//   password). The bag waits (WaitFor 0x463100(500, 0)).
-//   While there is a local player (+0x4c) with messages
-//   (CLocalPlayer::HasMessages 0x5c1440): CNetSession::ReceiveSetupMessage
-//   0x470e10 on +0x48: 1 -> net state kConnected under the shared lock
-//   (GetLock 0x4672d0, CLock 0x60da00 / 0x60da20); 2 / 7 -> LeaveSession
-//   0x461c00(1, 1) and SetNetError 0x468200(0x88770136 / 0x8877003c); 3, 4,
-//   5, 6, 8 -> LeaveSession(1, 1) and SetNetError(the value itself).
-//   Under the shared lock: the net state (+8) and the request (+0xc); S =
-//   the current shortcut (+0x7c; operator= 0x5ba9c0); R = the chosen session
-//   (+0xcc, 0x50 bytes, its name +0x11c); the error flag (+0x70), online
-//   (+0x15c); the three strings = +0x12c, +0x13c, +0x14c; in kConnected
-//   the status text (+0x78) = 0x900aa.
-//   No error flag and not connected, request above the state (one step up,
-//   by the request):
-//     1 RefreshConnections 0x460120; 2 OpenConnection 0x4602d0(S by
-//     value, copy 0x5ba5f0); 3 SelectSession 0x460420(R by value, its copy
-//     inlined: allocator byte = the error flag, _Tidy(false), assign(R.name,
-//     0, -1)); 4 offline: OpenSession 0x4605f0(R by value (0x45ffd0),
-//     &player, &password, 0); online: OpenConnection(S), then OpenSession
-//     (..., 1); 5 offline: below kConnectionOpen OpenConnection(S) first;
-//     online: OpenConnection(a CTCPConnectionShortcut 0x5bacb0 made from
-//     string("") (0x401a10(text, -1)), destroyed by ~CConnectionShortcut
-//     0x5ba7b0); then CreateSession 0x4611e0(&player, &game, &password);
-//     6 Menu_LeaveSessionState 0x4619d0; else ThrowAssertmentFailed(
-//     "Invalid Netstate", MenuNetThread.cpp, 246).
-//   Request below the state (by the request, unsigned): 0 / 1 LeaveSession
-//     (1, 0) and ResetSessions 0x461a20(0 / 1); 2 / 3 LeaveSession(2 / 3,
-//     0); 4 / 5 ThrowAssertmentFailed("was soll das?", 272 / 275); above 5
-//     nothing.
-//   After either: VERIFY(PulseEvent(the shared data's net_from_event
-//     handle)) inlined (synchronize.ipp line 289; the location string as in
-//     CMenuSharedData's requests; after the never-returning throw the
-//     location is erased (0x407b10) and freed).
-//   Request equal to the state, or after the pulse: without the error flag
-//     (re-read) RefreshSessionLists 0x461f60.
-//   Then (always): under the shared lock, online and the lobby client (+0x160)
-//   logged in (IsLoggedIn 0x5dd3a0): CLobbyManager::Update 0x4532f0(1) on
-//   +0x164. PollSession 0x4625e0, SendTypedKeys 0x462650; in kCreate
-//   CNetSession::SetMaxPlayers 0x471850(GameSettings::HumanPlayerCount
-//   0x435ac0). The strings and R's name destroyed (the inlined ~string:
-//   split, erase(0, npos), _Tidy(true)), ~CConnectionShortcut(S). EAX: its.
-//
-// Known differences (uninitialized stack data, docs/reimplementation_notes.md):
-// the three strings' allocator bytes are a never-written frame byte in the
-// original (ours 0); the copy of R for OpenSession (0x45ffd0) takes the low
-// byte of R's address, which differs with the frame.
-// When a callee throws, the original's EH frame destroys the
-// locals; ours doesn't (their buffers stay allocated): only on the way to a
-// fatal error.
+// The step of the menus' network thread: one level up or down toward the state the menus ask for
+// (Dirk\MenuNetThread.cpp).
 
 #include "game/net/menu_net_thread_open.h"
 #include "game/net/menu_net_thread_requests.h"
@@ -85,7 +28,6 @@
 #include <optional>
 #include <string>
 
-// Our replacements called here.
 namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
@@ -124,12 +66,12 @@ struct Snapshot {
 struct Locals {
     std::optional<std::string> address;  // shared->address
     framework::CRunningSession session;
-    std::string game_name;    // shared +0x12c
-    std::string player_name;  // shared +0x13c
-    std::string password;     // shared +0x14c
+    std::string game_name;
+    std::string player_name;
+    std::string password;
 };
 
-// 0x45f56a..0x45f618: the setup messages that arrived for the local player.
+// The setup messages that arrived for the local player (0x45f56a).
 void ReceiveSetupMessages(menus::CNetThread& thread) {
     while (thread.local_player != nullptr && thread.local_player->HasMessages()) {
         const std::uint32_t message = thread.session->ReceiveSetupMessage();
@@ -158,7 +100,7 @@ void ReceiveSetupMessages(menus::CNetThread& thread) {
     }
 }
 
-// 0x45f61e..0x45f703: the shared state copied under the lock.
+// The shared state copied under the lock (0x45f61e).
 Snapshot TakeSnapshot(menus::CNetThread& thread, Locals& l) {
     const GameLock locked(thread.shared->GetLock());
     Snapshot s{};
@@ -182,7 +124,7 @@ void OpenSession(menus::CNetThread& thread, Locals& l, std::uint32_t lobby) {
     MenuCNetThread_OpenSession(&thread, l.session, &l.player_name, &l.password, lobby);
 }
 
-// 0x45f729..0x45f8e8: one step up toward the request.
+// One step up toward the request (0x45f729).
 void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
     switch (s.requested) {
     case static_cast<std::int32_t>(MenuNetState::kIdle): thread.RefreshConnections(); break;
@@ -215,8 +157,7 @@ void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
     }
 }
 
-// 0x45fa39..0x45faa1: one step down toward the request (unsigned compare:
-// a negative request does nothing).
+// One step down toward the request (unsigned compare: a negative request does nothing).
 void StepDown(menus::CNetThread& thread, const Snapshot& s) {
     switch (static_cast<std::uint32_t>(s.requested)) {
     case static_cast<std::uint32_t>(MenuNetState::kNone):
@@ -234,7 +175,7 @@ void StepDown(menus::CNetThread& thread, const Snapshot& s) {
     }
 }
 
-// 0x45fbfb..0x45fc7c: the lobby, the session's keep-alive and typed keys.
+// The lobby, the session's keep-alive and typed keys (0x45fbfb).
 void UpdateSession(menus::CNetThread& thread) {
     {
         const GameLock locked(thread.shared->GetLock());

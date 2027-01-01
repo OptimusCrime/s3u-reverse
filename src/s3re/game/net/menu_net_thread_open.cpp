@@ -1,37 +1,4 @@
-// Menus::CNetThread::OpenSession (0x004605f0; Dirk\MenuNetThread.cpp,
-// r20-part3): thiscall (CRunningSession session by value (0x60 bytes),
-// const String* playerName, const String* password, bool lobby) ret 0x6c,
-// called by Menus::CNetThread::Step 0x45f82f (EAX not used): joins a
-// session. The rows 0x4609a9 and 0x460b2a are continuations after its
-// catch blocks.
-//
-//   A local session list (0x462cf0(10, 5), vtable 0x657384; unused,
-//   destroyed at the end: vtable 0x657370, 0x4633d0). DebugLog "NET:
-//   OpenSession begin", ".1"; BeginNetOperation(0) 0x468270; ".2". The
-//   password +0xe0 = "ein13password" (lobby) or `password`; ".3".
-//   Lobby: the session looked up (FindSession 0x5bbed0(&desc, 2) on +0x48
-//   with a DPSESSIONDESC2: size 0x50, the session's instance GUID
-//   (GetInstance 0x5bb200), the application GUID 0x6970f8, the password):
-//   not found: hr = 0x887700f0; found and the request not superseded
-//   (0x4682d0): flags & 0x20 -> 0x8877014a; current players == max ->
-//   0x8877003c. ".4".
-//   error == NetworkError::kNone and not superseded: +0x70 = the session's description, +0xc0
-//   its name, +0xd0 = ""; try: CNetSession::OpenGame 0x46ff80(&+0x70, &"",
-//   &+0xe0, 0) on +0x48; catch (NetworkException* e): hr = its
-//   HRESULT, e deleted. ".5".
-//   error == NetworkError::kNone and not superseded: try: lobby: the own lobby player's id and
-//   name (as in CreateSession, DebugLog "CLAN-Create %i %s"), else the id
-//   is the `lobby` argument itself; +0x4c = CreateLocalPlayer 0x470250
-//   (playerName, id, &name); the list +0x54 gets its link; +0xf4 = 5.
-//   catch (NetworkException* e): hr = its HRESULT, e deleted. ".6".
-//   error == NetworkError::kNone: under the shared lock: net state 4; the session list resized
-//   to 0 (0x463510), length 0; the player vector (+0x50) emptied; +0x74 =
-//   +0x4c; last error = hr; status text 0x90012; online (shared +0x15c):
-//   CLobbyManager::ChangeState 0x4520e0(5, &shared +0x168, &"") on +0x164;
-//   ".7". hr < 0: LeaveSession 0x461c00(1, 1), SetNetError 0x468200(hr),
-//   ".8". EndNetOperation(0) 0x4682a0; DebugLog "NET: Leave OpenSession
-//   with result %x: %s" (ErrorCodeToString 0x5c0430). The strings, the
-//   list and the session argument's name destroyed (the callee owns it).
+// The menus' network thread joins a game (Dirk\MenuNetThread.cpp).
 
 #include "game/net/menu_net_thread_open.h"
 #include "game/framework/directx_input_layout.h"
@@ -70,7 +37,7 @@ using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 using Member2 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b);
 bool Superseded(const menus::CNetThread* thread) { return (thread->shared->IsRequestSuperseded() & 0xff) != 0; }
 
-// 0x460730..0x460805: the session looked up in the lobby.
+// The session looked up in the lobby (0x460730).
 NetworkError CheckLobbySession(const menus::CNetThread* thread, const RunningSession* session) {
     const std::optional<RunningSession> found = thread->session->FindSession(session->instance, thread->password);
     if (!found) {
@@ -88,7 +55,7 @@ NetworkError CheckLobbySession(const menus::CNetThread* thread, const RunningSes
     return error;
 }
 
-// 0x460945..0x460985: JoinGame (the first try block).
+// Joins the game; returns its error.
 NetworkError JoinGame(menus::CNetThread* thread) {
     try {
         thread->session->JoinGame(thread->chosen, thread->password);
@@ -98,14 +65,14 @@ NetworkError JoinGame(menus::CNetThread* thread) {
     }
 }
 
-// 0x46082d..0x46098a: the session taken over and opened.
+// The session taken over and opened (0x46082d).
 NetworkError OpenTheSession(menus::CNetThread* thread, const RunningSession* session) {
     thread->chosen = *session;
     thread->game_name = texts::kEmpty.c_str();
     return JoinGame(thread);
 }
 
-// 0x4609d8..0x460b06: the local player (the second try block).
+// The local player.
 void AddLocalPlayerBody(menus::CNetThread* thread, const std::string* playerName, std::uint32_t lobby,
                         std::string* lobbyName) {
     std::uint32_t id = lobby;
@@ -129,7 +96,7 @@ NetworkError AddLocalPlayer(menus::CNetThread* thread, const std::string* player
     }
 }
 
-// 0x460b49..0x460cc7: the shared state under the lock.
+// The shared state under the lock (0x460b49).
 void PublishJoined(menus::CNetThread* thread, NetworkError error) {
     const GameLock locked(thread->shared->GetLock());
     MenuSharedData* const shared = thread->shared;
@@ -152,9 +119,8 @@ void MenuCNetThread_OpenSession(menus::CNetThread* self, RunningSession& session
 
 S3RE_FUNCTION(0x004605f0, MenuCNetThread_OpenSession);
 
-// Purpose: In the network game menu, joins the chosen multiplayer session
-// (checking it first when it comes from the lobby), adds the local player
-// and tells the dialogs and the lobby the outcome.
+// In the network game menu, joins the chosen multiplayer session (checking it first when it comes from the lobby), adds
+// the local player and tells the dialogs and the lobby the outcome.
 void MenuCNetThread_OpenSession(menus::CNetThread* self, RunningSession& session, const std::string* playerName,
                                 const std::string* password, std::uint32_t lobby) {
     const bool viaLobby = (lobby & 0xff) != 0;

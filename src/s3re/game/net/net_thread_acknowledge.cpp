@@ -1,22 +1,4 @@
-// CNetThread::OnNetAcknowledge (0x0046d190; was Net_sub_46d190; Dirk\Net.cpp,
-// wip/r18-part4). thiscall (message, player) ret 8: the handler of net
-// message 0x13 (CNetThread::Step 0x46b9b0 ignores EAX).
-//
-//   ttp_refused (+0x30c) set: with debug logging DebugLog "NET: Acknowledge
-//     due to TTP not accepted"; nothing else.
-//   Otherwise: with debug logging DebugLog "NET: OnNetAcknowledge %i %i %i"
-//     (player, message bytes +4, +5); acknowledges (+0x70) + 1. The pending
-//     packets (+0x198, a vector of CAnnounceType pointers; the length
-//     re-read) are searched for the first whose data (its +0) has the
-//     message's bytes +4 and +5 at +4 and +5 (the inlined operator[]'s
-//     out-of-range paths are unreachable). None: unmatched (+0x7c) + 1.
-//     Found: unless IsAcknowledged(player) (0x49d8c0, AL), the ping
-//     0x46ec90(player, now (+0x378) - its send time (0x49d8f0)); then
-//     Acknowledge(player) (0x49d890, AL): false: done; true (all players
-//     acknowledged): the packet removed from the vector (find, slot 3 with
-//     mode 1, on a non-empty vector; found: the later pointers moved down
-//     (signed compare with length - 1), length and filled - 1), its data
-//     freed (0x49d870) and the packet deleted (operator delete).
+// The handler of net message 0x13: a player acknowledged a packet (Dirk\Net.cpp).
 
 #include "game/net/net_help_layout.h"
 #include "game/call.h"
@@ -34,11 +16,9 @@ namespace s3re::game {
 
 namespace {
 
-// The members of CNetThread used here besides net_thread_layout.h's.
-
 using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
-// 0x46d2ce..0x46d32b: the inlined removal of `packet` from the vector.
+// Takes `packet` out of the vector.
 void RemovePending(net::AnnounceVector* pending, net::CAnnounceType* packet) {
     if (const std::int32_t at = pending->IndexOf(packet); at >= 0) {
         pending->RemoveAt(at);
@@ -49,9 +29,8 @@ void RemovePending(net::AnnounceVector* pending, net::CAnnounceType* packet) {
 
 S3RE_METHOD(0x0046d190, net::NetThread::OnNetAcknowledge);
 
-// Purpose: A player acknowledged one of our guaranteed packets: records its
-// ping and, once every player has acknowledged it, drops the packet from
-// the resend list.
+// A player acknowledged one of our guaranteed packets: records its ping and, once every player has acknowledged it,
+// drops the packet from the resend list.
 void net::NetThread::OnNetAcknowledge(const std::uint8_t* message, std::uint32_t player) {
     net::NetThread* const view = this;
     if (ttp_refused != 0) {

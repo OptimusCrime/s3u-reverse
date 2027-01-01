@@ -1,6 +1,6 @@
 #pragma once
 
-// The lobby's exceptions, each a Win32::CRunTimeError.
+// The lobby's exceptions.
 
 #include <cstddef>
 #include <cstdint>
@@ -10,38 +10,38 @@
 
 namespace s3re::game::lobby {
 
-// Lobby::priv::CDataError: malformed data files or lobby messages.
+// Malformed data files or lobby messages.
 struct CDataError : framework::CRunTimeError {
     explicit CDataError(const std::string& message);  // 0x6003b0
     std::string Describe() override;                  // 0x600500
 };
 
-// Lobby::priv::CSyncError: lobby data that is invalid or out of sync.
+// Lobby data that is invalid or out of sync.
 struct CSyncError : framework::CRunTimeError {
     explicit CSyncError(const std::string& message);  // 0x600720
     std::string Describe() override;                  // 0x600870
 };
 
-// Lobby::priv::CReparseError: the message is to be read again.
+// The message is to be read again.
 struct CReparseError : framework::CRunTimeError {
     explicit CReparseError(const std::string& message);  // 0x600a90
     std::string Describe() override;                     // 0x600be0
 };
 
-// LobbyClient::CLobbyClientError.
+// An error of the lobby client, with a code.
 struct CLobbyClientError : framework::CRunTimeError {
     CLobbyClientError(const std::string& text, std::uint32_t code);  // 0x5d9a30
     std::string Describe() override;                                 // 0x5d9cc0
 
-    std::uint32_t code;  // +0x18
+    std::uint32_t code;
 };
 
-// Lobby::CSocketError: a failed WinSock call.
+// A failed socket call.
 struct CSocketError : framework::CRunTimeError {
     CSocketError(const std::string& message, std::int32_t code);  // 0x5ed800
     std::string Describe() override;                              // 0x5eda90
 
-    std::int32_t code;  // +0x18 the WinSock error
+    std::int32_t code;  // the WinSock error
 };
 
 }  // namespace s3re::game::lobby

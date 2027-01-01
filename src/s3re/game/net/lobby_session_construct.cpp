@@ -1,4 +1,4 @@
-// CLobbySession's constructor (0x005c4930, Dirk\lobbyclient.cpp).
+// The lobby session's constructor (Dirk\lobbyclient.cpp).
 
 #include "game/framework/win32_errors.h"
 #include "game/debug_log.h"
@@ -57,8 +57,7 @@ void OpenSocket(lobby::LobbySession* session) {
 
 S3RE_METHOD(0x005c4930, lobby::LobbySession::LobbySession);
 
-// Purpose: the lobby client's session: its socket, the connection's protocol
-// and the thread that serves them.
+// The lobby client's session: its socket, the connection's protocol and the thread that serves them.
 lobby::LobbySession::LobbySession() {
     lock = new framework::CCriticalSection();
     CheckMemory(lock, texts::kLpGuard, kGuardLine);
