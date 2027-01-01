@@ -115,5 +115,35 @@ TEST(Languages, TooSmallARoomIsAnError) {
 
 TEST(Languages, SizeZeroAsksForTheLength) { EXPECT_EQ(4, BytesToWide(kWestern, false, "abc", -1, nullptr, 0)); }
 
+int Compared(const std::u16string& a, const std::u16string& b, std::uint32_t flags = 0) {
+    constexpr std::uint32_t kGerman = 0x407;
+    return CompareTexts(kGerman, flags, a.c_str(), -1, b.c_str(), -1);
+}
+constexpr int kFirst = 1;  // the answers of CompareString
+constexpr int kEqual = 2;
+constexpr int kLater = 3;
+
+TEST(Languages, TextsAreSortedLettersThenAccentsThenCase) {
+    EXPECT_EQ(kFirst, Compared(u"a", u"B"));  // not by their codes
+    EXPECT_EQ(kFirst, Compared(u"a", u"A"));
+    EXPECT_EQ(kFirst, Compared(u"Ab", u"ac"));
+    EXPECT_EQ(kFirst, Compared(u"resume", u"r\u00e9sum\u00e9"));
+    EXPECT_EQ(kLater, Compared(u"resumes", u"r\u00e9sum\u00e9"));  // the letters count first
+    EXPECT_EQ(kEqual, Compared(u"Map 1", u"Map 1"));
+    EXPECT_EQ(kFirst, Compared(u"Map 1", u"Map 10"));
+    EXPECT_EQ(kFirst, Compared(u"Map 10", u"Map 2"));
+}
+
+TEST(Languages, AHyphenCountsLast) {
+    EXPECT_EQ(kFirst, Compared(u"coop", u"co-op"));
+    EXPECT_EQ(kFirst, Compared(u"co-op", u"cooq"));
+}
+
+TEST(Languages, CapitalsCanBeIgnored) {
+    constexpr std::uint32_t kIgnoreCapitals = 1;  // NORM_IGNORECASE
+    EXPECT_EQ(kEqual, Compared(u"SIEDLER", u"Siedler", kIgnoreCapitals));
+    EXPECT_EQ(kFirst, Compared(u"SIEDLER", u"Siedlers", kIgnoreCapitals));
+}
+
 }  // namespace
 }  // namespace s3re

@@ -55,4 +55,9 @@ lobby::LobbySession::LobbySession() {
     helperThread->CMessagedThread::Start(framework::AppThread());
 }
 
+lobby::LobbySession::LobbySession(Offline) {
+    lock = std::make_unique<framework::CCriticalSection>();
+    connection = std::make_unique<lobby_protocol::LobbyProtocol>(this, &local, kProtocolArg);
+}
+
 }  // namespace s3re::game

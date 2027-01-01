@@ -1008,7 +1008,7 @@ void Mission66(Check& m) {
     }
 }
 
-// 67: defeat player 2, player 1 must survive, and the local player's
+// 67: defeat players 1 and 2; from the defeat of player 2 on the local player's
 // mission counter (player +0x134, bits 0..11) must reach 10.
 void Mission67(Check& m) {
     m.CountMilitary();

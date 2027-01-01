@@ -52,6 +52,8 @@ bool OpenSavegame(GameSettings* self) {
         self->map_file->Close();
         return true;
     }
+    // (The original reads it at the end, from a chunk that Close may have freed.)
+    self->local_net_id = chunk->local_player_id;
     bool failed = false;
     DebugLog(texts::kCfgCounter2, self->saved_tick, chunk->tick);
     const bool guidDiffers = std::memcmp(chunk->game_guid, self->game_guid, sizeof(self->game_guid)) != 0;
@@ -61,7 +63,6 @@ bool OpenSavegame(GameSettings* self) {
         self->map_file->Close();
         failed = true;
     }
-    self->local_net_id = chunk->local_player_id;
     self->map_file->ReleaseChunk(kChunkGame, 0);
     if (!failed) {
         self->is_savegame = 1;

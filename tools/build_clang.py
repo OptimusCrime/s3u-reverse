@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Builds the program on Windows, with clang: build/portable/bin/s3re.exe (and its checks and unit tests).
 
-python tools/build_clang.py [--jobs 10] [--configure] [--portable] [--check undefined|address|alignment|unused]
+python tools/build_clang.py [--jobs 10] [--configure] [--portable] [--check undefined|address|alignment|unused|coverage]
 
 --check: clang's own checks built in, in a folder of its own (build/portable-undefined, ...-address,
 ...-alignment; `--build portable-undefined/` of the check scripts takes that one).
-unused builds without optimization, for tools/unused_functions.py.
+unused builds without optimization, for tools/unused_functions.py; coverage counts the lines run, for tools/coverage.py.
 A finding goes to the program's stderr or to log_path in
 UBSAN_OPTIONS / ASAN_OPTIONS; tools/simulate.py shows them.
 
@@ -42,6 +42,8 @@ CHECKS = {
     # function's frame ends the program in the C++ runtime, also in a program of twenty lines, 2026-12-28.)
     "address": ("-fsanitize=address -fsanitize-recover=address -mllvm -asan-stack=0", ["clang_rt.asan_dynamic-x86_64.lib",
                                        "/wholearchive:clang_rt.asan_static_runtime_thunk-x86_64.lib"]),
+    # Not a check: counts which lines run (tools/coverage.py).
+    "coverage": ("-fprofile-instr-generate -fcoverage-mapping /DS3RE_REPORT_COVERAGE", ["clang_rt.profile-x86_64.lib"]),
 }
 
 

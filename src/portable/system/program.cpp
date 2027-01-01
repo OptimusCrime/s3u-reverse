@@ -22,6 +22,10 @@
 #if defined(S3RE_REPORT_LEAKS)
 #include <sanitizer/lsan_interface.h>
 #endif
+// tools/coverage.py: how often each line ran, which clang's runtime would write only at an ordinary end.
+#if defined(S3RE_REPORT_COVERAGE)
+extern "C" int __llvm_profile_write_file();
+#endif
 
 namespace s3re {
 namespace portable {
@@ -98,6 +102,9 @@ void EndProgram(std::uint32_t code) {
     std::fflush(nullptr);
 #if defined(S3RE_REPORT_LEAKS)
     __lsan_do_recoverable_leak_check();
+#endif
+#if defined(S3RE_REPORT_COVERAGE)
+    __llvm_profile_write_file();
 #endif
     std::_Exit(static_cast<int>(code));  // (other threads may still run: nothing is taken apart)
 }

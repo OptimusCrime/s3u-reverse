@@ -24,10 +24,17 @@ found: `docs/history/runtime_checks_until_2026-12.md`.
 | Quitting, dragging the map | `python tools/check_portable_use.py` | minutes | yes |
 | System layer | `python tools/check_platform.py`, `python tools/check_portable_system.py`, `portable_drawing_check.exe` | a minute | the first |
 | Two systems | `python tools/check_lan_systems.py` (Windows with Linux) | minutes | yes |
+| What no test runs | `python tools/coverage.py --build [--simulate] [--missing --folder game/net]` | 5 minutes, then seconds | no |
 | Leftovers of old C++ | `python tools/tidy.py` (clang-tidy, `.clang-tidy`) | a minute for a few files | no |
 
 After every push GitHub checks the formatting and the inventory, builds for Linux and macOS and runs the unit tests there
 (`.github/workflows/checks.yml`). It has no game, so it can't say whether the program behaves as the original.
+
+**Coverage:** `tools/coverage.py` builds `build/portable-coverage` with clang's counters (`build_clang.py --check coverage`), runs the unit
+tests and, with `--simulate`, the 46 games, and prints the covered lines per folder by the tests alone and with the games; `--missing` lists the
+functions that never ran, the longest first. What the games run is compared with the original there, so a unit test is worth most
+where neither figure counts. Tests that need S3.EXE's tables write the entries themselves (`src/tests/game_tables.h`); `src/tests/job_world.h` is a
+small country for the settlers' jobs.
 
 **Without the PC's screen:** menus, pictures and network games also run on Linux in WSL, several at once, each on a screen of its own
 (`tools/virtual_screen.py`), without the game lock: `tools/wsl_checks.sh build`, then `all` (every menu script, all 38 sets of pictures and a network

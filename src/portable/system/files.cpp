@@ -593,7 +593,7 @@ std::uint32_t TemporaryFileName(const char* folder, const char* prefix, std::uin
     for (std::uint32_t k = unique != 0 ? unique : MillisecondsSinceStart();; ++k) {
         const std::uint32_t number = k & 0xffff;
         char digits[8];
-        std::snprintf(digits, sizeof(digits), "%x", number);
+        std::snprintf(digits, sizeof(digits), "%X", number);
         const std::string name = start + digits + ".tmp";
         if (unique == 0) {
             if (number == 0) {
