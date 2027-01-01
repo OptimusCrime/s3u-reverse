@@ -5,11 +5,10 @@
 
 namespace s3re::host {
 
-// Purpose: makes an object of the class `classId` (16 bytes) with one reference; false if it
-// is none of ours.
+// Makes an object of the class `classId` (16 bytes) with one reference; false if it is none of ours.
 bool NewOwnObject(const void* classId, void** object);
 
-// Purpose: gets ready before the game asks for them.
+// Gets ready before the game asks for them.
 void InstallOwnObjects();
 
 }  // namespace s3re::host

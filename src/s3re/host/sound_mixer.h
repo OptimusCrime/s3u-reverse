@@ -1,8 +1,6 @@
 #pragma once
 
-// Our own DirectSound (sound_mixer.cpp): the part of it the game uses, mixed
-// here. For systems without DirectSound; on Windows only when asked for
-// (S3RE_OWN_SOUND=1).
+// Our own DirectSound (sound_mixer.cpp): the part of it the game uses, mixed here.
 
 #include <cstddef>
 #include <cstdint>

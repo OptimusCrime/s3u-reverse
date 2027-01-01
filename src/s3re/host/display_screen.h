@@ -1,8 +1,7 @@
 #pragma once
 
-// The screen under our own DirectDraw (host/display.cpp): the window the picture is shown
-// in and the display's mode. display_screen_windows.cpp is Windows'; the portable program
-// has portable/display_screen.cpp.
+// The screen under our own DirectDraw (host/display.cpp): the window the picture is shown in and the display's mode
+// (portable/display_screen.cpp).
 
 #include <cstdint>
 #include <mutex>
