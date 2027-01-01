@@ -10,7 +10,7 @@
 #include "game/logic/events/process_events.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/settlers/settler_groups.h"
-#include "tests/job_world.h"
+#include "tests/player_input.h"
 
 #include <gtest/gtest.h>
 
@@ -21,15 +21,6 @@
 namespace s3re::game {
 namespace {
 
-using events::UiEvent;
-using events::UiEventType;
-using Bytes = std::vector<std::uint8_t>;
-using Group = std::vector<std::uint16_t>;
-
-constexpr std::uint8_t kShift = events::kModShift;
-constexpr std::uint8_t kAlt = events::kModAlt;
-constexpr std::uint8_t kCtrl = events::kModCtrl;
-
 // What was drawn at a place: the settler's class (g_settlerTypeClass), or 100 for a building.
 constexpr std::uint16_t kSoldier = 1;
 constexpr std::uint16_t kCarrier = 11;
@@ -38,123 +29,7 @@ constexpr std::uint16_t kBuilding = 100;
 constexpr std::int32_t kMenuBuildingInfo = 4;
 constexpr std::int32_t kMenuGroups = 5;
 
-class Mouse : public JobWorld {
-protected:
-    static constexpr std::uint16_t kX = 400;  // somewhere on the map
-    static constexpr std::uint16_t kY = 300;
-
-    Mouse() {
-        thread.world.reset(world.get());
-        thread.ui_events = &input_;
-        thread.toNet = &toNet_;
-        world->local_player = kPlayer;
-        g_gameOutcome = -1;
-        // 640 x 480
-        g_displayMode = 1;
-        g_displayWidth = 640;
-        g_displayHeight = 480;
-        g_screenWidth = 504;
-        g_screenHeight = 480;
-        g_sidebarWidth = 136;
-        g_minimapBottom = 142;
-        world->CenterCameraOnTile(30, 30);
-        world->camera_drawn_x = world->camera_x;
-        world->camera_drawn_y = world->camera_y;
-        g_currentSettlerGroup = -1;
-        GlobalSettlerGroups() = {};
-        ForgetDrawn();
-        PutSettler(1, SettlerType::Swordsman1, kPlayer, 20, 20, SettlerJob::UnitIdle);
-        PutSettler(2, SettlerType::Bowman1, kPlayer, 22, 20, SettlerJob::UnitIdle);
-        PutSettler(3, SettlerType::Swordsman1, kPlayer, 24, 20, SettlerJob::UnitIdle);
-        PutSettler(4, SettlerType::Carrier, kPlayer, 26, 20, SettlerJob::UnitIdle);
-        PutSettler(5, SettlerType::Swordsman1, kEnemy, 28, 20, SettlerJob::UnitIdle);
-    }
-    ~Mouse() override {
-        static_cast<void>(thread.world.release());
-        thread.ui_events = nullptr;
-        thread.toNet = nullptr;
-        ForgetDrawn();
-        g_gameOutcome = 0;
-        g_selectedBuilding = 0;
-        g_currentSettlerGroup = -1;
-    }
-
-    // --- what the draw thread left on the screen
-
-    static void ForgetDrawn() {
-        g_hitAreaReadCount = 0;
-        g_hitAreaReadHalf = 0;
-    }
-    static void Drawn(std::uint16_t kind, std::int16_t x, std::int16_t y, std::uint16_t number) {
-        const std::int32_t entry = g_hitAreaReadCount;
-        g_hitAreas.get()[2 * entry] = {kind, x, y, number, 0};  // (every second entry: two halves in turn)
-        g_hitAreaReadCount = entry + 1;
-    }
-
-    // --- the player
-
-    void Event(UiEventType type, std::uint8_t modifiers, std::uint16_t x = 0, std::uint16_t y = 0) {
-        UiEvent event;
-        std::memset(&event, 0, sizeof(event));
-        event.type = type;
-        event.modifiers = modifiers;
-        event.x = x;
-        event.y = y;
-        input_.Push(event.dwords, 5, false);
-        thread.ProcessEvents();
-    }
-    void Drag(std::uint16_t fromX, std::uint16_t fromY, std::uint16_t toX, std::uint16_t toY,
-              std::uint8_t modifiers = 0) {
-        Event(UiEventType::MouseMove, 0, fromX, fromY);
-        Event(UiEventType::LeftDown, modifiers);
-        Event(UiEventType::MouseMove, 0, toX, toY);
-        Event(UiEventType::LeftUp, modifiers);
-    }
-    void Click(std::uint8_t modifiers = 0) { Drag(kX, kY, kX, kY, modifiers); }
-    void RightClick(std::uint8_t modifiers = 0, std::int32_t steps = 0) {
-        Event(UiEventType::RightDown, modifiers);
-        world->command_attempts += steps;
-        Event(UiEventType::RightUp, modifiers, kX, kY);
-    }
-
-    static Group Selected() {
-        Group group;
-        for (std::uint32_t i = 0; i < SettlersInGroup(g_currentSettlerGroup); ++i) {
-            group.push_back(GlobalSettlerGroups().lists[g_currentSettlerGroup][i]);
-        }
-        return group;
-    }
-
-    // --- the commands
-
-    Bytes NextCommand() {
-        if (toNet_.count == 0) {
-            return {};
-        }
-        Bytes bytes(4);
-        std::memcpy(bytes.data(), toNet_.Pop(), 4);
-        const std::uint32_t size = bytes[2];
-        while (bytes.size() < size) {
-            bytes.resize(bytes.size() + 4);
-            std::memcpy(bytes.data() + bytes.size() - 4, toNet_.Pop(), 4);
-        }
-        return bytes;
-    }
-    std::vector<CommandId> Commands() {
-        std::vector<CommandId> ids;
-        for (Bytes command = NextCommand(); !command.empty(); command = NextCommand()) {
-            ids.push_back(static_cast<CommandId>(command[1]));
-        }
-        return ids;
-    }
-
-    CLogicThread thread;
-
-private:
-    MessageQueue input_{256};
-    MessageQueue toNet_{256};
-};
-
+using Mouse = PlayerInput;
 using Ids = std::vector<CommandId>;
 
 // --- selecting
