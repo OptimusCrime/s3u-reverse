@@ -177,11 +177,9 @@ void CDropdown::SetEnabled(bool enabled) {
 
 // Tells an edit field's listener that a typed character was refused (probably to beep).
 void ui::CEditControl::NotifyRejectedChar() {
-    ui::SenderCallback* functor = reject_functor;
-    if (functor == nullptr) {
-        return;
+    if (reject_functor != nullptr) {
+        reject_functor->Invoke(Element());
     }
-    functor->Invoke(this == nullptr ? nullptr : Element());
 }
 
 // The instances of CFunctor2 share this code; one stands for all.

@@ -75,11 +75,9 @@ void CGameLaunchDialog::OnWarp(ui::CScreenElement*) {
 
 // When the game setup screen is shown, opens its map choice.
 void CGameSetupDialog::OnParentChanged(bool shown) {
-    if (static_cast<std::uint8_t>(shown) == 0) {
-        return;
+    if (shown) {
+        OnChooseMap(Element());
     }
-    const ui::CScreenElement* const sender = this == nullptr ? nullptr : Element();
-    OnChooseMap(sender);
 }
 
 // The team list changed: reads the controls and refreshes the allowed game settings (not while the screen fills them
