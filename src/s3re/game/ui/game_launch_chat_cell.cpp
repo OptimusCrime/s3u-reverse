@@ -26,8 +26,8 @@ constexpr std::uint32_t kKeyClear = 0;
 constexpr std::uint32_t kKeyBackspace = 8;
 
 DirkPlayer* LocalSetup() {
-    const std::uint32_t id = g_gameSettings.get().LocalPlayerId();
-    return g_gameSettings.get().PlayerSetupById(id);
+    const std::uint32_t id = g_gameSettings.LocalPlayerId();
+    return g_gameSettings.PlayerSetupById(id);
 }
 
 void TypeKey(std::uint32_t key) {
@@ -42,7 +42,7 @@ S3RE_METHOD(0x0048d620, CGameLaunchDialog::OnChatCell);
 // The player typed into the chat cell of the game launch list: sends the new characters (or a backspace, or a clear) as
 // chat keys of the local player and puts the resulting chat line back into the cell.
 void CGameLaunchDialog::OnChatCell(ui::CScreenElement*, std::uint32_t row, std::uint32_t cell) {
-    if (!g_gameSettings->FirstSetupHasParty()) {
+    if (!g_gameSettings.FirstSetupHasParty()) {
         return;
     }
     std::uint32_t netState = 0;

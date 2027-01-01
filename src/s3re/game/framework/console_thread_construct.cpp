@@ -47,7 +47,7 @@ CConsoleThread::CConsoleThread(void* programInstance, const char* programCommand
       startup_steps(kStateB4),
       game_number(0) {
     menu_start_state = kValueBc;
-    g_gameFolder->clear();
+    g_gameFolder.clear();
 }
 
 }  // namespace s3re::game

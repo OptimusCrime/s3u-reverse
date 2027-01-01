@@ -20,7 +20,7 @@ enum SetupType : std::uint32_t {
     kComputer = 2,
 };
 
-DirkPlayer* SetupOf(std::int32_t id) { return g_gameSettings.get().PlayerSetup(id); }
+DirkPlayer* SetupOf(std::int32_t id) { return g_gameSettings.PlayerSetup(id); }
 
 std::uint32_t TypeOf(std::int32_t id) { return SetupOf(id)->Type(); }
 

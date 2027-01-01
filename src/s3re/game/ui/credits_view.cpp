@@ -119,7 +119,7 @@ void CreditsView::Init(framework::CSurface* surface) {
     height_ = static_cast<std::int32_t>(desc.height);
     ddraw::DeviceContext dc;
     ddraw::GetDCChecked(surface, &dc);
-    const std::string path = g_gameFolder.get() + texts::kCreditsFileName.c_str();
+    const std::string path = g_gameFolder + texts::kCreditsFileName.c_str();
     scroller_ = std::make_unique<Scroller>(LayOut(path.c_str(), dc, width_), now);
     ddraw::ReleaseDCChecked(surface, dc);
 }

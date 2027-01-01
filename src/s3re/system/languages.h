@@ -54,7 +54,6 @@ enum class LanguageItem : std::uint32_t {
     WindowsCodePage = 0x1004,
 };
 // With the zero at its end; how many characters, 0 on failure.
-int LanguageText(std::uint32_t language, LanguageItem item, char16_t* wide, int size);
 int LanguageText(std::uint32_t language, LanguageItem item, char* text, int size);
 
 }  // namespace s3re

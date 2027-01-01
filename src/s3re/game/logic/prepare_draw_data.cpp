@@ -1498,7 +1498,7 @@ void Finish(const Frame& f) {
 // when forced). CLogicThread::Step calls it between the update phases, unless it is fast-forwarding.
 void CLogicThread::PrepareDrawData(bool force) {
     using namespace prepare_draw_data;
-    const std::uint32_t fogSpeed = g_config.get().FogSpeed();
+    const std::uint32_t fogSpeed = g_config.FogSpeed();
     if (!force && !TakeDrawRequest()) {
         return;
     }

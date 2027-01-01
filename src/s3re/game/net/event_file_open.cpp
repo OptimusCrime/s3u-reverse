@@ -32,7 +32,7 @@ using framework::GameFile;
 
 // Opens the file in the game's folder.
 void OpenInGameFolder(CEventFile* file, const std::string* path) {
-    const std::string joined = g_gameFolder.get() + *path;
+    const std::string joined = g_gameFolder + *path;
     file->stream.Open(joined.c_str(), GameFile::Mode::kRead, false);
 }
 

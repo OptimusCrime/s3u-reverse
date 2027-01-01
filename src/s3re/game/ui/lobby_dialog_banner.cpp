@@ -61,7 +61,7 @@ void CLobbyDialog::CloseDownloadDialog() {
     if (download->GetError() != 0) {
         return;
     }
-    g_config.get().SetBannerIds(banner_image.id, banner_image.second);
+    g_config.SetBannerIds(banner_image.id, banner_image.second);
     if (download != nullptr) {
         download->Delete();
     }
@@ -73,7 +73,7 @@ void CLobbyDialog::CloseDownloadDialog() {
 // surface; when there is no such file the remembered banner pair is reset (probably so the next lobby visit downloads
 // it again). A broken file changes nothing.
 void CLobbyDialog::LoadBanner() {
-    const std::string path = g_gameFolder.get() + texts::kBannerFile.c_str();
+    const std::string path = g_gameFolder + texts::kBannerFile.c_str();
     BannerPicture picture;
     switch (picture.Read(path.c_str())) {
     case BannerPicture::Result::kRead: {

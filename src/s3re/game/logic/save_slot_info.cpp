@@ -98,7 +98,7 @@ bool CLogicThread::ReadSaveSlotInfo(std::int32_t slot, std::string* label, std::
 
     char buffer[kTextBuffer];
     msvc6::Sprintf(buffer, texts::kSlotSaveName.c_str(), slot);
-    const std::string path = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str() + buffer;
+    const std::string path = g_gameFolder + texts::kSaveFolderPrefix.c_str() + buffer;
     file.Open(&path, kOpenForReading);
 
     // Chunk 0 (0x50b8bc).

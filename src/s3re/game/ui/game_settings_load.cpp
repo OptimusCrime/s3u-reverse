@@ -153,7 +153,7 @@ std::uint32_t ReadSetup(GameSettings* self, std::uint32_t multiplayer) {
     if (players == nullptr) {
         return kUnreadable;
     }
-    if (objectives != nullptr && objectives->random_race_amazons != 0 && (g_config.get().HasAmazons() & 0xff) == 0) {
+    if (objectives != nullptr && objectives->random_race_amazons != 0 && (g_config.HasAmazons() & 0xff) == 0) {
         return kNeedsAmazons;
     }
     TakeGameValues(self, game, options, objectives);

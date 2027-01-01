@@ -58,7 +58,7 @@ void PutWord(std::uint8_t* at, std::uint32_t value) {
     at[1] = Low(value);
 }
 
-bool IsHost() { return Low(g_gameSettings->IsHost()) != 0; }
+bool IsHost() { return Low(g_gameSettings.IsHost()) != 0; }
 
 void Push(MessageQueue* queue, const std::uint8_t* message) {
     replay::Hooked_MessageQueue_Push(queue, message, message[kSizeByte] >> 2, true);

@@ -27,22 +27,22 @@ void WaitForVerticalBlank(CDrawer* self) {
     try {
         self->DDWaitForVerticalBlank(kWaitBlankBegin, nullptr);
     } catch (const framework::CDirectDrawException&) {
-        g_config->bytes58[kVsyncEnabled] = 0;
+        g_config.bytes58[kVsyncEnabled] = 0;
     }
 }
 
 std::uint32_t Flip(CDrawer* self) {
-    if (g_config->bytes58[kUseFlipCallback] == 0) {
+    if (g_config.bytes58[kUseFlipCallback] == 0) {
         return self->primary_surface->Flip(nullptr);
     }
     const PixelRect rect{0, 0, g_displayWidth, g_displayHeight};
-    if (g_config->bytes58[kVsyncEnabled] != 0) {
+    if (g_config.bytes58[kVsyncEnabled] != 0) {
         WaitForVerticalBlank(self);
     }
     return self->flip_callback(self->draw_surface, self->back_surface, 1, &rect, &rect);
 }
 
-void LogFlipCrash() { DebugLog(texts::kDoFlipCrash, static_cast<std::uint32_t>(g_config->bytes58[kUseFlipCallback])); }
+void LogFlipCrash() { DebugLog(texts::kDoFlipCrash, static_cast<std::uint32_t>(g_config.bytes58[kUseFlipCallback])); }
 
 }  // namespace
 

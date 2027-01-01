@@ -61,7 +61,7 @@ void net::NetThread::OnNetNewHost(const net::NewHostMessage*, std::uint32_t play
         return;
     }
     host_player = session->PlayerOfId(player);
-    host_index = g_gameSettings->NetIdOfPlayer(host_player->id);
+    host_index = g_gameSettings.NetIdOfPlayer(host_player->id);
     std::uint32_t packet[1 + kMaxExecuteToDwords];
     std::memcpy(&packet[1], &message, sizeof(message));
     packet[0] = Crc32(&packet[1], kMaxExecuteToDwords);
@@ -96,12 +96,12 @@ void net::NetSession::OnSetPlayerData(std::uint32_t id) {
     if (closed != 0 || id == local_player->id) {
         return;
     }
-    if (!g_gameSettings->FirstSetupHasParty()) {
+    if (!g_gameSettings.FirstSetupHasParty()) {
         return;
     }
-    const std::uint32_t index = g_gameSettings->NetIdOfPlayer(id);
+    const std::uint32_t index = g_gameSettings.NetIdOfPlayer(id);
     if (index != 0xFFFFFFFFu) {
-        g_gameSettings->UpdatePlayerFromNet(index);
+        g_gameSettings.UpdatePlayerFromNet(index);
         return;
     }
     DebugLog(texts::kNetSetPlayerDataNoNetId, id);

@@ -73,7 +73,7 @@ void Connect(CFTPThread* t, const char* user, const char* password) {
 // The number the next patch gets, before looking at the registered ones.
 std::int32_t ReadPatchId(framework::CRegistryKey& patches) {
     try {
-        return static_cast<std::int32_t>(patches.QueryDword(&g_ftpPatchIdValueName.get()));
+        return static_cast<std::int32_t>(patches.QueryDword(&g_ftpPatchIdValueName));
     } catch (const framework::CHResult&) {
     }
     return 1;
@@ -83,17 +83,17 @@ std::int32_t ReadPatchId(framework::CRegistryKey& patches) {
 // (CConsoleThread::RunPatches).
 void RegisterPatch(const std::string& file, std::uint32_t version) {
     framework::CRegistryKey patches;
-    patches.Create(LocalMachineKey(), g_ftpPatchesKeyPath.get().c_str(), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+    patches.Create(LocalMachineKey(), g_ftpPatchesKeyPath.c_str(), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
     const std::int32_t id = std::max(ReadPatchId(patches), static_cast<std::int32_t>(patches.GetSubKeyCount()) + 1);
-    patches.SetDword(&g_ftpPatchIdValueName.get(), static_cast<std::uint32_t>(id + 1));
+    patches.SetDword(&g_ftpPatchIdValueName, static_cast<std::uint32_t>(id + 1));
     char name[kPathBytes];
     msvc6::Sprintf(name, texts::kIntFormat.c_str(), id);
     DebugLog(texts::kPatchInstalledLog, id, name);
     framework::CRegistryKey patch;
     patch.Create(patches.GetHandle(), name, nullptr, 0, kKeyAllAccess, nullptr, nullptr);
-    patch.SetString(&g_ftpFileNameValueName.get(), file);
-    patch.SetDword(&g_ftpInstalledValueName.get(), 0);
-    patch.SetDword(&g_ftpVersionValueName.get(), version);
+    patch.SetString(&g_ftpFileNameValueName, file);
+    patch.SetDword(&g_ftpInstalledValueName, 0);
+    patch.SetDword(&g_ftpVersionValueName, version);
     patch.Close();
     patches.Close();
 }
@@ -101,8 +101,7 @@ void RegisterPatch(const std::string& file, std::uint32_t version) {
 void DownloadFiles(CFTPThread* t) {
     DebugLog(texts::kFtpRunEntered);
     const bool patches = t->owner == 0;  // (otherwise the lobby's banner)
-    const std::string folder =
-        g_gameFolder.get() + (patches ? texts::kPatchesFolderName : texts::kBannerFolderName).c_str();
+    const std::string folder = g_gameFolder + (patches ? texts::kPatchesFolderName : texts::kBannerFolderName).c_str();
     MakeFolder(folder);
     t->connection.Open(texts::kSiedler3Agent.c_str(), kOpenPreconfig, nullptr, nullptr, 0);
     DebugLog(texts::kFtpConnectionEstablished);

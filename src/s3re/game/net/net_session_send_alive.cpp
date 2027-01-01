@@ -41,11 +41,11 @@ void net::NetSession::SendAliveToPlayers() {
     AliveMessage message{};
     message.type = kMessageAlive;
     message.size = static_cast<std::uint8_t>(kMessageBytes);
-    message.player = static_cast<std::uint8_t>(g_gameSettings->LocalPlayerId());
+    message.player = static_cast<std::uint8_t>(g_gameSettings.LocalPlayerId());
     if (message.player != kNoPlayerByte) {
-        ids = g_gameSettings->SortedPlayerIdsOfType1();
+        ids = g_gameSettings.SortedPlayerIdsOfType1();
         for (std::uint32_t i = 0; i < ids.size(); ++i) {
-            const std::uint32_t local = g_gameSettings->LocalPlayerId();
+            const std::uint32_t local = g_gameSettings.LocalPlayerId();
             if (static_cast<std::uint32_t>(ids[i]) == local) {
                 continue;
             }

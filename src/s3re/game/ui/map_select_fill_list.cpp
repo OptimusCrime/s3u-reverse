@@ -36,9 +36,9 @@ constexpr std::uint32_t kExtensionLength = 4;  // ".map"
 // Folder and pattern of the shown tab's files.
 std::string FilePattern(const CMapSelectDialog* self) {
     if (self->map_type != kTypeSavedMulti) {
-        return g_gameFolder.get() + texts::kMapFolder.c_str() + self->directory + texts::kMapFilePattern.c_str();
+        return g_gameFolder + texts::kMapFolder.c_str() + self->directory + texts::kMapFilePattern.c_str();
     }
-    return g_gameFolder.get() + self->directory + texts::kSaveFilePattern.c_str();
+    return g_gameFolder + self->directory + texts::kSaveFilePattern.c_str();
 }
 
 containers::SortedVector<std::string> FindFiles(const std::string& pattern) {
@@ -74,7 +74,7 @@ bool NamedAfterItsGame(const std::string& file, const fileformats::SaveSetup1ACh
 // Saved games are shown by their date.
 void AddSave(CMapSelectDialog* self, const std::string& file) {
     fileformats::CMapFile save(0u);
-    const std::string path = g_gameFolder.get() + texts::kSaveMultiPath.c_str() + file;
+    const std::string path = g_gameFolder + texts::kSaveMultiPath.c_str() + file;
     save.Open(&path, kOpenMode);
     const auto* const header = static_cast<const fileformats::SaveHeaderChunk*>(save.GetChunk(kChunkSaveMapName, 0u));
     const auto* const setup = static_cast<const fileformats::SaveSetup1AChunk*>(save.GetChunk(kChunkSaveGuid, 0u));

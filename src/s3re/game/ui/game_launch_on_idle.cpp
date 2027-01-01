@@ -70,7 +70,7 @@ struct NetStatus {
 // The host of a lobby game sees the game flag toggle and the start button
 // only while the lobby manager allows them.
 void ShowHostButtons(CGameLaunchDialog* self) {
-    if (!g_gameSettings->IsHost() || self->shared->online == 0) {
+    if (!g_gameSettings.IsHost() || self->shared->online == 0) {
         return;
     }
     self->ShowChild(self->shared->lobby_manager->CanToggleGameFlag(), self->start_button.Element());
@@ -136,10 +136,10 @@ void AcknowledgeError(CGameLaunchDialog* self) {
 
 // 0x48edc2: "<map text> <name>_<size>_<symmetry>".
 void ShowRandomMapLabel(CGameLaunchDialog* self) {
-    const char* chars = g_gameSettings->MapName().c_str();
-    const std::uint32_t symmetry = g_gameSettings->RandomMapSymmetry();
+    const char* chars = g_gameSettings.MapName().c_str();
+    const std::uint32_t symmetry = g_gameSettings.RandomMapSymmetry();
     const char* symmetryText = self->graphics->TextAddress(g_randomMapSymmetryTexts.get()[symmetry]);
-    const std::uint32_t size = g_gameSettings->RandomMapSize();
+    const std::uint32_t size = g_gameSettings.RandomMapSize();
     const char* title = self->graphics->TextAddress(kTextMap);
     char buffer[kLabelBufferSize];
     msvc6::Sprintf(buffer, texts::kRandomMapLabelFormat.c_str(), title, chars, size, symmetryText);
@@ -148,12 +148,12 @@ void ShowRandomMapLabel(CGameLaunchDialog* self) {
 
 // 0x48eeff: "<map text> <map name>".
 void ShowNamedMapLabel(CGameLaunchDialog* self) {
-    std::string map = g_gameSettings->MapName();
+    std::string map = g_gameSettings.MapName();
     self->map_text.SetText(self->graphics->Text(kTextMap) + texts::kSpace.c_str() + map);
 }
 
 void ShowMapLabel(CGameLaunchDialog* self) {
-    const bool random = g_gameSettings->MapName() == texts::kRandomMapPath.c_str();
+    const bool random = g_gameSettings.MapName() == texts::kRandomMapPath.c_str();
     if (random) {
         ShowRandomMapLabel(self);
     } else {
@@ -168,7 +168,7 @@ void ShowTitledLabel(CGameLaunchDialog* self, ui::CStaticText& label, std::uint3
 
 // 0x48f02a: the start goods.
 void ShowGoodsLabel(CGameLaunchDialog* self) {
-    const std::uint32_t goods = g_gameSettings->StartGoods();
+    const std::uint32_t goods = g_gameSettings.StartGoods();
     if (goods >= sizeof(kGoodsTexts) / sizeof(kGoodsTexts[0])) {
         Win32_ThrowAssertmentFailed(texts::kInvalidResourceType.c_str(), texts::kNetdialogsFile.c_str(),
                                     kInvalidGoodsLine);
@@ -180,7 +180,7 @@ void ShowGoodsLabel(CGameLaunchDialog* self) {
 // 0x48f6be: "<objective> <goods objective> (<minutes> min)".
 void ShowTimedObjectiveLabel(CGameLaunchDialog* self) {
     char minutes[kNumberBufferSize];
-    msvc6::Sprintf(minutes, texts::kIntFormat.c_str(), g_gameSettings->NgoTimeout());
+    msvc6::Sprintf(minutes, texts::kIntFormat.c_str(), g_gameSettings.NgoTimeout());
     self->objective_text.SetText(self->graphics->Text(kTextObjective) + texts::kSpace.c_str() +
                                  self->graphics->TextAddress(kTextGoodsObjective) + texts::kOpenParenthesis.c_str() +
                                  minutes + texts::kMinutesClose.c_str());
@@ -188,11 +188,11 @@ void ShowTimedObjectiveLabel(CGameLaunchDialog* self) {
 
 // 0x48f487: the game's objective.
 void ShowObjectiveLabel(CGameLaunchDialog* self) {
-    if (g_gameSettings->ByClan()) {
+    if (g_gameSettings.ByClan()) {
         ShowTitledLabel(self, self->objective_text, kTextObjective, kTextByClan);
-    } else if (g_gameSettings->Option2A()) {
+    } else if (g_gameSettings.Option2A()) {
         ShowTitledLabel(self, self->objective_text, kTextObjective, kTextOption2A);
-    } else if (g_gameSettings->GoodsObjective() != 0) {
+    } else if (g_gameSettings.GoodsObjective() != 0) {
         ShowTimedObjectiveLabel(self);
     } else {
         ShowTitledLabel(self, self->objective_text, kTextObjective, kTextOtherObjective);
@@ -208,7 +208,7 @@ S3RE_METHOD(0x0048e180, CGameLaunchDialog::OnIdle);
 // and the player list.
 void CGameLaunchDialog::OnIdle(ui::CScreenElement*) {
     CheckLobbyConnection();
-    ShowChild(g_gameSettings->RandomRaceAmazons(), race_button4.Element());
+    ShowChild(g_gameSettings.RandomRaceAmazons(), race_button4.Element());
 
     bool refresh = true;
     if (in_lobby == 0) {

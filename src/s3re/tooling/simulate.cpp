@@ -78,17 +78,17 @@ std::string ProgramSetting(const char* name) {
 // As CConsoleThread::OnStart: the settings, the game folder (here the
 // current one, which the launcher sets to the game's).
 void ReadSettings() {
-    g_config.get().ReadSettings();
-    g_config->bytes58[6] = 0;  // no CD music
+    g_config.ReadSettings();
+    g_config.bytes58[6] = 0;  // no CD music
     char folder[260] = {};
     WorkingFolder(sizeof(folder), folder);
-    g_gameFolder.get() = std::string(folder) + "\\";
+    g_gameFolder = std::string(folder) + "\\";
 }
 
 // What the drawer sets: the layout of the chosen resolution, and the colours'
 // places in a pixel (CLandscapeSurface::Create; the minimap is made of them).
 void SetScreen() {
-    Render_SetScreenLayout(g_config->screen_layout);
+    Render_SetScreenLayout(g_config.screen_layout);
     PixelFormat& format = g_pixelFormat.get();
     format.shift[0] = 0;
     format.shift[1] = 5;
@@ -107,7 +107,7 @@ void OpenGraphicsData() {
     format.green_mask = 0x07e0;
     format.blue_mask = 0x001f;
     auto* const graphics = new gfx::CGraphicsData();
-    graphics->Open(&format, g_gameFolder.get(), g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
+    graphics->Open(&format, g_gameFolder, g_config.GetDetachFlags(), g_gfxGroupSet.get());
     g_gfxData = graphics;
     graphics->SetLanguage(0);
     g_soundData = new sound::CSoundData();
@@ -125,12 +125,12 @@ bool ChooseGame(const char* commandLine) {
     const std::string save = ProgramSetting("S3RE_LOAD_SAVE");
     if (!save.empty()) {
         const std::string& name = save;
-        const std::uint32_t failed = g_gameSettings->LoadSaveGame(name, 0);
+        const std::uint32_t failed = g_gameSettings.LoadSaveGame(name, 0);
         S3RE_LOG("simulate: savegame %s: %s", save.c_str(), failed == 0 ? "loaded" : "can't be loaded");
         return failed == 0;
     }
     const std::string line = commandLine;
-    g_config->ParseCommandLine(&line);
+    g_config.ParseCommandLine(&line);
     auto* const events = new MessageQueue(kConsoleQueueDwords);
     auto* const menu = new game::menus::CDrawThread(events, nullptr, nullptr, kStartupMap);
     const bool started = StartGameFromStartMap(menu);
@@ -162,7 +162,7 @@ int RunSimulation(void* instance, char* commandLine) {
 
     auto* const drawRequest = NewEvent(1);
     auto* const logic = new CLogicThread();
-    logic->Setup(uiEvents, toNet, fromNet, g_gameSettings->LocalPlayerId() & 0xff, &drawData, NewEvent(0), drawRequest,
+    logic->Setup(uiEvents, toNet, fromNet, g_gameSettings.LocalPlayerId() & 0xff, &drawData, NewEvent(0), drawRequest,
                  1, nullptr, nullptr);
     // This thread is the logic thread (OnStart sets its priority).
     logic->Set(ThisThread(), 0);

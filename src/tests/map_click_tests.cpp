@@ -177,11 +177,11 @@ TEST_F(MapClicks, EnterOpensTheChatAndSendsTheLine) {
     thread.message_index = 0;
     Key(kEnter);
     EXPECT_EQ(0, thread.chat_open);  // alone
-    g_gameSettings->multiplayer = 1;
+    g_gameSettings.multiplayer = 1;
     DirkPlayer setup;
     setup.player_id = 3;
     setup.name = "Anna";
-    g_gameSettings->player_setups.Append(setup);
+    g_gameSettings.player_setups.Append(setup);
     thread.setup_3b8 = 3;
     world->players[2].chat_recipient = 1;
     world->players[2].net_slot = 1;

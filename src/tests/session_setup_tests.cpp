@@ -7,6 +7,7 @@
 #include "game/net/lobby_message_classes.h"
 #include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
+#include "tests/game_settings.h"
 
 #include <gtest/gtest.h>
 
@@ -97,58 +98,55 @@ public:
 class SessionSetup : public testing::Test {
 protected:
     SessionSetup() {
-        std::construct_at(&g_gameSettings);
+        RenewGameSettings();
         BeHost();
     }
-    ~SessionSetup() noexcept override { std::destroy_at(&g_gameSettings); }
+    ~SessionSetup() noexcept override { RenewGameSettings(); }
 
     static void BeHost() {
-        g_gameSettings->is_host = 1;
-        g_gameSettings->multiplayer = 1;
-        g_gameSettings->map_name = "\\Random";
-        g_gameSettings->start_goods = 2;
-        g_gameSettings->silence_choice = 5;
-        g_gameSettings->ngo_timeout = 30;
-        g_gameSettings->option2a = 1;
-        g_gameSettings->map_file = std::make_unique<fileformats::CMapFile>(0);
-        g_gameSettings->map_file->SetMemoryOnly();
+        g_gameSettings.is_host = 1;
+        g_gameSettings.multiplayer = 1;
+        g_gameSettings.map_name = "\\Random";
+        g_gameSettings.start_goods = 2;
+        g_gameSettings.silence_choice = 5;
+        g_gameSettings.ngo_timeout = 30;
+        g_gameSettings.option2a = 1;
+        g_gameSettings.map_file = std::make_unique<fileformats::CMapFile>(0);
+        g_gameSettings.map_file->SetMemoryOnly();
         fileformats::RandomMapChunk chunk{};
         chunk.key = fileformats::ChunkKey(5, 0);
         chunk.size = sizeof(chunk);
         chunk.map_size = 448;
         chunk.symmetry = 1;
         chunk.seed = 4711;
-        g_gameSettings->map_file->AddChunk(5, 0, &chunk);
+        g_gameSettings.map_file->AddChunk(5, 0, &chunk);
         for (std::uint32_t k = 0; k < 3; ++k) {
             DirkPlayer setup;
             setup.party = k / 2;
             setup.type = k == 0 ? 1 : k == 1 ? 0 : 2;
             setup.race = k;
             setup.colour = 7 - k;
-            g_gameSettings->player_setups.Append(setup);
+            g_gameSettings.player_setups.Append(setup);
         }
         for (std::int32_t team = 0; team < 2; ++team) {
             CTeam one(team);
             one.AddPlayerId(team == 0 ? 0 : 2);
-            g_gameSettings->teams.Insert(one);
+            g_gameSettings.teams.Insert(one);
         }
-        g_gameSettings->player_setups[0].player_id = 0;
-        g_gameSettings->player_setups[0].id04 = kHostId;
-        g_gameSettings->local_player_id = 0;
+        g_gameSettings.player_setups[0].player_id = 0;
+        g_gameSettings.player_setups[0].id04 = kHostId;
+        g_gameSettings.local_player_id = 0;
     }
     // From here on the settings are the guest's.
-    static void BeGuest() {
-        std::destroy_at(&g_gameSettings);
-        std::construct_at(&g_gameSettings);
-    }
+    static void BeGuest() { RenewGameSettings(); }
 };
 
 TEST_F(SessionSetup, AGuestGetsTheGameAndItsPlace) {
     Session host(kHostId);
-    g_gameSettings->player_setups[0].net_player = &host.player;
+    g_gameSettings.player_setups[0].net_player = &host.player;
     host.Join(kGuestId, "Anna");
-    EXPECT_EQ("Anna", g_gameSettings->player_setups[1].name);
-    EXPECT_EQ(1u, g_gameSettings->player_setups[1].player_id);
+    EXPECT_EQ("Anna", g_gameSettings.player_setups[1].name);
+    EXPECT_EQ(1u, g_gameSettings.player_setups[1].player_id);
     ASSERT_EQ(1u, host.player.sent.size());
     EXPECT_EQ(kGuestId, host.player.sent_to);
     EXPECT_EQ(0x19, host.player.sent[0][0]);
@@ -164,25 +162,25 @@ TEST_F(SessionSetup, AGuestGetsTheGameAndItsPlace) {
     Session guest(kGuestId);
     guest.Join(kHostId, "Host");
     EXPECT_EQ(0u, guest.Receive(kHostId, host.player.sent[0]));
-    EXPECT_FALSE(g_gameSettings->IsHost());
-    EXPECT_EQ(3u, g_gameSettings->player_setups.size());
-    EXPECT_EQ(2u, g_gameSettings->start_goods);
-    EXPECT_EQ(5u, g_gameSettings->silence_choice);
-    EXPECT_EQ(30u, g_gameSettings->ngo_timeout);
-    EXPECT_EQ(1, g_gameSettings->option2a);
-    EXPECT_EQ(448u, g_gameSettings->RandomMapParams().map_size);
-    EXPECT_EQ(4711u, g_gameSettings->RandomMapParams().map_seed);
+    EXPECT_FALSE(g_gameSettings.IsHost());
+    EXPECT_EQ(3u, g_gameSettings.player_setups.size());
+    EXPECT_EQ(2u, g_gameSettings.start_goods);
+    EXPECT_EQ(5u, g_gameSettings.silence_choice);
+    EXPECT_EQ(30u, g_gameSettings.ngo_timeout);
+    EXPECT_EQ(1, g_gameSettings.option2a);
+    EXPECT_EQ(448u, g_gameSettings.RandomMapParams().map_size);
+    EXPECT_EQ(4711u, g_gameSettings.RandomMapParams().map_seed);
 
     EXPECT_EQ(0u, guest.Receive(kHostId, host.player.sent[1]));
-    const auto& setups = g_gameSettings->player_setups;
+    const auto& setups = g_gameSettings.player_setups;
     EXPECT_EQ("Host", setups[0].name);
     EXPECT_EQ("Me", setups[1].name);
     EXPECT_EQ(1, setups[1].is_local);
-    EXPECT_EQ(1u, g_gameSettings->local_player_id);
+    EXPECT_EQ(1u, g_gameSettings.local_player_id);
     EXPECT_EQ(2u, setups[2].type);
     EXPECT_EQ(2u, setups[2].race);
     EXPECT_EQ(5u, setups[2].colour);
-    EXPECT_EQ(2u, g_gameSettings->teams.size());
+    EXPECT_EQ(2u, g_gameSettings.teams.size());
     EXPECT_EQ(0u, guest.CombinedSyncFlags());  // knows everybody the host knows
 }
 
@@ -205,7 +203,7 @@ TEST_F(SessionSetup, AfterTheStartNobodyComesIn) {
     Session host(kHostId);
     host.closed = 1;
     host.Join(kGuestId, "Anna");
-    EXPECT_EQ(0u, g_gameSettings->player_setups[1].type);
+    EXPECT_EQ(0u, g_gameSettings.player_setups[1].type);
     ASSERT_EQ(1u, host.player.sent.size());
     BeGuest();
     Session guest(kGuestId);
@@ -214,15 +212,15 @@ TEST_F(SessionSetup, AfterTheStartNobodyComesIn) {
 }
 
 TEST_F(SessionSetup, AGuestWithoutTheMapSaysSo) {
-    std::construct_at(&g_gameFolder, "no such folder/");
-    g_gameSettings->map_name = "Missing.map";
+    g_gameFolder = "no such folder/";
+    g_gameSettings.map_name = "Missing.map";
     Session host(kHostId);
     host.Join(kGuestId, "Anna");
     BeGuest();
     Session guest(kGuestId);
     guest.Join(kHostId, "Host");
     EXPECT_EQ(kSetupRefused, guest.Receive(kHostId, host.player.sent.at(0)));
-    std::destroy_at(&g_gameFolder);
+    g_gameFolder.clear();
 }
 
 TEST_F(SessionSetup, TypedKeysShowInTheOthersLine) {
@@ -235,8 +233,8 @@ TEST_F(SessionSetup, TypedKeysShowInTheOthersLine) {
     Session guest(kGuestId);
     guest.SendTypedKeys(keys);
     host.Receive(kGuestId, guest.player.sent.at(0));
-    EXPECT_EQ(u"Hi!", g_gameSettings->player_setups[1].ChatLine());
-    EXPECT_EQ(u"", g_gameSettings->player_setups[0].ChatLine());
+    EXPECT_EQ(u"Hi!", g_gameSettings.player_setups[1].ChatLine());
+    EXPECT_EQ(u"", g_gameSettings.player_setups[0].ChatLine());
 }
 
 }  // namespace

@@ -1,11 +1,12 @@
 // The start and the end of the program, in place of the original's C runtime (WinMainCRTStartup 0x621bc6 and exit
-// 0x61f097): the parts of the C runtime that ours needs, the game's global objects, WinMain.
+// 0x61f097): the parts of the C runtime that ours needs, WinMain.
 
 #include "host/game_start.h"
 #include "host/host_mode.h"
 
 #include "game/debug_log.h"
 #include "game/framework/global_objects.h"
+#include "game/framework/win32_cdaudio_layout.h"
 #include "game/globals.h"
 #include "log.h"
 #include "system/c_library.h"
@@ -26,8 +27,7 @@ bool g_exiting = false;
 // Outside the anonymous namespace: game code calls it.
 namespace s3re::host {
 
-// The end of the program (exit 0x61f097): the global objects are destroyed. A second call, from one of their
-// destructors or from another thread, ends the program at once.
+// The end of the program (exit 0x61f097): the CD stops. A second call, from another thread, ends the program at once.
 void HostExit(int code) {
     {
         std::lock_guard<std::mutex> lock(g_exitLock);
@@ -37,7 +37,7 @@ void HostExit(int code) {
         g_exiting = true;
     }
     S3RE_LOG("host: exit(%d)", code);
-    s3re::game::DestroyGlobalObjects();
+    s3re::game::g_cdAudio.CloseDevice();
     s3re::EndProgram(code);
 }
 
@@ -70,7 +70,7 @@ char* CommandLineAfterProgram() {
 }  // namespace
 
 extern "C" int HostRun() {
-    s3re::game::CreateGlobalObjects();
+    s3re::game::PrepareGlobalObjects();
 
     const int show = s3re::FirstWindowShow();
     char* commandLine = CommandLineAfterProgram();

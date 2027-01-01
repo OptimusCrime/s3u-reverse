@@ -74,7 +74,7 @@ constexpr std::uint32_t kLoadingMissions3 = 0x300000;  // 49..72  // raw-ok: a G
 constexpr std::uint32_t kMissionsPerSet = 24;
 
 using ConfigByteFn = std::uint32_t (GameConfig::*)() const;
-std::uint32_t ConfigByte(ConfigByteFn getter) { return (g_config.get().*getter)() & 0xff; }
+std::uint32_t ConfigByte(ConfigByteFn getter) { return (g_config.*getter)() & 0xff; }
 
 // Lock(0, desc, 0) and the unlock: reads the surface's description.
 void ReadDescription(framework::CSimpleSurface* surface, ddraw::SurfaceDesc* desc) {
@@ -143,16 +143,16 @@ void CreateMainSurfaces(Setup& s) {
 // The graphics files opened.
 void OpenGraphics(Setup& s) {
     gfx::CGraphicsData* const graphics = s.self->graphics.get();
-    DebugLog(texts::kDrawDetachFlags, g_config.get().GetDetachFlags());
-    graphics->Open(&s.desc.pixel_format, g_gameFolder.get(), g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
+    DebugLog(texts::kDrawDetachFlags, g_config.GetDetachFlags());
+    graphics->Open(&s.desc.pixel_format, g_gameFolder, g_config.GetDetachFlags(), g_gfxGroupSet.get());
     DebugLog(texts::kDrawOpen1);
     g_gfxData.get() = graphics;
     DebugLog(texts::kDrawOpen2);
-    std::uint32_t language = g_config->Language();
+    std::uint32_t language = g_config.Language();
     DebugLog(texts::kDrawOpen3);
     if (static_cast<std::int32_t>(language) >= static_cast<std::int32_t>(graphics->LanguageCount())) {
         language = 0;
-        g_config->SetLanguage(language);
+        g_config.SetLanguage(language);
     }
     DebugLog(texts::kDrawOpen4);
     graphics->SetLanguage(language);
@@ -215,18 +215,18 @@ void ShowLoadingScreen(Setup& s) {
 void OpenSound(Setup& s) {
     CDrawer* const self = s.self;
     DebugLog(texts::kDrawOpen23);
-    if (s.reopen && g_config.get().GetDetachFlags() != kDetachNever) {
-        self->graphics->DetachFromMedium(g_config.get().GetDetachFlags() == kDetachAlways);
+    if (s.reopen && g_config.GetDetachFlags() != kDetachNever) {
+        self->graphics->DetachFromMedium(g_config.GetDetachFlags() == kDetachAlways);
     }
     if (s.keepGraphics) {
         return;
     }
-    const std::uint32_t soundFormat = g_config.get().GetSoundFormat();
-    const std::uint32_t detach = g_config.get().GetDetachFlags();
-    self->sound->Open(static_cast<WindowHandle>(self->window), g_gameFolder.get(), static_cast<std::uint32_t>(detach),
+    const std::uint32_t soundFormat = g_config.GetSoundFormat();
+    const std::uint32_t detach = g_config.GetDetachFlags();
+    self->sound->Open(static_cast<WindowHandle>(self->window), g_gameFolder, static_cast<std::uint32_t>(detach),
                       soundFormat);
-    if (g_config.get().GetDetachFlags() != kDetachNever) {
-        self->sound->DetachFromMedium(g_config.get().GetDetachFlags() == kDetachAlways);
+    if (g_config.GetDetachFlags() != kDetachNever) {
+        self->sound->DetachFromMedium(g_config.GetDetachFlags() == kDetachAlways);
     }
     g_soundData.get() = self->sound.get();
 }

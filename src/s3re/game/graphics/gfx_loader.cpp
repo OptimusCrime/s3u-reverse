@@ -239,7 +239,7 @@ void gfx::CGraphicsData::Open(const void* format, const std::string& basePath, s
             names[group] = texts::kEmpty;
         }
     }
-    if (g_config->gfx_group61 == 0) {
+    if (g_config.gfx_group61 == 0) {
         names[kGroupAddOn] = texts::kEmpty;
     }
 

@@ -53,11 +53,11 @@ void menus::CNetThread::SendTypedKeys() {
     {
         const GameLock locked(shared->GetLock());
         const auto state = static_cast<MenuNetState>(shared->net_state);
-        const auto player = static_cast<std::int32_t>(g_gameSettings->LocalPlayerId());
+        const auto player = static_cast<std::int32_t>(g_gameSettings.LocalPlayerId());
         if ((state != MenuNetState::kJoin && state != MenuNetState::kCreate) || player == kNoPlayer) {
             return;
         }
-        keys = g_gameSettings->PlayerSetupById(static_cast<std::uint32_t>(player))->TakeTypedKeys();
+        keys = g_gameSettings.PlayerSetupById(static_cast<std::uint32_t>(player))->TakeTypedKeys();
     }
     if (!keys.empty()) {
         session->SendTypedKeys(keys);

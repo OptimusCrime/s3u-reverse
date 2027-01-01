@@ -69,16 +69,15 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
 
 // The graphics and sound data, the language.
 void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
-    self->graphics->Open(&desc->pixel_format, g_gameFolder.get(), g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
-    const std::uint32_t soundFormat = g_config.get().GetSoundFormat();
-    self->sound->Open(static_cast<WindowHandle>(self->window), g_gameFolder.get(), g_config.get().GetDetachFlags(),
-                      soundFormat);
+    self->graphics->Open(&desc->pixel_format, g_gameFolder, g_config.GetDetachFlags(), g_gfxGroupSet.get());
+    const std::uint32_t soundFormat = g_config.GetSoundFormat();
+    self->sound->Open(static_cast<WindowHandle>(self->window), g_gameFolder, g_config.GetDetachFlags(), soundFormat);
     std::uint32_t language = self->sound->GetSetNumber();
     if (language == kNoLanguage ||
         static_cast<std::int32_t>(language) >= static_cast<std::int32_t>(self->graphics->LanguageCount())) {
         language = 0;
     }
-    g_config->SetLanguage(language);
+    g_config.SetLanguage(language);
     self->graphics->SetLanguage(language);
     self->sound->Close();
 }
@@ -155,7 +154,7 @@ void WaitForMouseType() { g_mouseTypeChanged->Wait(kLockTimeout, true); }
 // Creates the menus' drawing surfaces (the screen, the back buffer the menus are drawn into, the software mouse
 // cursor), opens the graphics and sound data and shows the wait cursor.
 std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) {
-    const bool noSoftwareCursor = (g_config->UsesGdiMouse() & 0xff) != 0;
+    const bool noSoftwareCursor = (g_config.UsesGdiMouse() & 0xff) != 0;
     MarkSurfacesMade();
     ddraw::SurfaceDesc desc;
     CreateMainSurfaces(this, &desc);

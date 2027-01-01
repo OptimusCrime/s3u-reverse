@@ -58,7 +58,7 @@ void AddColumns(CGameLaunchDialog* dialog) {
     list.AddColumnWithTextId(0x900f7, 2, 380, 0, &dialog->chat_functor);
     list.AddColumn(3, 24, 0, &dialog->ready_functor);
     list.SetColumnTooltip(6, 0x900fa);
-    GameSettings& settings = g_gameSettings.get();
+    GameSettings& settings = g_gameSettings;
     if (!settings.IsHost()) {
         return;
     }
@@ -142,9 +142,9 @@ CGameLaunchDialog::CGameLaunchDialog(gfx::CGraphicsData* graphicsData, menus::CD
     CScreenGroup::AddChild(race_button1.Element());
     CScreenGroup::AddChild(race_button2.Element());
     CScreenGroup::AddChild(race_button3.Element());
-    ShowChild(g_gameSettings.get().RandomRaceAmazons(), race_button4.Element());
+    ShowChild(g_gameSettings.RandomRaceAmazons(), race_button4.Element());
     CScreenGroup::AddChild(&objective_text);
-    if (g_gameSettings.get().IsHost() && shared->online == 0) {
+    if (g_gameSettings.IsHost() && shared->online == 0) {
         CScreenGroup::AddChild(start_button.Element());
     }
     player_list.timer_functor = &idle_functor;

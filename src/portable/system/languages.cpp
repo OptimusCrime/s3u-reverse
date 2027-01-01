@@ -289,25 +289,6 @@ const char* TextOf(LanguageItem item) {
     }
 }
 
-template <typename Char>
-int GiveText(LanguageItem item, Char* buffer, int size) {
-    const char* const text = TextOf(item);
-    if (text == nullptr) {
-        SetLastSystemError(kErrorInvalidFlags);
-        return 0;
-    }
-    const int length = LengthWithEnd(text);
-    if (size == 0) {
-        return length;
-    }
-    if (size < length) {
-        SetLastSystemError(kErrorTooSmall);
-        return 0;
-    }
-    std::copy(text, text + length, buffer);
-    return length;
-}
-
 }  // namespace
 
 char32_t WideOf(char c) {
@@ -438,8 +419,23 @@ int CompareTexts(std::uint32_t, std::uint32_t flags, const char16_t* a, int coun
                    [&](int side, int k) { return static_cast<char32_t>(side == 0 ? a[k] : b[k]); });
 }
 
-int LanguageText(std::uint32_t, LanguageItem item, char* text, int size) { return GiveText(item, text, size); }
-int LanguageText(std::uint32_t, LanguageItem item, char16_t* wide, int size) { return GiveText(item, wide, size); }
+int LanguageText(std::uint32_t, LanguageItem item, char* buffer, int size) {
+    const char* const text = TextOf(item);
+    if (text == nullptr) {
+        SetLastSystemError(kErrorInvalidFlags);
+        return 0;
+    }
+    const int length = LengthWithEnd(text);
+    if (size == 0) {
+        return length;
+    }
+    if (size < length) {
+        SetLastSystemError(kErrorTooSmall);
+        return 0;
+    }
+    std::copy(text, text + length, buffer);
+    return length;
+}
 
 std::uint32_t UserLanguage() { return 0x809; }  // English (United Kingdom)
 std::uint32_t WindowsCodePage() { return kCodePage; }

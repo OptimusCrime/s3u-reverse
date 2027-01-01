@@ -41,7 +41,7 @@ void StartNewGame(CConnectionDialog* self) {
         OpenConnection(self, address);
     }
     std::string name = self->name_edit->GetText();
-    g_config->SetPlayerName(&name);
+    g_config.SetPlayerName(&name);
     self->shared->player_name = name;
     self->Element()->PostCommand(kCommandNewGame, 0u);
 }

@@ -38,7 +38,7 @@ bool InGroup(std::int32_t mission, std::int32_t group) {
 // One text view's text, scrolled to the top, transparent. The missions
 // 24..47 have the text in the configured variant.
 void FillView(CCampaignDialog* dialog, ui::CTextView& view, std::uint32_t textId) {
-    const std::uint32_t variant = InGroup(dialog->mission, 1) ? g_config.get().Language() : kAnyVariant;
+    const std::uint32_t variant = InGroup(dialog->mission, 1) ? g_config.Language() : kAnyVariant;
     view.SetText(OrEmpty(dialog->graphics->TextAddress(textId, variant)));
     view.ScrollTo(0);
     view.Element()->MakeTransparent();
@@ -57,7 +57,7 @@ void SetPicture(ui::CStaticFrame& frame, std::int32_t mission) {
 
 // Asks for the CD with the mission's files; whether it is there.
 bool HaveCD(CCampaignDialog* dialog) {
-    return !dialog->draw_thread->PromptForCD(g_config.get().CampaignMissionCD(dialog->mission), 1).empty();
+    return !dialog->draw_thread->PromptForCD(g_config.CampaignMissionCD(dialog->mission), 1).empty();
 }
 
 // 0x4793cb / 0x479569: the CD, then the spoken briefing.
@@ -65,7 +65,7 @@ void PlayBriefing(CCampaignDialog* dialog) {
     if (!HaveCD(dialog)) {
         return;
     }
-    GameConfig& config = g_config.get();
+    GameConfig& config = g_config;
     const auto kind = static_cast<std::int32_t>(config.CampaignMissionCD(dialog->mission));
     const auto index = static_cast<std::uint32_t>(config.PathIndexForFileKind(kind));
     const std::string file = config.PathString(index) + g_missionBriefingAudio.get()[dialog->mission];
@@ -75,7 +75,7 @@ void PlayBriefing(CCampaignDialog* dialog) {
 // 0x479719: the missions of the mission's group up to it: groups of 8 below
 // mission 48, of 12 from there on.
 void AddCampaignMissions(const CCampaignDialog* dialog) {
-    GameConfig& config = g_config.get();
+    GameConfig& config = g_config;
     if (dialog->mission < 2 * kGroupSize) {
         for (std::int32_t i = 0; i <= dialog->mission % 8; ++i) {
             config.SetCampaignId(dialog->mission / 8 * 8 + i, true);

@@ -13,6 +13,7 @@
 #include "game/ui/lobby_manager_layout.h"
 #include "game/world.h"
 #include "tests/empty_world.h"
+#include "tests/game_settings.h"
 
 #include <gtest/gtest.h>
 
@@ -872,7 +873,7 @@ TEST_F(LobbyPages, TheNewsAreReadOneByOne) {
 class GameResult : public LobbyPages {
 protected:
     GameResult() {
-        std::construct_at(&g_gameSettings);
+        RenewGameSettings();
         thread.world.reset(world.get());
         thread.lobby = &client;
         thread.lobby_client = &manager;
@@ -884,7 +885,7 @@ protected:
     }
     ~GameResult() noexcept override {
         static_cast<void>(thread.world.release());
-        std::destroy_at(&g_gameSettings);
+        RenewGameSettings();
     }
 
     void Player(std::uint32_t player, std::uint32_t team) {

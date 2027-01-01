@@ -52,9 +52,6 @@ constinit const GameVariable<std::uint32_t> g_soundDuplicateCounter{0x7a0c00};  
 constinit const GameVariable<std::uint32_t> g_cpuidUsable{0x7a12ac};  // raw-ok
 constinit const GameVariable<const char*> g_cpuName{0x7a12b0};  // raw-ok
 constinit const GameVariable<std::int32_t> g_skipListRandomBitsLeft{0x7a4030};  // raw-ok
-constinit const GameVariable<GameSettings> g_gameSettings{0x7a7a18};  // raw-ok
-constinit const GameVariable<GameConfig> g_config{0x7a7af0};  // raw-ok
-constinit const GameVariable<std::string> g_gameFolder{0x7a7c80};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_gfxGroupSet{0x7a7ff8};  // raw-ok
 constinit const GameVariable<std::uint32_t[2]> g_buildInfo{0x7a8000};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_drawSetupByte{0x7a8008};  // raw-ok
@@ -75,13 +72,6 @@ constinit const GameVariable<s3re::game::CDropdown*> g_openDropdown{0x7a8244};  
 constinit const GameVariable<const char16_t[1]> g_setupWideText{0x7a8248};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_windowProcDepth{0x7a8dd0};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_windowProcMessage{0x7a8dd4};  // raw-ok
-constinit const GameVariable<std::string> g_savedGameName{0x7a8f38};  // raw-ok
-constinit const GameVariable<std::string> g_ftpVersionValueName{0x7a9108};  // raw-ok
-constinit const GameVariable<std::string> g_ftpInstalledValueName{0x7a9138};  // raw-ok
-constinit const GameVariable<std::string> g_ftpFileNameValueName{0x7a9148};  // raw-ok
-constinit const GameVariable<std::string> g_ftpPatchIdValueName{0x7a9158};  // raw-ok
-constinit const GameVariable<std::string> g_ftpPatchesKeyPath{0x7a91b8};  // raw-ok
-constinit const GameVariable<std::string> g_ftpBaseKey{0x7a91e8};  // raw-ok
 constinit const GameVariable<volatile std::uint32_t> g_pathPhase{0x7a9d98};  // raw-ok
 constinit const GameVariable<std::uint16_t> g_pileClaimsCursor{0x7ace60};  // raw-ok
 constinit const GameVariable<std::uint16_t> g_simulationPaused{0x7ace62};  // raw-ok
@@ -233,9 +223,6 @@ static_assert(sizeof(void*) != 4 || 0x7a0c00 + sizeof(decltype(g_soundDuplicateC
 static_assert(sizeof(void*) != 4 || 0x7a12ac + sizeof(decltype(g_cpuidUsable.get())) <= 0x7a12b0, "g_cpuidUsable overlaps g_cpuName");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a12b0 + sizeof(decltype(g_cpuName.get())) <= 0x7a2b58, "g_cpuName overlaps g_ditherMasks");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a4030 + sizeof(decltype(g_skipListRandomBitsLeft.get())) <= 0x7a42b4, "g_skipListRandomBitsLeft overlaps g_win32Timeouts");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7a18 + sizeof(decltype(g_gameSettings.get())) <= 0x7a7af0, "g_gameSettings overlaps g_config");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7af0 + sizeof(decltype(g_config.get())) <= 0x7a7c80, "g_config overlaps g_gameFolder");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7c80 + sizeof(decltype(g_gameFolder.get())) <= 0x7a7ff8, "g_gameFolder overlaps g_gfxGroupSet");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a7ff8 + sizeof(decltype(g_gfxGroupSet.get())) <= 0x7a8000, "g_gfxGroupSet overlaps g_buildInfo");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8000 + sizeof(decltype(g_buildInfo.get())) <= 0x7a8008, "g_buildInfo overlaps g_drawSetupByte");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8008 + sizeof(decltype(g_drawSetupByte.get())) <= 0x7a8009, "g_drawSetupByte overlaps g_optionNetMon");  // raw-ok
@@ -255,14 +242,7 @@ static_assert(sizeof(void*) != 4 || 0x7a8240 + sizeof(decltype(g_dialogPen.get()
 static_assert(sizeof(void*) != 4 || 0x7a8244 + sizeof(decltype(g_openDropdown.get())) <= 0x7a8248, "g_openDropdown overlaps g_setupWideText");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8248 + sizeof(decltype(g_setupWideText.get())) <= 0x7a8dd0, "g_setupWideText overlaps g_windowProcDepth");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8dd0 + sizeof(decltype(g_windowProcDepth.get())) <= 0x7a8dd4, "g_windowProcDepth overlaps g_windowProcMessage");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a8dd4 + sizeof(decltype(g_windowProcMessage.get())) <= 0x7a8f38, "g_windowProcMessage overlaps g_savedGameName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a8f38 + sizeof(decltype(g_savedGameName.get())) <= 0x7a9108, "g_savedGameName overlaps g_ftpVersionValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a9108 + sizeof(decltype(g_ftpVersionValueName.get())) <= 0x7a9138, "g_ftpVersionValueName overlaps g_ftpInstalledValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a9138 + sizeof(decltype(g_ftpInstalledValueName.get())) <= 0x7a9148, "g_ftpInstalledValueName overlaps g_ftpFileNameValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a9148 + sizeof(decltype(g_ftpFileNameValueName.get())) <= 0x7a9158, "g_ftpFileNameValueName overlaps g_ftpPatchIdValueName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a9158 + sizeof(decltype(g_ftpPatchIdValueName.get())) <= 0x7a91b8, "g_ftpPatchIdValueName overlaps g_ftpPatchesKeyPath");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a91b8 + sizeof(decltype(g_ftpPatchesKeyPath.get())) <= 0x7a91e8, "g_ftpPatchesKeyPath overlaps g_ftpBaseKey");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a91e8 + sizeof(decltype(g_ftpBaseKey.get())) <= 0x7a9d98, "g_ftpBaseKey overlaps g_pathPhase");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8dd4 + sizeof(decltype(g_windowProcMessage.get())) <= 0x7a9d98, "g_windowProcMessage overlaps g_pathPhase");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a9d98 + sizeof(decltype(g_pathPhase.get())) <= 0x7ace60, "g_pathPhase overlaps g_pileClaimsCursor");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7ace60 + sizeof(decltype(g_pileClaimsCursor.get())) <= 0x7ace62, "g_pileClaimsCursor overlaps g_simulationPaused");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7ace62 + sizeof(decltype(g_simulationPaused.get())) <= 0x7ace64, "g_simulationPaused overlaps g_playerColourIndex");  // raw-ok
@@ -382,9 +362,6 @@ static_assert(sizeof(void*) != 4 || (0x655554 >= 0x65545c && 0x655554 + sizeof(c
 static_assert(sizeof(void*) != 4 || (0x6555ec >= 0x65545c && 0x6555ec + sizeof(const std::int32_t) <= 0x65545c + sizeof(decltype(g_serialTables.get()))), "g_serialInverse is not inside g_serialTables");  // raw-ok
 static_assert(sizeof(void*) != 4 || (0x6557f4 >= 0x65545c && 0x6557f4 + sizeof(const std::int32_t) <= 0x65545c + sizeof(decltype(g_serialTables.get()))), "g_serialFinal is not inside g_serialTables");  // raw-ok
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_cpuName.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gameSettings.get())) == 212);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_config.get())) == 394);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gameFolder.get())) == 16);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gfxData.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_soundData.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dialogFonts.get())) == 56);
@@ -392,13 +369,6 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dialogGraphicsData.get()))
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dialogSurface.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dialogPen.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_openDropdown.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_savedGameName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_ftpVersionValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_ftpInstalledValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_ftpFileNameValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_ftpPatchIdValueName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_ftpPatchesKeyPath.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_ftpBaseKey.get())) == 16);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiPlayerData.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiPlayerSetup.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiPlayer.get())) == 4);
@@ -458,9 +428,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_cpuidUsable", g_cpuidUsable.original(), g_cpuidUsable.storage(), sizeof(decltype(g_cpuidUsable.get())), sizeof(decltype(g_cpuidUsable.get())), nullptr},
         {"g_cpuName", g_cpuName.original(), g_cpuName.storage(), sizeof(decltype(g_cpuName.get())), 4, WidenOf<decltype(g_cpuName.get())>()},
         {"g_skipListRandomBitsLeft", g_skipListRandomBitsLeft.original(), g_skipListRandomBitsLeft.storage(), sizeof(decltype(g_skipListRandomBitsLeft.get())), sizeof(decltype(g_skipListRandomBitsLeft.get())), nullptr},
-        {"g_gameSettings", g_gameSettings.original(), g_gameSettings.storage(), sizeof(decltype(g_gameSettings.get())), 212, WidenOf<decltype(g_gameSettings.get())>()},
-        {"g_config", g_config.original(), g_config.storage(), sizeof(decltype(g_config.get())), 394, WidenOf<decltype(g_config.get())>()},
-        {"g_gameFolder", g_gameFolder.original(), g_gameFolder.storage(), sizeof(decltype(g_gameFolder.get())), 16, WidenOf<decltype(g_gameFolder.get())>()},
         {"g_gfxGroupSet", g_gfxGroupSet.original(), g_gfxGroupSet.storage(), sizeof(decltype(g_gfxGroupSet.get())), sizeof(decltype(g_gfxGroupSet.get())), nullptr},
         {"g_buildInfo", g_buildInfo.original(), g_buildInfo.storage(), sizeof(decltype(g_buildInfo.get())), sizeof(decltype(g_buildInfo.get())), nullptr},
         {"g_drawSetupByte", g_drawSetupByte.original(), g_drawSetupByte.storage(), sizeof(decltype(g_drawSetupByte.get())), sizeof(decltype(g_drawSetupByte.get())), nullptr},
@@ -481,13 +448,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_setupWideText", g_setupWideText.original(), g_setupWideText.storage(), sizeof(decltype(g_setupWideText.get())), sizeof(decltype(g_setupWideText.get())), nullptr},
         {"g_windowProcDepth", g_windowProcDepth.original(), g_windowProcDepth.storage(), sizeof(decltype(g_windowProcDepth.get())), sizeof(decltype(g_windowProcDepth.get())), nullptr},
         {"g_windowProcMessage", g_windowProcMessage.original(), g_windowProcMessage.storage(), sizeof(decltype(g_windowProcMessage.get())), sizeof(decltype(g_windowProcMessage.get())), nullptr},
-        {"g_savedGameName", g_savedGameName.original(), g_savedGameName.storage(), sizeof(decltype(g_savedGameName.get())), 16, WidenOf<decltype(g_savedGameName.get())>()},
-        {"g_ftpVersionValueName", g_ftpVersionValueName.original(), g_ftpVersionValueName.storage(), sizeof(decltype(g_ftpVersionValueName.get())), 16, WidenOf<decltype(g_ftpVersionValueName.get())>()},
-        {"g_ftpInstalledValueName", g_ftpInstalledValueName.original(), g_ftpInstalledValueName.storage(), sizeof(decltype(g_ftpInstalledValueName.get())), 16, WidenOf<decltype(g_ftpInstalledValueName.get())>()},
-        {"g_ftpFileNameValueName", g_ftpFileNameValueName.original(), g_ftpFileNameValueName.storage(), sizeof(decltype(g_ftpFileNameValueName.get())), 16, WidenOf<decltype(g_ftpFileNameValueName.get())>()},
-        {"g_ftpPatchIdValueName", g_ftpPatchIdValueName.original(), g_ftpPatchIdValueName.storage(), sizeof(decltype(g_ftpPatchIdValueName.get())), 16, WidenOf<decltype(g_ftpPatchIdValueName.get())>()},
-        {"g_ftpPatchesKeyPath", g_ftpPatchesKeyPath.original(), g_ftpPatchesKeyPath.storage(), sizeof(decltype(g_ftpPatchesKeyPath.get())), 16, WidenOf<decltype(g_ftpPatchesKeyPath.get())>()},
-        {"g_ftpBaseKey", g_ftpBaseKey.original(), g_ftpBaseKey.storage(), sizeof(decltype(g_ftpBaseKey.get())), 16, WidenOf<decltype(g_ftpBaseKey.get())>()},
         {"g_pathPhase", g_pathPhase.original(), g_pathPhase.storage(), sizeof(decltype(g_pathPhase.get())), sizeof(decltype(g_pathPhase.get())), nullptr},
         {"g_pileClaimsCursor", g_pileClaimsCursor.original(), g_pileClaimsCursor.storage(), sizeof(decltype(g_pileClaimsCursor.get())), sizeof(decltype(g_pileClaimsCursor.get())), nullptr},
         {"g_simulationPaused", g_simulationPaused.original(), g_simulationPaused.storage(), sizeof(decltype(g_simulationPaused.get())), sizeof(decltype(g_simulationPaused.get())), nullptr},

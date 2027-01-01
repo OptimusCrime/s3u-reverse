@@ -206,12 +206,12 @@ std::string EnvironmentText(const char* name) {
     return (length > 0 && length < sizeof(value)) ? std::string(value, length) : std::string();
 }
 
-game::GameSettings& Settings() { return game::g_gameSettings.get(); }
+game::GameSettings& Settings() { return game::g_gameSettings; }
 
 std::uint32_t PlayerCount() { return Settings().player_setups.size(); }
 
 void LogSettings(const char* role) {
-    const game::GameSettings& settings = game::g_gameSettings.get();
+    const game::GameSettings& settings = game::g_gameSettings;
     const std::string map = settings.map_name;
     S3RE_LOG("lan: %s: waiting room: map '%s', seed %u, host %u, local player %u, %u player(s)", role, map.c_str(),
              settings.seed, settings.is_host, Settings().LocalPlayerId(), PlayerCount());

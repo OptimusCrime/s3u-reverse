@@ -122,7 +122,7 @@ void net::NetSession::OnHost() {
     if (closed == 0) {
         became_host = 1;
     } else {
-        g_gameSettings->is_host = 1;
+        g_gameSettings.is_host = 1;
     }
 }
 
@@ -152,22 +152,22 @@ void net::NetSession::KillPlayer(std::uint32_t target, std::uint32_t reason) {
 
 // The network player object of the game setup with this id.
 s3re::game::framework::CPlayer* NetPlayerOfId(std::uint32_t id) {
-    auto* setup = g_gameSettings->PlayerSetupById(id);
+    auto* setup = g_gameSettings.PlayerSetupById(id);
     return (setup)->NetPlayer();
 }
 
 // Whether a player of the game has this network id.
 bool Net_IsLocalPlayerId(std::uint32_t id) {
     const std::uint32_t player = id & 0xff;
-    if (!g_gameSettings->HasPlayerId(player)) {
+    if (!g_gameSettings.HasPlayerId(player)) {
         return false;
     }
-    DirkPlayer* const setup = g_gameSettings->PlayerSetupById(player);
+    DirkPlayer* const setup = g_gameSettings.PlayerSetupById(player);
     return setup->Type() == kLocalPlayerType;
 }
 
 S3RE_METHOD(0x00470e00, net::NetSession::IsTimeServer);
-bool net::NetSession::IsTimeServer() { return g_gameSettings->IsHost(); }
+bool net::NetSession::IsTimeServer() { return g_gameSettings.IsHost(); }
 
 framework::CPlayer* net::NetSession::PlayerOfId(std::uint32_t id) { return NetPlayerOfId(id); }
 

@@ -54,7 +54,7 @@ CLobbyDialog::~CLobbyDialog() noexcept(false) {
             shared->DisconnectFromLobby();
             std::string password;
             std::string name;
-            g_config.get().SetLobbyLogin(0, &name, &password, 0);
+            g_config.SetLobbyLogin(0, &name, &password, 0);
         });
     }
     CloseTransfer(this);

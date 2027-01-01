@@ -133,7 +133,7 @@ void AddMultiplayerControls(CGameSetupDialog* dialog) {
         }
     }
     AddChildren(dialog, {&dialog->timeout_label, dialog->timeout_dropdown.Element()});
-    if (static_cast<std::uint8_t>(g_config.get().HasAmazons()) != 0) {
+    if (static_cast<std::uint8_t>(g_config.HasAmazons()) != 0) {
         dialog->CScreenGroup::AddChild(dialog->amazons_button.Element());
     }
     AddChildren(dialog, {dialog->goods_objective_button.Element(), dialog->fixed_setup_button.Element()});
@@ -205,13 +205,13 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       computers_default(0),
       goods_choice(0),
       timeout_choice(kDefaultTimeout),
-      random_amazons(static_cast<std::uint8_t>(g_config.get().HasAmazons())),
+      random_amazons(static_cast<std::uint8_t>(g_config.HasAmazons())),
       map_needs_s3(0),
       goods_objective(0),
       ngo_minutes(kDefaultNgoMinutes),
       map_folder(),
       map_name(),
-      game_name(*g_config.get().PlayerName()),
+      game_name(*g_config.PlayerName()),
       updating(0) {
     containers::Vector<std::string> items;
 

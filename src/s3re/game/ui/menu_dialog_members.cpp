@@ -38,7 +38,7 @@ struct MenuSharedDataFields {
 // flag; probably the edition's own credits track).
 bool CCreditsDialog::OnMciNotify(ui::Message) {
     const std::uint32_t track =
-        static_cast<std::uint8_t>(g_config.get().GfxGroup61()) == 0 ? kCreditsTrack : kCreditsTrackGroup61;
+        static_cast<std::uint8_t>(g_config.GfxGroup61()) == 0 ? kCreditsTrack : kCreditsTrackGroup61;
     g_cdAudio.Play(track, track);
     return true;
 }
@@ -57,7 +57,7 @@ void CGameLaunchDialog::OnCancel(ui::CScreenElement*) {
     if (dialog->in_lobby == 0) {
         dialog->shared->RequestLeaveSession();
     } else {
-        g_gameSettings.get().Reset();
+        g_gameSettings.Reset();
     }
     Element()->PostCommand(kResultBack, 0);
 }
@@ -65,11 +65,11 @@ void CGameLaunchDialog::OnCancel(ui::CScreenElement*) {
 // The launch screen's "Warp" button: the host tells the lobby manager the game's team layout (probably to advertise the
 // game).
 void CGameLaunchDialog::OnWarp(ui::CScreenElement*) {
-    if (!g_gameSettings.get().FirstSetupHasParty()) {
+    if (!g_gameSettings.FirstSetupHasParty()) {
         return;
     }
     const GameLock locked(shared->GetLock());
-    shared->lobby_manager->StartGame(g_gameSettings.get().TeamLayoutKind());
+    shared->lobby_manager->StartGame(g_gameSettings.TeamLayoutKind());
 }
 
 // When the game setup screen is shown, opens its map choice.

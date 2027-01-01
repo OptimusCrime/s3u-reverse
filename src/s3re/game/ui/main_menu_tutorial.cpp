@@ -36,12 +36,12 @@ bool CdPresent(const CMainMenu* menu) { return !menu->draw_thread->PromptForCD(k
 
 // map->Open(g_gameFolder + "\Map\" + "Tutorial\t1.map", 1).
 void OpenTutorialMap(fileformats::CMapFile* map) {
-    const std::string path = g_gameFolder.get() + texts::kMapSubfolder.c_str() + g_tutorialMapName;
+    const std::string path = g_gameFolder + texts::kMapSubfolder.c_str() + g_tutorialMapName;
     map->Open(&path, kOpenMode);
 }
 
 void StartTutorial(CMainMenu* self, containers::Vector<int>& listA, containers::Vector<int>& listB) {
-    GameSettings* settings = &g_gameSettings.get();
+    GameSettings* settings = &g_gameSettings;
     if (settings->FirstSetupHasParty()) {
         return;
     }
@@ -55,7 +55,7 @@ void StartTutorial(CMainMenu* self, containers::Vector<int>& listA, containers::
     OpenTutorialMap(map.get());
     std::uint8_t flag = 0;  // never read back
     map->ReadPartySetup(0, listA, listB, &flag);
-    const std::uint32_t race = (&g_config.get())->HasAmazons();
+    const std::uint32_t race = g_config.HasAmazons();
     tooling::GameSettings_NewGameWithTooling(settings, 0, 0, 0, listA, listB, std::move(map), &g_tutorialMapName, 0, 0,
                                              0, race, 0, kNewGameLast);
     self->Element()->PostCommand(kCommandStartGame, 0);

@@ -159,9 +159,9 @@ net::BounceThread::BounceThread() {
         event_file = std::make_unique<net::CEventFile>();
     }
     if (recording != 0) {
-        event_file->Open(g_gameSettings->String18(), kOpenWrite);
+        event_file->Open(g_gameSettings.String18(), kOpenWrite);
     } else if (playing != 0) {
-        event_file->Open(g_gameSettings->String18(), kOpenRead);
+        event_file->Open(g_gameSettings.String18(), kOpenRead);
         last_step = event_file->GetLastStep();
         event = event_file->ReadEvent();
     }

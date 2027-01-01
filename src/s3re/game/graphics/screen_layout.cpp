@@ -170,7 +170,7 @@ S3RE_METHOD(0x004c7730, CDrawer::PlayAmbientSounds);
 // Sets up the screen layout (sizes of the map view and panels) for the display mode chosen in the configuration.
 void CDrawer::ApplyScreenLayout() {
     shown_cursor = -1;
-    const std::uint32_t mode = g_config->GetScreenLayout();
+    const std::uint32_t mode = g_config.GetScreenLayout();
     Render_SetScreenLayout(mode);  // Render::SetScreenLayout
 }
 

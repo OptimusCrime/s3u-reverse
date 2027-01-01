@@ -22,7 +22,7 @@ constexpr std::int32_t kNoPlaylist = -1;
 constexpr std::int32_t kNoTrack = -1;
 constexpr std::int32_t kPlaylists = 4;
 
-// g_installedCd values.
+// Values of GameConfig::cd_copies.
 constexpr std::int32_t kMissionCd = 3;
 constexpr std::int32_t kGoldCd1 = 4;
 constexpr std::int32_t kGoldCd2 = 5;
@@ -45,7 +45,7 @@ MusicCd MusicCdFor(std::int32_t installed) {
     }
 }
 
-bool MusicEnabled() { return (g_config->PlaysCdAudio() & 0xff) != 0; }
+bool MusicEnabled() { return (g_config.PlaysCdAudio() & 0xff) != 0; }
 
 void CdPlay(std::int32_t from, std::int32_t to) { g_cdAudio.Play(from, to); }
 
@@ -58,7 +58,7 @@ void CallPlayNextMusicTrack(CLogicThread* thread) { thread->PlayNextMusicTrack()
 // Plays the next track of the CD music: the next one of the current race's playlist, or the first of the next playlist
 // when it has ended (called when a track has finished); a fixed playlist starts again.
 void CLogicThread::PlayNextMusicTrack() {
-    const MusicCd cd = MusicCdFor(g_installedCd);
+    const MusicCd cd = MusicCdFor(g_config.cd_copies[2]);
     if (!MusicEnabled() || music_stopped != 0) {
         return;
     }

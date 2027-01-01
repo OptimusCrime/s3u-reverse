@@ -78,7 +78,7 @@ std::uint32_t ReasonNotToJoin(CLobbyDialog& dialog, const game::lobby::Group& ga
     if (!SameVersion(game.entry)) {
         return kTextWrongVersion;
     }
-    if ((game.entry.flags & kAmazonsGame) != 0 && (g_config.get().HasAmazons() & 0xff) == 0) {
+    if ((game.entry.flags & kAmazonsGame) != 0 && (g_config.HasAmazons() & 0xff) == 0) {
         return kTextNeedsAmazons;
     }
     if ((game.settings80 & 1) != 0) {
@@ -161,7 +161,7 @@ void CLobbyDialog::OnOptionBox(ui::CScreenElement* element) {
     }
     const GameLock locked(shared->GetLock());
     shared->lobby_manager->SetOptionMask(option_mask);
-    g_config.get().SetGameZoneSelection(option_mask);
+    g_config.SetGameZoneSelection(option_mask);
 }
 
 }  // namespace s3re::game

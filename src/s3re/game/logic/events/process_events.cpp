@@ -149,7 +149,7 @@ void PushCommand(Run& run, std::uint32_t dwords) {
 
 void RefreshUi(Run& run) { run.world()->refresh_ui = 1; }
 
-bool IsMultiplayer() { return g_gameSettings->IsMultiplayer(); }
+bool IsMultiplayer() { return g_gameSettings.IsMultiplayer(); }
 
 void Run_(CLogicThread* thread, FrameLocals& frame) {
     // 0x524fc3: the hover state of this call.

@@ -414,7 +414,7 @@ void LoadVictoryConditions(CGameData* world, CMapFile* file) {
 constexpr std::uint32_t kColourEntries = 20;
 
 void TakePlayerColours() {
-    GameSettings* settings = &g_gameSettings.get();
+    GameSettings* settings = &g_gameSettings;
     for (std::uint32_t i = 0; i < kColourEntries; ++i) {
         auto* setup = settings->PlayerSetup(i);
         g_playerColourIndex[i] = static_cast<std::uint16_t>(setup->Colour());

@@ -22,12 +22,12 @@ namespace {
 // The GUID's text (null when there is none); the caller frees it.
 char* FormatGameGuid() {
     char* text = nullptr;  // (an uninitialized local in the original; UuidToStringA sets it)
-    TextOfUniqueNumber(g_gameSettings->GameGuid(), &text);
+    TextOfUniqueNumber(g_gameSettings.GameGuid(), &text);
     return text;
 }
 
 // "Multi\temp.mps" or "Multi\" + GUID + ".mps" under the save folder.
-std::string SavePath(const char* name) { return g_gameFolder.get() + texts::kSaveFolderPrefix.c_str() + name; }
+std::string SavePath(const char* name) { return g_gameFolder + texts::kSaveFolderPrefix.c_str() + name; }
 
 }  // namespace
 

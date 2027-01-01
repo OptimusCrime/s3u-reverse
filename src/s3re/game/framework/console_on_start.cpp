@@ -45,13 +45,13 @@ void SetGameFolder() {
     path[0] = 0;
     FileOfLibrary(nullptr, path, kPathBytes);
     const std::string program(path);
-    g_gameFolder.get() = program.substr(0u, static_cast<std::uint32_t>(std::strrchr(path, '\\') - path) + 1);
+    g_gameFolder = program.substr(0u, static_cast<std::uint32_t>(std::strrchr(path, '\\') - path) + 1);
 }
 
 void ParseCommandLines(CConsoleThread* thread) {
     thread->ParseCommandLine();
     const std::string line = OrEmpty(thread->commandLine);
-    g_config.get().ParseCommandLine(&line);
+    g_config.ParseCommandLine(&line);
 }
 
 void LogVersion() {
@@ -71,7 +71,7 @@ void LogVersion() {
 // steps, detaches from the CD if configured, then starts the DirectX application.
 void CConsoleThread::OnStart() {
     CreateSynchronization(this);
-    tooling::GameConfig_ReadSettingsWithTooling(&g_config.get());
+    tooling::GameConfig_ReadSettingsWithTooling(&g_config);
     SetGameFolder();
     ParseCommandLines(this);
     LogVersion();
@@ -81,8 +81,8 @@ void CConsoleThread::OnStart() {
     RenameOldMultiplayerMaps();
     RunPatches();
 
-    if (g_config.get().GetDetachFlags() != kDetachNever) {
-        DetachFromMedium(g_config.get().GetDetachFlags() == kDetachAlways);
+    if (g_config.GetDetachFlags() != kDetachNever) {
+        DetachFromMedium(g_config.GetDetachFlags() == kDetachAlways);
     }
     framework::CGameAppDraw::OnStart();
 }

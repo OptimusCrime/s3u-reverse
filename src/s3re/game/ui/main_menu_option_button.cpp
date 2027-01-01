@@ -29,7 +29,7 @@ constexpr std::uint32_t kTextLabelClear = 0x90171;    // raw-ok: a text id
 void CMainMenu::OnOptionButton(ui::CScreenElement* /*sender*/) {
     CMainMenu* const menu = this;
     ui::CTextButton* button = &option_button;
-    GameConfig* config = &g_config.get();
+    GameConfig* config = &g_config;
     config->SetNewbie(button->IsChecked());
     const bool set = config->IsNewbie() != 0;
     menu->draw_thread->ShowText(set ? kTextMessageSet : kTextMessageClear);

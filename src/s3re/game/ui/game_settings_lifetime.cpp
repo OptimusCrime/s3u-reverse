@@ -4,17 +4,13 @@
 #include "game/fileformats/map_file.h"
 #include "game/framework/critical_section.h"
 #include "game/strings.h"
-#include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
-#include "msvc6/dates.h"
-#include "msvc6/random.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 
+#include <algorithm>
 #include <cstdint>
-#include <cstring>
-#include <new>
 #include <string>
 
 namespace s3re::game {
@@ -43,7 +39,7 @@ void GameSettings::Reset() {
     map_file.reset();
     net_ids.Clear();
     local_net_id = kNoPlayer;
-    std::memcpy(game_guid, &g_guidNull.get(), sizeof(game_guid));
+    std::ranges::fill(game_guid, 0u);
     saved_tick = 0;
     saved_seed = 0;
     silence_choice = 0;
@@ -51,11 +47,8 @@ void GameSettings::Reset() {
     goods_objective = 0;
 }
 
-// Builds the global game settings object at program start.
-GameSettings::GameSettings() {
-    Reset();
-    msvc6::SeedRand(static_cast<std::uint32_t>(msvc6::SecondsNow()));
-}
+// (The original's also seeded the random numbers with the time: PrepareGlobalObjects does.)
+GameSettings::GameSettings() { Reset(); }
 
 S3RE_METHOD(0x00433810, GameSettings::Reset);
 S3RE_METHOD(0x00431780, GameSettings::GameSettings);

@@ -41,7 +41,7 @@ void net::NetThread::SendToPlayerMask(const NetMessageHead* message) {
     std::memcpy(packet.bytes, message, size);
     packet.crc = Crc32(packet.bytes, size >> 2);
 
-    ids = g_gameSettings->SortedPlayerIdsOfType1();
+    ids = g_gameSettings.SortedPlayerIdsOfType1();
 
     // the players in the mask
     const net::NetThread* const thread = this;
@@ -53,7 +53,7 @@ void net::NetThread::SendToPlayerMask(const NetMessageHead* message) {
         if (!ids.Contains(player)) {
             continue;
         }
-        DirkPlayer* const setup = g_gameSettings->PlayerSetupById(static_cast<std::uint32_t>(player));
+        DirkPlayer* const setup = g_gameSettings.PlayerSetupById(static_cast<std::uint32_t>(player));
         framework::CPlayer* const netPlayer = setup->NetPlayer();
         thread->local_player->Send(netPlayer, AsBytes(&packet, size + 4));
     }

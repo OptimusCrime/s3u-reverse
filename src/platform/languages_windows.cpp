@@ -70,9 +70,6 @@ int CompareTexts(std::uint32_t language, std::uint32_t flags, const char16_t* a,
 
 std::uint32_t UserLanguage() { return GetUserDefaultLCID(); }
 
-int LanguageText(std::uint32_t language, LanguageItem item, char16_t* wide, int size) {
-    return GetLocaleInfoW(language, static_cast<LCTYPE>(item), Wide(wide), size);
-}
 int LanguageText(std::uint32_t language, LanguageItem item, char* text, int size) {
     return GetLocaleInfoA(language, static_cast<LCTYPE>(item), text, size);
 }

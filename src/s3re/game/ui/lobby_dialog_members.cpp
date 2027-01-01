@@ -59,7 +59,7 @@ void CLogonStatusDialog::RunDownloadDialog() {
 // Forgets the serial number stored in the game's configuration (probably after the lobby server rejected it).
 void Lobby_ClearSerial() {
     const std::string serial;
-    g_config->SetSerial(&serial);
+    g_config.SetSerial(&serial);
 }
 
 S3RE_METHOD(0x0043c440, CCreatePlayerDialog::SetNameText);
