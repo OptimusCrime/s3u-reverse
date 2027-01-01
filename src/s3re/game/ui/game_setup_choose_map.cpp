@@ -93,7 +93,7 @@ S3RE_METHOD(0x004878b0, CGameSetupDialog::OnChooseMap);
 
 // Opens the map selection dialog from the game setup screen and, when the player picks a map, takes over its players
 // and team setups.
-std::uint32_t CGameSetupDialog::OnChooseMap(const ui::CScreenElement* sender) {
+void CGameSetupDialog::OnChooseMap(const ui::CScreenElement* sender) {
     ReadControls();
     const std::unique_ptr<CMapSelectDialog> dialog = NewMapSelectDialog(this);
     dialog->SetCurrentMap(map_folder, map_name, std::move(map_file));
@@ -109,7 +109,7 @@ std::uint32_t CGameSetupDialog::OnChooseMap(const ui::CScreenElement* sender) {
         Element()->PostCommand(kCommandCancel, 0u);
     }
     CStaticText_SetText(&map_folder_text, map_name);
-    return UpdateControls();
+    UpdateControls();
 }
 
 }  // namespace s3re::game

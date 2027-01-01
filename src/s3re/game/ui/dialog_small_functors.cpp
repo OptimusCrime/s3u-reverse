@@ -35,13 +35,7 @@ constexpr std::int32_t kInvalidSenderLine = 1645;  // LobbyDialogs.cpp
 constexpr std::int32_t kSharedStateHosting = 4;    // CMenuSharedData +8 states that allow the ready toggle (probably
 constexpr std::int32_t kSharedStateInGame = 5;     // the session's open / joined states)
 
-using Member0 = std::uint32_t (*)(std::uintptr_t);
-using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
-using Member3 = std::uint32_t (*)(CGameLaunchDialog*, std::uint32_t a, std::uint32_t b, std::uint32_t c);
-
-std::uint32_t PostResult(const ui::CDialog* self, std::uint32_t result) {
-    return self->Element()->PostCommand(result, 0);
-}
+void PostResult(const ui::CDialog* self, std::uint32_t result) { self->Element()->PostCommand(result, 0); }
 
 }  // namespace
 
@@ -54,9 +48,9 @@ void CLogonStatusDialog::OnCancel(ui::CScreenElement*) { Close(1); }
 // The create-group dialog's third button: shows the extra fields, hides the button and switches to the larger
 // background (probably the "more options" view).
 const gfx::GfxDword* CCreateGroupDialog::OnThirdButton(ui::CScreenElement*) {
-    ShowChild(1, password_edit.Element());
-    ShowChild(1, &password_caption);
-    ShowChild(0, third_button.Element());
+    ShowChild(true, password_edit.Element());
+    ShowChild(true, &password_caption);
+    ShowChild(false, third_button.Element());
     gfx::GfxDword image;
     const gfx::GfxDword* const got = graphics->GuiImagePointer(&image, kExpandedImage);
     background = *got;
@@ -64,9 +58,9 @@ const gfx::GfxDword* CCreateGroupDialog::OnThirdButton(ui::CScreenElement*) {
 }
 
 // The lobby's exit button (the side menu's last): marks the lobby as left and closes it.
-std::uint32_t CLobbyDialog::OnExitButton(ui::CScreenElement*) {
+void CLobbyDialog::OnExitButton(ui::CScreenElement*) {
     leaving = 1;
-    return PostResult(this, kResultBack);
+    PostResult(this, kResultBack);
 }
 
 // When one of the lobby's text fields becomes active, its send button becomes the default (Enter) button.

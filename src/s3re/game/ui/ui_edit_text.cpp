@@ -54,9 +54,9 @@ void NotifyChange(ui::CEditControl* self) {
     }
 }
 
-std::uint32_t Refresh(ui::CEditControl* self) {
+void Refresh(ui::CEditControl* self) {
     self->ScrollToCursor();
-    return self->Element()->Invalidate();
+    self->Element()->Invalidate();
 }
 
 constexpr std::uint32_t kLineDrawFont = 0x56b;
@@ -136,7 +136,7 @@ void ui::CEditControl::ScrollToCursor() {
 
 // Draws an edit control: its frame, the visible part of its text (as '*' for a password), and the cursor line while it
 // has the focus.
-std::uint32_t ui::CEditControl::Draw(framework::CSurface* surface, const PixelRect& area, const PixelRect& b) {
+void ui::CEditControl::Draw(framework::CSurface* surface, const PixelRect& area, const PixelRect& b) {
     using namespace ui::gdi;
     const std::u16string visible = text.substr(static_cast<std::uint32_t>(first_visible));
     const std::string shown = password == 0 ? WideToNarrowString(visible) : std::string(visible.size(), kPasswordChar);
@@ -182,12 +182,11 @@ std::uint32_t ui::CEditControl::Draw(framework::CSurface* surface, const PixelRe
         }
     }
     element->ReleaseDC(surface, dc);
-    return 0;
 }
 
 // Moves the edit control's cursor with End/Home/Left/Right and deletes the character under it (or the whole text) with
 // Delete.
-std::uint32_t ui::CEditControl::OnKeyDown(ui::Message message) {
+bool ui::CEditControl::OnKeyDown(ui::Message message) {
     const std::int32_t key = static_cast<std::int8_t>(message.key);
     auto& cursor = this->cursor;
     auto* text = &this->text;
@@ -228,15 +227,16 @@ std::uint32_t ui::CEditControl::OnKeyDown(ui::Message message) {
         }
         NotifyChange(this);
         break;
-    default: return static_cast<std::uint32_t>(key - kKeyEnd) & 0xffffff00u;
+    default: return false;
     }
-    return (Refresh(this) & 0xffffff00u) | 1;
+    Refresh(this);
+    return true;
 }
 
 // Types a character into the edit control at the cursor (if the control accepts it and there is room), or removes the
 // one before the cursor on Backspace.
-std::uint32_t ui::CEditControl::OnChar(ui::Message message) {
-    std::uint8_t handled = 0;
+bool ui::CEditControl::OnChar(ui::Message message) {
+    bool handled = false;
     if (disabled == 0) {
         // The 32 bits at +6 of the message (a character message keeps its code there).
         const std::uint32_t c = message.unk05[1] | static_cast<std::uint32_t>(message.unk05[2]) << 8 |
@@ -248,24 +248,25 @@ std::uint32_t ui::CEditControl::OnChar(ui::Message message) {
             if (ascii_only != 0 && typed >= kFirstNonAscii) {
                 NotifyRejectedChar();
             } else {
-                handled = 1;
+                handled = true;
                 if (text->size() < max_length) {
                     InsertAtCursor(text, cursor, c);
                 }
                 NotifyChange(this);
             }
         } else {
-            if (static_cast<std::uint8_t>(static_cast<std::int8_t>(message.key)) != kBackspace) {
-                return 0;
+            if (message.key != kBackspace) {
+                return false;
             }
             if (static_cast<std::int32_t>(cursor) > 0) {
                 RemoveBeforeCursor(text, cursor);
-                handled = 1;
+                handled = true;
                 NotifyChange(this);
             }
         }
     }
-    return (Refresh(this) & 0xffffff00u) | handled;
+    Refresh(this);
+    return handled;
 }
 
 S3RE_METHOD(0x00419b80, ui::CEditControl::Draw);

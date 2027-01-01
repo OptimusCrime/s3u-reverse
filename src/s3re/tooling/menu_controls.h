@@ -36,7 +36,7 @@ inline bool TypeInto(game::ui::CEditControl* edit, unsigned char c) {
     message.key = c;
     const std::uint16_t wide = c;
     std::memcpy(message.unk05 + 1, &wide, sizeof(wide));
-    return (edit->Element()->OnChar(message) & 0xff) != 0;
+    return edit->Element()->OnChar(message);
 }
 
 // The text a message box shows ("" without one).

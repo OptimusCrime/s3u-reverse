@@ -163,7 +163,7 @@ void PlayIntroVideo(CDrawThread* self) {
 
 // The start (state 13): the CD check and the intro video.
 void StartupVideo(CDrawThread* self) {
-    const auto present = [self](std::uint32_t cd) { return static_cast<std::uint8_t>(self->IsCDPresent(cd)) != 0; };
+    const auto present = [self](std::uint32_t cd) { return self->IsCDPresent(cd); };
     if (!present(0) && (present(1) || present(2) || present(3))) {
         self->menuState = kStateMainMenu;
         return;
@@ -178,9 +178,7 @@ void StartupVideo(CDrawThread* self) {
 
 std::int32_t QueuedEvents(CDrawThread* self) { return self->event_queue->count; }
 
-bool ScreenHasMessages(CDrawThread* self) {
-    return static_cast<std::uint8_t>(ScreenPart(self)->HasQueuedMessages()) != 0;
-}
+bool ScreenHasMessages(CDrawThread* self) { return ScreenPart(self)->HasQueuedMessages(); }
 
 void SendToScreen(CDrawThread* self, const Event& event) { ScreenElement(self)->OnMessage(event); }
 
@@ -211,7 +209,7 @@ void FollowLobbyGame(CDrawThread* self) {
     const GameLock locked(shared->GetLock());
     if (shared->net_state == kNetStateGameStarts) {
         const std::uint32_t cd = static_cast<std::uint32_t>(g_installedCdCopy3.get() | g_installedCdCopy0.get());
-        if (static_cast<std::uint8_t>(self->IsCDPresent(cd)) != 0) {
+        if (self->IsCDPresent(cd)) {
             if (self->menuState != kStateLobbyGame) {
                 ExitMenus(self, kExitStart);
                 if (shared->online != 0) {
@@ -228,7 +226,7 @@ void FollowLobbyGame(CDrawThread* self) {
 }  // namespace
 
 bool StartGameFromStartMap(menus::CDrawThread* self) {
-    if (static_cast<std::uint8_t>(self->IsCDPresent(kStartMapCD)) == 0) {
+    if (!self->IsCDPresent(kStartMapCD)) {
         return false;  // (the prompt for it needs the screen)
     }
     StartStartupMap(self);
@@ -238,10 +236,11 @@ bool StartGameFromStartMap(menus::CDrawThread* self) {
 bool IsStartupMapNewGameCall() { return g_inStartupMapNewGame; }
 
 std::uint32_t menus::CDrawThread::Draw(std::uint32_t fullRedraw) {
-    return MenuDrawThread_UpdateWithTooling(this, fullRedraw);
+    MenuDrawThread_UpdateWithTooling(this, fullRedraw);
+    return 0;
 }
 
-std::uint32_t MenuDrawThread_Update(CDrawThread* self, std::uint32_t redraw) {
+void MenuDrawThread_Update(CDrawThread* self, std::uint32_t redraw) {
     if (self->menuState == kStateStartupMap && self->unk134 == 0) {
         StartStartupMap(self);
     }
@@ -266,18 +265,12 @@ std::uint32_t MenuDrawThread_Update(CDrawThread* self, std::uint32_t redraw) {
 
     FollowLobbyGame(self);
 
-    std::uint32_t result = ScreenElement(self)->NeedsRedraw();
-    if (static_cast<std::uint8_t>(result) == 0) {
-        result = redraw;
-        if (redraw == 0 && self->menuState != kStateMenusDone) {
-            return result;
-        }
+    if (!ScreenElement(self)->NeedsRedraw() && redraw == 0 && self->menuState != kStateMenusDone) {
+        return;
     }
-    if (self->menuState == kStateVideo) {
-        return result;
+    if (self->menuState != kStateVideo) {
+        static_cast<menus::CDrawer*>(self->drawer.get())->DrawAndFlip(ScreenElement(self));
     }
-    return static_cast<menus::CDrawer*>(self->drawer.get())
-        ->DrawAndFlip(ScreenElement(self));  // (the element looked up again)
 }
 
 }  // namespace s3re::game

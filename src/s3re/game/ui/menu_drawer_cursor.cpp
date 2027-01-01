@@ -44,7 +44,7 @@ void DrawCursorImage(CDrawer* self, gfx::GfxDword* image, const ddraw::SurfaceDe
 }
 
 // 0x4986fe..0x498814: frame `cursor` drawn into the mouse surface.
-std::uint32_t DrawSoftwareCursor(CDrawer* self, std::int32_t cursor) {
+void DrawSoftwareCursor(CDrawer* self, std::int32_t cursor) {
     gfx::CMouseSurface* const mouse = self->mouse_surface;
     if (self->cursor == kNoCursor) {
         mouse->Show();
@@ -59,11 +59,11 @@ std::uint32_t DrawSoftwareCursor(CDrawer* self, std::int32_t cursor) {
     ddraw::SurfaceDesc desc;
     mouse->Lock(nullptr, &desc, 0);
     DrawCursorImage(self, &image, &desc);
-    return ddraw::UnlockChecked(mouse, desc.surface);
+    ddraw::UnlockChecked(mouse, desc.surface);
 }
 
 // 0x49886b..0x4988a8: the Windows cursor, set by the window's thread.
-std::uint32_t PostWindowsCursor(CDrawer* self, std::int32_t cursor) {
+void PostWindowsCursor(CDrawer* self, std::int32_t cursor) {
     std::uint32_t resource = static_cast<std::uint32_t>(cursor);
     if (cursor != kNoCursor) {
         const CursorResource* const table = g_menuCursorResources.get();
@@ -73,8 +73,7 @@ std::uint32_t PostWindowsCursor(CDrawer* self, std::int32_t cursor) {
         }
         resource = table[index].resource;  // (index 9 when not found: reads past the table, kept)
     }
-    return static_cast<std::uint32_t>(
-        PostToWindow(static_cast<WindowHandle>(self->window), kMessageSetCursor, resource, 0));
+    PostToWindow(static_cast<WindowHandle>(self->window), kMessageSetCursor, resource, 0);
 }
 
 }  // namespace
@@ -84,17 +83,15 @@ s3re::game::framework::CSurface* menus::CDrawer::GetBackSurface() const { return
 
 // Changes the mouse cursor in the menus (hidden while a video plays, the pointer, the wait cursor): drawn into the
 // software cursor's surface, or posted to the window as a Windows cursor.
-std::uint32_t menus::CDrawer::SetCursor(std::int32_t cursor) {
-    std::uint32_t result = 0;
+void menus::CDrawer::SetCursor(std::int32_t cursor) {
     if (mouse_surface == nullptr) {
-        result = PostWindowsCursor(this, cursor);
+        PostWindowsCursor(this, cursor);
     } else if (cursor == kNoCursor) {
-        result = mouse_surface->Hide();
+        mouse_surface->Hide();
     } else {
-        result = DrawSoftwareCursor(this, cursor);
+        DrawSoftwareCursor(this, cursor);
     }
     this->cursor = cursor;
-    return result;
 }
 
 S3RE_METHOD(0x004986b0, menus::CDrawer::SetCursor);

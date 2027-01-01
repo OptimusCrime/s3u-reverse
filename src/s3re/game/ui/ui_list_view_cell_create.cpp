@@ -61,12 +61,12 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
     }
     case kStaticImageColumn:
         cell = new ui::CStaticImage(rect, kNone);
-        cell->SetFlag1F(1);
+        cell->MakeTransparent();
         break;
     case kEditColumn: {
         const std::string text = texts::kEmpty.c_str();
         auto* const edit = new ui::CEditControl(rect, text);
-        edit->SetEnabled(1);
+        edit->SetEnabled(true);
         cell = FinishControl(this, edit, edit->change_functor, column);
         break;
     }
@@ -83,23 +83,23 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
     }
     case kStaticFrameColumn:
         cell = new ui::CStaticFrame(rect, kNone, kNone);
-        cell->SetFlag1F(1);
+        cell->MakeTransparent();
         break;
     case kUpDownColumn: {
         auto* const upDown = new CUpDown(rect, 0, 0);
         upDown->listener = &cell_callback;
         upDown->SetTooltipTextId(ColumnAt(this, column).tooltip_text);
         cell = upDown->Element();
-        cell->SetFlag1F(1);
+        cell->MakeTransparent();
         break;
     }
     case kProgressColumn:
         cell = (new ui::CProgressBar(rect))->Element();
-        cell->SetFlag1F(1);
+        cell->MakeTransparent();
         break;
     case kColorIndexedFrameColumn:
         cell = new ui::CStaticColorIndexedFrame(rect, kNone, kNone, 0u);
-        cell->SetFlag1F(1);
+        cell->MakeTransparent();
         break;
     default: break;  // (no such type)
     }

@@ -181,8 +181,8 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     timer_functor = &idle_functor;
 
     // The status page (0x440443..0x4409cd).
-    message_view.Element()->SetFlag1F(1);
-    server_list.Element()->SetFlag1F(1);
+    message_view.Element()->MakeTransparent();
+    server_list.Element()->MakeTransparent();
     server_list.AddColumn(0u, 0x78u, 0x20u, nullptr);
     server_list.AddColumn(0u, 0x50u, 0x20u, nullptr);
     server_list.AddColumn(0u, 0x50u, 0x20u, nullptr);
@@ -225,8 +225,8 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     channel_list.AddColumn(0u, 0x18u, 0x20u, nullptr);
     channel_list.AddColumn(0u, 0x1b4u, 0x20u, nullptr);
     channel_list.SetTooltipTextId(0x90114u);
-    zone_list.Element()->SetFlag1F(1);
-    channel_list.Element()->SetFlag1F(1);
+    zone_list.Element()->MakeTransparent();
+    channel_list.Element()->MakeTransparent();
     zone_list.selection_listener = &room_cell_functor;
     channel_list.selection_listener = &join_group_functor;
     create_group_button.click_functor = &create_group_functor;
@@ -242,10 +242,10 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     chat_page.AddChild(whisper_button.Element());
     chat_page.AddChild(ignore_button.Element());
     chat_page.AddChild(&title);
-    chat_view.Element()->SetFlag1F(1);
-    chat_edit.Element()->SetFlag1F(1);
-    player_list.Element()->SetFlag1F(1);
-    room_game_list.Element()->SetFlag1F(1);
+    chat_view.Element()->MakeTransparent();
+    chat_edit.Element()->MakeTransparent();
+    player_list.Element()->MakeTransparent();
+    room_game_list.Element()->MakeTransparent();
     title.SetFormat(0x25u);
     title.SetFontType(7u);
     chat_view.SetMaxLines(100u);
@@ -254,7 +254,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     SetTooltipText(help_button, texts::kLobbyHelpTip);
     SetTooltipText(whisper_button, texts::kLobbyWhisperTip);
     SetTooltipText(ignore_button, texts::kLobbyIgnoreTip);
-    room_game_list.Element()->SetFlag1F(1);
+    room_game_list.Element()->MakeTransparent();
     AddGameColumns(room_game_list);
     player_list.AddColumn(0u, 0x8cu, 0x20u, nullptr);
     player_list.AddColumn(0u, 0x3cu, 0x20u, nullptr);
@@ -296,7 +296,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     static constexpr std::uint32_t kFilterBits[] = {0, 0, 2, 3, 4, 5, 6, 7, 8};
     for (std::size_t k = 0; k < std::size(kFilterBits); ++k) {
         const bool checked = ((option_mask >> kFilterBits[k]) & 1) != 0;
-        filter_buttons[k].SetChecked(static_cast<std::uint32_t>(checked));
+        filter_buttons[k].SetChecked(checked);
     }
     for (std::size_t k = 0; k < std::size(kFilterBits); ++k) {
         filter_buttons[k].SetTooltipTextId(static_cast<std::uint32_t>(0x90102 + k));
@@ -304,7 +304,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     all_button.SetTooltipTextId(0x9010bu);
     none_button.SetTooltipTextId(0x9010cu);
     AddGameColumns(game_list);
-    game_list.Element()->SetFlag1F(1);
+    game_list.Element()->MakeTransparent();
     game_message_button.click_functor = &show_message_functor;
     game_list.selection_listener = &join_game_functor;
     for (auto& filter : filter_buttons) {
@@ -324,9 +324,9 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     private_page.AddChild(next_button.Element());
     private_page.AddChild(last_button.Element());
     private_page.AddChild(&info_caption);
-    group_list.Element()->SetFlag1F(1);
+    group_list.Element()->MakeTransparent();
     group_list.SetTooltipTextId(0x9010fu);
-    info_view.Element()->SetFlag1F(1);
+    info_view.Element()->MakeTransparent();
     previous_button.click_functor = &move_selection_functor;
     next_button.click_functor = &move_selection_functor;
     last_button.click_functor = &move_selection_functor;

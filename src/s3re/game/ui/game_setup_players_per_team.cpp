@@ -46,10 +46,10 @@ S3RE_METHOD(0x00487d50, CGameSetupDialog::OnPlayersPerTeamChanged);
 
 // The players-per-team setting (or the related second up-down) of the game setup dialog changed: every team's size and
 // its second value are set from it, then the allowed game settings and the controls are refreshed.
-std::uint32_t CGameSetupDialog::OnPlayersPerTeamChanged(s3re::game::ui::CScreenElement* sender) {
+void CGameSetupDialog::OnPlayersPerTeamChanged(s3re::game::ui::CScreenElement* sender) {
     const std::uint8_t updating = this->updating;
     if (updating != 0) {
-        return updating;
+        return;
     }
     ReadControls();
     if (sender == humans_updown.Element()) {
@@ -62,7 +62,7 @@ std::uint32_t CGameSetupDialog::OnPlayersPerTeamChanged(s3re::game::ui::CScreenE
         }
     }
     UpdateGameTypeOptions();
-    return UpdateControls();
+    UpdateControls();
 }
 
 }  // namespace s3re::game

@@ -22,7 +22,6 @@
 
 #include <cstdint>
 #include <functional>
-#include <type_traits>
 
 namespace s3re::game::ui {
 
@@ -34,39 +33,32 @@ inline constexpr Handler<Member> On{};
 
 template <typename Sender>
 struct CFunctor1Base {
-    virtual std::uint32_t Invoke(Sender sender) = 0;
+    virtual void Invoke(Sender sender) = 0;
 };
 
 template <typename Sender, typename Value>
 struct CFunctor2Base {
-    virtual std::uint32_t Invoke(Sender sender, Value value) = 0;
+    virtual void Invoke(Sender sender, Value value) = 0;
 };
 
 template <typename Sender, typename Line, typename Column>
 struct CFunctor3Base {
-    virtual std::uint32_t Invoke(Sender sender, Line line, Column column) = 0;
+    virtual void Invoke(Sender sender, Line line, Column column) = 0;
 };
 
-// What the three have in common: the owner and the call of its member function (0 when that returns no number).
+// What the three have in common: the owner and the call of its member function.
 template <typename Base, typename Owner, typename... Args>
 struct MemberFunctor : Base {
     template <auto Member>
     MemberFunctor(Owner* owner, Handler<Member>)
-        : object(owner), call([](Owner* target, Args... args) -> std::uint32_t {
-              if constexpr (std::is_integral_v<std::invoke_result_t<decltype(Member), Owner*, Args...>>) {
-                  return static_cast<std::uint32_t>(std::invoke(Member, target, args...));
-              } else {
-                  std::invoke(Member, target, args...);
-                  return 0;
-              }
-          }) {}
+        : object(owner), call([](Owner* target, Args... args) { std::invoke(Member, target, args...); }) {}
     MemberFunctor(const MemberFunctor&) = delete;
     MemberFunctor& operator=(const MemberFunctor&) = delete;
-    std::uint32_t Invoke(Args... args) override { return call(object, args...); }
+    void Invoke(Args... args) override { call(object, args...); }
 
 private:
     Owner* object;
-    std::uint32_t (*call)(Owner* target, Args... args);
+    void (*call)(Owner* target, Args... args);
 };
 
 template <typename Sender, typename Owner>

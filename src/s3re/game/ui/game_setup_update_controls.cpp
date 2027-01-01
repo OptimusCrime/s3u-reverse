@@ -31,7 +31,7 @@ constexpr std::uint32_t kAll = 0xffffffffu;
 const char* Text(CGameSetupDialog* self, std::uint32_t id) { return self->graphics->TextAddress(id, kAll); }
 
 // Slot 0 of a control: enables or disables it.
-void Enable(ui::CControl* control, bool enable) { control->SetEnabled(enable ? 1 : 0); }
+void Enable(ui::CControl* control, bool enable) { control->SetEnabled(enable); }
 
 // The variants of the chosen kind of team setup.
 containers::Vector<std::string> Variants(CGameSetupDialog* self) {
@@ -76,7 +76,7 @@ void FillTeamRow(CGameSetupDialog* self, std::int32_t team, bool addLine) {
     Enable(list->GetCellUpDown(Row(self, team), 2u), self->computers_locked == 0);
 }
 
-void SetChecked(CButton& box, bool checked) { box.SetChecked(static_cast<std::uint32_t>(checked ? 1 : 0)); }
+void SetChecked(CButton& box, bool checked) { box.SetChecked(checked); }
 
 }  // namespace
 
@@ -84,11 +84,11 @@ S3RE_METHOD(0x00488dc0, CGameSetupDialog::UpdateControls);
 
 // Shows the game setup dialog's settings in its controls: the team setup and its variants, the team count and team
 // sizes, the per-team table, the texts and the check boxes; controls the map or the host fixed are disabled.
-std::uint32_t CGameSetupDialog::UpdateControls() {
+void CGameSetupDialog::UpdateControls() {
     updating = 1;
     goods_dropdown.SetSelection(goods_choice);
     timeout_dropdown.SetSelection(timeout_choice);
-    amazons_button.SetChecked(static_cast<std::uint32_t>(random_amazons));
+    amazons_button.SetChecked(random_amazons);
 
     // 0x48973e: the dropdowns and up-downs.
     const bool locked = teams_locked != 0;
@@ -125,13 +125,11 @@ std::uint32_t CGameSetupDialog::UpdateControls() {
     CStaticText_SetText(&map_folder_text, map_name);
     CStaticText_SetText(&map_name_text, Text(this, locked ? kTextTitleLocked : kTextTitle));
     const bool c4 = ladder != 0;
-    goods_objective_button.SetChecked(static_cast<std::uint32_t>(goods_objective));
+    goods_objective_button.SetChecked(goods_objective);
     SetChecked(fixed_setup_button, !c4 && goods_objective == 0);
     SetChecked(duel_button, ladder != 0 && by_clan == 0);
-    clan_button.SetChecked(static_cast<std::uint32_t>(by_clan));
+    clan_button.SetChecked(by_clan);
     updating = 0;
-
-    return 0;
 }
 
 }  // namespace s3re::game

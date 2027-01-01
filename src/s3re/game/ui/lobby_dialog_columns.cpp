@@ -85,7 +85,7 @@ void CLobbyDialog::LayoutColumns() {
             PlacePart(parts.send_button, barLeft, cols::kBottom, right, cols::kBarBottom);
         }
     }
-    ShowChild(static_cast<std::uint32_t>(count), spare_page.Element());
+    ShowChild(count, spare_page.Element());
 }
 
 S3RE_METHOD(0x0044c020, CLobbyDialog::LayoutColumns);

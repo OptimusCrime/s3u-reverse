@@ -26,8 +26,8 @@ constexpr std::int32_t kRequestedState = 1;   // probably "close / pick a connec
 
 // The part under the lock (0x47dcca..0x47df40).
 void SelectConnection(CConnectionDialog* self) {
-    self->ShowChild(1, self->address_edit == nullptr ? nullptr : self->address_edit->Element());
-    self->ShowChild(1, self->address_label.get());
+    self->ShowChild(true, self->address_edit == nullptr ? nullptr : self->address_edit->Element());
+    self->ShowChild(true, self->address_label.get());
     MenuSharedData& shared = *self->shared;
     shared.address.reset();
     shared.requested_state = kRequestedState;

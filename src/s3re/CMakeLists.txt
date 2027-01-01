@@ -312,7 +312,6 @@ set(S3RE_SOURCES
     game/ui/screen.cpp
     game/ui/screen_group.cpp
     game/ui/text_button.cpp
-    game/ui/ui_constant_slots.cpp
     game/ui/credits_fonts.cpp
     game/ui/credits_layout.cpp
     game/ui/credits_view.cpp

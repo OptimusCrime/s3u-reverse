@@ -91,15 +91,15 @@ S3RE_METHOD(0x0048cfd0, CGameLaunchDialog::OnCloseSlotCell);
 // The host clicked the "remove player" cell of a player row: opens the slot of a computer player, or kicks a human
 // player after a confirmation (not oneself; in a ladder game or an economic war an open slot cannot be given a computer
 // player), then tells the lobby.
-std::uint32_t CGameLaunchDialog::OnRemovePlayerCell(ui::CScreenElement*, std::uint32_t row, std::uint32_t) {
+void CGameLaunchDialog::OnRemovePlayerCell(ui::CScreenElement*, std::uint32_t row, std::uint32_t) {
     bool inLobby = false;
     if (!CanChangeSlots(this, inLobby)) {
-        return 0;
+        return;
     }
     DirkPlayer setup(*g_gameSettings->PlayerSetup(PlayerIdForRow(row)));
     if (setup.PlayerId() == g_gameSettings->LocalPlayerId()) {
         Show(this, kTextSelfKick);
-        return 0;
+        return;
     }
     if (setup.Type() == kTypeOpen) {
         if (g_gameSettings->Option2A() != 0) {
@@ -119,24 +119,23 @@ std::uint32_t CGameLaunchDialog::OnRemovePlayerCell(ui::CScreenElement*, std::ui
         }
     }
     UpdateLobby(this, inLobby);
-    return 0;
 }
 
 // The host clicked the "close slot" cell of a player row: closes the slot (a human player after a confirmation) or
 // opens a closed one (not oneself, not in a ladder game), then tells the lobby.
-std::uint32_t CGameLaunchDialog::OnCloseSlotCell(ui::CScreenElement*, std::uint32_t row, std::uint32_t) {
+void CGameLaunchDialog::OnCloseSlotCell(ui::CScreenElement*, std::uint32_t row, std::uint32_t) {
     bool inLobby = false;
     if (!CanChangeSlots(this, inLobby)) {
-        return 0;
+        return;
     }
     const DirkPlayer setup(*g_gameSettings->PlayerSetup(PlayerIdForRow(row)));
     if (setup.PlayerId() == g_gameSettings->LocalPlayerId()) {
         Show(this, kTextSelfKick);
-        return 0;
+        return;
     }
     if (g_gameSettings->Option2A() != 0) {
         Show(this, kTextLadder);
-        return 0;
+        return;
     }
     if (setup.Type() == kTypeClosed) {
         SetPlayerType(this, row, kTypeOpen);
@@ -144,7 +143,6 @@ std::uint32_t CGameLaunchDialog::OnCloseSlotCell(ui::CScreenElement*, std::uint3
         SetPlayerType(this, row, kTypeClosed);
     }
     UpdateLobby(this, inLobby);
-    return 0;
 }
 
 }  // namespace s3re::game

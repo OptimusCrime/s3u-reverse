@@ -25,15 +25,15 @@ constexpr int kDownButton = 1;
 // The list box's and text view's callback: the new first line, the listener
 // told, the control redrawn.
 template <typename Control>
-std::uint32_t OnScrolled(Control* control, std::int32_t& first, std::uint32_t value) {
+void OnScrolled(Control* control, std::int32_t& first, std::uint32_t value) {
     if (static_cast<std::uint32_t>(first) == value) {
-        return 0;
+        return;
     }
     first = static_cast<std::int32_t>(value);
     if (control->scroll_listener != nullptr) {
         control->scroll_listener->Invoke(control->Element(), value);
     }
-    return control->Element()->Invalidate();
+    control->Element()->Invalidate();
 }
 
 }  // namespace
@@ -51,24 +51,22 @@ void CVScrollBar::OnButtonClicked(const ui::CScreenElement* sender) {
 }
 
 // A list box follows its scroll bar: the new first visible item, its listener told, redrawn.
-std::uint32_t ui::CListBox::OnScrollBarMoved(ui::CScreenElement*, std::uint32_t position) {
-    return OnScrolled(this, first_visible, position);
+void ui::CListBox::OnScrollBarMoved(ui::CScreenElement*, std::uint32_t position) {
+    OnScrolled(this, first_visible, position);
 }
 
 // A text view follows its scroll bar: the new first visible line, its listener told, redrawn.
-std::uint32_t ui::CTextView::OnScrollBarMoved(ui::CScreenElement*, std::uint32_t line) {
-    return OnScrolled(this, first_line, line);
-}
+void ui::CTextView::OnScrollBarMoved(ui::CScreenElement*, std::uint32_t line) { OnScrolled(this, first_line, line); }
 
 // A list view follows its scroll bar: the new top line, the lines and cells laid out again, its listener told.
-std::uint32_t ui::CListView::OnScrollBarMoved(ui::CScreenElement*, std::uint32_t top) {
+void ui::CListView::OnScrollBarMoved(ui::CScreenElement*, std::uint32_t top) {
     top_line = static_cast<std::int32_t>(top);
     LayoutLines();
-    const std::uint32_t laidOut = LayoutCells();
+    LayoutCells();
     if (scroll_listener == nullptr) {
-        return laidOut;
+        return;
     }
-    return scroll_listener->Invoke(Element(), static_cast<std::uint32_t>(top_line));
+    scroll_listener->Invoke(Element(), static_cast<std::uint32_t>(top_line));
 }
 
 S3RE_METHOD(0x0041e410, CVScrollBar::OnButtonClicked);

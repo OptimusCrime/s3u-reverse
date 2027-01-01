@@ -1,6 +1,5 @@
 // List view: cell contents, selection, clicks, cell layout, removal of columns and lines.
 
-#include "game/ui/ui_constant_slots.h"
 #include "game/ui/ui_static_text.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -50,11 +49,11 @@ std::uint32_t LineUnder(ui::CListView* self, std::int32_t y) {
 }
 
 // Whether the hit column's type (bare, twice) is 0 or 1.
-std::uint32_t IsStaticColumn(ui::CListView* self, std::uint32_t column) {
+bool IsStaticColumn(ui::CListView* self, std::uint32_t column) {
     if (ColumnAt(self, column).type == kStaticTextColumn) {
-        return 1;
+        return true;
     }
-    return ColumnAt(self, column).type == kStaticImageColumn ? 1 : 0;
+    return ColumnAt(self, column).type == kStaticImageColumn;
 }
 
 }  // namespace
@@ -148,7 +147,7 @@ void ui::CListView::OnCellClicked(ui::CScreenElement* cell) {
 }
 
 // Places every cell of a list view at its column and line.
-std::uint32_t ui::CListView::LayoutCells() {
+void ui::CListView::LayoutCells() {
     for (std::uint32_t line = 0; line < lines.size(); ++line) {
         PixelRect rect;
         rect.top = LineAt(this, line).y;
@@ -160,21 +159,21 @@ std::uint32_t ui::CListView::LayoutCells() {
             LookUpCell(this, CellKey(line, column))->SetRect(rect);
         }
     }
-    return lines.size();
+    lines.size();
 }
 
 // Handles a left click on a list view: selects the line under the mouse; true if a text or image cell was hit.
-std::uint32_t ui::CListView::OnLButtonDown(ui::Message message) {
+bool ui::CListView::OnLButtonDown(ui::Message message) {
     const std::int32_t x = message.x;
     const std::int32_t y = message.y;
     CControl::OnLButtonDown(message);
     if (!PointInside(client, PixelPoint{x, y})) {
-        return 0;
+        return false;
     }
     const std::uint32_t line = LineUnder(this, y);
     if (line >= lines.size()) {
         SetSelection(kNoLine);
-        return 0;
+        return false;
     }
     std::uint32_t column = 0;
     for (; column < columns.size(); ++column) {
@@ -188,18 +187,17 @@ std::uint32_t ui::CListView::OnLButtonDown(ui::Message message) {
     }
     SetSelection(line);
     if (column >= columns.size()) {
-        return 0;
+        return false;
     }
     return IsStaticColumn(this, column);
 }
 
-// Probably handles a double click on a list view: tells the activate listener which line (or -1) it was; true if a text
+// Handles a right click on a list view: tells the activate listener which line (or -1) it was; true if a text
 // or image cell was hit.
-std::uint32_t ui::CListView::OnMessage13(ui::Message message) {
+bool ui::CListView::OnRButtonDown(ui::Message message) {
     const std::int32_t x = message.x;
     const std::int32_t y = message.y;
-    std::uint32_t result = 0;
-    CScreenElement_OnLButtonDown(Element(), message);
+    bool result = false;
     if (!PointInside(client, PixelPoint{x, y})) {
         return result;
     }
@@ -269,7 +267,7 @@ S3RE_METHOD(0x00426f60, ui::CListView::SetSelection);
 S3RE_METHOD(0x00427240, ui::CListView::OnCellClicked);
 S3RE_METHOD(0x004258f0, ui::CListView::LayoutCells);
 S3RE_METHOD(0x004268d0, ui::CListView::OnLButtonDown);
-S3RE_METHOD(0x00426bb0, ui::CListView::OnMessage13);
+S3RE_METHOD(0x00426bb0, ui::CListView::OnRButtonDown);
 S3RE_METHOD(0x004242a0, ui::CListView::RemoveColumn);
 S3RE_METHOD(0x004243b0, ui::CListView::RemoveLine);
 

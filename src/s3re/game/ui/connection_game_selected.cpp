@@ -33,10 +33,10 @@ S3RE_METHOD(0x0047ecc0, CConnectionDialog::OnGameSelected);
 
 // A game was clicked in the connection dialog's list of network games: remembers it as the game to join (or none) in
 // the shared menu data and wakes the network thread; while the network side is busy only a message is shown.
-std::uint32_t CConnectionDialog::OnGameSelected(ui::CScreenElement*, std::uint32_t index) {
+void CConnectionDialog::OnGameSelected(ui::CScreenElement*, std::uint32_t index) {
     if (shared->busy != 0) {
         ui::message::ShowTextMessage(graphics, draw_thread, kTextBusy);
-        return 0;
+        return;
     }
     const GameLock locked(shared->GetLock());
     if (index != kNoGame) {
@@ -46,7 +46,6 @@ std::uint32_t CConnectionDialog::OnGameSelected(ui::CScreenElement*, std::uint32
         shared->requested_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
     }
     shared->net_to_event->Pulse();
-    return 0;
 }
 
 }  // namespace s3re::game

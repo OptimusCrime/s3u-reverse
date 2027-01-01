@@ -34,7 +34,7 @@ T Pop(std::vector<T>& stack, T none) {
     return last;
 }
 
-std::uint32_t Dispatch(ui::CScreenElement* element, const Message& message) {
+bool Dispatch(ui::CScreenElement* element, const Message& message) {
     return element->CScreenElement::OnMessage(ui::AsMessage(message));
 }
 
@@ -42,15 +42,15 @@ std::uint32_t Dispatch(ui::CScreenElement* element, const Message& message) {
 
 // Handles one message the screen's elements posted (one per call from the UI loop).
 void ui::CScreen::ProcessQueuedMessage() {
-    if (HasQueuedMessages() == 0) {
+    if (!HasQueuedMessages()) {
         return;
     }
     Dispatch(Element(), TakeMessage(this));
 }
 
 // A screen's message handler: first the messages its elements posted, then the new one.
-std::uint32_t ui::CScreen::OnMessage(Message message) {
-    while (HasQueuedMessages() != 0) {
+bool ui::CScreen::OnMessage(Message message) {
+    while (HasQueuedMessages()) {
         Dispatch(Element(), TakeMessage(this));
     }
     return Dispatch(Element(), message);

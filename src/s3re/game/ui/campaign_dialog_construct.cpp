@@ -44,7 +44,7 @@ void FillView(CCampaignDialog* dialog, ui::CTextView& view, std::uint32_t textId
     const std::uint32_t variant = InGroup(dialog->mission, 1) ? g_config.get().Dword28() : kAnyVariant;
     view.SetText(OrEmpty(dialog->graphics->TextAddress(textId, variant)));
     view.ScrollTo(0);
-    view.Element()->SetFlag1F(1);
+    view.Element()->MakeTransparent();
 }
 
 // 0x4792c3: the campaign's picture.

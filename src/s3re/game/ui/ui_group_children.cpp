@@ -10,14 +10,14 @@
 namespace s3re::game {
 
 // Adds a child element (control, dialog) to a UI group at the end of its children and redraws the group.
-std::uint32_t ui::CScreenGroup::AddChild(ui::CScreenElement* child) {
+void ui::CScreenGroup::AddChild(ui::CScreenElement* child) {
     children.Append(child);
     child->SetParent(this);
-    return Element()->Invalidate();
+    Element()->Invalidate();
 }
 
 // Takes a child element out of a UI group (dropping the focus if it had it) and redraws the group.
-std::uint32_t ui::CScreenGroup::RemoveChild(ui::CScreenElement* child) {
+void ui::CScreenGroup::RemoveChild(ui::CScreenElement* child) {
     if (focus == child) {
         child->KillFocus();
         Element()->SetFocus(nullptr);
@@ -26,7 +26,7 @@ std::uint32_t ui::CScreenGroup::RemoveChild(ui::CScreenElement* child) {
         children.RemoveAt(index);
     }
     child->SetParent(nullptr);
-    return Element()->Invalidate();
+    Element()->Invalidate();
 }
 
 // Makes a child (a dialog) modal: saves the focus and capture for PopModal, adds the child if needed, gives it the
@@ -45,12 +45,12 @@ void ui::CScreenGroup::PushModal(ui::CScreenElement* element) {
 }
 
 // Sends a command notification (a type 0x40 message with two values) up to the screen's message queue.
-std::uint32_t ui::CScreenElement::PostCommand(std::uint32_t a, std::uint32_t b) {
+void ui::CScreenElement::PostCommand(std::uint32_t a, std::uint32_t b) {
     ui::Message message;
     message.type = ui::message_type::kCommand;
     message.command = a;
     message.argument = b;
-    return QueueMessage(message);
+    QueueMessage(message);
 }
 
 S3RE_METHOD(0x00416f10, ui::CScreenGroup::AddChild);

@@ -42,7 +42,7 @@ ui::CStaticText::CStaticText(const PixelRect& place, const std::string& label, s
     unk38 = 0;
     format = font != 0 ? font : kDefaultFormat;
     font_type = kDefaultFontType;
-    flag1f = 1;
+    transparent = 1;
 }
 
 ui::CStaticText::CStaticText(const PixelRect& place, std::uint32_t textId, std::uint32_t font) : CStaticControl(place) {
@@ -50,7 +50,7 @@ ui::CStaticText::CStaticText(const PixelRect& place, std::uint32_t textId, std::
     unk38 = 0;
     format = font != 0 ? font : kDefaultFormat;
     font_type = kDefaultFontType;
-    flag1f = 1;
+    transparent = 1;
     text = OrEmpty(TextById(textId));
 }
 

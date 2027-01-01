@@ -54,14 +54,14 @@ void SetUpControls(CMapSelectDialog* dialog) {
         tab->click_functor = &dialog->tab_functor;
     }
     dialog->map_list.listener = &dialog->select_functor;
-    dialog->map_list.Element()->SetFlag1F(1);
+    dialog->map_list.Element()->MakeTransparent();
 }
 
 // 0x48096f: the random-map page and its settings' defaults.
 void SetUpRandomPage(CMapSelectDialog* dialog) {
     ui::CScreenGroup& page = dialog->random_page;
-    page.Element()->SetFlag1F(1);
-    dialog->seed_edit.Element()->SetFlag1F(1);
+    page.Element()->MakeTransparent();
+    dialog->seed_edit.Element()->MakeTransparent();
     page.AddChild(dialog->symmetry_dropdown.Element());
     page.AddChild(&dialog->symmetry_caption);
     page.AddChild(dialog->size_dropdown.Element());
@@ -78,8 +78,8 @@ void SetUpRandomPage(CMapSelectDialog* dialog) {
 // 0x480ba8: the saved-game page.
 void SetUpSavedPage(CMapSelectDialog* dialog) {
     ui::CScreenGroup& page = dialog->saved_page;
-    page.Element()->SetFlag1F(1);
-    dialog->player_list.Element()->SetFlag1F(1);
+    page.Element()->MakeTransparent();
+    dialog->player_list.Element()->MakeTransparent();
     page.AddChild(dialog->player_list.Element());
     for (ui::CStaticText* const text : {&dialog->saved_caption3, &dialog->saved_text2, &dialog->saved_caption2,
                                         &dialog->saved_text1, &dialog->saved_caption1}) {

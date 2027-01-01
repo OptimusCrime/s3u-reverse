@@ -47,21 +47,22 @@ ui::CScreenGroup::~CScreenGroup() noexcept(false) {
 }
 
 // Shows or hides an element in a container: adds it as a child unless it is one already, or removes it.
-std::uint32_t ui::CScreenGroup::ShowChild(std::uint32_t show, ui::CScreenElement* child) {
+void ui::CScreenGroup::ShowChild(bool show, ui::CScreenElement* child) {
     if (show != 0) {
         if (children.Contains(child)) {
-            return 1;
+            return;
         }
-        return AddChild(child);
+        AddChild(child);
+        return;
     }
     if (!children.Contains(child)) {
-        return 0;
+        return;
     }
-    return RemoveChild(child);
+    RemoveChild(child);
 }
 
 // Lays out a list box: the text area inside its frame, with the scroll bar shown only when the items don't fit.
-std::uint32_t ui::CListBox::UpdateLayout() {
+void ui::CListBox::UpdateLayout() {
     CScreenElement* const scrollBar = scroll_bar.Element();
     if (children.Contains(scrollBar)) {
         RemoveChild(scrollBar);
@@ -73,30 +74,29 @@ std::uint32_t ui::CListBox::UpdateLayout() {
     text_rect.right = Element()->rect.right - (scrollBarShown ? kScrollBarSpace : kTextInset);
     text_rect.bottom = Element()->rect.bottom - kTextInset;
     if (scrollBarShown) {
-        return AddChild(scrollBar);
+        AddChild(scrollBar);
     }
-    return 0;
 }
 
 // Removes all items of a list box.
-std::uint32_t ui::CListBox::Clear() {
+void ui::CListBox::Clear() {
     selection = -1;  // no selection
     items.Clear();
     if (fixed_range == 0) {
         range = items.size();
     }
     scroll_bar.SetRange(0, range, visible);
-    return UpdateLayout();
+    UpdateLayout();
 }
 
 // Reacts to a list box's new size: how many lines fit, then the layout.
-std::uint32_t ui::CListBox::OnResized(const PixelRect& rect) {
+void ui::CListBox::OnResized(const PixelRect& rect) {
     text_rect.top = rect.top + kResizedMargin;
     text_rect.bottom = rect.bottom - kResizedMargin;
     const auto height = static_cast<std::int32_t>(static_cast<std::uint32_t>(text_rect.bottom) -
                                                   static_cast<std::uint32_t>(text_rect.top) - 1);
     visible = height / static_cast<std::int32_t>(line_height);
-    return UpdateLayout();
+    UpdateLayout();
 }
 
 namespace {
@@ -111,21 +111,21 @@ void InvalidateIfHoverImage(CImageButton* button) {
 }  // namespace
 
 // The mouse moves onto an image button: redraw it (for the hover image), then the control's handling (tooltip timer).
-std::uint32_t ui::CImageButton::OnMouseEnter(Message message) {
+void ui::CImageButton::OnMouseEnter(Message message) {
     InvalidateIfHoverImage(this);
-    return CControl::OnMouseEnter(message);
+    CControl::OnMouseEnter(message);
 }
 
 // The mouse leaves an image button: redraw it, then the button's handling.
-std::uint32_t ui::CImageButton::OnMouseLeave(Message message) {
+void ui::CImageButton::OnMouseLeave(Message message) {
     InvalidateIfHoverImage(this);
-    return CButton::OnMouseLeave(message);
+    CButton::OnMouseLeave(message);
 }
 
 // Attaches a dialog to its parent, then gives the focus to its default control (probably).
-std::uint32_t ui::CDialog::SetParent(ui::CScreenGroup* parent) {
+void ui::CDialog::SetParent(ui::CScreenGroup* parent) {
     Element()->CScreenElement::SetParent(parent);
-    return Element()->SetFocus(focus);
+    Element()->SetFocus(focus);
 }
 
 }  // namespace s3re::game

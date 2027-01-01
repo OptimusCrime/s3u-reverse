@@ -141,10 +141,10 @@ S3RE_METHOD(0x004871f0, CGameSetupDialog::OnGameTypeButton);
 
 // One of the team setup buttons of the game setup dialog: sets the chosen setup; the goods objective's button first
 // asks for its minutes (15..120), even teams only become pairs when both teams are equal.
-std::uint32_t CGameSetupDialog::OnGameTypeButton(s3re::game::ui::CScreenElement* sender) {
+void CGameSetupDialog::OnGameTypeButton(s3re::game::ui::CScreenElement* sender) {
     const std::uint8_t updating = this->updating;
     if (updating != 0) {
-        return updating;
+        return;
     }
     ReadControls();
     if (IsSender(fixed_setup_button, sender)) {
@@ -161,7 +161,7 @@ std::uint32_t CGameSetupDialog::OnGameTypeButton(s3re::game::ui::CScreenElement*
     } else if (IsSender(clan_button, sender)) {
         OnEvenTeams(this);
     }
-    return UpdateControls();
+    UpdateControls();
 }
 
 }  // namespace s3re::game

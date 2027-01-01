@@ -30,14 +30,13 @@ ui::CControl* AsControl(ui::CScreenElement* element) { return dynamic_cast<ui::C
 }  // namespace
 
 // Enables or disables a control group (a list, a dropdown) together with every control in it.
-std::uint32_t ui::CGroupControl::SetEnabled(std::uint32_t enabled) {
+void ui::CGroupControl::SetEnabled(bool enabled) {
     CControl::SetEnabled(enabled);
     for (std::uint32_t i = 0; i < children.size(); ++i) {
         if (AsControl(ChildAt(this->children, i)) != nullptr) {
             AsControl(ChildAt(this->children, i))->SetEnabled(enabled);
         }
     }
-    return 0;
 }
 
 namespace {
@@ -60,7 +59,7 @@ void MoveFocus(ui::CDialog* self, bool backwards) {
         if (index == count - 1 && start == 0xffffffffu) {
             start = 0;
         }
-        if (static_cast<std::uint8_t>(ChildAt(children, index)->AcceptsFocus()) != 0) {
+        if (ChildAt(children, index)->AcceptsFocus()) {
             break;
         }
         if (index == start) {
@@ -83,12 +82,12 @@ void ClickIfSet(CButton* button) {
 
 // A dialog's keys: Tab moves the focus between its controls (Shift probably backwards), Enter presses the default
 // button, Escape the cancel button.
-std::uint32_t ui::CDialog::OnKeyDown(ui::Message message) {
+bool ui::CDialog::OnKeyDown(ui::Message message) {
     switch (message.key) {
-    case kKeyTab: MoveFocus(this, (message.flags & 1) != 0); return 1;
-    case kKeyEnter: ClickIfSet(default_button); return 1;
-    case kKeyEscape: ClickIfSet(cancel_button); return 1;
-    default: return 0;
+    case kKeyTab: MoveFocus(this, (message.flags & 1) != 0); return true;
+    case kKeyEnter: ClickIfSet(default_button); return true;
+    case kKeyEscape: ClickIfSet(cancel_button); return true;
+    default: return false;
     }
 }
 

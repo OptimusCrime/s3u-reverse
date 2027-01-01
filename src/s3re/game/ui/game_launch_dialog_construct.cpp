@@ -135,7 +135,7 @@ CGameLaunchDialog::CGameLaunchDialog(gfx::CGraphicsData* graphicsData, menus::CD
       race_functor(this, ui::On<&CGameLaunchDialog::OnRaceButton>),
       hover_on_functor(this, ui::On<&CGameLaunchDialog::OnHoverOn>),
       hover_off_functor(this, ui::On<&CGameLaunchDialog::OnHoverOff>) {
-    player_list.Element()->SetFlag1F(1);
+    player_list.Element()->MakeTransparent();
     AddColumns(this);
     SetUpButtons(this);
     // 0x48c383: the group's children.
@@ -148,7 +148,7 @@ CGameLaunchDialog::CGameLaunchDialog(gfx::CGraphicsData* graphicsData, menus::CD
     CScreenGroup::AddChild(race_button1.Element());
     CScreenGroup::AddChild(race_button2.Element());
     CScreenGroup::AddChild(race_button3.Element());
-    ShowChild(g_gameSettings.get().RandomRaceAmazons() & 0xff, race_button4.Element());
+    ShowChild(g_gameSettings.get().RandomRaceAmazons(), race_button4.Element());
     CScreenGroup::AddChild(&objective_text);
     if (static_cast<std::uint8_t>(g_gameSettings.get().IsHost()) != 0 && shared->online == 0) {
         CScreenGroup::AddChild(start_button.Element());

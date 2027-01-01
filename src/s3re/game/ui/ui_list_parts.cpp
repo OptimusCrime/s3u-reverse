@@ -27,7 +27,7 @@ ListColumn::ListColumn(std::uint32_t index, const std::string& text, std::uint32
     : index(index), type(type), width(static_cast<std::int32_t>(width)), image(image) {
     const PixelRect rect{0, 0, kHeaderSize, kHeaderSize};
     header = std::make_unique<ui::CStaticText>(rect, text, kHeaderFont);
-    header->SetFlag1F(1);
+    header->MakeTransparent();
 }
 
 // Constructs a list view line and the group holding its cells.
@@ -35,7 +35,7 @@ ListLine::ListLine(std::uint32_t index, std::uint32_t height, std::uint32_t isHi
     : index(index), height(static_cast<std::int32_t>(height)), hidden(static_cast<std::uint8_t>(isHidden)) {
     const PixelRect rect{0, 0, 0, 0};
     cells = std::make_unique<ui::CScreenGroup>(rect);
-    cells->Element()->SetFlag1F(1);
+    cells->Element()->MakeTransparent();
 }
 
 ListColumn::ListColumn(ListColumn&& other) noexcept = default;

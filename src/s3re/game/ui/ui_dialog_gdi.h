@@ -50,9 +50,7 @@ inline std::uint32_t Color(std::uint32_t index) { return Dialog_Color(index); }
 inline void SurfaceGetDC(CSurface* surface, DeviceContext* dc) { ddraw::GetDCChecked(surface, dc); }
 
 // ReleaseDC, checked.
-inline std::int32_t SurfaceReleaseDC(CSurface* surface, DeviceContext dc) {
-    return ddraw::ReleaseDCChecked(surface, dc);
-}
+inline void SurfaceReleaseDC(CSurface* surface, DeviceContext dc) { ddraw::ReleaseDCChecked(surface, dc); }
 
 inline DeviceContext GetClippedDC(ui::CScreenElement* element, CSurface* surface, const PixelRect& clip) {
     return element->GetClippedDC(surface, clip.left, clip.top, clip.right, clip.bottom);

@@ -67,7 +67,7 @@
 //              0x476d60, shown with SetActualScreen as OnGameEnded does
 //              after every eighth mission of the Mission CD), the credits
 //              with the end of their music (MM_MCINOTIFY to the game
-//              window: CCreditsDialog::OnMessage20 0x492750), quit.
+//              window: CCreditsDialog::OnMciNotify 0x492750), quit.
 //   game-end   for a game started with `-map` and --give-up-at: when the
 //              game is over the menus open with the statistics
 //              (CGameStatsDialog, state 14 or 15): screen, its button +0x6c4

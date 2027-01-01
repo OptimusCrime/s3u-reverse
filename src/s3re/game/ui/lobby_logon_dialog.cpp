@@ -60,7 +60,7 @@ CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     for (ui::CEditControl* const edit : {&name_edit, &password_edit}) {
         edit->ascii_only = 1;
         edit->SetMaxLength(kMaxLength);
-        edit->Element()->SetFlag1F(1);
+        edit->Element()->MakeTransparent();
     }
     password_edit.password = 1;
 

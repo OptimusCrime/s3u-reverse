@@ -22,15 +22,13 @@ namespace s3re::game {
 struct CButton : ui::CControl {
     CButton(PixelRect place, std::uint32_t isToggle);  // 0x41a830
     ~CButton() noexcept(false) override;               // 0x41a900
-    std::uint32_t KillFocus() override;                // 0x41aa40
+    void KillFocus() override;                         // 0x41aa40
     // A plain button draws nothing (a shared empty function), not even
     // CControl's background.
-    std::uint32_t Draw(framework::CSurface* /*surface*/, const PixelRect& /*a*/, const PixelRect& /*b*/) override {
-        return 0;
-    }  // 0x41abd0
-    std::uint32_t OnLButtonDown(ui::Message message) override;  // 0x41aaa0
-    std::uint32_t OnLButtonUp(ui::Message message) override;    // 0x41ab10
-    std::uint32_t OnMouseLeave(ui::Message message) override;   // 0x41ab70
+    void Draw(framework::CSurface* /*surface*/, const PixelRect& /*a*/, const PixelRect& /*b*/) override {}  // 0x41abd0
+    bool OnLButtonDown(ui::Message message) override;                                                        // 0x41aaa0
+    bool OnLButtonUp(ui::Message message) override;                                                          // 0x41ab10
+    void OnMouseLeave(ui::Message message) override;                                                         // 0x41ab70
 
     ui::SenderCallback* click_functor;  // 0x38 the listener notified on a click
     ui::SenderCallback* press_functor;  // 0x3c called when the button is pressed
@@ -42,9 +40,9 @@ struct CButton : ui::CControl {
     std::uint8_t pad4b;
 
     void Click();
-    std::uint8_t IsChecked();
-    std::uint32_t IsPressed() const;
-    void SetChecked(std::uint32_t checked);
+    bool IsChecked();
+    bool IsPressed() const;
+    void SetChecked(bool checked);
 };
 
 struct ListColumn {  // CListView::CColumn

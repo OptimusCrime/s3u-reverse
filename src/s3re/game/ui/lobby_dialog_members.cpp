@@ -42,7 +42,7 @@ void CopyEditText(ui::CEditControl& edit, std::string* result) { *result = edit.
 
 // Ends the lobby log-on status dialog: disconnects from the lobby, passes the result on as a command and shows the
 // closing text.
-std::uint32_t CLogonStatusDialog::Close(std::uint32_t command) {
+void CLogonStatusDialog::Close(std::uint32_t command) {
     state = -1;
     shared->DisconnectFromLobby();
     DebugLog(texts::kSurvived);
@@ -53,7 +53,6 @@ std::uint32_t CLogonStatusDialog::Close(std::uint32_t command) {
         argument = text;
     }
     CStaticText_SetText(&status_text, argument);
-    return 0;
 }
 
 // Shows the download dialog (probably an update offered by the lobby) modally, then ends the status dialog with its
@@ -65,10 +64,9 @@ void CLogonStatusDialog::RunDownloadDialog() {
 }
 
 // Reads the player name and password typed into the dialog that creates a lobby player account.
-std::uint32_t CCreatePlayerDialog::GetTexts(std::string* name, std::string* password) {
+void CCreatePlayerDialog::GetTexts(std::string* name, std::string* password) {
     CopyEditText(name_edit, name);
     CopyEditText(password_edit, password);
-    return 0;
 }
 
 // Forgets the serial number stored in the game's configuration (probably after the lobby server rejected it).
@@ -78,11 +76,10 @@ void Lobby_ClearSerial(CLogonStatusDialog*) {
 }
 
 // Reads the three texts typed into the dialog that creates a lobby group: its name, description and password.
-std::uint32_t CCreateGroupDialog::GetTexts(std::string* name, std::string* description, std::string* password) {
+void CCreateGroupDialog::GetTexts(std::string* name, std::string* description, std::string* password) {
     CopyEditText(name_edit, name);
     CopyEditText(description_edit, description);
     CopyEditText(password_edit, password);
-    return 0;
 }
 
 S3RE_METHOD(0x0043c460, CCreatePlayerDialog::GetTexts);

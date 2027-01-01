@@ -105,9 +105,9 @@ void CLobbyDialog::OnSendChat(ui::CScreenElement*) {
 
 // A click on a player in the chat room's list: the name is appended to the chat line, after a whisper command
 // ("/whisper ", "/w ", "/msg ") with a colon behind it.
-std::uint32_t CLobbyDialog::OnChatPlayerCell(ui::CScreenElement*, std::uint32_t index) {
+void CLobbyDialog::OnChatPlayerCell(ui::CScreenElement*, std::uint32_t index) {
     if (index == kNone) {
-        return index;
+        return;
     }
     std::string text =
         TextOf(chat_edit) + std::string(texts::kSpace) + players.ValueAt(static_cast<std::int32_t>(index)).name;
@@ -116,19 +116,19 @@ std::uint32_t CLobbyDialog::OnChatPlayerCell(ui::CScreenElement*, std::uint32_t 
     }
     chat_edit.SetText(text);
     player_list.SelectLine(kNone, 1);
-    return chat_edit.Element()->SetFocus(nullptr);
+    chat_edit.Element()->SetFocus(nullptr);
 }
 
 // A double click on a player in the chat room's list: starts a whisper to them.
-std::uint32_t CLobbyDialog::OnChatPlayerSelected(ui::CScreenElement*, std::uint32_t index) {
+void CLobbyDialog::OnChatPlayerSelected(ui::CScreenElement*, std::uint32_t index) {
     if (index == kNone) {
-        return index;
+        return;
     }
     const std::string text = std::string(texts::kChatWhisper) + players.ValueAt(static_cast<std::int32_t>(index)).name +
                              std::string(texts::kColon);
     chat_edit.SetText(text);
     player_list.SelectLine(kNone, 1);
-    return chat_edit.Element()->SetFocus(nullptr);
+    chat_edit.Element()->SetFocus(nullptr);
 }
 
 // The chat room's player list was scrolled: keeps which player is at the top and how far below the selected one is, for
@@ -148,7 +148,7 @@ void CLobbyDialog::OnChatPlayerSelection(ui::CScreenElement*, std::uint32_t top)
 }
 
 // The chat page's buttons for help, whisper and ignore: put the command into the chat line; help is sent at once.
-std::uint32_t CLobbyDialog::OnChatCommandButton(ui::CScreenElement* sender) {
+void CLobbyDialog::OnChatCommandButton(ui::CScreenElement* sender) {
     std::string text;
     if (sender == help_button.Element()) {
         text = texts::kChatHelp;
@@ -163,7 +163,6 @@ std::uint32_t CLobbyDialog::OnChatCommandButton(ui::CScreenElement* sender) {
     if (sender == help_button.Element()) {
         OnSendChat(Element());
     }
-    return 0;
 }
 
 // Shows what is new in the chat room: its title, players, games, private chats and messages.
@@ -178,7 +177,7 @@ void CLobbyDialog::Refresh(const game::lobby::ChatMessages& received) {
     PlacePlayerSelection(*this, oldSelected, oldFirstShown, oldShownOffset);
     FillGameList(&room_game_list);
     UpdatePrivateChatSlots();
-    private_button.SetChecked(!messages.empty() ? 1 : 0);
+    private_button.SetChecked(!messages.empty());
     for (const game::lobby::ChatMessage& message : received) {
         AppendMessage(*this, message);
     }

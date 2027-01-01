@@ -138,17 +138,17 @@ void SetOtherCells(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t ro
     const std::string narrow = WideToNarrowString(line);
     list->SetCellText(row, static_cast<std::uint32_t>(kChat), narrow);
     const auto chat = static_cast<std::uint32_t>(kChat);
-    list->GetCellEdit(row, chat)->Element()->SetFlag1F(1);
+    list->GetCellEdit(row, chat)->Element()->MakeTransparent();
     list->GetCellEdit(row, chat)->clear_on_delete = 1;
     const std::uint32_t local = Settings().LocalPlayerId();
     if (player.PlayerId() == local) {
         list->GetCellEdit(row, chat)->cursor_keys = 0;
-        list->GetCellEdit(row, chat)->SetEnabled(1);
+        list->GetCellEdit(row, chat)->SetEnabled(true);
         if (self->hover == 0) {
             list->GetCell(row, chat)->SetFocus(nullptr);
         }
     } else {
-        list->GetCellEdit(row, chat)->SetEnabled(0);
+        list->GetCellEdit(row, chat)->SetEnabled(false);
     }
 
     if (self->in_lobby != 0) {

@@ -80,12 +80,12 @@ CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const std::string& title,
         if ((flags & kFlagPassword) != 0) {
             input_field->password = 1;
         }
-        input_field->Element()->SetFlag1F(0);
+        input_field->Element()->MakeTransparent();
         label = Scaled(55, 45, 145, 65);  // above the input field
     }
     text_control = std::make_unique<ui::CStaticText>(label, title, kTextFont);
     text_control->SetFormat(kTextFormat);
-    text_control->SetFlag1F(1);
+    text_control->MakeTransparent();
     CScreenGroup::AddChild(text_control.get());
     if (input_field != nullptr) {
         input_field->Element()->SetFocus(nullptr);

@@ -96,12 +96,12 @@ CConnectionDialog::CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CD
 
     // 0x47d37c: the children's settings.
     cancel_button->command_id = kCancelResult;
-    address_edit->Element()->SetFlag1F(1);
-    name_edit->Element()->SetFlag1F(1);
+    address_edit->Element()->MakeTransparent();
+    name_edit->Element()->MakeTransparent();
     name_edit->SetMaxLength(kNameLength);
-    provider_list->Element()->SetFlag1F(1);
-    game_list->Element()->SetFlag1F(1);
-    player_list->Element()->SetFlag1F(1);
+    provider_list->Element()->MakeTransparent();
+    game_list->Element()->MakeTransparent();
+    player_list->Element()->MakeTransparent();
     provider_list->listener = &provider_functor;
     game_list->listener = &game_functor;
     game_list->timer_functor = &idle_functor;

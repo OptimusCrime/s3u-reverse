@@ -34,59 +34,42 @@ struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
     std::uint32_t Draw(std::uint32_t fullRedraw) override;  // 0x493880
     // One handler per screen for the message (five dwords) with the result of its dialog.
     // 0x494990
-    virtual std::uint32_t OnMainMenuResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4,
-                                           std::uint32_t code, std::uint32_t arg6);
+    virtual bool OnMainMenuResult(std::uint32_t code, std::uint32_t arg6);
     // 0x495130
-    virtual std::uint32_t OnCampaignSelectResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4,
-                                                 std::uint32_t code, std::uint32_t arg6);
+    virtual bool OnCampaignSelectResult(std::uint32_t code, std::uint32_t arg6);
     // 0x495230
-    virtual std::uint32_t OnCampaignResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4,
-                                           std::uint32_t code, std::uint32_t arg6);
+    virtual bool OnCampaignResult(std::uint32_t code, std::uint32_t arg6);
     // 0x495300
-    virtual std::uint32_t OnBriefingResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4,
-                                           std::uint32_t code, std::uint32_t arg6);
+    virtual bool OnBriefingResult(std::uint32_t code, std::uint32_t arg6);
     // 0x4953d0
-    virtual std::uint32_t OnLoadGameResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4,
-                                           std::uint32_t code, std::uint32_t arg6);
+    virtual bool OnLoadGameResult(std::uint32_t code, std::uint32_t arg6);
     // 0x495ce0
-    virtual std::uint32_t OnMessageBoxResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4,
-                                             std::uint32_t code, std::uint32_t arg6);
+    virtual bool OnMessageBoxResult(std::uint32_t code, std::uint32_t arg6);
     // 0x495450
-    virtual std::uint32_t OnConnectionResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4,
-                                             std::uint32_t code, std::uint32_t arg6);
+    virtual bool OnConnectionResult(std::uint32_t code, std::uint32_t arg6);
     // 0x4955b0
-    virtual std::uint32_t OnGameLaunchResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4,
-                                             std::uint32_t code, std::uint32_t arg6);
+    virtual bool OnGameLaunchResult(std::uint32_t code, std::uint32_t arg6);
     // 0x495d30
-    virtual std::uint32_t OnLogonResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code,
-                                        std::uint32_t arg6);
+    virtual bool OnLogonResult(std::uint32_t code, std::uint32_t arg6);
     // 0x495e40
-    virtual std::uint32_t OnLobbyResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code,
-                                        std::uint32_t arg6);
+    virtual bool OnLobbyResult(std::uint32_t code, std::uint32_t arg6);
     // 0x495fa0
-    virtual std::uint32_t OnScreen8Result(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t) {
-        return 1;
-    }
+    virtual bool OnScreen8Result(std::uint32_t, std::uint32_t) { return true; }
     // 0x495fb0
-    virtual std::uint32_t OnGameSetupResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4,
-                                            std::uint32_t code, std::uint32_t arg6);
+    virtual bool OnGameSetupResult(std::uint32_t code, std::uint32_t arg6);
     // 0x495d00
-    virtual std::uint32_t OnModalDialogResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4,
-                                              std::uint32_t code, std::uint32_t arg6);
+    virtual bool OnModalDialogResult(std::uint32_t code, std::uint32_t arg6);
     // 0x496190
-    virtual std::uint32_t OnGameEnded(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code,
-                                      std::uint32_t arg6);
+    virtual bool OnGameEnded(std::uint32_t code, std::uint32_t arg6);
     // 0x496170
-    virtual std::uint32_t OnCreditsResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4,
-                                          std::uint32_t code, std::uint32_t arg6);
+    virtual bool OnCreditsResult(std::uint32_t code, std::uint32_t arg6);
     // 0x496c30
-    virtual std::uint32_t OnCampaignEndResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4,
-                                              std::uint32_t code, std::uint32_t arg6);
+    virtual bool OnCampaignEndResult(std::uint32_t code, std::uint32_t arg6);
     // The CScreen part's.
-    std::uint32_t OnLButtonDown(ui::Message message) override;  // 0x4941c0
-    std::uint32_t OnKeyDown(ui::Message message) override;      // 0x494210
-    std::uint32_t OnMessage20(ui::Message message) override;    // 0x4941c0
-    std::uint32_t OnCommand(ui::Message message) override;      // 0x494260
+    bool OnLButtonDown(ui::Message message) override;  // 0x4941c0
+    bool OnKeyDown(ui::Message message) override;      // 0x494210
+    bool OnMciNotify(ui::Message message) override;    // 0x4941c0
+    bool OnCommand(ui::Message message) override;      // 0x494260
 
     MessageQueue* event_queue;  // +0x0e8 the MessageQueue of menu events (PopEvent; constructor argument 1)
     // +0x0ec constructor argument 2, the console thread's (passed to the CDrawer)
@@ -115,22 +98,21 @@ struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
     std::uint8_t unk148;  // +0x148
     std::uint8_t unk149[3];
 
-    std::uint32_t IsCDPresent(std::uint32_t value);
-    std::uint32_t OnVideoFinished();
+    bool IsCDPresent(std::uint32_t value);
+    void OnVideoFinished();
     ui::Message* PopEvent(ui::Message* out);
     // the CD's path; empty: cancelled
     std::string PromptForCD(std::uint32_t fileKind, std::uint32_t embeddedCheck);
     std::uint32_t RunModalDialog(ui::CDialog* dialog);
     void SetActualScreen(std::uint32_t state, std::unique_ptr<ui::CDialog> screen = nullptr);
-    std::uint32_t SetCursor(std::uint32_t cursor);
+    void SetCursor(std::uint32_t cursor);
     std::uint32_t ShowMessageBox(const std::string& a, std::uint32_t c);
     std::uint32_t ShowMessageBox3(const std::string& a, std::string* b, std::uint32_t c);
 
     void ExitMenus(std::uint32_t code);
 
-    std::uint32_t OnResultMessage(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3,
-                                  std::uint32_t m4);
-    std::uint32_t OnSkipVideoMessage(ui::Message message);
+    bool OnResultMessage(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);
+    bool OnSkipVideoMessage(ui::Message message);
 };
 
 // The menus' drawer.
@@ -152,9 +134,9 @@ struct CDrawer : framework::CGameDrawer {
     sound::CSoundData* sound;             // +0x9c the menus' sound data; constructor argument 3
     std::int32_t cursor;                  // +0xa0 the current mouse cursor (RestoreSurfaces sets it again)
 
-    std::uint32_t DrawAndFlip(ui::CScreenElement* element);
+    void DrawAndFlip(ui::CScreenElement* element);
     std::uint32_t PlayVideo(const std::string& file);
-    std::uint32_t SetCursor(std::int32_t cursor);
+    void SetCursor(std::int32_t cursor);
     void StopVideo();
 
     framework::CSurface* GetBackSurface() const;

@@ -176,7 +176,8 @@ std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) {
         PostToWindow(window, kMessageSurfacesChanged, 0, 0);
     }
     WaitForMouseType();
-    return SetCursor(static_cast<std::uint32_t>(kCursorWait));
+    SetCursor(kCursorWait);
+    return 0;
 }
 
 S3RE_METHOD(0x00497ef0, CDrawer::CreateSurfaces);

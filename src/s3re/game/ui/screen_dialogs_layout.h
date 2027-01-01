@@ -61,12 +61,12 @@ struct CMainMenu : ui::CDialog {
     std::uint32_t CheckSerialNumber();
 
     void OnCampaignButton(ui::CScreenElement* sender);
-    std::uint32_t OnCredits(ui::CScreenElement* arg1);
+    void OnCredits(ui::CScreenElement* arg1);
     void OnHelpButton(ui::CScreenElement* sender);
     void OnInternetButton(ui::CScreenElement* sender);
-    std::uint32_t OnLanButton(ui::CScreenElement* sender);
+    void OnLanButton(ui::CScreenElement* sender);
     void OnOptionButton(ui::CScreenElement* sender);
-    std::uint32_t OnSinglePlayerButton(ui::CScreenElement* sender);
+    void OnSinglePlayerButton(ui::CScreenElement* sender);
     void OnTutorialButton(ui::CScreenElement* sender);
 };
 
@@ -126,7 +126,7 @@ struct CCampaignDialog : ui::CDialog {
     std::uint8_t unk0acc[0x4];
     ui::CDefaultFunctor<CCampaignDialog> start_functor;  // 0x0ad0
 
-    std::uint32_t OnStartMission(ui::CScreenElement* sender);
+    void OnStartMission(ui::CScreenElement* sender);
 };
 
 // CBriefingDialog: the briefing of a map.
@@ -135,7 +135,7 @@ struct CBriefingDialog : ui::CDialog {
                     const std::string& title);    // 0x479de0
     ~CBriefingDialog() noexcept(false) override;  // 0x49b1c0
     // 0x47a0c0
-    std::uint32_t Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
+    void Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
 
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;     // 0x00c4
@@ -174,8 +174,8 @@ struct CCreditsDialog : ui::CDialog {
     explicit CCreditsDialog(gfx::CGraphicsData* graphics);  // 0x4923d0
     ~CCreditsDialog() noexcept(false) override;             // 0x492620
     // 0x492790
-    std::uint32_t Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
-    std::uint32_t OnMessage20(ui::Message message) override;  // 0x492750
+    void Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
+    bool OnMciNotify(ui::Message message) override;  // 0x492750
 
     credits::CreditsView view;  // 0x00c0
     CButton close_button;       // 0x0134 the whole screen

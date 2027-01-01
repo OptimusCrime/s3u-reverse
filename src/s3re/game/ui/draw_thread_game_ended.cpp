@@ -109,8 +109,7 @@ S3RE_METHOD(0x00496190, menus::CDrawThread::OnGameEnded);
 
 // Chooses the menu screen after a game: the lobby logon after a lobby game, the next campaign mission (with its video),
 // or the main menu.
-std::uint32_t menus::CDrawThread::OnGameEnded(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                              std::uint32_t) {
+bool menus::CDrawThread::OnGameEnded(std::uint32_t, std::uint32_t) {
     std::string login;
     std::string password;
     std::uint8_t extra = 0;
@@ -127,7 +126,7 @@ std::uint32_t menus::CDrawThread::OnGameEnded(std::uint32_t, std::uint32_t, std:
     } else {
         ContinueCampaign(this);
     }
-    return 1;
+    return true;
 }
 
 }  // namespace s3re::game

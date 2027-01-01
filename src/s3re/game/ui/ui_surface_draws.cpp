@@ -46,9 +46,7 @@ void Lock(framework::CSurface* surface, SurfaceDesc* desc) {
     surface->Lock(nullptr, desc, 0);
 }
 
-std::int32_t Unlock(framework::CSurface* surface, const SurfaceDesc& desc) {
-    return ddraw::UnlockChecked(surface, desc.surface);
-}
+void Unlock(framework::CSurface* surface, const SurfaceDesc& desc) { ddraw::UnlockChecked(surface, desc.surface); }
 
 gfx::ClipRect AsClip(const PixelRect& rect) { return {rect.left, rect.top, rect.right, rect.bottom}; }
 
@@ -89,7 +87,7 @@ PixelRect ThumbRect(const CVScrollBar& bar) {
 
 // Draws a vertical scroll bar: its buttons, then the thumb (top, middle and bottom images) sized and placed by the
 // visible part of the range.
-std::uint32_t CVScrollBar::Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& rect) {
+void CVScrollBar::Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& rect) {
     const PixelRect thumb = ThumbRect(*this);
     CScreenGroup::Draw(surface, clip, rect);
     SurfaceDesc desc;
@@ -110,18 +108,19 @@ std::uint32_t CVScrollBar::Draw(framework::CSurface* surface, const PixelRect& c
         Unlock(surface, desc);
         throw;
     }
-    return static_cast<std::uint32_t>(Unlock(surface, desc));
+    Unlock(surface, desc);
 }
 
 // Fills a dialog's background: its background image at the dialog's top-left when it has one, else the group's plain
 // fill.
-std::uint32_t ui::CDialog::FillBackground(framework::CSurface* surface, const PixelRect& clip) {
+void ui::CDialog::FillBackground(framework::CSurface* surface, const PixelRect& clip) {
     const std::int32_t top = Element()->rect.top;
     const std::int32_t left = Element()->rect.left;
     const gfx::Point16 point = gfx::MakePoint(static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top));
     gfx::GfxDword* const image = &background;
     if (static_cast<std::uint8_t>(image->IsValid()) == 0) {
-        return CScreenGroup::FillBackground(surface, clip);
+        CScreenGroup::FillBackground(surface, clip);
+        return;
     }
     SurfaceDesc desc;
     Lock(surface, &desc);
@@ -131,7 +130,7 @@ std::uint32_t ui::CDialog::FillBackground(framework::CSurface* surface, const Pi
         Unlock(surface, desc);
         throw;
     }
-    return static_cast<std::uint32_t>(Unlock(surface, desc));
+    Unlock(surface, desc);
 }
 
 S3RE_METHOD(0x0041e580, CVScrollBar::Draw);

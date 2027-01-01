@@ -20,29 +20,21 @@ namespace {
 
 constexpr std::int32_t kNoSequence = -1;
 
-using Thiscall0 = std::uint32_t (*)(std::uintptr_t);
-using Thiscall2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);
-
 using Message = ui::Message;
-
-std::uint32_t WithAlOne(std::uint32_t eax) {
-    return (eax & 0xffffff00u) | 1;  // mov al, 1
-}
 
 }  // namespace
 
 // Jumps a scroll bar to where its track was clicked and tells the listener.
-std::uint32_t CVScrollBar::OnLButtonDown(Message message) {
+bool CVScrollBar::OnLButtonDown(Message message) {
     const auto x = static_cast<std::int32_t>(message.x);
     const auto y = static_cast<std::int32_t>(message.y);
     CControl::OnLButtonDown(message);
-    const bool inside = PointInside(this->track, PixelPoint{x, y});
-    if (inside == 0) {
-        return 0;
+    if (!PointInside(this->track, PixelPoint{x, y})) {
+        return false;
     }
     const std::int32_t range = this->range;
     if (range == 0) {
-        return WithAlOne(static_cast<std::uint32_t>(inside));
+        return true;
     }
     const PixelRect& track = this->track;
     const std::int32_t page = this->page;
@@ -57,23 +49,24 @@ std::uint32_t CVScrollBar::OnLButtonDown(Message message) {
         position = 0;
     }
     if (position == this->position) {
-        return WithAlOne(static_cast<std::uint32_t>(position));
+        return true;
     }
     this->position = position;
     if (scroll_functor != nullptr) {
         scroll_functor->Invoke(Element(), static_cast<std::uint32_t>(position));
     }
-    return WithAlOne(Element()->Invalidate());
+    Element()->Invalidate();
+    return true;
 }
 
 // Animates a button: steps its frames and switches between the idle and the pressed/hot animation.
-std::uint32_t ui::CAnimatedButton::OnTimer() {
+bool ui::CAnimatedButton::OnTimer() {
     std::int32_t& state = this->state;
     std::int32_t& countdown = frame;
     auto sequenceOf = [&](std::int32_t s) {  // the original indexes without a bounds check
         return static_cast<std::int32_t>(static_cast<const std::uint32_t*>(sequences)[s]);
     };
-    auto pressedOrChecked = [&] { return static_cast<std::uint8_t>(IsPressed()) != 0 || IsChecked() != 0; };
+    auto pressedOrChecked = [&] { return IsPressed() || IsChecked(); };
 
     bool restart = false;
     countdown = static_cast<std::int32_t>(static_cast<std::uint32_t>(countdown) - 1);
@@ -113,7 +106,8 @@ std::uint32_t ui::CAnimatedButton::OnTimer() {
             countdown = graphics->SequenceFrameCount(static_cast<std::uint32_t>(sequence)) - 1;
         }
     }
-    return WithAlOne(Element()->Invalidate());
+    Element()->Invalidate();
+    return true;
 }
 
 S3RE_METHOD(0x0041e470, CVScrollBar::OnLButtonDown);

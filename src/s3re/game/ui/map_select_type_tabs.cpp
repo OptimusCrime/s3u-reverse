@@ -31,12 +31,12 @@ S3RE_METHOD(0x00482d00, CMapSelectDialog::UpdateMapTypeTabs);
 void CMapSelectDialog::UpdateMapTypeTabs() {
     CButton* const tabs[] = {&tab_random, &tab_single, &tab_multi, &tab_user, &tab_saved};
     for (std::uint32_t type = 0; type < 5; ++type) {
-        tabs[type]->SetChecked(static_cast<std::uint32_t>(static_cast<std::uint32_t>(map_type) == type ? 1 : 0));
+        tabs[type]->SetChecked(static_cast<std::uint32_t>(map_type) == type);
     }
     ui::CScreenElement* const random = random_page.Element();
-    ShowChild(static_cast<std::uint32_t>(static_cast<std::uint32_t>(map_type) == kTypeRandom ? 1 : 0), random);
+    ShowChild(static_cast<std::uint32_t>(map_type) == kTypeRandom, random);
     ui::CScreenElement* const saved = saved_page.Element();
-    ShowChild(static_cast<std::uint32_t>(static_cast<std::uint32_t>(map_type) == kTypeSavedMulti ? 1 : 0), saved);
+    ShowChild(static_cast<std::uint32_t>(map_type) == kTypeSavedMulti, saved);
 
     gfx::GfxDword picture{};
     const std::uint32_t type = static_cast<std::uint32_t>(map_type);

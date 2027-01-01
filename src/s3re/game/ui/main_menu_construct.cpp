@@ -142,7 +142,7 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
     CScreenGroup::AddChild(tutorial_button.Element());
     CScreenGroup::AddChild(campaign_button.Element());
     const bool showMissionCd = Flag(config.HasMissionCD()) || Flag(config.HasAmazons());
-    ShowChild(showMissionCd ? 1u : 0u, mission_cd_button.Element());
+    ShowChild(showMissionCd, mission_cd_button.Element());
     if (Flag(config.HasAmazons())) {
         CScreenGroup::AddChild(amazon_campaign_button.Element());
     }

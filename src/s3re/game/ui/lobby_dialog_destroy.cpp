@@ -49,7 +49,7 @@ BannerImage::~BannerImage() = default;
 CLobbyDialog::~CLobbyDialog() noexcept(false) {
     EmptyLists(this);
     for (ui::CScreenGroup* const page : {&status_page, &menu_page, &room_page, &chat_page, &game_page, &private_page}) {
-        ShowChild(0, page->Element());
+        ShowChild(false, page->Element());
     }
     if (leaving != 0) {
         WithSharedLock(shared, [this] {

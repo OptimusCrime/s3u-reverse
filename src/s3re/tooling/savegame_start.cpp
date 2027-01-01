@@ -56,7 +56,7 @@ namespace s3re::game {
 
 namespace {}  // namespace
 
-std::uint32_t MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, std::uint32_t redraw);
+void MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, std::uint32_t redraw);
 
 namespace {
 
@@ -90,7 +90,7 @@ void LoadSave(menus::CDrawThread* self, const std::string& path) {
 
 }  // namespace
 
-std::uint32_t MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, std::uint32_t redraw) {
+void MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, std::uint32_t redraw) {
     if (!g_handled && self->menuState == kMenuStartupMap && self->unk134 == 0) {
         g_handled = true;
         const std::string path = SaveToLoad();
@@ -102,7 +102,7 @@ std::uint32_t MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, std::ui
     tooling::DriveLanGame(self);       // --lan-host / --lan-join (lan_start.cpp)
     tooling::KeepMenusStepping(self);  // --stay-active (lan_start.cpp)
     tooling::DriveMenuScript(self);    // --menu-script (menu_script.cpp)
-    return MenuDrawThread_Update(self, redraw);
+    MenuDrawThread_Update(self, redraw);
 }
 
 }  // namespace s3re::game

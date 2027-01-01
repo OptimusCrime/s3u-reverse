@@ -95,27 +95,26 @@ void CLobbyDialog::OnGroupListCell(ui::CScreenElement*, std::uint32_t index) {
 }
 
 // A click in the list of chat rooms: enters the room, after asking for its password if it has one.
-std::uint32_t CLobbyDialog::JoinGroupAt(ui::CScreenElement*, std::uint32_t index) {
+void CLobbyDialog::JoinGroupAt(ui::CScreenElement*, std::uint32_t index) {
     if (index == kNone) {
-        return 0;
+        return;
     }
     const game::lobby::Group room = channels.ValueAt(static_cast<std::int32_t>(index));
     if ((room.settings80 & 1) != 0) {
         ShowMessage(*this, TextOf(*this, kTextRoomFull));
-        return 0;
+        return;
     }
     std::string password;
     if ((room.flags & kGroupFlagPassword) != 0) {
         const std::string question = TextOf(*this, kTextPassword);
         if (menu_thread->ShowMessageBox3(question, &password, kPasswordBox) != kAnswerYes) {
-            return 0;
+            return;
         }
     }
     const GameLock locked(shared->GetLock());
     // (the list may have changed while the password was typed)
     const game::lobby::Group now = channels.ValueAt(static_cast<std::int32_t>(index));
     shared->lobby_manager->ChangeState(LobbyState::kChat, now, password);
-    return 0;
 }
 
 // The button for a new chat room: asks for its name, description and password, and opens it in the chosen zone.
@@ -179,7 +178,7 @@ void CLobbyDialog::SetZone(std::uint32_t state) {
         return children.Contains(page);
     };
     const bool wasInChat = chatShown();
-    const auto show = [this](ui::CScreenGroup& page, bool shown) { ShowChild(shown ? 1u : 0u, page.Element()); };
+    const auto show = [this](ui::CScreenGroup& page, bool shown) { ShowChild(shown, page.Element()); };
     show(menu_page, true);
     show(status_page, state == LobbyState::kLobby);
     show(room_page, state == LobbyState::kZones);

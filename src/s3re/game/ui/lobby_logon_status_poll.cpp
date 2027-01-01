@@ -254,11 +254,10 @@ void PollStates(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
 
 // Advances the lobby log-on dialog: logs on (offering a download when the lobby has one), fetches the server list,
 // connects to the first server, and shows a message and closes the dialog on errors or when it takes too long.
-std::uint32_t CLogonStatusDialog::OnPoll(ui::CScreenElement* /*unused*/) {
+void CLogonStatusDialog::OnPoll(ui::CScreenElement* /*unused*/) {
     lobby::PatchInfos infos;
     const GameLock locked(shared->GetLock());
     PollStates(this, infos);
-    return 0;
 }
 
 S3RE_METHOD(0x0043adb0, CLogonStatusDialog::OnPoll);

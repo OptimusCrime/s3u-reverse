@@ -83,20 +83,20 @@ void SetUpDropdowns(CGameSetupDialog* dialog, containers::Vector<std::string>& i
 void SetUpTeamControls(CGameSetupDialog* dialog) {
     dialog->team_count_updown.SetValue(kInitialTeamCount);
     dialog->team_count_updown.listener = &dialog->team_count_functor;
-    dialog->team_count_updown.Element()->SetFlag1F(1);
+    dialog->team_count_updown.Element()->MakeTransparent();
     dialog->team_count_updown.SetTooltipTextId(0x90119);
     dialog->humans_updown.listener = &dialog->per_team_functor;
-    dialog->humans_updown.Element()->SetFlag1F(1);
+    dialog->humans_updown.Element()->MakeTransparent();
     dialog->humans_updown.SetTooltipTextId(0x9011a);
     dialog->computers_updown.listener = &dialog->per_team_functor;
-    dialog->computers_updown.Element()->SetFlag1F(1);
+    dialog->computers_updown.Element()->MakeTransparent();
     dialog->computers_updown.SetTooltipTextId(0x9011b);
     ui::CListView& list = dialog->team_list;
     list.AddColumn(5, 32, 0, nullptr);
     list.AddColumnWithTextId(0x900cd, 6, 76, 38, nullptr);
     list.AddColumnWithTextId(0x900ce, 6, 76, 38, nullptr);
     list.cell_listener = &dialog->team_list_functor;
-    list.Element()->SetFlag1F(1);
+    list.Element()->MakeTransparent();
     list.SetColumnTooltip(1, 0x9011c);
     list.SetColumnTooltip(2, 0x9011d);
 }
@@ -228,7 +228,7 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
     }
     AppendGameSuffix(&game_name);
     MakeMapFile(this);
-    name_edit.Element()->SetFlag1F(1);
+    name_edit.Element()->MakeTransparent();
     SetUpDropdowns(this, items);
     SetUpTeamControls(this);
     SetUpButtonsAndTexts(this);
@@ -237,8 +237,8 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
     AddChildren(this, {&title, &map_label, choose_map_button.Element(), &folder_label, &map_folder_text,
                        &map_name_label, &map_name_text, &goods_label, &players_label, &team_count_label,
                        team_count_updown.Element(), &per_team_label, humans_updown.Element()});
-    ShowChild(single_player == 0 ? 1u : 0u, &computers_label);
-    ShowChild(single_player == 0 ? 1u : 0u, computers_updown.Element());
+    ShowChild(single_player == 0, &computers_label);
+    ShowChild(single_player == 0, computers_updown.Element());
     AddChildren(this, {&team_list_label, team_list.Element(), cancel_button.Element(), ok_button.Element()});
     if (single_player == 0) {
         AddMultiplayerControls(this);

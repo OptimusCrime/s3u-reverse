@@ -251,7 +251,7 @@ S3RE_METHOD(0x004465e0, CLobbyDialog::OnIdle);
 // Keeps the lobby dialog up to date while it is open: takes what the lobby manager collected (server info, zones and
 // rooms, chat messages and players, games, info texts), reports a lobby error, and refreshes the page of the current
 // lobby state.
-std::uint32_t CLobbyDialog::OnIdle(ui::CScreenElement*) {
+void CLobbyDialog::OnIdle(ui::CScreenElement*) {
     News news;
     {
         const GameLock locked(shared->GetLock());
@@ -267,7 +267,7 @@ std::uint32_t CLobbyDialog::OnIdle(ui::CScreenElement*) {
     }
     SetZone(news.state);
     if ((ProcessStatusMessages() & 0xff) == 0) {  // the lobby was left
-        return 0;
+        return;
     }
     CloseDownloadDialog();
     switch (news.state) {
@@ -279,7 +279,6 @@ std::uint32_t CLobbyDialog::OnIdle(ui::CScreenElement*) {
     default: break;
     }
     Element()->Invalidate();
-    return 0;
 }
 
 }  // namespace s3re::game

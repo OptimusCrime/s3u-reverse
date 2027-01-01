@@ -42,9 +42,9 @@ S3RE_METHOD(0x0048d620, CGameLaunchDialog::OnChatCell);
 
 // The player typed into the chat cell of the game launch list: sends the new characters (or a backspace, or a clear) as
 // chat keys of the local player and puts the resulting chat line back into the cell.
-std::uint32_t CGameLaunchDialog::OnChatCell(ui::CScreenElement*, std::uint32_t row, std::uint32_t cell) {
+void CGameLaunchDialog::OnChatCell(ui::CScreenElement*, std::uint32_t row, std::uint32_t cell) {
     if (static_cast<std::uint8_t>(g_gameSettings->FirstSetupHasParty()) == 0) {
-        return 0;
+        return;
     }
     std::uint32_t netState = 0;
     {
@@ -52,13 +52,13 @@ std::uint32_t CGameLaunchDialog::OnChatCell(ui::CScreenElement*, std::uint32_t r
         netState = static_cast<std::uint32_t>(shared->net_state);
     }
     if (netState != kNetStateLaunch && netState != kNetStateLaunchReady) {
-        return 0;
+        return;
     }
     auto* const edit = player_list.GetCellEdit(row, cell);
     std::u16string typed = edit->GetTextW();
     std::u16string line = LocalSetup()->ChatLine();
     if (line == typed) {
-        return 0;
+        return;
     }
     if (typed == &g_setupWideText.get()[0]) {
         TypeKey(kKeyClear);
@@ -71,7 +71,6 @@ std::uint32_t CGameLaunchDialog::OnChatCell(ui::CScreenElement*, std::uint32_t r
     }
     line = LocalSetup()->ChatLine();
     edit->SetTextW(line);
-    return 0;
 }
 
 }  // namespace s3re::game

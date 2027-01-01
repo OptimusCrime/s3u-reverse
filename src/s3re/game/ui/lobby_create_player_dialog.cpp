@@ -47,7 +47,7 @@ CCreatePlayerDialog::CCreatePlayerDialog(gfx::CGraphicsData* graphicsData, menus
     for (ui::CEditControl* const edit : {&name_edit, &password_edit, &repeat_edit}) {
         edit->ascii_only = 1;
         edit->SetMaxLength(kMaxLength);
-        edit->Element()->SetFlag1F(1);
+        edit->Element()->MakeTransparent();
     }
 
     // 0x43c336: the children.

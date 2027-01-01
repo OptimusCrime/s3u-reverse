@@ -36,12 +36,12 @@ void ShowText(const CMainMenu* menu, std::uint32_t textId) {
 }
 
 // The serial number check, then the menu's command.
-std::uint32_t StartNetwork(CMainMenu* self, std::uint32_t command) {
+void StartNetwork(CMainMenu* self, std::uint32_t command) {
     const std::uint32_t serial = self->CheckSerialNumber();
     if ((serial & 0xff) == 0) {
-        return serial;
+        return;
     }
-    return self->Element()->PostCommand(command, 0);
+    self->Element()->PostCommand(command, 0);
 }
 
 bool ConfigFlag(std::uint32_t value) { return (value & 0xff) != 0; }
@@ -49,7 +49,7 @@ bool ConfigFlag(std::uint32_t value) { return (value & 0xff) != 0; }
 }  // namespace
 
 // The main menu's LAN button: opens the network game screens when the serial number is accepted.
-std::uint32_t CMainMenu::OnLanButton(ui::CScreenElement* /*sender*/) { return StartNetwork(this, kCommandLan); }
+void CMainMenu::OnLanButton(ui::CScreenElement* /*sender*/) { StartNetwork(this, kCommandLan); }
 
 // The main menu's Internet button: as the LAN button, but only when Internet play is enabled in the configuration
 // (otherwise a message).

@@ -13,9 +13,6 @@ namespace s3re::game {
 
 namespace {
 
-using Member0 = std::uint32_t (*)(void*);
-using Member1 = std::uint32_t (*)(void*, std::uint32_t a);
-
 // The fields read from the message.
 void CopyFields(DirkPlayer* setup, framework::CLMGeneric* message) {
     setup->flag54 = static_cast<std::uint8_t>(CLMPlayerdata_IsFlagSet(message));

@@ -121,7 +121,7 @@ CGameStatsDialog::CGameStatsDialog(gfx::CGraphicsData* graphicsData)
             AddPlayer(this, info, maxima);
         }
     }
-    list.Element()->SetFlag1F(1);
+    list.Element()->MakeTransparent();
     close_button.command_id = kCloseResult;
     CScreenGroup::AddChild(&title);
     CScreenGroup::AddChild(list.Element());

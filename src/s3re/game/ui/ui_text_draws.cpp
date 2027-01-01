@@ -111,7 +111,7 @@ DeviceContext ui::CScreenElement::GetClippedDC(framework::CSurface* surface, std
 
 // Draws a text label: its text in the font and colour of its type (headers and tooltips with a shadow), or in its own
 // colour.
-std::uint32_t ui::CStaticText::Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect&) {
+void ui::CStaticText::Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect&) {
     const PixelRect& rect = this->rect;
     PixelRect box{rect.left + kTextInset, rect.top, rect.right - kTextInset, rect.bottom};
     Intersect(&box, box, clip);
@@ -151,12 +151,12 @@ std::uint32_t ui::CStaticText::Draw(framework::CSurface* surface, const PixelRec
         TextColourChecked(dc, text_colour, texts::kOwnTextColor, kLineOwnColour);
     }
     DrawLabelText(dc, this, &box);
-    return static_cast<std::uint32_t>(ReleaseDC(surface, dc));
+    ReleaseDC(surface, dc);
 }
 
 // Draws a text view (a scrolling text): its rows group, then the text from the first visible line on, clipped to its
 // client area.
-std::uint32_t ui::CTextView::Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) {
+void ui::CTextView::Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) {
     ui::CScreenElement* const element = Element();
     const PixelRect box = Overlap(client, clip);
     CScreenGroup::Draw(surface, clip, b);
@@ -175,7 +175,7 @@ std::uint32_t ui::CTextView::Draw(framework::CSurface* surface, const PixelRect&
         const auto& text = this->text;
         DrawTextInside(dc, Chars(text), kWholeText, &area, format);
     }
-    return static_cast<std::uint32_t>(element->ReleaseDC(surface, dc));
+    element->ReleaseDC(surface, dc);
 }
 
 namespace {
@@ -196,7 +196,7 @@ constexpr std::uint32_t kFontListBoxSelected = 3;
 }  // namespace
 
 // Draws a list box: its children (the scroll bar), then the visible items, the selected one in its own font and colour.
-std::uint32_t ui::CListBox::Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) {
+void ui::CListBox::Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) {
     // (a list with a fixed range is drawn from its first item)
     const std::uint32_t first = fixed_range != 0 ? 0 : static_cast<std::uint32_t>(first_visible);
     ui::CScreenElement* const element = Element();
@@ -233,7 +233,7 @@ std::uint32_t ui::CListBox::Draw(framework::CSurface* surface, const PixelRect& 
             }
         }
     }
-    return static_cast<std::uint32_t>(element->ReleaseDC(surface, dc));
+    element->ReleaseDC(surface, dc);
 }
 
 namespace {
@@ -266,7 +266,7 @@ std::int32_t HalfDifference(std::int32_t a, std::int32_t b) {
 
 // Draws a text button: its image, then its caption centred on it (with a shadow for most fonts), moved while the button
 // is held down.
-std::uint32_t ui::CTextButton::Draw(framework::CSurface* surface, const PixelRect& area, const PixelRect& b) {
+void ui::CTextButton::Draw(framework::CSurface* surface, const PixelRect& area, const PixelRect& b) {
     CImageButton::Draw(surface, area, b);
     ui::CScreenElement* const element = Element();
     const DeviceContext dc = ui::gdi::GetClippedDC(element, surface, area);
@@ -289,7 +289,7 @@ std::uint32_t ui::CTextButton::Draw(framework::CSurface* surface, const PixelRec
     std::int32_t y =
         static_cast<std::int32_t>(static_cast<std::uint32_t>(HalfDifference(area.bottom - area.top, metrics.height)) +
                                   static_cast<std::uint32_t>(area.top));
-    if (static_cast<std::uint8_t>(IsPressed()) != 0 || IsChecked()) {
+    if (IsPressed() || IsChecked()) {
         x += kPressedShift;
         y += kPressedShift;
     }
@@ -299,7 +299,7 @@ std::uint32_t ui::CTextButton::Draw(framework::CSurface* surface, const PixelRec
     }
     TextColourChecked(dc, Color(style), texts::kFontIdTextColor, kLineButtonColour);
     TextOutChecked(dc, x, y, text, kLineButtonText);
-    return static_cast<std::uint32_t>(element->ReleaseDC(surface, dc));
+    element->ReleaseDC(surface, dc);
 }
 
 S3RE_METHOD(0x00415cd0, ui::CScreenElement::GetClippedDC);

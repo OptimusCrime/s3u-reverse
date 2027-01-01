@@ -49,12 +49,12 @@ CLoadGameDialog::CLoadGameDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
     list.AddColumnWithTextId(kSecondColumnText, 0, 200, 0, nullptr);
     list.SetTooltipTextId(kListTooltip);
     list.selection_listener = &select_functor;
-    list.Element()->SetFlag1F(1);
+    list.Element()->MakeTransparent();
     title.SetFontType(7);
     title.SetFormat(0x25);
     saved_games_button.click_functor = &tab_functor;
     campaigns_button.click_functor = &tab_functor;
-    saved_games_button.SetChecked(campaign_tab == 0 ? 1 : 0);
+    saved_games_button.SetChecked(campaign_tab == 0);
     campaigns_button.SetChecked(campaign_tab);
     CScreenGroup::AddChild(saved_games_button.Element());
     CScreenGroup::AddChild(campaigns_button.Element());

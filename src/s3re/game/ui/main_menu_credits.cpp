@@ -21,11 +21,11 @@ constexpr std::uint32_t kResultCredits = 0x18;   // the menu thread's "open the 
 }  // namespace
 
 // Opens the credits from the main menu, once the CD the menu thread asks for is there.
-std::uint32_t CMainMenu::OnCredits(ui::CScreenElement*) {
+void CMainMenu::OnCredits(ui::CScreenElement*) {
     if (draw_thread->PromptForCD(kCreditsCD, kCreditsPromptFlag).empty()) {
-        return 0;
+        return;
     }
-    return Element()->PostCommand(kResultCredits, 0);
+    Element()->PostCommand(kResultCredits, 0);
 }
 
 S3RE_METHOD(0x00476770, CMainMenu::OnCredits);

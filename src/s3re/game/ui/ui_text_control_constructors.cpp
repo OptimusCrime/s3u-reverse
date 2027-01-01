@@ -149,7 +149,7 @@ ui::CTextView::CTextView(const PixelRect& place, std::uint32_t flags)
     visible_lines = Minus(Minus(client.bottom, client.top), 1) / line_height;
     scroll_bar.SetRange(first_line, line_count, visible_lines);
     UpdateLayout();
-    scroll_bar.Element()->SetFlag1F(1);
+    scroll_bar.Element()->MakeTransparent();
 }
 
 // Builds a list box (selectable lines of text with a scroll bar), empty; its line height is the list box font's.
@@ -172,7 +172,7 @@ ui::CListBox::CListBox(PixelRect place, std::uint32_t flags)
     using namespace ui::gdi;  // NOLINT
     disabled = static_cast<std::uint8_t>((flags & kDisabledFlag) != 0);
     scroll_bar.scroll_functor = &scroll_callback;
-    scroll_bar.Element()->SetFlag1F(1);
+    scroll_bar.Element()->MakeTransparent();
 
     DeviceContext dc = nullptr;
     SurfaceGetDC(Dialog_Surface(), &dc);
@@ -208,11 +208,11 @@ CDropdown::CDropdown(const PixelRect& place)
       open(0),
       list_height(0) {
     only_inside = 0;
-    flag1f = 1;
-    edit.SetEnabled(0);
-    edit.Element()->SetFlag1F(1);
+    transparent = 1;
+    edit.SetEnabled(false);
+    edit.Element()->MakeTransparent();
     list.listener = &list_callback;
-    list.Element()->SetFlag1F(0);
+    list.Element()->MakeTransparent();
     arrow.click_functor = &arrow_callback;
     CScreenGroup::AddChild(edit.Element());
     CScreenGroup::AddChild(arrow.Element());

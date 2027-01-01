@@ -18,13 +18,6 @@
 
 namespace s3re::game {
 
-namespace {
-
-using Member0 = std::uint32_t (*)(std::uintptr_t);
-using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
-
-}  // namespace
-
 // The complete object also constructs the CScreen's virtual base. Everything
 // is destroyed again when the timer can't be made.
 menus::CDrawThread::CDrawThread(MessageQueue* eventQueue, framework::CDirectDraw* directDraw,

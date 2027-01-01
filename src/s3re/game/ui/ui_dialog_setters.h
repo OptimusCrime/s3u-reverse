@@ -9,6 +9,6 @@
 namespace s3re::game {
 
 std::uint32_t CDropdown_GetSelection(CDropdown* self);
-std::uint32_t CListBox_ScrollTo(ui::CListBox* self, std::uint32_t line);
+void CListBox_ScrollTo(ui::CListBox* self, std::uint32_t line);
 
 }  // namespace s3re::game

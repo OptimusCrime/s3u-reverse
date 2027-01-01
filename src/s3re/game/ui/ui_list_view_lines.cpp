@@ -30,7 +30,7 @@ void ShowLine(ui::CListView* self, std::uint32_t shown, const ListLine& line) {
 
 // Places the lines of a list view from its top line down, shows those that fit (and are not hidden), hides the rest,
 // and updates the scroll bar.
-std::uint32_t ui::CListView::LayoutLines() {
+void ui::CListView::LayoutLines() {
     PixelRect& client = this->client;
     if (headers_shown != 0) {
         client.top = Element()->rect.top + header_height + kClientInset;
@@ -83,7 +83,7 @@ std::uint32_t ui::CListView::LayoutLines() {
                                              static_cast<std::uint32_t>(more) * static_cast<std::uint32_t>(height));
     }
     fully_visible_lines = r.bottom <= bottom ? visible : visible - 1;
-    return UpdateScrollBar();
+    UpdateScrollBar();
 }
 
 // Appends a line to a list view (with a cell for every column) and lays the view out again.

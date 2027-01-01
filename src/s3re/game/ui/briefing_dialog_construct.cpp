@@ -27,7 +27,7 @@ namespace build = ui::build;
 void FillView(ui::CTextView& view, const std::string& text) {
     view.SetText(text);
     view.ScrollTo(0);
-    view.Element()->SetFlag1F(1);
+    view.Element()->MakeTransparent();
 }
 
 }  // namespace

@@ -35,9 +35,9 @@ ui::CControl::~CControl() noexcept(false) = default;
 
 // A control's periodic tick: opens the tooltip once the mouse has rested on it for 600 ms, and runs its timer functor
 // (animations, blinking cursors).
-std::uint32_t ui::CControl::OnTimer() {
+bool ui::CControl::OnTimer() {
     if (Element()->mouse_inside != 0) {
-        const auto offScreen = static_cast<std::uint8_t>(Element()->IsOffScreen());
+        const auto offScreen = Element()->IsOffScreen();
         if (offScreen == 0 && tooltip == nullptr) {
             const std::uint32_t now = Milliseconds();
             if (static_cast<std::int32_t>(now - last_move_time) >= static_cast<std::int32_t>(kTooltipDelay)) {
@@ -46,9 +46,10 @@ std::uint32_t ui::CControl::OnTimer() {
         }
     }
     if (timer_functor == nullptr) {
-        return 0;
+        return false;
     }
-    return (timer_functor->Invoke(Element()) & ~0xffu) | 1;
+    timer_functor->Invoke(Element());
+    return true;
 }
 
 S3RE_METHOD(0x00417fe0, ui::CControl::CControl);

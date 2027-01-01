@@ -29,7 +29,7 @@ constexpr std::uint32_t kCancelResult = 1;
 
 void LimitLength(ui::CEditControl& edit, std::uint32_t length) {
     edit.SetMaxLength(length);
-    edit.Element()->SetFlag1F(1);
+    edit.Element()->MakeTransparent();
 }
 
 }  // namespace

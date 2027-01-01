@@ -21,10 +21,10 @@ S3RE_METHOD(0x00487030, CGameSetupDialog::OnTeamCountChanged);
 
 // The team count of the game setup dialog changed: the per-team lists get one entry per team (new teams with the
 // default values), then the allowed game settings and the controls are refreshed.
-std::uint32_t CGameSetupDialog::OnTeamCountChanged(ui::CScreenElement*) {
+void CGameSetupDialog::OnTeamCountChanged(ui::CScreenElement*) {
     auto* dialog = this;
     if (dialog->updating != 0) {
-        return dialog->updating;
+        return;
     }
     ReadControls();
     const auto teams = static_cast<std::uint32_t>(dialog->team_count);
@@ -35,7 +35,7 @@ std::uint32_t CGameSetupDialog::OnTeamCountChanged(ui::CScreenElement*) {
         dialog->computers_per_team.Append(dialog->computers_default);
     }
     UpdateGameTypeOptions();
-    return UpdateControls();
+    UpdateControls();
 }
 
 }  // namespace s3re::game

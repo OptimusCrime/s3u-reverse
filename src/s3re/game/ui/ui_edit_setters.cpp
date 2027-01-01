@@ -15,10 +15,10 @@
 namespace s3re::game {
 
 // Sets an edit field's (wide) text, cut to its maximum length, and puts the cursor at the end.
-std::uint32_t ui::CEditControl::SetTextW(const std::u16string& text) {
+void ui::CEditControl::SetTextW(const std::u16string& text) {
     std::u16string& current = this->text;
     if (current == text) {
-        return 0;
+        return;
     }
     current = text;
     if (current.size() > max_length) {
@@ -28,7 +28,7 @@ std::uint32_t ui::CEditControl::SetTextW(const std::u16string& text) {
     first_visible = 0;
     ScrollToCursor();
     ui::CScreenElement* const element = Element();
-    return element->Invalidate();
+    element->Invalidate();
 }
 
 // Sets how many characters an edit field takes (player names, the logon dialog); a longer text keeps its last

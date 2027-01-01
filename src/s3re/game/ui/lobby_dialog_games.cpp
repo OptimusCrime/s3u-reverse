@@ -144,7 +144,7 @@ void CLobbyDialog::OnOptionBox(ui::CScreenElement* element) {
     const auto checkAll = [this](bool checked) {
         option_mask = checked ? kAllOptions : 0;
         for (auto& box : filter_buttons) {
-            box.SetChecked(checked ? 1 : 0);
+            box.SetChecked(checked);
         }
     };
     if (element == none_button.Element()) {
@@ -155,7 +155,7 @@ void CLobbyDialog::OnOptionBox(ui::CScreenElement* element) {
         for (int k = 0; k < kOptions; ++k) {
             if (element == filter_buttons[k].Element()) {
                 const std::uint32_t option = 1u << k;
-                option_mask = filter_buttons[k].IsChecked() != 0 ? option_mask | option : option_mask & ~option;
+                option_mask = filter_buttons[k].IsChecked() ? option_mask | option : option_mask & ~option;
                 break;
             }
         }

@@ -17,10 +17,10 @@ using namespace ui::list_view;  // NOLINT: Field, ElementOf, Slot, Thiscall0
 }  // namespace
 
 // Changes a text button's caption and redraws it.
-std::uint32_t ui::CTextButton::SetText(const std::string& text) {
+void ui::CTextButton::SetText(const std::string& text) {
     this->text = text;
     ui::CScreenElement* const element = Element();
-    return element->Invalidate();
+    element->Invalidate();
 }
 
 S3RE_METHOD(0x0041b810, ui::CTextButton::SetText);

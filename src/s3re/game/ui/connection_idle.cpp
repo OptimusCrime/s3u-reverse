@@ -121,7 +121,7 @@ S3RE_METHOD(0x0047e270, CConnectionDialog::OnIdle);
 // Keeps the network connection dialog up to date while it is open: reports a network error, fills the list of
 // connection types once, and refreshes the lists of running games and players and the status line from what the network
 // thread found.
-std::uint32_t CConnectionDialog::OnIdle(ui::CScreenElement*) {
+void CConnectionDialog::OnIdle(ui::CScreenElement*) {
     bool failed = false;
     NetworkError error = NetworkError::kNone;
     {
@@ -138,7 +138,6 @@ std::uint32_t CConnectionDialog::OnIdle(ui::CScreenElement*) {
     }
     FillGames(this);
     FillPlayers(this);
-    return 0;
 }
 
 }  // namespace s3re::game

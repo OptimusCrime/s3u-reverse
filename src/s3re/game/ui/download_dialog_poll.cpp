@@ -105,7 +105,7 @@ void BuildErrorMessage(CDownloadDialog* dialog, std::string* message) {
 
 // Updates the lobby's update-download dialog: shows the progress and, when the download has ended, closes the dialog
 // (on an error after showing a message for it).
-std::uint32_t CDownloadDialog::OnPoll(ui::CScreenElement*) {
+void CDownloadDialog::OnPoll(ui::CScreenElement*) {
     std::string message;
     framework::CLock lock{};
     lock.Lock(shared->GetLock());
@@ -120,18 +120,17 @@ std::uint32_t CDownloadDialog::OnPoll(ui::CScreenElement*) {
         }
     }
     lock.Unlock();
-    return 0;
 }
 
 S3RE_METHOD(0x0043d1e0, CDownloadDialog::OnPoll);
 S3RE_METHOD(0x0043d1a0, CDownloadDialog::Cancel);
 
 // Cancels the download dialog: closes the FTP transfer if it is still open and posts the cancel command to the dialog.
-std::uint32_t CDownloadDialog::Cancel(ui::CScreenElement*) {
+void CDownloadDialog::Cancel(ui::CScreenElement*) {
     if (static_cast<std::uint8_t>(thread->IsDone()) == 0) {
         thread->CloseConnection();
     }
-    return Element()->PostCommand(1u /* cancel */, 0u);
+    Element()->PostCommand(1u /* cancel */, 0u);
 }
 
 }  // namespace s3re::game

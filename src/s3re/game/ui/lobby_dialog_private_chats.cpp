@@ -96,7 +96,7 @@ void CLobbyDialog::OpenPrivateChat(std::uint32_t partner, std::uint32_t waiting)
 }
 
 // Sends the line typed in one of the private chats.
-std::uint32_t CLobbyDialog::OnPrivateChatSend(ui::CScreenElement* sender) {
+void CLobbyDialog::OnPrivateChatSend(ui::CScreenElement* sender) {
     int slot = 0;
     while (slot < kSlots && private_send_buttons[slot].Element() != sender) {
         ++slot;
@@ -112,7 +112,6 @@ std::uint32_t CLobbyDialog::OnPrivateChatSend(ui::CScreenElement* sender) {
         const game::lobby::PrivateChat chat(slot_ids[slot]);
         shared->lobby_client->SendPrivateChatMessage(&chat, &text);
     }
-    return 0;
 }
 
 // Closes up the places of the private chats that ended, and empties the view of one that was answered.

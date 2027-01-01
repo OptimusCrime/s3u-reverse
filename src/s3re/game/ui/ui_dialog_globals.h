@@ -8,6 +8,6 @@
 
 namespace s3re::game {
 
-std::uint32_t Dialog_Shutdown(ui::CScreenElement* element);
+void Dialog_Shutdown(ui::CScreenElement* element);
 
 }  // namespace s3re::game

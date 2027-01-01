@@ -16,22 +16,22 @@
 namespace s3re::game {
 
 // Sets an edit field's text from an 8-bit string (names, chat lines).
-std::uint32_t ui::CEditControl::SetText(const std::string& text) {
+void ui::CEditControl::SetText(const std::string& text) {
     const std::u16string wide = NarrowToWideString(text);
-    return SetTextW(wide);
+    SetTextW(wide);
 }
 
 // A dropdown's handler for a pick from its list: closes the list, shows the picked text and tells the dropdown's
 // listener.
-std::uint32_t CDropdown::OnListSelect(ui::CScreenElement* /*list*/, std::uint32_t index) {
+void CDropdown::OnListSelect(ui::CScreenElement* /*list*/, std::uint32_t index) {
     RemoveChild(list.Element());
     open = 0;
-    const std::uint32_t result = edit.SetText(list.GetItems().At(static_cast<std::int32_t>(index)));
+    edit.SetText(list.GetItems().At(static_cast<std::int32_t>(index)));
     ui::IndexCallback* listener = this->listener;
     if (listener == nullptr) {
-        return result;
+        return;
     }
-    return listener->Invoke(Element(), index);
+    listener->Invoke(Element(), index);
 }
 
 S3RE_METHOD(0x00418b40, ui::CEditControl::SetText);

@@ -74,8 +74,8 @@ ui::CProgressBar::CProgressBar(const PixelRect& place)
       back_colour(kBackColour),
       value(0),
       maximum(0) {
-    CScreenGroup::SetFlag1F(1);
-    text.SetFlag1F(1);
+    CScreenGroup::MakeTransparent();
+    text.MakeTransparent();
     CScreenGroup::AddChild(&text);
 }
 
@@ -129,7 +129,7 @@ ui::CListView::CListView(const PixelRect& place, std::uint32_t flags, std::uint3
         scroll_bar.Element()->SetRect(placed);
     }
     CScreenGroup::AddChild(header_group.Element());
-    scroll_bar.Element()->SetFlag1F(1);
+    scroll_bar.Element()->MakeTransparent();
     scroll_bar.scroll_functor = &scroll_callback;
     LayoutLines();
 }

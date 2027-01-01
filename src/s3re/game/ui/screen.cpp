@@ -33,9 +33,9 @@ constexpr PixelRect kWholeScreen{0, 0, kScreenWidth, kScreenHeight};
 ui::CScreen::CScreen() : CScreenGroup(kWholeScreen) {}
 
 // Queues a UI message on a screen (handled on its next update).
-std::uint32_t ui::CScreen::QueueMessage(Message message) {
+void ui::CScreen::QueueMessage(Message message) {
     messages.push_back(message);
-    return static_cast<std::uint32_t>(messages.size());
+    messages.size();
 }
 
 S3RE_METHOD(0x00417d10, ui::CScreen::CScreen);

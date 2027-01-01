@@ -53,7 +53,7 @@ void CGameSetupDialog::ReadControls() {
         humans_per_team.Append(static_cast<int>(CellValue(this, team, kColumnA)));
         computers_per_team.Append(static_cast<int>(CellValue(this, team, kColumnB)));
     }
-    const bool either = duel_button.IsChecked() != 0 || clan_button.IsChecked() != 0;
+    const bool either = duel_button.IsChecked() || clan_button.IsChecked();
     ladder = either ? 1 : 0;
     by_clan = clan_button.IsChecked();
 }

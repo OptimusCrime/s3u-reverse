@@ -81,11 +81,10 @@ void StartMission(CCampaignDialog* self, containers::Vector<int>& listA, contain
 
 // Starts the selected campaign mission when the campaign dialog's start button is pressed: checks for the mission's CD,
 // opens the mission map and sets up a new game with it.
-std::uint32_t CCampaignDialog::OnStartMission(ui::CScreenElement* /*sender*/) {
+void CCampaignDialog::OnStartMission(ui::CScreenElement* /*sender*/) {
     containers::Vector<int> listA;
     containers::Vector<int> listB;
     StartMission(this, listA, listB);
-    return 0;
 }
 
 S3RE_METHOD(0x00479a30, CCampaignDialog::OnStartMission);

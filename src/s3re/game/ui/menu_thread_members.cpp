@@ -4,7 +4,6 @@
 
 #include "game/framework/win32_timer.h"
 #include "game/logic/message_queue.h"
-#include "game/ui/ui_constant_slots.h"
 #include "game/ui/ui_dialog_globals.h"
 #include "game/sound/sound_layout.h"
 #include "system/windowing.h"
@@ -80,13 +79,6 @@ constexpr std::uint32_t kOriginLobby = 7;
 // 14..21).
 constexpr std::int32_t kFirstMission[8] = {0, 8, 16, 24, 32, 40, 48, 60};
 
-using Member0 = std::uint32_t (*)(std::uintptr_t);
-using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
-using Member2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);
-using Member5 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d,
-                                  std::uint32_t e);
-
 // The main menu (state 0).
 void ShowMainMenu(CDrawThread* self) {
     self->SetActualScreen(kStateMainMenu, NewScreen<CMainMenu>(self->graphics.get(), self));
@@ -106,7 +98,7 @@ void ShowSessionDialog(CDrawThread* self, std::uint32_t state) {
 
 // Starts the chosen game when its CD is in the drive.
 void StartGameIfCD(CDrawThread* self, std::uint32_t cd) {
-    if (static_cast<std::uint8_t>(self->IsCDPresent(cd)) != 0) {
+    if (self->IsCDPresent(cd)) {
         self->menuState = kStateStartGame;
         self->ExitMenus(1);
     }
@@ -139,84 +131,80 @@ framework::CGameDrawer* menus::CDrawThread::CreateDrawer() {
 // ---- Messages and results ----
 
 // Ends a playing video on message 0x10 (probably a mouse click); other messages go to the screen.
-std::uint32_t menus::CDrawThread::OnSkipVideoMessage(ui::Message message) {
+bool menus::CDrawThread::OnSkipVideoMessage(ui::Message message) {
     if (menuState == kStateVideo) {
-        return (OnVideoFinished() & 0xffffff00u) | 1;
+        OnVideoFinished();
+        return true;
     }
-    return CScreenElement_OnLButtonDown(Element(), message);
+    return false;
 }
 
 // (One function in the original, for both slots.)
-std::uint32_t menus::CDrawThread::OnLButtonDown(ui::Message message) { return OnSkipVideoMessage(message); }
-std::uint32_t menus::CDrawThread::OnMessage20(ui::Message message) { return OnSkipVideoMessage(message); }
+bool menus::CDrawThread::OnLButtonDown(ui::Message message) { return OnSkipVideoMessage(message); }
+bool menus::CDrawThread::OnMciNotify(ui::Message message) { return OnSkipVideoMessage(message); }
 
 // Ends a playing video on a key press (not Alt); other keys go to the screen.
-std::uint32_t menus::CDrawThread::OnKeyDown(ui::Message message) {
+bool menus::CDrawThread::OnKeyDown(ui::Message message) {
     if (message.key != kKeyMenu && menuState == kStateVideo) {
-        return (OnVideoFinished() & 0xffffff00u) | 1;
+        OnVideoFinished();
+        return true;
     }
-    return CScreenElement_OnLButtonDown(Element(), message);
+    return false;
 }
 
 // A message box closed: its buttons 1 and 2 end the thread with that result.
-std::uint32_t menus::CDrawThread::OnMessageBoxResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
-                                                     std::uint32_t) {
+bool menus::CDrawThread::OnMessageBoxResult(std::uint32_t code, std::uint32_t) {
     if (code < 1 || code > 2) {
-        return 0;
+        return false;
     }
     RequestStop(code);
-    return 1;
+    return true;
 }
 
 // A modal dialog closed: results 1, 2 and 11 end the thread with that result.
-std::uint32_t menus::CDrawThread::OnModalDialogResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
-                                                      std::uint32_t) {
+bool menus::CDrawThread::OnModalDialogResult(std::uint32_t code, std::uint32_t) {
     if (code < 1 || (code > 2 && code != kResultQuit)) {
-        return 0;
+        return false;
     }
     RequestStop(code);
-    return 1;
+    return true;
 }
 
 // The credits closed: back to the main screen.
-std::uint32_t menus::CDrawThread::OnCreditsResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
-                                                  std::uint32_t) {
+bool menus::CDrawThread::OnCreditsResult(std::uint32_t code, std::uint32_t) {
     if (code != kResultBack) {
-        return 0;
+        return false;
     }
     SetActualScreen(kStateMainMenu, nullptr);
-    return 1;
+    return true;
 }
 
 // The end-of-campaign screen closed: back to the main screen.
-std::uint32_t menus::CDrawThread::OnCampaignEndResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
-                                                      std::uint32_t) {
+bool menus::CDrawThread::OnCampaignEndResult(std::uint32_t code, std::uint32_t) {
     if (code != kResultNext) {
-        return 0;
+        return false;
     }
     SetActualScreen(kStateMainMenu, nullptr);
-    return 1;
+    return true;
 }
 
 // The load-game dialog closed: back, open a campaign, or start the chosen game.
-std::uint32_t menus::CDrawThread::OnLoadGameResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
-                                                   std::uint32_t value) {
+bool menus::CDrawThread::OnLoadGameResult(std::uint32_t code, std::uint32_t value) {
     switch (code) {
-    case kResultBack: SetActualScreen(kStateMainMenu, nullptr); return 1;
+    case kResultBack: SetActualScreen(kStateMainMenu, nullptr); return true;
     case kResultLoad:
         unk144 = static_cast<std::int32_t>(value);
         SetActualScreen(kStateCampaign, nullptr);
-        return 1;
+        return true;
     case kResultStartMission:
         StartGameIfCD(this, static_cast<std::uint32_t>(g_installedCd & g_installedCdCopy4));
-        return 1;
-    default: return 0;
+        return true;
+    default: return false;
     }
 }
 
 // The race chosen for a campaign (or back to the main screen).
-std::uint32_t menus::CDrawThread::OnCampaignSelectResult(std::uint32_t, std::uint32_t, std::uint32_t,
-                                                         std::uint32_t code, std::uint32_t) {
+bool menus::CDrawThread::OnCampaignSelectResult(std::uint32_t code, std::uint32_t) {
     unk144 = -1;
     if (code == kResultBack) {
         unk144 = -1;
@@ -224,99 +212,93 @@ std::uint32_t menus::CDrawThread::OnCampaignSelectResult(std::uint32_t, std::uin
     } else if (code >= kResultFirstRace && code < kResultFirstRace + 8) {
         unk144 = kFirstMission[code - kResultFirstRace];
     } else {
-        return 0;
+        return false;
     }
     if (static_cast<std::uint32_t>(unk144) != kNoMission) {
         SetActualScreen(kStateCampaign, nullptr);
     }
-    return 1;
+    return true;
 }
 
 // The campaign screen closed: the main menu, or start the mission.
-std::uint32_t menus::CDrawThread::OnCampaignResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
-                                                   std::uint32_t) {
+bool menus::CDrawThread::OnCampaignResult(std::uint32_t code, std::uint32_t) {
     if (code == kResultBack) {
         ShowMainMenu(this);
-        return 1;
+        return true;
     }
     if (code == kResultNext) {
         StartGameIfCD(this, static_cast<std::uint32_t>(g_installedCd));
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 // The mission briefing closed: the main menu (settings reset), or start the mission.
-std::uint32_t menus::CDrawThread::OnBriefingResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
-                                                   std::uint32_t) {
+bool menus::CDrawThread::OnBriefingResult(std::uint32_t code, std::uint32_t) {
     if (code == kResultBack) {
         g_gameSettings.get().Reset();
         ShowMainMenu(this);
-        return 1;
+        return true;
     }
     if (code == kResultNext) {
         StartGameIfCD(this, static_cast<std::uint32_t>(g_installedCd));
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 namespace {
 
 // OnConnectionResult / OnLobbyResult.
-std::uint32_t OnSessionChosen(CDrawThread* self, std::uint32_t code, std::uint32_t origin) {
+bool OnSessionChosen(CDrawThread* self, std::uint32_t code, std::uint32_t origin) {
     switch (code) {
-    case kResultBack: ShowMainMenu(self); return 1;
+    case kResultBack: ShowMainMenu(self); return true;
     case kResultSetup:
         self->lobby_origin = origin;
         ShowSetupDialog<CGameSetupDialog>(self, kStateGameSetup, 0);
-        return 1;
+        return true;
     case kResultLaunch:
         self->lobby_origin = origin;
         ShowSetupDialog<CGameLaunchDialog>(self, kStateGameLaunch, 0);
-        return 1;
-    default: return 0;
+        return true;
+    default: return false;
     }
 }
 
 }  // namespace
 
 // The connection dialog closed: the main menu, a new game's setup or the launch screen of a joined game.
-std::uint32_t menus::CDrawThread::OnConnectionResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
-                                                     std::uint32_t) {
+bool menus::CDrawThread::OnConnectionResult(std::uint32_t code, std::uint32_t) {
     return OnSessionChosen(this, code, kOriginConnection);
 }
 
 // The lobby closed: the same choices as the connection dialog.
-std::uint32_t menus::CDrawThread::OnLobbyResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
-                                                std::uint32_t) {
+bool menus::CDrawThread::OnLobbyResult(std::uint32_t code, std::uint32_t) {
     return OnSessionChosen(this, code, kOriginLobby);
 }
 
 // The lobby logon closed: the main menu, the lobby, or quit.
-std::uint32_t menus::CDrawThread::OnLogonResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
-                                                std::uint32_t) {
+bool menus::CDrawThread::OnLogonResult(std::uint32_t code, std::uint32_t) {
     switch (code) {
-    case kResultBack: ShowMainMenu(this); return 1;
-    case kResultNext: ShowSessionDialog<CLobbyDialog>(this, kStateLobby); return 1;
+    case kResultBack: ShowMainMenu(this); return true;
+    case kResultNext: ShowSessionDialog<CLobbyDialog>(this, kStateLobby); return true;
     case kResultQuit:
         menuState = kStateQuit;
         ExitMenus(2);
-        return 1;
-    default: return 0;
+        return true;
+    default: return false;
     }
 }
 
 // The game setup closed: the launch screen, or back to where the setup was opened from.
-std::uint32_t menus::CDrawThread::OnGameSetupResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
-                                                    std::uint32_t) {
+bool menus::CDrawThread::OnGameSetupResult(std::uint32_t code, std::uint32_t) {
     if (code == kResultNext) {
         const std::uint32_t single = (g_gameSettings->IsMultiplayer() & 0xff) == 0 ? 1 : 0;
         SetActualScreen(kStateGameLaunch, std::make_unique<CGameLaunchDialog>(graphics.get(), this, shared, single));
-        return 1;
+        return true;
     }
     if (code != kResultBack) {
-        return 0;
+        return false;
     }
     if (lobby_origin == kOriginNone) {
         ShowMainMenu(this);
@@ -325,7 +307,7 @@ std::uint32_t menus::CDrawThread::OnGameSetupResult(std::uint32_t, std::uint32_t
     } else {
         ShowSessionDialog<CLobbyDialog>(this, kStateLobby);
     }
-    return 1;
+    return true;
 }
 
 // ---- Events, modal dialogs, message boxes ----
@@ -392,7 +374,7 @@ std::uint32_t menus::CDrawThread::ShowMessageBox(const std::string& a, std::uint
 }
 
 // Whether the CD with the given value is in a drive.
-std::uint32_t menus::CDrawThread::IsCDPresent(std::uint32_t value) { return g_config.get().FindCDByValue(value); }
+bool menus::CDrawThread::IsCDPresent(std::uint32_t value) { return g_config.get().FindCDByValue(value); }
 
 namespace {
 
@@ -401,7 +383,7 @@ menus::CDrawer* MenuDrawer(CDrawThread* self) { return dynamic_cast<menus::CDraw
 }  // namespace
 
 // After an intro video: stops it, sets up the dialogs again and shows the screen the video was started from.
-std::uint32_t menus::CDrawThread::OnVideoFinished() {
+void menus::CDrawThread::OnVideoFinished() {
     MenuDrawer(this)->StopVideo();
     framework::CSurface* const surface = static_cast<menus::CDrawer*>(drawer.get())->GetBackSurface();
     InitDialogs(surface, graphics.get());
@@ -410,11 +392,11 @@ std::uint32_t menus::CDrawThread::OnVideoFinished() {
         dialog = NewScreen<CNationSelectDialog>(graphics.get(), this, 2u);
     }
     SetActualScreen(unk108, std::move(dialog));
-    return Element()->Invalidate();
+    Element()->Invalidate();
 }
 
 // Sets the menus' mouse cursor.
-std::uint32_t menus::CDrawThread::SetCursor(std::uint32_t cursor) { return MenuDrawer(this)->SetCursor(cursor); }
+void menus::CDrawThread::SetCursor(std::uint32_t cursor) { MenuDrawer(this)->SetCursor(cursor); }
 
 // ---- Menus::priv::CDrawer ----
 
@@ -438,13 +420,13 @@ CDrawer::CDrawer(const framework::CDirectDraw* other, gfx::CGraphicsData* menuGr
 }
 
 // Draws a screen element into the back surface and copies it to the primary surface.
-std::uint32_t menus::CDrawer::DrawAndFlip(s3re::game::ui::CScreenElement* element) {
+void menus::CDrawer::DrawAndFlip(s3re::game::ui::CScreenElement* element) {
     CDrawer* const drawer = this;
     PixelRect clip{0, 0, drawer->width, drawer->height};
     PixelRect source{0, 0, drawer->width, drawer->height};
     element->DrawClipped(drawer->back, clip);
     framework::CSurface* const primary = drawer->primary;
-    return primary->DDBltFast(0, 0, drawer->back, &source, 0);
+    primary->DDBltFast(0, 0, drawer->back, &source, 0);
 }
 
 std::uint32_t CDrawer::SetConfiguredDisplayMode() {
@@ -462,7 +444,8 @@ void CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
 
 std::uint32_t CDrawer::RestoreSurfaces() {
     framework::CGameDrawer::RestoreSurfaces();
-    return SetCursor(cursor);
+    SetCursor(cursor);
+    return 0;
 }
 
 S3RE_METHOD(0x00493750, menus::CDrawThread::OnExit);

@@ -52,11 +52,11 @@ constexpr std::uint32_t kRed565 = 0xf800, kGreen565 = 0x7e0, kBlue565 = 0x1f;
 
 // A COM method of the IDirectDrawSurface (`slot` is the byte offset).
 // The colour-fill blit both FillBackgrounds end with.
-std::uint32_t ColourFill(framework::CSurface* surface, const PixelRect* area, std::uint32_t colour) {
+void ColourFill(framework::CSurface* surface, const PixelRect* area, std::uint32_t colour) {
     BltFx fx;
     fx.size = sizeof(BltFx);
     fx.fill_colour = colour;
-    return surface->DDBlt(area, nullptr, nullptr, kBltColourFill, &fx);
+    surface->DDBlt(area, nullptr, nullptr, kBltColourFill, &fx);
 }
 
 // An RGB colour (red in the low byte) as a 16-bit pixel. 0x423368..0x4233fc
@@ -71,40 +71,39 @@ std::uint32_t PackColour(std::uint32_t rgb, bool rgb565) {
 }  // namespace
 
 // Draws a static image control: blits its surface to the screen surface at the control's position.
-std::uint32_t ui::CStaticSurface::Draw(framework::CSurface* surface, const PixelRect& /*rectA*/,
-                                       const PixelRect& /*rectB*/) {
-    return surface->DDBltFast(rect.left, rect.top, this->surface.get(), nullptr, 0);
+void ui::CStaticSurface::Draw(framework::CSurface* surface, const PixelRect& /*rectA*/, const PixelRect& /*rectB*/) {
+    surface->DDBltFast(rect.left, rect.top, this->surface.get(), nullptr, 0);
 }
 
 // Fills a text view's background in its colour (nothing for a transparent one), after its children's group.
-std::uint32_t ui::CTextView::FillBackground(framework::CSurface* surface, const PixelRect& rect) {
-    if (Element()->flag1f != 0) {
-        return Element()->flag1f;
+void ui::CTextView::FillBackground(framework::CSurface* surface, const PixelRect& rect) {
+    if (Element()->transparent != 0) {
+        return;
     }
     PixelRect area;
     Intersect(&area, rect, client);
     CScreenGroup::FillBackground(surface, rect);
-    return ColourFill(surface, &area, background_colour);
+    ColourFill(surface, &area, background_colour);
 }
 
 // Fills a list box's background in its colour; a transparent list box is filled anyway when it is a dropdown's list.
-std::uint32_t ui::CListBox::FillBackground(framework::CSurface* surface, const PixelRect& rect) {
+void ui::CListBox::FillBackground(framework::CSurface* surface, const PixelRect& rect) {
     const ui::CScreenElement* const element = Element();
     bool inDropdown = false;
     if (element->parent != nullptr) {
         inDropdown = typeid(*element->parent) == typeid(CDropdown);
     }
-    if (!inDropdown && element->flag1f != 0) {
-        return 0;
+    if (!inDropdown && element->transparent != 0) {
+        return;
     }
     PixelRect area;
     Intersect(&area, rect, text_rect);
     CScreenGroup::FillBackground(surface, rect);
-    return ColourFill(surface, &area, background_colour);
+    ColourFill(surface, &area, background_colour);
 }
 
 // Draws a progress bar: the background, the filled part for the current value, then its children.
-std::uint32_t ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) {
+void ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) {
     PixelRect box = Element()->rect;
     ScreenPixelFormat format;
     Dialog_PixelFormat(&format);
@@ -139,7 +138,7 @@ std::uint32_t ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRe
         fx.fill_colour = bar;
         surface->DDBlt(&box, nullptr, nullptr, kBltColourFill, &fx);
     }
-    return CScreenGroup::Draw(surface, clip, b);
+    CScreenGroup::Draw(surface, clip, b);
 }
 
 // Opens a control's tooltip: a text box below the mouse, sized to the text and kept on the screen, added to the root

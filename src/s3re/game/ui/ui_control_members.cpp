@@ -2,7 +2,6 @@
 // Layouts in re/ui_classes.md.
 
 #include "game/ui/screen_element.h"
-#include "game/ui/ui_constant_slots.h"
 #include "game/strings.h"
 #include "game/framework/surface_access.h"
 #include "game/ui/controls_layout.h"
@@ -35,8 +34,6 @@ namespace {
 // member's `this` points (the field offsets in the comments are from it;
 // the ones other files need are in game/ui/ui_control_fields.h).
 
-using Thiscall0 = std::uint32_t (*)(std::uintptr_t);
-
 using Message = ui::Message;
 
 constexpr std::uint32_t kScrollArrowHeight = 12;  // the scroll bar's arrow buttons
@@ -51,24 +48,21 @@ using ddraw::BltFx;
 constexpr std::uint32_t kBltColourFill = 0x400;  // DDBLT_COLORFILL
 
 // SetRect on a member control's element.
-std::uint32_t PlaceMember(ui::CScreenElement* element, std::int32_t left, std::int32_t top, std::int32_t right,
-                          std::int32_t bottom) {
+void PlaceMember(ui::CScreenElement* element, std::int32_t left, std::int32_t top, std::int32_t right,
+                 std::int32_t bottom) {
     const PixelRect rect{left, top, right, bottom};
-    return element->SetRect(rect);
+    element->SetRect(rect);
 }
 
 }  // namespace
 
 // Draws a control (its element part's DrawRect).
-std::uint32_t ui::CControl::Draw(framework::CSurface* surface, const PixelRect& a, const PixelRect& b) {
-    return Element()->CScreenElement::Draw(surface, a, b);
+void ui::CControl::Draw(framework::CSurface* surface, const PixelRect& a, const PixelRect& b) {
+    Element()->CScreenElement::Draw(surface, a, b);
 }
 
 // Enables or disables a control (buttons, edit fields).
-std::uint32_t ui::CControl::SetEnabled(std::uint32_t enabled) {
-    disabled = static_cast<std::uint8_t>(enabled) == 0 ? 1 : 0;
-    return disabled;
-}
+void ui::CControl::SetEnabled(bool enabled) { disabled = enabled ? 0 : 1; }
 
 // Sets the text id of a control's tooltip (0: none).
 void ui::CControl::SetTooltipTextId(std::uint32_t textId) {
@@ -76,26 +70,24 @@ void ui::CControl::SetTooltipTextId(std::uint32_t textId) {
         tooltip_text.clear();
         return;
     }
-    // GraphicsData takes no arguments (`mov eax, [g]; ret`); the original
-    // pushes TextAddress's two arguments before calling it.
     auto* graphics = Dialog_GraphicsData();
     const char* const text = (graphics)->TextAddress(textId, 0xFFFFFFFFu);
     tooltip_text = OrEmpty(text);
 }
 
 // Whether a screen has UI messages waiting.
-std::uint32_t ui::CScreen::HasQueuedMessages() const { return messages.empty() ? 0 : 1; }
+bool ui::CScreen::HasQueuedMessages() const { return !messages.empty(); }
 
 // Left click on an edit field: a disabled one ignores it, an enabled one handles it as a control (focus, tooltip).
-std::uint32_t ui::CEditControl::OnLButtonDown(Message message) {
+bool ui::CEditControl::OnLButtonDown(Message message) {
     if (disabled != 0) {
-        return CScreenElement_OnLButtonDown(Element(), message);
+        return false;
     }
     return CControl::OnLButtonDown(message);
 }
 
 // Moves a vertical scroll bar: its group moves, and the track between the arrow buttons follows.
-std::uint32_t CVScrollBar::OnMoved(const PixelRect& rect, PixelPoint delta) {
+void CVScrollBar::OnMoved(const PixelRect& rect, PixelPoint delta) {
     CScreenGroup::OnMoved(rect, delta);
     PixelRect& track = this->track;
     const PixelRect moved = rect;
@@ -103,14 +95,12 @@ std::uint32_t CVScrollBar::OnMoved(const PixelRect& rect, PixelPoint delta) {
     track.top = moved.top + kScrollArrowHeight;
     track.right = moved.right;
     track.bottom = moved.bottom - kScrollArrowHeight;
-    return static_cast<std::uint32_t>(track.top);
 }
 
 // Sets a dropdown's "transparent" flag (its group), keeping its edit field opaque.
-std::uint32_t CDropdown::SetFlag1F(std::uint32_t flag) {
-    const std::uint32_t result = CScreenGroup::SetFlag1F(flag);
-    Element()->flag1f = 0;
-    return result;
+void CDropdown::MakeTransparent() {
+    CScreenGroup::MakeTransparent();
+    Element()->transparent = 0;
 }
 
 // The height of a list view's header row (0 when hidden).
@@ -139,7 +129,7 @@ ui::CStaticColorIndexedFrame::CStaticColorIndexedFrame(const PixelRect& place, s
     : CStaticControl(place), file(gfxFile), frame(gfxFrame), colour(palette) {}
 
 // A vertical scroll bar was resized: places its arrow buttons at the ends and the track between them.
-std::uint32_t CVScrollBar::OnResized(const PixelRect& rect) {
+void CVScrollBar::OnResized(const PixelRect& rect) {
     const std::int32_t arrow = static_cast<std::int32_t>(kScrollArrowHeight);
     PlaceMember(buttons[0].button.Element(), rect.left, rect.top, rect.right, rect.top + arrow);
     PlaceMember(buttons[1].button.Element(), rect.left, rect.bottom - arrow, rect.right, rect.bottom);
@@ -149,24 +139,23 @@ std::uint32_t CVScrollBar::OnResized(const PixelRect& rect) {
     track.top = now.top + arrow;
     track.right = now.right;
     track.bottom = now.bottom - arrow;
-    return static_cast<std::uint32_t>(track.top);
 }
 
 // A dropdown was resized: places its edit field, its button and its (closed) drop list.
-std::uint32_t CDropdown::OnResized(const PixelRect& rect) {
+void CDropdown::OnResized(const PixelRect& rect) {
     PlaceMember(edit.Element(), rect.left, rect.top, rect.right - kDropFieldGap, rect.bottom);
     PlaceMember(arrow.Element(), rect.right - kDropButtonWidth, rect.top, rect.right, rect.bottom);
-    return PlaceMember(list.Element(), rect.left - kDropListOverhang, rect.bottom + kDropListTop,
-                       rect.right - kDropListRightInset, rect.bottom + kDropListBottom);
+    PlaceMember(list.Element(), rect.left - kDropListOverhang, rect.bottom + kDropListTop,
+                rect.right - kDropListRightInset, rect.bottom + kDropListBottom);
 }
 
 // An up-down control was resized: its number field on the left, the up and down buttons stacked on the right.
-std::uint32_t CUpDown::OnResized(const PixelRect& rect) {
+void CUpDown::OnResized(const PixelRect& rect) {
     PlaceMember(&text, rect.left, rect.top, rect.right - kDropButtonWidth, rect.bottom);
     const std::int32_t upMiddle = (rect.top + rect.bottom) / 2;
     PlaceMember(up.Element(), rect.right - kDropButtonWidth, rect.top, rect.right, upMiddle);
     const std::int32_t downMiddle = (rect.top + rect.bottom) / 2;
-    return PlaceMember(down.Element(), rect.right - kDropButtonWidth, downMiddle, rect.right, rect.bottom);
+    PlaceMember(down.Element(), rect.right - kDropButtonWidth, downMiddle, rect.right, rect.bottom);
 }
 
 // Releases the text; ~CControl follows.
@@ -174,7 +163,7 @@ std::uint32_t CUpDown::OnResized(const PixelRect& rect) {
 ui::CEditControl::~CEditControl() noexcept(false) = default;
 
 // Draws a list view: its frame, header, border and the visible rows (clipped to the client area).
-std::uint32_t ui::CListView::Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) {
+void ui::CListView::Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) {
     Element()->CScreenElement::Draw(surface, clip, b);
     if (headers_shown != 0) {
         header_group.Element()->DrawClipped(surface, clip);
@@ -182,21 +171,21 @@ std::uint32_t ui::CListView::Draw(framework::CSurface* surface, const PixelRect&
     if (scroll_bar_shown != 0) {
         scroll_bar.Element()->DrawClipped(surface, Overlap(scroll_bar.Element()->rect, clip));
     }
-    return CScreenGroup::Draw(surface, Overlap(client, clip), b);
+    CScreenGroup::Draw(surface, Overlap(client, clip), b);
 }
 
 // Fills a list view's background: the rows group's, then the client area in the list's colour (nothing for a
 // transparent list).
-std::uint32_t ui::CListView::FillBackground(framework::CSurface* surface, const PixelRect& rect) {
-    if (Element()->flag1f != 0) {
-        return 0;
+void ui::CListView::FillBackground(framework::CSurface* surface, const PixelRect& rect) {
+    if (Element()->transparent != 0) {
+        return;
     }
     const PixelRect area = Overlap(client, rect);
     CScreenGroup::FillBackground(surface, rect);
     BltFx fx;
     fx.size = sizeof(BltFx);
     fx.fill_colour = background_colour;
-    return surface->DDBlt(&area, nullptr, nullptr, kBltColourFill, &fx);
+    surface->DDBlt(&area, nullptr, nullptr, kBltColourFill, &fx);
 }
 
 // Moves 16-bit characters inside a wide-character buffer (the edit field's text when inserting or deleting).
@@ -219,7 +208,7 @@ S3RE_METHOD(0x00418330, ui::CControl::SetTooltipTextId);
 S3RE_METHOD(0x00417f50, ui::CScreen::HasQueuedMessages);
 S3RE_METHOD(0x00419b30, ui::CEditControl::OnLButtonDown);
 S3RE_METHOD(0x0041e9e0, CVScrollBar::OnMoved);
-S3RE_METHOD(0x00422490, CDropdown::SetFlag1F);
+S3RE_METHOD(0x00422490, CDropdown::MakeTransparent);
 S3RE_METHOD(0x00424590, ui::CListView::GetHeaderHeight);
 S3RE_METHOD(0x00427650, ListColumn::SetPosition);
 S3RE_METHOD(0x0041d7a0, ui::CStaticImage::CStaticImage);

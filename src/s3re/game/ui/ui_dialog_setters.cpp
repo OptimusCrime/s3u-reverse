@@ -29,15 +29,13 @@ namespace {
 constexpr std::int32_t kPostMessageLine = 434;         // dialog.cpp line of the "connected to a screen" assert
 constexpr std::uint32_t kNoTextVariant = 0xffffffffu;  // TextAddress's second argument
 
-using Thiscall1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
-
 using Message = ui::Message;
 }  // namespace
 
 // ---- Getters ----
 
 // Whether a toggle button is checked.
-std::uint8_t CButton::IsChecked() { return checked; }
+bool CButton::IsChecked() { return checked; }
 
 // The off-screen surface a CStaticSurface element shows.
 framework::CSurface* ui::CStaticSurface::GetSurface() { return surface.get(); }
@@ -81,7 +79,7 @@ s3re::game::CButton* ui::CDialog::SetDefaultButton(s3re::game::CButton* button) 
 void ui::CDialog::SetCancelButton(s3re::game::CButton* button) { cancel_button = button; }
 
 // Highlights a static text (a list view's selected line) or not.
-void ui::CStaticText::SetHighlight(std::uint32_t highlight) {
+void ui::CStaticText::SetHighlight(bool highlight) {
     unk38 = static_cast<std::uint8_t>(highlight);
     Invalidate();
 }
@@ -115,13 +113,12 @@ void ui::CStaticColorIndexedFrame::SetFrame(std::uint32_t file, std::uint32_t fr
 }
 
 // Sets an image button's GFX file and its normal, pressed and hover frames.
-std::uint32_t ui::CImageButton::SetImages(std::uint32_t file, std::uint32_t normal, std::uint32_t pressed,
-                                          std::uint32_t hover) {
+void ui::CImageButton::SetImages(std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover) {
     this->file = file;
     this->normal = normal;
     this->pressed = pressed;
     this->hover = hover;
-    return Element()->Invalidate();
+    Element()->Invalidate();
 }
 
 // Sets a text button's text style.
@@ -131,9 +128,9 @@ void ui::CTextButton::SetStyle(std::uint32_t style) {
 }
 
 // Redraws an edit field when it gains or loses the focus (the cursor).
-std::uint32_t ui::CEditControl::OnFocusChanged(std::uint32_t /*focused*/) {
-    const std::uint32_t result = Element()->Invalidate();
-    return (result & 0xffffff00u) | 1;  // mov al, 1 over Invalidate's EAX
+void ui::CEditControl::OnFocusChanged(bool /*focused*/) {
+    Element()->Invalidate();
+    return;  // mov al, 1 over Invalidate's EAX
 }
 
 // ---- Wrappers ----
@@ -153,22 +150,22 @@ void ui::CTextView::SetMaxLines(std::uint32_t maxLines) {
 }
 
 // Empties a text view (chat and message windows).
-std::uint32_t ui::CTextView::Clear() {
+void ui::CTextView::Clear() {
     text.clear();
     first_line = 0;
-    return Reflow();
+    Reflow();
 }
 
 // Scrolls a text view so that `line` is its first visible line.
-std::uint32_t ui::CTextView::ScrollTo(std::uint32_t line) {
+void ui::CTextView::ScrollTo(std::uint32_t line) {
     scroll_bar.SetPosition(static_cast<std::int32_t>(line));
-    return Element()->Invalidate();
+    Element()->Invalidate();
 }
 
 // Scrolls a list view so that `line` is its top line.
-std::uint32_t ui::CListView::ScrollTo(std::uint32_t line) {
+void ui::CListView::ScrollTo(std::uint32_t line) {
     scroll_bar.SetPosition(static_cast<std::int32_t>(line));
-    return Element()->Invalidate();
+    Element()->Invalidate();
 }
 
 // Sets a static text to one of the game's texts (by text id).
@@ -180,9 +177,9 @@ void ui::CStaticText::SetTextId(std::uint32_t textId) {
 }
 
 // Enables or disables a dropdown together with its drop list.
-std::uint32_t CDropdown::SetEnabled(std::uint32_t enabled) {
+void CDropdown::SetEnabled(bool enabled) {
     ui::CControl::SetEnabled(enabled);
-    return list.SetEnabled(enabled);
+    list.SetEnabled(enabled);
 }
 
 // Tells an edit field's listener that a typed character was refused (probably to beep).
@@ -195,10 +192,9 @@ void ui::CEditControl::NotifyRejectedChar() {
 }
 
 // The instances of CFunctor2 share this code; one stands for all.
-using ScrollFunctor = ui::CFunctor2<ui::CScreenElement*, std::int32_t, ui::CListView>;
 
 // Recomputes a list view's scroll bar after it was resized.
-std::uint32_t ui::CListView::OnResized(const PixelRect& /*rect*/) { return UpdateScrollBar(); }
+void ui::CListView::OnResized(const PixelRect& /*rect*/) { UpdateScrollBar(); }
 
 void RemoveLines(ui::CListView* self) {
     for (auto line = static_cast<std::int32_t>(self->lines.size() - 1); line >= 0; --line) {
@@ -209,12 +205,12 @@ void RemoveLines(ui::CListView* self) {
 }
 
 // Removes every column and line of a list view.
-std::uint32_t ui::CListView::Clear() {
+void ui::CListView::Clear() {
     for (auto column = static_cast<std::int32_t>(columns.size() - 1); column >= 0; --column) {
         RemoveColumn(static_cast<std::uint32_t>(column));
     }
     RemoveLines(this);
-    return LayoutLines();
+    LayoutLines();
 }
 
 // Removes every line of a list view (keeps the columns).
@@ -230,9 +226,9 @@ ui::CScreenElement* ui::CListView::GetCell(std::uint32_t line, std::uint32_t col
 }
 
 // Scrolls a list box to a line.
-std::uint32_t CListBox_ScrollTo(ui::CListBox* self, std::uint32_t line) {
+void CListBox_ScrollTo(ui::CListBox* self, std::uint32_t line) {
     self->scroll_bar.SetPosition(static_cast<std::int32_t>(line));
-    return self->Element()->Invalidate();
+    self->Element()->Invalidate();
 }
 
 // Gets a GDI device context for a DirectDraw surface (text drawing).
@@ -250,13 +246,13 @@ std::int32_t ui::CScreenElement::ReleaseDC(framework::CSurface* surface, ddraw::
 }
 
 // Passes a message up to the element's container (to the screen's queue).
-std::uint32_t ui::CScreenElement::QueueMessage(Message message) {
+void ui::CScreenElement::QueueMessage(Message message) {
     const auto* const parent = this->parent;
     if (parent == nullptr) {
         Win32_ThrowAssertmentFailed(texts::kNotConnectedToScreen, texts::kDialogFile, kPostMessageLine);
-        return 0;  // (not reached: it throws)
+        return;  // (not reached: it throws)
     }
-    return parent->Element()->QueueMessage(message);
+    parent->Element()->QueueMessage(message);
 }
 
 S3RE_METHOD(0x00417f90, ui::CScreen::GetScreen);

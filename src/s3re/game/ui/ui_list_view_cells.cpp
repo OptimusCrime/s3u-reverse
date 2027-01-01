@@ -53,7 +53,7 @@ void ui::CListView::SetColumnTooltip(std::uint32_t column, std::uint32_t textId)
 }
 
 // Shows the list view's scroll bar only when not all lines fit, and sizes the client area to match.
-std::uint32_t ui::CListView::UpdateScrollBar() {
+void ui::CListView::UpdateScrollBar() {
     const std::int32_t elementTop = Element()->rect.top;
     scroll_bar.SetRange(top_line, static_cast<std::int32_t>(lines.size()), fully_visible_lines);
     std::int32_t y = elementTop;
@@ -81,7 +81,7 @@ std::uint32_t ui::CListView::UpdateScrollBar() {
         scroll_bar.Element()->SetRect(bar);
         scroll_bar_shown = 1;
     }
-    return ShowChild(scroll_bar_shown, scroll_bar.Element());
+    ShowChild(scroll_bar_shown, scroll_bar.Element());
 }
 
 // Places the column headers of a list view left to right.
