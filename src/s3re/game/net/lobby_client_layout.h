@@ -424,6 +424,11 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
                      std::uint32_t a10);
 
     void SetIndexServers(const SocketAddressVector& addresses);
+
+protected:
+    // Without a socket and without the thread that serves it: for the tests, which hand in the messages themselves.
+    struct Offline {};
+    explicit LobbySession(Offline);
 };
 inline LobbySession* CLMMessageHandler::Session() { return static_cast<LobbySession*>(this); }
 inline constexpr std::uint32_t kSessionHandlerAt = 0x48;
