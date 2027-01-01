@@ -6,7 +6,9 @@
 #   ... wsl_checks.sh GROUP menus [SCRIPT,SCRIPT...]        ... wsl_checks.sh GROUP multiplayer [options]
 #   ... wsl_checks.sh GROUP screens [SET...]                (a GROUP: any name; a copy of the program and a log of its own)
 # Logs: build/wsl-GROUP.txt. The texts in the pictures are a Swedish PC's (docs/portable_plan.md, "Language").
-# (mp: the relay needs a Go server, which is built on Windows; three players through it are checked there.)
+# Three players through the relay: build the server for Linux first, on Windows: python tools/s3lobby.py, then
+#   ... wsl_checks.sh relay3 multiplayer --players 3 --relay
+# (build takes 10 compilers at once, or as many as S3RE_JOBS says: wsl -d Ubuntu -u dev -- env S3RE_JOBS=4 bash ...)
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 name=$(basename "$root")
 export S3RE_COPY=$HOME/s3re-$name
