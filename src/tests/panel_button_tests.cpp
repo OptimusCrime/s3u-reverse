@@ -306,6 +306,70 @@ TEST_F(PanelButtons, ButtonsThatLeadToOtherMenus) {
     g_panelInputGoods[1] = 0;
 }
 
+// --- the goods
+
+class GoodsButtons : public PanelButtons {
+protected:
+    void OpenPage(std::int32_t page) {
+        Open(kMenuStatistics);
+        world->ui_2d290[0] = page;
+    }
+    std::vector<std::int32_t> Shares() const { return {world->ui_2d2a4 + 2, world->ui_2d2a4 + 9}; }
+};
+
+TEST_F(GoodsButtons, ToolsAreOrderedAndShared) {
+    OpenPage(2);
+    // rows of six from 28, the weapons after a gap from 76; a slider of 17 steps
+    EXPECT_EQ(
+        (Bytes{0x21, Byte(CommandId::ChangeGoodsPriority), 12, 0, Value(Good::Shovel), 1, kPlayer, 0, kArea, 0, 0, 0}),
+        Sent(14, 34));
+    EXPECT_EQ(
+        (Bytes{0x21, Byte(CommandId::ChangeGoodsPriority), 12, 0, Value(Good::Shovel), 0, kPlayer, 0, kArea, 0, 0, 0}),
+        Sent(17, 39));
+    EXPECT_EQ(
+        (Bytes{0x21, Byte(CommandId::SetGoodsSetting), 12, 0, Value(Good::Spear), 16, kPlayer, 0, kArea, 0, 0, 0}),
+        Sent(36, 89));
+    EXPECT_EQ(Bytes{}, Sent(36, 88));
+    thread.area_in_view = 0;
+    EXPECT_EQ(Bytes{}, Sent(14, 34));
+}
+
+TEST_F(GoodsButtons, WhoGetsAGoodDependsOnTheRace) {
+    OpenPage(3);
+    Press(2, 37);  // iron: after the two smiths and the barracks each race's own workshop
+    EXPECT_EQ((std::vector<std::int32_t>{2, 7, 8, 9, 11, 0, 0}), Shares());
+    EXPECT_EQ((Bytes{0x21, Byte(CommandId::SetAreaCondition), 12, 0, 11, 3, kPlayer, 0, kArea, 0, 0, 0}),
+              Sent(23, 35 + 3 * 11));
+    EXPECT_EQ(Bytes{}, Sent(23, 35 + 4 * 11));  // an empty line
+}
+
+TEST_F(GoodsButtons, HoneyHasTwoOrders) {
+    // Quirk of the original: here (0x52a3c7) the Amazons' fourth good has its two users the other way round than when it
+    // is clicked in a building (0x532940).
+    world->players[kPlayer].race = Race::Amazon;
+    OpenPage(3);
+    Press(2, 51);
+    EXPECT_EQ((std::vector<std::int32_t>{4, 49, 48, 0, 0, 0, 0}), Shares());
+    Select(BuildingType::Meadery);
+    g_panelInputGoods[0] = static_cast<std::int32_t>(Good::Honey);
+    g_panelInputColumns[0] = 10;
+    Press(10, 85);
+    EXPECT_EQ((std::vector<std::int32_t>{4, 48, 49, 0, 0, 0, 0}), Shares());
+    g_panelInputGoods[0] = 0;
+}
+
+TEST_F(GoodsButtons, TheOrderOfTheCarriers) {
+    OpenPage(4);
+    EXPECT_EQ(Bytes{}, Sent(1, 86));  // no good chosen
+    world->ui_2d2a4[0] = 5;
+    std::uint8_t operation = 1;  // on, off, to the top, up, down, to the end
+    for (const std::int32_t column : {1, 7, 15, 21, 27, 33}) {
+        EXPECT_EQ((Bytes{0x21, Byte(CommandId::ChangeTransportOrder), 12, 0, 5, operation, kPlayer, 0, kArea, 0, 0, 0}),
+                  Sent(column, 86));
+        ++operation;
+    }
+}
+
 // --- the settlers
 
 TEST_F(PanelButtons, CarriersBecomeSpecialistsInTheMiddleOfTheScreen) {
