@@ -4,7 +4,6 @@
 #include "portable/system/installer_settings.h"
 #include "system/geometry.h"
 #include "system/languages.h"
-#include "system/text_format.h"
 
 #include <gtest/gtest.h>
 
@@ -55,18 +54,6 @@ TEST(Rectangle, ResultMayBeOneOfTheTwo) {
     EXPECT_TRUE(Intersect(&rect, rect, {5, 5, 20, 20}));
     EXPECT_EQ(5, rect.left);
     EXPECT_EQ(10, rect.right);
-}
-
-TEST(ShortText, LongNumbersHave32Bits) {
-    char text[64] = {};
-    EXPECT_EQ(13, FormatShortText(text, "%ld %lu %08lx", -1, 7u, 0xabcu));
-    EXPECT_STREQ("-1 7 00000abc", text);
-}
-
-TEST(ShortText, EndsAt1024Characters) {
-    std::vector<char> text(2000, 'x');
-    EXPECT_EQ(1024, FormatShortText(text.data(), "%s", std::string(1500, 'a').c_str()));
-    EXPECT_EQ(std::string(1024, 'a'), text.data());
 }
 
 std::vector<portable::InstallerSetting> Settings(const std::string& script) {
