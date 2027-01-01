@@ -107,18 +107,12 @@ struct CScreenElement {
 
     PixelRect* IntersectRects(PixelRect* out, const PixelRect* a, const PixelRect* b);
 };
-static_assert(sizeof(void*) != 4 || sizeof(CScreenElement) == 0x20);
-static_assert(sizeof(void*) != 4 || offsetof(CScreenElement, background) == 0x04);
-static_assert(sizeof(void*) != 4 || offsetof(CScreenElement, rect) == 0x08);
-static_assert(sizeof(void*) != 4 || offsetof(CScreenElement, parent) == 0x18);
-static_assert(sizeof(void*) != 4 || offsetof(CScreenElement, flag1f) == 0x1f);
 
 // CStaticControl (vtable 0x6560d8): the base of the labels and pictures.
 // Its destructor (0x41d9b0) is ~CScreenElement's (a jump).
 struct CStaticControl : CScreenElement {
     explicit CStaticControl(const PixelRect* place);  // 0x41c3c0
 };
-static_assert(sizeof(void*) != 4 || sizeof(CStaticControl) == 0x20);
 
 // CStaticText (vtable 0x65615c): a static control with a text, 0x44 bytes.
 struct CStaticText : CStaticControl {
@@ -148,12 +142,6 @@ struct CStaticText : CStaticControl {
     void SetHighlight(std::uint32_t highlight);
     void SetTextId(std::uint32_t textId);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CStaticText, text_colour) == 0x24);
-static_assert(sizeof(void*) != 4 || offsetof(CStaticText, text) == 0x28);
-static_assert(sizeof(void*) != 4 || offsetof(CStaticText, unk38) == 0x38);
-static_assert(sizeof(void*) != 4 || offsetof(CStaticText, format) == 0x3c);
-static_assert(sizeof(void*) != 4 || offsetof(CStaticText, font_type) == 0x40);
-static_assert(sizeof(void*) != 4 || sizeof(CStaticText) == 0x44);
 
 using ChildVector = containers::Vector<CScreenElement*>;
 // The mode some of the UI's searches for a child pass (an ordered vector
@@ -199,11 +187,6 @@ struct CScreenGroup : virtual CScreenElement {
     void PushModal(CScreenElement* element);
     std::uint32_t ShowChild(std::uint32_t show, CScreenElement* child);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CScreenGroup, only_inside) == 0x80 - 0x78);
-static_assert(sizeof(void*) != 4 || offsetof(CScreenGroup, children) == 0x80 - 0x74);
-static_assert(sizeof(void*) != 4 || offsetof(CScreenGroup, focus) == 0x80 - 0x58);
-static_assert(sizeof(void*) != 4 || offsetof(CScreenGroup, captured) == 0x80 - 0x50);
-static_assert(sizeof(void*) != 4 || sizeof(CScreenGroup) == 0xa0);
 
 // CScreen (a whole screen or menu page; RTTI: base CScreenGroup at +0,
 // virtual base CScreenElement at +0x98 in a plain CScreen): vtables 0x655c80
@@ -223,7 +206,6 @@ struct CScreen : CScreenGroup {
     void* InitDialogs(framework::CSurface* surface, gfx::CGraphicsData* graphicsData);
     void ProcessQueuedMessage();
 };
-static_assert(sizeof(void*) != 4 || sizeof(CScreen) == 0xb8);
 
 // CControl (a UI element with a tooltip; RTTI: virtual base CScreenElement
 // at +0x3c): vtable 0x655d28 (1 slot), the element's 0x655ca4, vbptr at
@@ -261,13 +243,6 @@ struct CControl : virtual CScreenElement {
     void SetTooltipTextId(std::uint32_t textId);
     void ShowTooltip();
 };
-static_assert(sizeof(void*) != 4 || offsetof(CControl, timer_functor) == 0x08);
-static_assert(sizeof(void*) != 4 || offsetof(CControl, disabled) == 0x0c);
-static_assert(sizeof(void*) != 4 || offsetof(CControl, tooltip_text) == 0x10);
-static_assert(sizeof(void*) != 4 || offsetof(CControl, tooltip) == 0x3c - 0x1c);
-static_assert(sizeof(void*) != 4 || offsetof(CControl, last_move_time) == 0x3c - 0x18);
-static_assert(sizeof(void*) != 4 || offsetof(CControl, tooltip_x) == 0x3c - 0xc);
-static_assert(sizeof(void*) != 4 || sizeof(CControl) == 0x5c);
 
 // CGroupControl: a control with children: vtables 0x655e64, the group
 // part's 0x655e58 (+0x38) and the element's 0x655dd4 (+0xb8). Both parts
@@ -299,7 +274,6 @@ struct CGroupControl : CControl, CScreenGroup {
 
     using CControl::Element;  // both parts lead to the same element
 };
-static_assert(sizeof(void*) != 4 || sizeof(CGroupControl) == 0xd8);
 
 // A control as a member of another object: a complete object, its
 // CScreenElement at the end. (The dialog layouts say WithElement<X>; X alone

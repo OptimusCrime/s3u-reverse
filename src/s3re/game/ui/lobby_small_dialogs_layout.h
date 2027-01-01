@@ -62,15 +62,6 @@ struct CLogonDialog : ui::CDialog {
     void OnCancel(ui::CScreenElement* arg1);
     void OnPoll(ui::CScreenElement* arg1);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CLogonDialog, name) == 0xd0);
-static_assert(sizeof(void*) != 4 || offsetof(CLogonDialog, title) == 0xf0);
-static_assert(sizeof(void*) != 4 || offsetof(CLogonDialog, password_edit) == 0x24c);
-static_assert(sizeof(void*) != 4 || offsetof(CLogonDialog, log_on_button) == 0x2dc);
-static_assert(sizeof(void*) != 4 || offsetof(CLogonDialog, button370) == 0x370);
-static_assert(sizeof(void*) != 4 || offsetof(CLogonDialog, cancel_button) == 0x404);
-static_assert(sizeof(void*) != 4 || offsetof(CLogonDialog, remember_box) == 0x498);
-static_assert(sizeof(void*) != 4 || offsetof(CLogonDialog, log_on_functor) == 0x530);
-static_assert(sizeof(void*) != 4 || sizeof(CLogonDialog) == 0x5b4);
 
 // CLogonStatusDialog: "connecting ..."; logs on step by step.
 struct CLogonStatusDialog : ui::CDialog {
@@ -101,12 +92,6 @@ struct CLogonStatusDialog : ui::CDialog {
     std::uint32_t OnPoll(ui::CScreenElement* unused);
     void RunDownloadDialog();
 };
-static_assert(sizeof(void*) != 4 || offsetof(CLogonStatusDialog, servers) == 0xd4);
-static_assert(sizeof(void*) != 4 || offsetof(CLogonStatusDialog, name) == 0xf4);
-static_assert(sizeof(void*) != 4 || offsetof(CLogonStatusDialog, status_text) == 0x114);
-static_assert(sizeof(void*) != 4 || offsetof(CLogonStatusDialog, cancel_button) == 0x158);
-static_assert(sizeof(void*) != 4 || offsetof(CLogonStatusDialog, poll_functor) == 0x1f0);
-static_assert(sizeof(void*) != 4 || sizeof(CLogonStatusDialog) == 0x244);
 
 // CDownloadDialog: downloads the patch files the lobby asks for.
 struct CDownloadDialog : ui::CDialog {
@@ -126,8 +111,6 @@ struct CDownloadDialog : ui::CDialog {
     std::uint32_t Cancel(ui::CScreenElement* arg1);
     std::uint32_t OnPoll(ui::CScreenElement* arg1);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CDownloadDialog, poll_functor) == 0xd8);
-static_assert(sizeof(void*) != 4 || sizeof(CDownloadDialog) == 0x12c);
 
 // CCreatePlayerDialog: a new lobby player.
 struct CCreatePlayerDialog : ui::CDialog {
@@ -151,12 +134,6 @@ struct CCreatePlayerDialog : ui::CDialog {
     void OnConfirm(ui::CScreenElement* arg1);
     void SetNameText(const std::string* text);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CCreatePlayerDialog, password_edit) == 0x158);
-static_assert(sizeof(void*) != 4 || offsetof(CCreatePlayerDialog, repeat_edit) == 0x1e8);
-static_assert(sizeof(void*) != 4 || offsetof(CCreatePlayerDialog, name_caption) == 0x278);
-static_assert(sizeof(void*) != 4 || offsetof(CCreatePlayerDialog, cancel_button) == 0x3d8);
-static_assert(sizeof(void*) != 4 || offsetof(CCreatePlayerDialog, ok_functor) == 0x470);
-static_assert(sizeof(void*) != 4 || sizeof(CCreatePlayerDialog) == 0x4ac);
 
 // CCreateGroupDialog: a new room.
 struct CCreateGroupDialog : ui::CDialog {
@@ -181,12 +158,5 @@ struct CCreateGroupDialog : ui::CDialog {
     void OnConfirm(ui::CScreenElement* arg1);
     const gfx::GfxDword* OnThirdButton(ui::CScreenElement* arg1);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CCreateGroupDialog, description_edit) == 0x158);
-static_assert(sizeof(void*) != 4 || offsetof(CCreateGroupDialog, password_edit) == 0x1e8);
-static_assert(sizeof(void*) != 4 || offsetof(CCreateGroupDialog, name_caption) == 0x278);
-static_assert(sizeof(void*) != 4 || offsetof(CCreateGroupDialog, cancel_button) == 0x3d8);
-static_assert(sizeof(void*) != 4 || offsetof(CCreateGroupDialog, third_button) == 0x46c);
-static_assert(sizeof(void*) != 4 || offsetof(CCreateGroupDialog, ok_functor) == 0x500);
-static_assert(sizeof(void*) != 4 || sizeof(CCreateGroupDialog) == 0x554);
 
 }  // namespace s3re::game

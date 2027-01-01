@@ -113,28 +113,5 @@ struct CConsoleThread : framework::CGameAppDraw {
     void InstallMissionCDGraphics();
     void RenameOldMultiplayerMaps();
 };
-static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, game_state) == 0x44);
-static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, console_queue) == 0x48);
-static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, object4c) == 0x4c);
-static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, main_window) == 0x54);
-static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, direct_draw) == 0x58);
-static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, mouse) == 0x5c);
-static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, object60) == 0x60);
-static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, event64) == 0x64);
-static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, event78) == 0x78);
-static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, draw_thread) == 0x8c);
-static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, logic_90) == 0x90);
-static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, menu_draw_thread) == 0x94);
-static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, menu_net) == 0x98);
-static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, net_session) == 0x9c);
-static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, net_thread) == 0xa0);
-static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, menu_shared) == 0xa4);
-static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, lobby_manager) == 0xac);
-static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, ready_b0) == 0xb0);
-static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, network_b2) == 0xb2);
-static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, value_bc) == 0xbc);
-static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, commandLine) == 0x14);
-static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, mutex_c0) == 0xc0);
-static_assert(sizeof(void*) != 4 || sizeof(CConsoleThread) == 0x10c);
 
 }  // namespace s3re::game

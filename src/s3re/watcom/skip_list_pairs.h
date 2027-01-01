@@ -20,7 +20,5 @@ using SoundBufferKeyVal = KeyValue<msvc6::ObjectBytes<game::framework::CSoundEff
 using MessageBlockKeyVal = KeyValue<msvc6::ObjectBytes<game::framework::CLMMessageBlock>>;
 static_assert(sizeof(DwordKeyVal) == 0x08);
 static_assert(sizeof(SyncInfoKeyVal) == 0x0c);
-static_assert(sizeof(void*) != 4 || sizeof(SoundBufferKeyVal) == 0x14);
-static_assert(sizeof(void*) != 4 || sizeof(MessageBlockKeyVal) == 0x28);
 
 }  // namespace s3re::watcom

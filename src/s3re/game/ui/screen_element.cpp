@@ -836,7 +836,6 @@ std::uint32_t ui::CScreenElement::FillBackground(framework::CSurface* surface, c
         return transparent;
     }
     // as the original builds it
-    static_assert(sizeof(void*) != 4 || (sizeof(ddraw::BltFx) == 0x64 && offsetof(ddraw::BltFx, fill_colour) == 0x50));
     ddraw::BltFx fx = {};  // the original leaves all but these two fields uninitialized
     fx.size = sizeof(fx);
     fx.fill_colour = background;

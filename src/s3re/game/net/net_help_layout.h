@@ -25,7 +25,6 @@ struct CRequestType {
 
     bool operator==(const CRequestType& other) const;
 };
-static_assert(sizeof(void*) != 4 || sizeof(CRequestType) == 0x14);
 
 // The first member of CAcknowledgeType and CExecuteType: the block each
 // one owns. Their destructors are the same code (operator delete on it),
@@ -45,7 +44,6 @@ struct CAcknowledgeType : OwnedBlock {
 
     bool operator==(const CAcknowledgeType& other) const;  // the same announce
 };
-static_assert(sizeof(void*) != 4 || sizeof(CAcknowledgeType) == 8);
 
 // A command to execute at a step (the elements of the WCPtrSortedVector<
 // CExecuteType> values of NetThread::execute_types; made by OnNetAnnounce
@@ -60,7 +58,6 @@ struct CExecuteType : OwnedBlock {
     bool operator==(const CExecuteType& other) const;
     bool operator<(const CExecuteType& other) const;
 };
-static_assert(sizeof(void*) != 4 || sizeof(CExecuteType) == 0xc);
 
 // An announce we sent, kept until every player acknowledged it (the
 // elements of CNetThread +0x198, a WCPtrSortedVector<CAnnounceType>; was
@@ -84,7 +81,5 @@ struct CAnnounceType {
 
     std::uint32_t GetSentTime() const;
 };
-static_assert(sizeof(void*) != 4 || offsetof(CAnnounceType, resends) == 0x18);
-static_assert(sizeof(void*) != 4 || sizeof(CAnnounceType) == 0x30);
 
 }  // namespace s3re::game::net

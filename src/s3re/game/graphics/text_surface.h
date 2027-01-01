@@ -40,11 +40,6 @@ struct CTextSurface : framework::CObject {
 
     std::uint32_t GetPitch() const;
 };
-static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, fonts) == 0x04);
-static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, bitmap) == 0x84);
-static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, bits) == 0x88);
-static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, pitch) == 0x8c);
-static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, busy) == 0x90);
 
 TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
                                 std::uint32_t flags, const std::string* text);

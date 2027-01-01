@@ -38,13 +38,11 @@ struct CWin32Handle : CObject {
 
     Win32Handle GetHandle() const;
 };
-static_assert(sizeof(void*) != 4 || sizeof(CWin32Handle) == 0xc);
 
 // Win32::CFile: a file's handle (CreateFileA, win32_mapping.cpp).
 struct CFile : CWin32Handle {
     CFile();  // 0x6195c0; slot 0: 0x6195e0
 };
-static_assert(sizeof(void*) != 4 || sizeof(CFile) == 0xc);
 
 // Win32::CCriticalSection: a Windows CRITICAL_SECTION.
 struct CCriticalSection {
@@ -58,7 +56,7 @@ struct CCriticalSection {
     std::uint32_t Enter();
     std::uint32_t Leave();
 };
-static_assert(sizeof(CCriticalSection) == (sizeof(void*) == 4 ? 0x18 : 0x28));
+static_assert(sizeof(CCriticalSection) == 0x28);
 
 // Win32::CLock: a scoped lock on the stack. Lock is the original's
 // constructor and Unlock its destructor; our code calls them itself where
@@ -69,14 +67,12 @@ struct CLock {
     CLock* Lock(CCriticalSection* section);
     void Unlock();
 };
-static_assert(sizeof(void*) != 4 || sizeof(CLock) == 4);
 
 // Win32::CWaitable: the root of everything a thread can wait for.
 struct CWaitable {
     CWaitable();
     virtual std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) = 0;  // slot 0
 };
-static_assert(sizeof(void*) != 4 || sizeof(CWaitable) == 4);
 
 // Win32::CWin32Waitable (an object a thread can wait for): a CWaitable
 // and, at +4 with a vtable of its own, the CWin32Handle waited for.
@@ -92,9 +88,6 @@ struct CWin32Waitable : CWaitable, CWin32Handle {
     // ~CWin32Waitable 0x60bfe0 clears and deletes it)
     CWin32WaitableBag<CWin32Waitable>* bag;
 };
-static_assert(sizeof(void*) != 4 || offsetof(CWin32Waitable, handle) == 0x08);  // (the CWin32Handle part is at +0x04)
-static_assert(sizeof(void*) != 4 || offsetof(CWin32Waitable, bag) == 0x10);
-static_assert(sizeof(void*) != 4 || sizeof(CWin32Waitable) == 0x14);
 
 // The waitable object (a CWin32Waitable or a class derived from it) whose
 // CWin32Handle part is `handle`: the destructors of these classes get that
@@ -147,19 +140,16 @@ struct CEvent : CWin32Waitable {
     std::uint32_t Reset();
     std::uint32_t Set();
 };
-static_assert(sizeof(void*) != 4 || sizeof(CEvent) == 0x14);
 
 // Win32::CSemaphore: a CWin32Waitable whose handle is a Windows semaphore.
 struct CSemaphore : CWin32Waitable {
     CSemaphore();  // 0x60c770
 };
-static_assert(sizeof(void*) != 4 || sizeof(CSemaphore) == 0x14);
 
 // Win32::CMutex: a CWin32Waitable whose handle is a Windows mutex.
 struct CMutex : CWin32Waitable {
     CMutex();  // 0x60c9e0
 };
-static_assert(sizeof(void*) != 4 || sizeof(CMutex) == 0x14);
 
 // Win32::CThread: a CWin32Waitable plus the thread's start parameters.
 struct CThread : CWin32Waitable {
@@ -184,10 +174,6 @@ struct CThread : CWin32Waitable {
     std::uint32_t SetPriority(std::uint32_t priority);
     std::uint32_t Start(CThread* parameter);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CThread, threadId) == 0x14);
-static_assert(sizeof(void*) != 4 || offsetof(CThread, unk1c) == 0x1c);
-static_assert(sizeof(void*) != 4 || offsetof(CThread, unk24) == 0x24);
-static_assert(sizeof(void*) != 4 || sizeof(CThread) == 0x28);
 
 // Win32::CMessageQueue (a thread's Windows message queue wrapper; not the
 // logic/net MessageQueue of logic_thread_layout.h). RTTI base: Win32::CObject.
@@ -208,8 +194,6 @@ struct CMessageQueue : CObject {
     std::uint32_t Run();
     std::uint32_t RunWithIdle();
 };
-static_assert(sizeof(void*) != 4 || offsetof(CMessageQueue, window) == 0x04);
-static_assert(sizeof(void*) != 4 || sizeof(CMessageQueue) == 8);
 
 // Win32::CMessagedThread: a thread with a Windows message queue of its own.
 // The CThread and the CMessageQueue are virtual bases (msvc6/virtual_base.h):
@@ -227,8 +211,6 @@ struct CMessagedThread : virtual CThread, virtual CMessageQueue {
     std::uint32_t Post(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
     std::uint32_t Start(void* parent);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CMessagedThread, startedEvent) == 0x04);
-static_assert(sizeof(void*) != 4 || sizeof(CMessagedThread) == 0x3c);
 
 // DirectX::CGameThread (0x44 bytes): a thread whose Main calls Step until it
 // is told to quit; stepping stops while the game's window is inactive.
@@ -257,11 +239,6 @@ struct CGameThread : CThread {
     std::uint32_t SetActive(std::uint32_t active);
     std::uint32_t Start();
 };
-static_assert(sizeof(void*) != 4 || offsetof(CGameThread, active) == 0x28);
-static_assert(sizeof(void*) != 4 || offsetof(CGameThread, requests) == 0x2c);
-static_assert(sizeof(void*) != 4 || offsetof(CGameThread, section) == 0x34);
-static_assert(sizeof(void*) != 4 || offsetof(CGameThread, stop_result) == 0x3c);
-static_assert(sizeof(void*) != 4 || sizeof(CGameThread) == 0x44);
 
 struct CGameDrawer;
 
@@ -285,9 +262,6 @@ struct CGameDrawThread : CGameThread {
 
     std::uint32_t RequestFullRedraw();
 };
-static_assert(sizeof(void*) != 4 || offsetof(CGameDrawThread, drawer) == 0x44);
-static_assert(sizeof(void*) != 4 || offsetof(CGameDrawThread, full_redraw) == 0x50);
-static_assert(sizeof(void*) != 4 || sizeof(CGameDrawThread) == 0x54);
 
 // The application classes (Win32\Classes.cpp, DirectX\Gamebase.cpp; RTTI
 // names). Each has Win32::CThread as a virtual base (the application object
@@ -311,8 +285,6 @@ struct CApplication : virtual CThread {
     // +0x08 the program's HINSTANCE (CConsoleThread's EnterState passes it to CCDAudio::Init)
     void* instance;
 };
-static_assert(sizeof(void*) != 4 || offsetof(CApplication, instance) == 0x08);
-static_assert(sizeof(void*) != 4 || sizeof(CApplication) == 0x38);
 
 // Win32::CWindowedApp: a CApplication that is also a CMessagedThread (both
 // share the one CThread). It overrides what both parts override; the rest
@@ -332,9 +304,6 @@ struct CWindowedApp : CApplication, CMessagedThread {
     const char* commandLine;    // +0x14 the program's command line (CConsoleThread's ParseCommandLine reads it)
     std::uint32_t showCommand;  // +0x18 WinMain's nCmdShow
 };
-static_assert(sizeof(void*) != 4 || offsetof(CWindowedApp, commandLine) == 0x14);
-static_assert(sizeof(void*) != 4 || offsetof(CWindowedApp, showCommand) == 0x18);
-static_assert(sizeof(void*) != 4 || sizeof(CWindowedApp) == 0x54);
 
 // DirectX::CApplication: a CWindowedApp with an active flag. (Its
 // destructor, 0x5b53c0, is CWindowedApp's.)
@@ -347,8 +316,6 @@ struct CDirectXApplication : CWindowedApp {
     std::uint8_t active;  // +0x1c the application is active (0 after construction)
     std::uint8_t unk1d[3];
 };
-static_assert(sizeof(void*) != 4 || offsetof(CDirectXApplication, active) == 0x1c);
-static_assert(sizeof(void*) != 4 || sizeof(CDirectXApplication) == 0x58);
 
 // DirectX::CGameApp: the application with its game threads.
 struct CGameApp : CDirectXApplication {
@@ -363,8 +330,6 @@ struct CGameApp : CDirectXApplication {
 
     CGameThreadBag threads;  // +0x20
 };
-static_assert(sizeof(void*) != 4 || offsetof(CGameApp, threads) == 0x20);
-static_assert(sizeof(void*) != 4 || sizeof(CGameApp) == 0x74);
 
 // DirectX::CGameAppDraw: a game application with a main window.
 struct CGameAppDraw : CGameApp {
@@ -381,9 +346,6 @@ struct CGameAppDraw : CGameApp {
                               //       Shutdown destroys it)
     std::uint8_t unk41[3];
 };
-static_assert(sizeof(void*) != 4 || offsetof(CGameAppDraw, mainWindow) == 0x3c);
-static_assert(sizeof(void*) != 4 || offsetof(CGameAppDraw, ownsWindow) == 0x40);
-static_assert(sizeof(void*) != 4 || sizeof(CGameAppDraw) == 0x7c);
 
 }  // namespace s3re::game::framework
 
@@ -396,10 +358,7 @@ inline bool ListedObject<game::framework::CGameThread>::Same(game::framework::CG
 }
 }  // namespace s3re::watcom
 
-static_assert(sizeof(void*) != 4 || sizeof(s3re::game::framework::CWaitableBag) == 0x1c);
-static_assert(sizeof(void*) != 4 || sizeof(s3re::game::framework::CGameThreadBag) == 0x1c);
 // (the list part is at +0x04)
-static_assert(sizeof(void*) != 4 || offsetof(s3re::game::framework::CWaitableBag, last) == 0x0c);
 
 namespace s3re::game {
 

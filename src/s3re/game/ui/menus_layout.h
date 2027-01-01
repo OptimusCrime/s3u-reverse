@@ -136,19 +136,6 @@ struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
                                   std::uint32_t m4);
     std::uint32_t OnSkipVideoMessage(ui::Message message);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, drawer) == 0x44);
-static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, event_queue) == 0xe8);
-static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, graphics) == 0xf4);
-static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, current_screen) == 0x100);
-static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, menuState) == 0x104);
-static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, lobby_origin) == 0x10c);
-static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, waits) == 0x114);
-static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, message_box) == 0x130);
-static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, unk134) == 0x134);
-static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, modal_depth) == 0x13c);
-static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, unk144) == 0x144);
-static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, unk148) == 0x148);
-static_assert(sizeof(void*) != 4 || sizeof(CDrawThread) == 0x170);
 
 // Menus::priv::CDrawer (vtable 0x6584f8; 0xa4 bytes, made by
 // CDrawThread::CreateDrawer): the menus' DirectX::CGameDrawer.
@@ -179,9 +166,5 @@ struct CDrawer : framework::CGameDrawer {
 
     framework::CSurface* GetBackSurface() const;
 };
-static_assert(sizeof(void*) != 4 || offsetof(CDrawer, window) == 0x0c);
-static_assert(sizeof(void*) != 4 || offsetof(CDrawer, width) == 0x80);
-static_assert(sizeof(void*) != 4 || offsetof(CDrawer, graphics) == 0x98);
-static_assert(sizeof(void*) != 4 || sizeof(CDrawer) == 0xa4);
 
 }  // namespace s3re::game::menus

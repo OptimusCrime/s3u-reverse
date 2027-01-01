@@ -73,7 +73,6 @@ void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line,
 namespace {
 
 using framework::CCDAudio;
-static_assert(sizeof(void*) != 4 || offsetof(CCDAudio, notified) == 0x14);
 
 constexpr std::uint32_t kMciSet = 0x80d;
 constexpr std::uint32_t kMciStop = 0x808;

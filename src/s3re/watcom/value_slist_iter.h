@@ -45,6 +45,4 @@ struct WCPtrConstSListIter : WCPtrSListIter<T> {
     ~WCPtrConstSListIter() noexcept(false) override {}
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(WCPtrConstSListIter<game::framework::CWin32Waitable>) == 0x14);
-
 }  // namespace s3re::watcom

@@ -207,11 +207,9 @@ void LoadVersionedChunks(CGameData* world, CMapFile* file, std::int32_t version)
         ReleaseChunk(file, SaveChunk::VictoryConditions);
         DebugLog(texts::kLoadingPlayerColors);
         const auto* colours = GetChunk<fileformats::SaveDataChunk>(file, SaveChunk::PlayerColours);
-        // The file holds only 16 of the 20 entries (its size counts the chunk's
-        // header too), so the original reads four entries past the chunk's
-        // buffer; there are at most 16 real ones. The 64-bit game reads only
-        // what is there.
-        constexpr std::uint32_t kReadEntries = sizeof(void*) == 4 ? kColourEntries : 16;
+        // The file holds only 16 of the 20 entries (its size counts the chunk's header too), so the original
+        // reads four entries past the chunk's buffer; there are at most 16 real ones. Only what is there is read.
+        constexpr std::uint32_t kReadEntries = 16;
         CopyFrom(&g_playerColourIndex[0], colours->data, kReadEntries * sizeof(std::uint16_t));
         if (world->victory_conditions.protect_players != 0) {
             g_victoryProtectActive = 1;

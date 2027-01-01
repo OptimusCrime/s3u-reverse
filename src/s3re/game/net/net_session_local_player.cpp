@@ -47,8 +47,6 @@ namespace {
 constexpr std::uint32_t kDpNameBytes = sizeof(framework::DirectPlayName);  // 0x10
 constexpr std::uint32_t kNoParty = 0xffffffffu;
 
-static_assert(sizeof(void*) != 4 || sizeof(framework::DirectPlayName) == kDpNameBytes);
-
 void CopyText(char* to, const char* from) { std::memcpy(to, from, std::strlen(from) + 1); }
 
 }  // namespace

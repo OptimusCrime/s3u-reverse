@@ -56,14 +56,6 @@ struct CFTPThread : framework::CMessagedThread {
 
     std::uint32_t GetError() const;
 };
-static_assert(sizeof(void*) != 4 || offsetof(CFTPThread, session) == 0x18);
-static_assert(sizeof(void*) != 4 || offsetof(CFTPThread, owner) == 0x2c);
-static_assert(sizeof(void*) != 4 || offsetof(CFTPThread, files) == 0x50);
-static_assert(sizeof(void*) != 4 || offsetof(CFTPThread, versions) == 0x6c);
-static_assert(sizeof(void*) != 4 || offsetof(CFTPThread, progress) == 0x88);
-static_assert(sizeof(void*) != 4 || offsetof(CFTPThread, done) == 0x8c);
-static_assert(sizeof(void*) != 4 || offsetof(CFTPThread, status) == 0x94);
-static_assert(sizeof(void*) != 4 || sizeof(CFTPThread) == 0xd8);
 
 }  // namespace s3re::game::menus
 

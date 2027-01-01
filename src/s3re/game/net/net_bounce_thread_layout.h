@@ -35,10 +35,5 @@ struct BounceThread : NetThreadBase {
     std::uint32_t count;             // +0x70 dwords in the buffer
     std::uint32_t messages[0x1000];  // +0x74 the message buffer (for the net -> logic queue)
 };
-static_assert(sizeof(void*) != 4 || offsetof(BounceThread, event_file) == 0x54);
-static_assert(sizeof(void*) != 4 || offsetof(BounceThread, event) == 0x5c);
-static_assert(sizeof(void*) != 4 || offsetof(BounceThread, event_serial) == 0x64);
-static_assert(sizeof(void*) != 4 || offsetof(BounceThread, execute_step) == 0x6c);
-static_assert(sizeof(void*) != 4 || offsetof(BounceThread, messages) == 0x74);
 
 }  // namespace s3re::game::net

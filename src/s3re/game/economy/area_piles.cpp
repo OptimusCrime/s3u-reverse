@@ -99,7 +99,6 @@ namespace {
 
 // RemovePileFromTile and MakePileEmpty return pile + 0x14d2e2: the pile
 // table's offset in records (the original's index arithmetic).
-static_assert(sizeof(void*) != 4 || offsetof(CGameData, piles) % sizeof(Pile) == 0);
 
 constexpr std::uint8_t kPileCapacity = 8;  // more than this on one pile is logged as an error
 

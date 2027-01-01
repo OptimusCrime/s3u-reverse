@@ -52,9 +52,9 @@ using lobby::SocketAddress;
 constexpr std::uint32_t kWinsockVersion = 0x101;  // WinSock 1.1
 constexpr std::uint32_t kAfInet = 2;
 constexpr std::uint32_t kSockDgram = 2;
-constexpr std::uintptr_t kInvalidSocket = ~std::uintptr_t{0};              // INVALID_SOCKET
-constexpr std::uint32_t kSockAddrSize = 16;                                // sizeof(sockaddr_in)
-constexpr std::size_t kWsaDataBytes = sizeof(void*) == 4 ? 0x190 : 0x198;  // sizeof(WSADATA)
+constexpr std::uintptr_t kInvalidSocket = ~std::uintptr_t{0};  // INVALID_SOCKET
+constexpr std::uint32_t kSockAddrSize = 16;                    // sizeof(sockaddr_in)
+constexpr std::size_t kWsaDataBytes = 0x198;                   // sizeof(WSADATA)
 
 // 0x41172f..0x4118a4: the try block (states 1..5).
 void OpenTestSocket(GameConfig* config, SocketAddress* local) {

@@ -67,7 +67,6 @@ struct DSErrorName {
     std::uint32_t code;  // 0x00 HRESULT
     const char* text;    // 0x04
 };
-static_assert(sizeof(void*) != 4 || sizeof(DSErrorName) == 8);
 S3RE_CONSTANT(g_dsErrorNames, 0x7a0b80, const DSErrorName[16]);
 
 // CDrawer::SetMouseCursor (0x42cb60): per mouse cursor id (0..8) the
@@ -538,7 +537,6 @@ struct KnownMapEntry {
     std::uint32_t checksum;
     std::uint32_t kind;
 };
-static_assert(sizeof(void*) != 4 || sizeof(KnownMapEntry) == 12, "12-byte entries");
 inline constexpr std::size_t kKnownMapCount = (0x69af50 - 0x69aba8) / 12;
 S3RE_CONSTANT(g_knownMaps, 0x69aba8, const KnownMapEntry[kKnownMapCount]);
 // The text ids of the random map symmetries (0x90090..0x90093), indexed by

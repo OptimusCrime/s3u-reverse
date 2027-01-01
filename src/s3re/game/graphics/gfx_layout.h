@@ -137,21 +137,4 @@ struct CGraphicsData : framework::CObject {
 // refers to it.
 inline const std::uint8_t* ImageAddress(const std::uint8_t* view, std::uint32_t offset) { return view + offset; }
 
-static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, name) == 0x024);
-static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, pixelFormat) == 0x004);
-static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, fileSizes) == 0x034);
-static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, mappings) == 0x14c);
-static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, views) == 0x264);
-static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, textTables) == 0x37c);
-static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, animationTables) == 0x494);
-static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, guiImageTables) == 0x5ac);
-static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, landscapeTextureTables) == 0x6c4);
-static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, colorIndexedTables) == 0x7dc);
-static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, shadowTables) == 0x8f4);
-static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, paletteTables) == 0xa0c);
-static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, sequenceTables) == 0xb24);
-static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, languageCount) == 0xc3c);
-static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, language) == 0xc40);
-static_assert(sizeof(void*) != 4 || sizeof(CGraphicsData) == 0xc44);
-
 }  // namespace s3re::game::gfx

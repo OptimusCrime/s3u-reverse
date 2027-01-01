@@ -104,9 +104,6 @@ struct SkipListIterBase {
     std::uint32_t at_end;         // +0x10 set once the iteration ran past the end
 };
 // the links right behind the pair
-static_assert(sizeof(void*) != 4 || sizeof(SkipNode<KeyValue<std::uint32_t>>) == 0x0c);
-static_assert(sizeof(void*) != 4 || sizeof(SkipNonTempBase) == 0x78);
-static_assert(sizeof(void*) != 4 || sizeof(SkipListIterBase) == 0x14);
 
 // Any of the dictionary structs as the library's class.
 inline SkipNonTempBase* SkipListOf(void* dictionary) { return static_cast<SkipNonTempBase*>(dictionary); }

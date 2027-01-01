@@ -42,7 +42,6 @@ struct CSurface;
 // turns all of the container's exceptions on (0x7f; never read by the
 // mapping code).
 using ViewVector = containers::Vector<void*>;
-static_assert(sizeof(void*) != 4 || sizeof(ViewVector) == 0x1c);
 
 // Win32::CFileMapping (vtable 0x65d9c4, 0x2c bytes from CGraphicsData's
 // operator new): a CWin32Handle holding the mapping object, the CFile it
@@ -60,9 +59,6 @@ struct CFileMapping : CWin32Handle {
     std::uint8_t* MapView(std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);
     std::uint32_t UnmapView(std::uint8_t* view);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CFileMapping, file) == 0x0c);
-static_assert(sizeof(void*) != 4 || offsetof(CFileMapping, views) == 0x10);
-static_assert(sizeof(void*) != 4 || sizeof(CFileMapping) == 0x2c);
 
 // Win32::CWindowBase and the main windows derived from it (win32_windows.cpp,
 // win32_app_members.cpp, directx_gamebase.cpp; vtables: re/classes.json).
@@ -78,8 +74,6 @@ struct CWindowBase : CObject {
 
     s3re::WindowHandle GetHandle() const;
 };
-static_assert(sizeof(void*) != 4 || offsetof(CWindowBase, window) == 0x04);
-static_assert(sizeof(void*) != 4 || sizeof(CWindowBase) == 0x08);
 
 // Win32::CWindow: an ordinary window.
 struct CWindow : CWindowBase {
@@ -175,9 +169,6 @@ struct CRegistryKey {
     s3re::RegistryKeyHandle GetHandle() const;
 };
 
-static_assert(sizeof(void*) != 4 || offsetof(CRegistryKey, key) == 0x04);
-static_assert(sizeof(void*) != 4 || sizeof(CRegistryKey) == 0x08);
-
 // Win32::CRegistryValueInfo (vtable 0x65d984: slot 0 only): a registry
 // value's name and a number.
 struct CRegistryValueInfo {
@@ -190,9 +181,6 @@ struct CRegistryValueInfo {
     std::string name;     // +0x04
     std::uint32_t value;  // +0x14 probably the value's type or size
 };
-static_assert(sizeof(void*) != 4 || sizeof(CRegistryValueInfo) == 0x18);
-static_assert(sizeof(void*) != 4 || offsetof(CRegistryValueInfo, name) == 0x04);
-static_assert(sizeof(void*) != 4 || offsetof(CRegistryValueInfo, value) == 0x14);
 
 // ---------------------------------------------------------------------------
 // DirectX wrappers (DirectX\*.cpp)
@@ -203,7 +191,6 @@ static_assert(sizeof(void*) != 4 || offsetof(CRegistryValueInfo, value) == 0x14)
 struct ComObject {
     void* const* vtable;  // +0x00
 };
-static_assert(sizeof(void*) != 4 || sizeof(ComObject) == 4);
 
 // DirectX::CSimpleSurface (vtable 0x65cda0, one slot: the deleting
 // destructor). RTTI bases: DirectX::CDirectDrawErrorHandler (empty, no
@@ -239,9 +226,6 @@ struct CSimpleSurface : CObject {
     std::uint32_t Lock(void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags);
     void SetDirectDraw(CDirectDraw* owner);
 };
-static_assert(sizeof(void*) != 4 || sizeof(CSimpleSurface) == 0x14);
-static_assert(sizeof(void*) != 4 || offsetof(CSimpleSurface, owner) == 0x0c);
-static_assert(sizeof(void*) != 4 || offsetof(CSimpleSurface, version) == 0x10);
 
 // DirectX::CSurface, derived from CSimpleSurface (vtable 0x65cda8).
 struct CSurface : CSimpleSurface {
@@ -264,11 +248,6 @@ struct CSurface : CSimpleSurface {
     void SetPixelFormat(const void* format);
     void UseOwnInterfaceForDrawing();
 };
-static_assert(sizeof(void*) != 4 || offsetof(CSurface, caps) == 0x14);
-static_assert(sizeof(void*) != 4 || offsetof(CSurface, pixelFormat) == 0x18);
-static_assert(sizeof(void*) != 4 || offsetof(CSurface, rect) == 0x38);
-static_assert(sizeof(void*) != 4 || offsetof(CSurface, unk48) == 0x48);
-static_assert(sizeof(void*) != 4 || sizeof(CSurface) == 0x4c);
 
 // DirectX::COffscreenSurface (vtable 0x65ce08) and COverlaySurface
 // (0x65ce18): a CSurface; the offscreen one adds a flag. Neither has a
@@ -282,7 +261,6 @@ struct COffscreenSurface : CSurface {
 
     void Create(std::uint32_t width, std::uint32_t height);
 };
-static_assert(sizeof(void*) != 4 || sizeof(COffscreenSurface) == 0x50);
 
 struct COverlaySurface : CSurface {
     COverlaySurface();  // 0x5bfba0
@@ -292,7 +270,6 @@ struct COverlaySurface : CSurface {
                                   void* fx);
     std::uint32_t Hide(CSurface* destination);
 };
-static_assert(sizeof(void*) != 4 || sizeof(COverlaySurface) == 0x4c);
 
 // The surface classes with a virtual CSurface base (Ddraw.cpp): each part
 // starts with its vbptr; the CSurface follows the parts. Their functions in
@@ -302,7 +279,6 @@ struct CPrimarySurface : virtual CSurface {
     CPrimarySurface();  // 0x5bf790
     // No destructor of its own (slot 0: 0x5bf7d0).
 };
-static_assert(sizeof(void*) != 4 || sizeof(CPrimarySurface) == 0x50);
 // DirectX::CFlipSurface: a flip chain (CSurface at +0x10).
 struct CFlipSurface : virtual CSurface {
     explicit CFlipSurface(std::uint32_t backBuffers);  // 0x5bf5c0
@@ -312,14 +288,12 @@ struct CFlipSurface : virtual CSurface {
     void* unk08;                    // +0x08 an object deleted (slot 0) by the destructor; never set here
     CSimpleSurface* backBuffer;     // +0x0c made by GetBackBuffer 0x5bf670
 };
-static_assert(sizeof(void*) != 4 || sizeof(CFlipSurface) == 0x5c);
 // DirectX::CPrimaryFlipSurface: the screen as a flip chain (the flip part at
 // +4, CSurface at +0x14).
 struct CPrimaryFlipSurface : CPrimarySurface, CFlipSurface {
     explicit CPrimaryFlipSurface(std::uint32_t backBuffers);  // 0x5bf890
     // The destructor (0x5bf960, slot 0: 0x5bf930) only runs CFlipSurface's.
 };
-static_assert(sizeof(void*) != 4 || sizeof(CPrimaryFlipSurface) == 0x60);
 
 // DirectX::CDirectDraw (vtable 0x65cd80): the IDirectDraw2 wrapper; the
 // base of DirectX::CGameDrawer and so of CDrawer.
@@ -353,8 +327,6 @@ struct CDirectDraw : CObject {
     std::uint32_t DDRestoreDisplayMode();
     std::uint32_t DDWaitForVerticalBlank(std::uint32_t flags, void* event);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CDirectDraw, owns) == 8);
-static_assert(sizeof(void*) != 4 || sizeof(CDirectDraw) == 0x0c);
 
 // CGameDrawer's devices and display modes.
 using DeviceVector = containers::Vector<DirectDrawDevice>;
@@ -388,12 +360,6 @@ struct CGameDrawer : CDirectDraw {
     CSurface* RemoveSurface(void* surface);
     void SetPrimarySurface(CPrimarySurface* primary);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CGameDrawer, surfaces) == 0x10);
-static_assert(sizeof(void*) != 4 || offsetof(CGameDrawer, palettes) == 0x28);
-static_assert(sizeof(void*) != 4 || offsetof(CGameDrawer, devices) == 0x40);
-static_assert(sizeof(void*) != 4 || offsetof(CGameDrawer, modes) == 0x5c);
-static_assert(sizeof(void*) != 4 || offsetof(CGameDrawer, primary) == 0x78);
-static_assert(sizeof(void*) != 4 || offsetof(CGameDrawer, surfacesMade) == 0x7c);
 
 // DirectX::CPalette (no RTTI vtable): +4 the IDirectDrawPalette. Its vtable
 // is a field, so `delete` would not call its destructor (DestructorOf does).
@@ -431,17 +397,6 @@ struct CLandscapeSurface : COffscreenSurface {
     void* colours;                 // +0xa0 new(0x202): uint16 colour slots 0..256 (Landscape_FindOrAddColour)
     void* tableA4;                 // +0xa4 new(0x10000): per colour slot 128 shades of it (uint16 pixels)
 };
-static_assert(sizeof(void*) != 4 || offsetof(CLandscapeSurface, width) == 0x50);
-static_assert(sizeof(void*) != 4 || offsetof(CLandscapeSurface, origin_x) == 0x60);
-static_assert(sizeof(void*) != 4 || offsetof(CLandscapeSurface, target) == 0x70);
-static_assert(sizeof(void*) != 4 || offsetof(CLandscapeSurface, rect) == 0x74);
-static_assert(sizeof(void*) != 4 || offsetof(CLandscapeSurface, blit) == 0x84);
-static_assert(sizeof(void*) != 4 || offsetof(CLandscapeSurface, graphics) == 0x90);
-static_assert(sizeof(void*) != 4 || offsetof(CLandscapeSurface, table94) == 0x94);
-static_assert(sizeof(void*) != 4 || offsetof(CLandscapeSurface, table9c) == 0x9c);
-static_assert(sizeof(void*) != 4 || offsetof(CLandscapeSurface, colours) == 0xa0);
-static_assert(sizeof(void*) != 4 || offsetof(CLandscapeSurface, tableA4) == 0xa4);
-static_assert(sizeof(void*) != 4 || sizeof(CLandscapeSurface) == 0xa8);
 
 // DirectX::CDirectSound (vtable 0x65ceb8): the
 // DirectSound object. Its constructor registers it in g_directSound
@@ -464,8 +419,6 @@ struct CDirectSound {
     std::uint32_t DSDuplicateSoundBuffer(DirectSoundBuffer* original, DirectSoundBuffer** copy);
     void Disconnect();
 };
-static_assert(sizeof(void*) != 4 || offsetof(CDirectSound, sound) == 0x04);
-static_assert(sizeof(void*) != 4 || sizeof(CDirectSound) == 8);
 
 // DirectX::CDirectSoundBuffer (vtable 0x65cecc) and its subclasses
 // CPrimaryBuffer (0x65cee0), CSecondaryBuffer (0x65cef4) and
@@ -490,8 +443,6 @@ struct CDirectSoundBuffer {
     void Destroy();
     void SetCreateFlags(std::uint32_t flags);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CDirectSoundBuffer, buffer) == 0x04);
-static_assert(sizeof(void*) != 4 || sizeof(CDirectSoundBuffer) == 12);
 
 // The sound card's mixing buffer (its format and the master volume). It and
 // CSecondaryBuffer have no destructor of their own (slot 0 is 0x5c21a0 for
@@ -501,7 +452,6 @@ struct CPrimaryBuffer : CDirectSoundBuffer {
 
     DirectSoundBuffer* Create();
 };
-static_assert(sizeof(void*) != 4 || sizeof(CPrimaryBuffer) == 12);
 
 // One sound's samples.
 struct CSecondaryBuffer : CDirectSoundBuffer {
@@ -511,7 +461,6 @@ struct CSecondaryBuffer : CDirectSoundBuffer {
 
     DirectSoundBuffer* Create(WaveFormat* format, std::uint32_t bytes);
 };
-static_assert(sizeof(void*) != 4 || sizeof(CSecondaryBuffer) == 12);
 
 struct CSoundEffectBuffer : CSecondaryBuffer {
     explicit CSoundEffectBuffer(CSoundEffect* effect);  // 0x5c28b0
@@ -524,8 +473,6 @@ struct CSoundEffectBuffer : CSecondaryBuffer {
     CSoundEffect* DuplicateInto(CSoundEffectBuffer* dest);
     std::uint32_t Restore();
 };
-static_assert(sizeof(void*) != 4 || offsetof(CSoundEffectBuffer, effect) == 0x0c);
-static_assert(sizeof(void*) != 4 || sizeof(CSoundEffectBuffer) == 0x10);
 
 }  // namespace s3re::game::framework
 
@@ -573,7 +520,6 @@ struct CDirectPlay {
     std::uint32_t DPSetSessionDesc(const SessionDescription* description, std::uint32_t flags);
     void Disconnect();
 };
-static_assert(sizeof(void*) != 4 || sizeof(CDirectPlay) == 0x10);
 
 // DirectX::CPlayer (a network player record, 0x2c bytes; vtable 0x65ce44).
 // A real C++ virtual class (docs/history/virtual_classes_plan.md).
@@ -600,9 +546,6 @@ struct CPlayer {
     void SetDirectPlay(CDirectPlay* directPlay);
     void SetPlayerData(const void* data, std::uint32_t size, std::uint32_t flags);
 };
-static_assert(sizeof(void*) != 4 || sizeof(CPlayer) == 0x2c);
-static_assert(sizeof(void*) != 4 || offsetof(CPlayer, name0c) == 0x0c);
-static_assert(sizeof(void*) != 4 || offsetof(CPlayer, name1c) == 0x1c);
 
 }  // namespace s3re::game::framework
 
@@ -620,7 +563,6 @@ struct ServerData {
 
     bool operator==(const ServerData& other) const;  // 0x5e1cb0
 };
-static_assert(sizeof(void*) != 4 || sizeof(ServerData) == 0x20);
 
 }  // namespace s3re::game::lobby
 
@@ -632,7 +574,6 @@ namespace s3re::game::framework {
 struct CLobbyServer : lobby::ServerData {
     bool operator<(const CLobbyServer& other) const;
 };
-static_assert(sizeof(void*) != 4 || sizeof(CLobbyServer) == 0x20);
 
 // ---------------------------------------------------------------------------
 // Lobby protocol (Dirk\protocol.cpp)
@@ -663,7 +604,6 @@ struct CMemoryBlock {
 
     std::uint8_t* GetData() const;
 };
-static_assert(sizeof(void*) != 4 || sizeof(CMemoryBlock) == 0x10);
 
 // Lobby::CLMGeneric: a protocol message (its bytes, the first dword is the
 // header). The message classes derive from it (game/net/lobby_message_classes.h).
@@ -704,7 +644,6 @@ struct CLMGeneric {
     std::uint32_t DwordAt4();
     std::uint32_t DwordAt8();
 };
-static_assert(sizeof(void*) != 4 || sizeof(CLMGeneric) == 0x14);
 
 // Lobby::CLMMessageBlock: a block of protocol messages (their bytes one
 // after the other) waiting to be sent, with its resend state
@@ -740,9 +679,6 @@ struct CLMMessageBlock {
 
     void Destroy();
 };
-static_assert(sizeof(void*) != 4 || offsetof(CLMMessageBlock, key) == 0x14);
-static_assert(sizeof(void*) != 4 || offsetof(CLMMessageBlock, resends) == 0x20);
-static_assert(sizeof(void*) != 4 || sizeof(CLMMessageBlock) == 0x24);
 
 // An unidentified lobby class (Dirk\lobbyclient.cpp, Dirk\protocol.cpp)
 // with an id at +4: Lobby_EqualField4 (0x606ac0) compares two ids,
@@ -756,7 +692,6 @@ struct LobbyIdObject {
     std::string unk18;     // +0x18
 };
 static_assert(offsetof(LobbyIdObject, id) == sizeof(void*));
-static_assert(sizeof(void*) != 4 || offsetof(LobbyIdObject, unk18) == 0x18);
 
 // Win32::CTimer (0x30 bytes, Win32\Synchronize.cpp; console-r10,
 // win32_timer.cpp): a CWin32Waitable whose handle is a waitable timer, or, where
@@ -783,8 +718,5 @@ struct CTimer : CWin32Waitable {
     SetWaitableTimerFn set_waitable_timer;        // +0x28 SetWaitableTimer
     CancelWaitableTimerFn cancel_waitable_timer;  // +0x2c CancelWaitableTimer
 };
-static_assert(sizeof(void*) != 4 || sizeof(CTimer) == 0x30);
-static_assert(sizeof(void*) != 4 || offsetof(CTimer, resolution) == 0x14);
-static_assert(sizeof(void*) != 4 || offsetof(CTimer, cancel_waitable_timer) == 0x2c);
 
 }  // namespace s3re::game::framework

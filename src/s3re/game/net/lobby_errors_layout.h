@@ -15,21 +15,18 @@ struct CDataError : framework::CRunTimeError {
     explicit CDataError(const std::string& message);  // 0x6003b0
     std::string Describe() override;                  // 0x600500
 };
-static_assert(sizeof(void*) != 4 || sizeof(CDataError) == 0x18);
 
 // Lobby::priv::CSyncError: lobby data that is invalid or out of sync.
 struct CSyncError : framework::CRunTimeError {
     explicit CSyncError(const std::string& message);  // 0x600720
     std::string Describe() override;                  // 0x600870
 };
-static_assert(sizeof(void*) != 4 || sizeof(CSyncError) == 0x18);
 
 // Lobby::priv::CReparseError: the message is to be read again.
 struct CReparseError : framework::CRunTimeError {
     explicit CReparseError(const std::string& message);  // 0x600a90
     std::string Describe() override;                     // 0x600be0
 };
-static_assert(sizeof(void*) != 4 || sizeof(CReparseError) == 0x18);
 
 // LobbyClient::CLobbyClientError.
 struct CLobbyClientError : framework::CRunTimeError {
@@ -38,7 +35,6 @@ struct CLobbyClientError : framework::CRunTimeError {
 
     std::uint32_t code;  // +0x18
 };
-static_assert(sizeof(void*) != 4 || sizeof(CLobbyClientError) == 0x1c);
 
 // Lobby::CSocketError: a failed WinSock call.
 struct CSocketError : framework::CRunTimeError {
@@ -47,6 +43,5 @@ struct CSocketError : framework::CRunTimeError {
 
     std::int32_t code;  // +0x18 the WinSock error
 };
-static_assert(sizeof(void*) != 4 || sizeof(CSocketError) == 0x1c);
 
 }  // namespace s3re::game::lobby

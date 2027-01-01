@@ -41,7 +41,6 @@ struct WCIterExcept {
 
     std::int32_t exceptions;  // +0x04
 };
-static_assert(sizeof(void*) != 4 || (sizeof(WCExcept) == 8 && sizeof(WCIterExcept) == 8));
 
 // The destructor of an object whose memory belongs to something else (a
 // member that is msvc6::ObjectBytes, a hooked destructor): a direct call,

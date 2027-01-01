@@ -59,8 +59,6 @@ struct KeysMessage {
     std::uint16_t keys[kMaxKeys];              // +0x20
 };
 // The members of CNetSession used here.
-static_assert(sizeof(void*) != 4 || offsetof(KeysMessage, type) == 0x1c);
-static_assert(sizeof(void*) != 4 || offsetof(KeysMessage, keys) == 0x20);
 static_assert(offsetof(KeysMessage, keys) == offsetof(KeysMessage, type) + kHeaderBytes);  // the sent part
 
 }  // namespace

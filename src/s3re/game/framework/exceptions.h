@@ -36,7 +36,6 @@ struct CException : CObject, virtual CTrace {
 
     std::uint32_t GetCode() const;
 };
-static_assert(sizeof(void*) != 4 || sizeof(CException) == 0x18);
 
 // Win32::CRunTimeError: the base of nearly all the others.
 struct CRunTimeError : CException {
@@ -44,14 +43,12 @@ struct CRunTimeError : CException {
     CRunTimeError(const CRunTimeError& other);           // 0x610510
     std::string Describe() override;                     // 0x614c90
 };
-static_assert(sizeof(void*) != 4 || sizeof(CRunTimeError) == 0x18);
 
 // Win32::CProgrammingError: the base of the failed assertions.
 struct CProgrammingError : CException {
     explicit CProgrammingError(const std::string& message);  // 0x614eb0
     std::string Describe() override;                         // 0x614f00
 };
-static_assert(sizeof(void*) != 4 || sizeof(CProgrammingError) == 0x18);
 
 // Win32::CAssertmentFailed: a failed assertion.
 struct CAssertmentFailed : CProgrammingError {
@@ -62,21 +59,18 @@ struct CAssertmentFailed : CProgrammingError {
     const char* file;        // +0x1c C text
     std::uint32_t line;      // +0x20
 };
-static_assert(sizeof(void*) != 4 || sizeof(CAssertmentFailed) == 0x24);
 
 // Win32::COutOfMemory.
 struct COutOfMemory : CRunTimeError {
     explicit COutOfMemory(const std::string& message);  // 0x6124a0
     std::string Describe() override;                    // 0x612890
 };
-static_assert(sizeof(void*) != 4 || sizeof(COutOfMemory) == 0x18);
 
 // Win32::CTimeout: a wait for a thread or event took too long.
 struct CTimeout : CRunTimeError {
     explicit CTimeout(const std::string& message);  // 0x615120
     std::string Describe() override;                // 0x615270
 };
-static_assert(sizeof(void*) != 4 || sizeof(CTimeout) == 0x18);
 
 // Win32::CFileNotFound: a file that could not be opened (thrown by the
 // mapping, GFX, sound and event-file loaders).
@@ -87,7 +81,6 @@ struct CFileNotFound : CRunTimeError {
 
     std::string name;  // +0x18 the file that was not found
 };
-static_assert(sizeof(void*) != 4 || sizeof(CFileNotFound) == 0x28);
 
 // Win32::CHResult: an HRESULT (a Windows error from ThrowWin32Error becomes
 // 0x8007xxxx) and a second string, the "location" argument of the throwers
@@ -100,7 +93,6 @@ struct CHResult : CRunTimeError {
     std::uint32_t code;    // +0x18 the HRESULT
     std::string location;  // +0x1c
 };
-static_assert(sizeof(void*) != 4 || sizeof(CHResult) == 0x2c);
 
 // Win32::CMMException: a failed multimedia (winmm) timer call.
 struct CMMException : CRunTimeError {
@@ -109,7 +101,6 @@ struct CMMException : CRunTimeError {
 
     std::uint32_t code;  // +0x18 the MMRESULT
 };
-static_assert(sizeof(void*) != 4 || sizeof(CMMException) == 0x1c);
 
 // Win32::CMCIException: a failed MCI command (the CD music).
 struct CMCIException : CRunTimeError {
@@ -118,7 +109,6 @@ struct CMCIException : CRunTimeError {
 
     std::uint32_t code;  // +0x18 the MCIERROR
 };
-static_assert(sizeof(void*) != 4 || sizeof(CMCIException) == 0x1c);
 
 // DirectX::CAppNotActiveException: lost sound or surface memory is to be
 // restored while the game is not the active application.
@@ -126,6 +116,5 @@ struct CAppNotActiveException : CRunTimeError {
     explicit CAppNotActiveException(const std::string& message);  // 0x5b8890
     std::string Describe() override;                              // 0x5b89e0
 };
-static_assert(sizeof(void*) != 4 || sizeof(CAppNotActiveException) == 0x18);
 
 }  // namespace s3re::game::framework

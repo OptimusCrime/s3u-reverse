@@ -16,7 +16,6 @@ struct ExceptionRecord {
     std::uint32_t details_used;
     std::uintptr_t details[15];
 };
-static_assert(sizeof(void*) != 4 || sizeof(ExceptionRecord) == 0x50);
 
 // The processor's registers, by the processor's names for them.
 struct alignas(16) ProcessorState {

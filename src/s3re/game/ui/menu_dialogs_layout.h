@@ -145,29 +145,6 @@ struct CGameSetupDialog : ui::CDialog {
     std::uint32_t OnTeamListChanged(ui::CScreenElement* arg1, std::uint32_t arg2, std::uint32_t arg3);
     std::uint32_t OnTeamSetupSelected(ui::CScreenElement* element, std::uint32_t arg2);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, map_label) == 0x1e4);
-static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, folder_label) == 0x2a8);
-static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, goods_dropdown) == 0x400);
-static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, timeout_label) == 0xa8c);
-static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, fixed_setup_button) == 0x115c);
-static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, duel_button) == 0x11f0);
-static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, clan_button) == 0x1284);
-static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, amazons_button) == 0x1318);
-static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, goods_objective_button) == 0x13ac);
-static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, teams_label) == 0x1440);
-static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, team_variant_dropdown) == 0x1b58);
-static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, players_label) == 0x21e4);
-static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, team_count_updown) == 0x2270);
-static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, per_team_label) == 0x24b4);
-static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, computers_label) == 0x273c);
-static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, team_list_label) == 0x29c4);
-static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, cancel_button) == 0x2fc4);
-static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, ok_button) == 0x3058);
-static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, team_setup_functor) == 0x30f0);
-static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, team_count) == 0x31c8);
-static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, ngo_minutes) == 0x31e4);
-static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, team_setups) == 0x3254);
-static_assert(sizeof(void*) != 4 || sizeof(CGameSetupDialog) == 0x3304);
 
 // CMapSelectDialog: the "other maps" dialog of the game setup.
 struct CMapSelectDialog : ui::CDialog {
@@ -240,26 +217,6 @@ struct CMapSelectDialog : ui::CDialog {
     void OnOk(ui::CScreenElement* arg1);
     std::uint32_t OnTabButton(ui::CScreenElement* sender);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, tab_single) == 0x15c);
-static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, tab_multi) == 0x1f0);
-static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, tab_user) == 0x284);
-static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, tab_saved) == 0x318);
-static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, cancel_button) == 0x3ac);
-static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, ok_button) == 0x440);
-static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, map_list) == 0x4d8);
-static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, random_page) == 0x93c);
-static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, size_caption) == 0x9dc);
-static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, detail_caption) == 0x10ac);
-static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, symmetry_caption) == 0x177c);
-static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, seed_caption) == 0x1e4c);
-static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, saved_page) == 0x1f20);
-static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, saved_caption1) == 0x1fc0);
-static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, player_list) == 0x2118);
-static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, file_names) == 0x257c);
-static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, tab_functor) == 0x25b8);
-static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, opened_name) == 0x2640);
-static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, random_chunk) == 0x2678);
-static_assert(sizeof(void*) != 4 || sizeof(CMapSelectDialog) == 0x26bc);
 
 // CGameLaunchDialog: the waiting room before a multiplayer game.
 struct CGameLaunchDialog : ui::CDialog {
@@ -318,17 +275,6 @@ struct CGameLaunchDialog : ui::CDialog {
     void OnTeamCell(ui::CScreenElement* column, std::uint32_t row, std::uint32_t c);
     void OnWarp(ui::CScreenElement* arg1);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CGameLaunchDialog, player_list) == 0xd0);
-static_assert(sizeof(void*) != 4 || offsetof(CGameLaunchDialog, race_button0) == 0x68c);
-static_assert(sizeof(void*) != 4 || offsetof(CGameLaunchDialog, race_button1) == 0x70c);
-static_assert(sizeof(void*) != 4 || offsetof(CGameLaunchDialog, race_button2) == 0x78c);
-static_assert(sizeof(void*) != 4 || offsetof(CGameLaunchDialog, race_button3) == 0x80c);
-static_assert(sizeof(void*) != 4 || offsetof(CGameLaunchDialog, race_button4) == 0x88c);
-static_assert(sizeof(void*) != 4 || offsetof(CGameLaunchDialog, cancel_button) == 0x90c);
-static_assert(sizeof(void*) != 4 || offsetof(CGameLaunchDialog, warp_button) == 0x9a0);
-static_assert(sizeof(void*) != 4 || offsetof(CGameLaunchDialog, start_button) == 0xa34);
-static_assert(sizeof(void*) != 4 || offsetof(CGameLaunchDialog, status_text) == 0xac8);
-static_assert(sizeof(void*) != 4 || sizeof(CGameLaunchDialog) == 0xd1c);
 
 // CConnectionDialog: connection types, running games and their players.
 struct CConnectionDialog : ui::CDialog {
@@ -378,7 +324,6 @@ struct CConnectionDialog : ui::CDialog {
     void OnProviderSelected(ui::CScreenElement* sender, std::int32_t index);
     void OnSearchGames(ui::CScreenElement* arg1);
 };
-static_assert(sizeof(void*) != 4 || sizeof(CConnectionDialog) == 0x244);
 
 // CLoadGameDialog: saved games and campaigns.
 struct CLoadGameDialog : ui::CDialog {
@@ -408,11 +353,5 @@ struct CLoadGameDialog : ui::CDialog {
     std::uint32_t OnEntryChosen(ui::CScreenElement* arg1, std::int32_t index);
     void OnTabButton(ui::CScreenElement* sender);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CLoadGameDialog, list) == 0x120);
-static_assert(sizeof(void*) != 4 || offsetof(CLoadGameDialog, load_button) == 0x6dc);
-static_assert(sizeof(void*) != 4 || offsetof(CLoadGameDialog, title) == 0x770);
-static_assert(sizeof(void*) != 4 || offsetof(CLoadGameDialog, campaigns_button) == 0x848);
-static_assert(sizeof(void*) != 4 || offsetof(CLoadGameDialog, select_functor) == 0x8e0);
-static_assert(sizeof(void*) != 4 || sizeof(CLoadGameDialog) == 0x934);
 
 }  // namespace s3re::game

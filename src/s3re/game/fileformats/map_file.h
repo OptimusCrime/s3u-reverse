@@ -44,9 +44,6 @@ struct CMapFileStream {
     std::uint32_t Seek(std::int32_t offset, std::uint32_t origin);
     std::int32_t Write(const void* buffer, std::uint32_t size);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CMapFileStream, file) == 0x04);
-static_assert(sizeof(void*) != 4 || offsetof(CMapFileStream, error) == 0x10);
-static_assert(sizeof(void*) != 4 || sizeof(CMapFileStream) == 0x14);
 
 struct ChunkHeader;  // below
 
@@ -84,14 +81,6 @@ struct CMapFile {
     std::uint32_t ReleaseChunk(std::uint32_t type, std::uint32_t subIndex);
     void SetMemoryOnly();
 };
-static_assert(sizeof(void*) != 4 || offsetof(CMapFile, memory_only) == 0x04);
-static_assert(sizeof(void*) != 4 || offsetof(CMapFile, stream) == 0x08);
-static_assert(sizeof(void*) != 4 || offsetof(CMapFile, path) == 0x1c);
-static_assert(sizeof(void*) != 4 || offsetof(CMapFile, mode) == 0x2c);
-static_assert(sizeof(void*) != 4 || offsetof(CMapFile, chunks) == 0x30);
-static_assert(sizeof(void*) != 4 || offsetof(CMapFile, references) == 0xb0);
-static_assert(sizeof(void*) != 4 || offsetof(CMapFile, checksum) == 0x130);
-static_assert(sizeof(void*) != 4 || sizeof(CMapFile) == 0x134);
 
 // The 8-byte header in front of every chunk.
 struct ChunkHeader {

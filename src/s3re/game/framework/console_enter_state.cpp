@@ -106,20 +106,13 @@ std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // g
 namespace {
 
 constexpr std::uint32_t kConsoleQueueBytes = sizeof(MessageQueue);  // 0x34
-static_assert(sizeof(void*) != 4 || kConsoleQueueBytes == 0x34);
 constexpr std::uint32_t kConsoleQueueSize = 0x2000;
-constexpr std::uint32_t kMainWindowBytes = sizeof(CSiedlerMainWindow);  // 0xc8
-static_assert(sizeof(void*) != 4 || kMainWindowBytes == 0xc8);
+constexpr std::uint32_t kMainWindowBytes = sizeof(CSiedlerMainWindow);      // 0xc8
 constexpr std::uint32_t kDirectDrawBytes = sizeof(framework::CDirectDraw);  // 0xc
-static_assert(sizeof(void*) != 4 || kDirectDrawBytes == 0xc);
-constexpr std::uint32_t kMouseBytes = sizeof(framework::CDIMouse);  // 0x24
-static_assert(sizeof(void*) != 4 || kMouseBytes == 0x24);
-constexpr std::uint32_t kLobbyBytes = sizeof(lobby::LobbyClient);  // 0xb4
-static_assert(sizeof(void*) != 4 || kLobbyBytes == 0xb4);
-constexpr std::uint32_t kLobbyManagerBytes = sizeof(CLobbyManager);  // 0xf30
-static_assert(sizeof(void*) != 4 || kLobbyManagerBytes == 0xf30);
-constexpr std::uint32_t kNetSessionBytes = sizeof(net::NetSession);  // 0x9ac
-static_assert(sizeof(void*) != 4 || kNetSessionBytes == 0x9ac);
+constexpr std::uint32_t kMouseBytes = sizeof(framework::CDIMouse);          // 0x24
+constexpr std::uint32_t kLobbyBytes = sizeof(lobby::LobbyClient);           // 0xb4
+constexpr std::uint32_t kLobbyManagerBytes = sizeof(CLobbyManager);         // 0xf30
+constexpr std::uint32_t kNetSessionBytes = sizeof(net::NetSession);         // 0x9ac
 constexpr std::uint32_t kLineInvalidState = 0x190;
 constexpr std::uint32_t kDDSCLFullscreenExclusive = 0x13;  // DDSCL_FULLSCREEN | DDSCL_ALLOWREBOOT | DDSCL_EXCLUSIVE
 constexpr std::uint32_t kMouseBufferEvents = 128;          // DIPROP_BUFFERSIZE

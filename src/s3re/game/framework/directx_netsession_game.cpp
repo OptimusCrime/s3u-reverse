@@ -823,7 +823,6 @@ struct AddressElement {
     std::uint32_t dataSize;
     const void* data;
 };
-static_assert(sizeof(void*) != 4 || sizeof(AddressElement) == 0x18);
 
 // Purpose: the connection record of a TCP/IP connection to a host (an
 // Internet game): its DirectPlay address built by the lobby interface.

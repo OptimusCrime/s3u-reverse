@@ -78,7 +78,6 @@ struct MenuSharedDataFields {
     std::uint8_t unk000[0x164];
     CLobbyManager* lobby_manager;  // +0x164
 };
-static_assert(sizeof(void*) != 4 || offsetof(MenuSharedDataFields, lobby_manager) == 0x164);
 
 }  // namespace
 

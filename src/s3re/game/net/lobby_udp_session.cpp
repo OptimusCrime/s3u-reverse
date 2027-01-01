@@ -114,7 +114,7 @@ constexpr std::uint32_t kSockAddrBytes = 16;
 constexpr std::uint32_t kMillisecondsPerSecond = 1000;
 constexpr std::uint32_t kMicrosecondsPerMillisecond = 1000;
 constexpr std::uint32_t kInfinite = 0xFFFFFFFFu;
-constexpr std::uint32_t kWSADataBytes = sizeof(void*) == 4 ? 0x190 : 0x198;  // sizeof(WSADATA)
+constexpr std::uint32_t kWSADataBytes = 0x198;  // sizeof(WSADATA)
 
 // Source lines (Dirk\Lobby.cpp) of the checks.
 constexpr std::int32_t kLineStartup = 2394;

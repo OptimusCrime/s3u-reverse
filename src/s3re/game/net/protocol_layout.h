@@ -19,19 +19,15 @@ namespace s3re::game::lobby_protocol {
 using MessageVector = containers::Vector<framework::CLMGeneric>;
 using IdVector = containers::SortedVector<unsigned>;
 using CountDict = watcom::WCValSkipListDict<unsigned, int>;
-static_assert(sizeof(void*) != 4 || sizeof(CountDict) == 0x80);
 using MessageBlockDict = watcom::WCValSkipListDict<unsigned, framework::CLMMessageBlock>;
-static_assert(sizeof(void*) != 4 || sizeof(MessageBlockDict) == 0xa0);
 using BlockIterator = watcom::WCValSkipListDictIter<unsigned, framework::CLMMessageBlock>;
 
 // A MessageBlockDict as the plain struct, for its hooked copy constructor and
 // destructor (watcom/skiplist_nodes2.cpp, skiplist_dicts.cpp).
 struct BlockDict : watcom::SkipListDict<msvc6::ObjectBytes<framework::CLMMessageBlock>> {};
-static_assert(sizeof(void*) != 4 || sizeof(BlockDict) == 0xa0);
 
 // Its elements: a message block under its first message id.
 using MessageBlockPair = MessageBlockDict::Pair;
-static_assert(sizeof(void*) != 4 || sizeof(MessageBlockPair) == 0x28);
 
 using net::PairOf;
 
@@ -122,27 +118,6 @@ struct PlayerProtocol {
     std::uint32_t TakeNextBlock(framework::CLMMessageBlock* out);
     void Update(std::uint32_t now);
 };
-static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, sendQueue) == 0x4);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, sentBlocks) == 0x20);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, sends) == 0xc0);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, receivedAhead) == 0x15c);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, record258) == 0x258);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, ackedBytes) == 0x294);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, acknowledgedAhead) == 0x140);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, pending) == 0x178);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, key) == 0x280);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, nextReceived) == 0x194);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, closeRequested) == 0x1a0);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, blocks) == 0x1a4);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, blocks) == 0x1a4);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, pendingBlocks) == 0x244);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, pendingBlocks) == 0x244);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, timer) == 0x254);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, timeout) == 0x2a8);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, state) == 0x278);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, ackedSends) == 0x288);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, randomId) == 0x2a0);
-static_assert(sizeof(void*) != 4 || sizeof(PlayerProtocol) == 0x2ac);
 
 // Lobby::priv::CPlayerIndex (12 bytes): an entry of CLobbyProtocol's players.
 struct PlayerIndex {
@@ -158,7 +133,6 @@ struct PlayerIndex {
 
     PlayerIndex* Copy(const PlayerIndex* otherPtr);
 };
-static_assert(sizeof(void*) != 4 || sizeof(PlayerIndex) == 12);
 
 using PlayerIndexVector = containers::Vector<PlayerIndex>;
 
@@ -205,11 +179,6 @@ struct LobbyProtocol : framework::CObject {
     void Update_608ea0(lobby::SocketAddress* key);
     void Update_608ec0(lobby::SocketAddress* key);
 };
-static_assert(sizeof(void*) != 4 || offsetof(LobbyProtocol, players) == 0x20);
-static_assert(sizeof(void*) != 4 || offsetof(LobbyProtocol, listener) == 0x3c);
-static_assert(sizeof(void*) != 4 || offsetof(LobbyProtocol, bytesById) == 0x4c);
-static_assert(sizeof(void*) != 4 || offsetof(LobbyProtocol, countById) == 0x450);
-static_assert(sizeof(void*) != 4 || sizeof(LobbyProtocol) == 0x854);
 
 }  // namespace s3re::game::lobby_protocol
 

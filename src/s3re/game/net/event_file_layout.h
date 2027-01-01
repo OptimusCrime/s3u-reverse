@@ -33,10 +33,5 @@ struct CEventFile : framework::CObject {  // RTTI base Win32::CObject (re/classe
 
     std::uint32_t GetLastStep() const;
 };
-static_assert(sizeof(void*) != 4 || offsetof(CEventFile, stream) == 0x04);
-static_assert(sizeof(void*) != 4 || offsetof(CEventFile, buffer) == 0x74);
-static_assert(sizeof(void*) != 4 || offsetof(CEventFile, mode) == 0x68);
-static_assert(sizeof(void*) != 4 || offsetof(CEventFile, header) == 0x6c);
-static_assert(sizeof(void*) != 4 || offsetof(CEventFile, position) == 0x7c);
 
 }  // namespace s3re::game::net

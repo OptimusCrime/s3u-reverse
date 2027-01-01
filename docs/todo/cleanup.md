@@ -20,6 +20,5 @@ What is left of steps 6 to 8 of `docs/cleanup_plan.md`, by place (2026-12-29).
 - **Stubs:** `NoOp` (`ai/ai_constant_slots.cpp`, `watcom/error_hook.h`), one-line helpers, `isv_slist_methods.h`; `tools/build_clang.py --check unused` on the newest state.
 - **Comments:** heads of files that tell of allocator bytes, EH states, `__finally`, traps and stack slots.
 - **Documents:** what still describes the deleted builds and tests in `docs/tools/` (step 13).
-- **What the 32-bit build left:** `static_assert(sizeof(void*) != 4 || ...)` (1,795 of them, always true) and a few choices by pointer size.
 - **clang-tidy:** the full run of 2026-12-31 has 1,004 findings, none alarming (`use-nullptr`, repeated declarations, unused usings, `= default`, `override`).
 - **Structured exceptions** (`framework/win32_structured_exception.cpp`): nothing throws them any more.

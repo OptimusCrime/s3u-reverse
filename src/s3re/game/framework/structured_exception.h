@@ -24,6 +24,5 @@ struct CStructuredException : CRunTimeError {
     ExceptionRecord record;  // +0x1c copy of the exception record
     ProcessorState context;  // +0x6c copy of the processor context
 };
-static_assert(sizeof(void*) != 4 || sizeof(CStructuredException) == 0x338);
 
 }  // namespace s3re::game::framework

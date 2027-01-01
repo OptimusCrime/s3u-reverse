@@ -63,12 +63,5 @@ struct CNetThread : framework::CGameThread {
     void ResetSessions(std::uint32_t state);
     void SendTypedKeys();
 };
-static_assert(sizeof(void*) != 4 || offsetof(CNetThread, shared) == 0x44);
-static_assert(sizeof(void*) != 4 || offsetof(CNetThread, waits) == 0x50);
-static_assert(sizeof(void*) != 4 || offsetof(CNetThread, timer) == 0x6c);
-static_assert(sizeof(void*) != 4 || offsetof(CNetThread, chosen) == 0x70);
-static_assert(sizeof(void*) != 4 || offsetof(CNetThread, game_name) == 0xd0);
-static_assert(sizeof(void*) != 4 || offsetof(CNetThread, poll_countdown) == 0xf4);
-static_assert(sizeof(void*) != 4 || sizeof(CNetThread) == 0xfc);
 
 }  // namespace s3re::game::menus

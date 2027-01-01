@@ -43,7 +43,6 @@ using layout::Area;
 // original computes its address as (x * 0x300 + y + 0x44d9) * 24 in 32 bits;
 // the index in 24-byte units is also SetTileAreaMarked's return value.
 constexpr std::uint32_t kTileAreaIndexBias = (offsetof(CGameData, tiles) + offsetof(layout::Tile, area)) / kTileBytes;
-static_assert(sizeof(void*) != 4 || (offsetof(CGameData, tiles) + offsetof(layout::Tile, area)) % kTileBytes == 0);
 static_assert(kTileAreaIndexBias == 0x44d9);
 
 std::uint16_t& TileArea(CGameData* world, std::uint32_t x, std::uint32_t y) {

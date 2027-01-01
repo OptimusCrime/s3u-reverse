@@ -35,13 +35,5 @@ struct CMouseSurface : framework::COverlaySurface {
     void SetPosition(std::int32_t x, std::int32_t y);
     void Show();
 };
-static_assert(sizeof(void*) != 4 || offsetof(CMouseSurface, lock) == 0x4c);
-static_assert(sizeof(void*) != 4 || offsetof(CMouseSurface, target) == 0x64);
-static_assert(sizeof(void*) != 4 || offsetof(CMouseSurface, hotspot_x) == 0x68);
-static_assert(sizeof(void*) != 4 || offsetof(CMouseSurface, x) == 0x70);
-static_assert(sizeof(void*) != 4 || offsetof(CMouseSurface, shown) == 0x78);
-static_assert(sizeof(void*) != 4 || offsetof(CMouseSurface, target_rect) == 0x7c);
-static_assert(sizeof(void*) != 4 || offsetof(CMouseSurface, overlay_fx) == 0x8c);
-static_assert(sizeof(void*) != 4 || sizeof(CMouseSurface) == 0xc4);
 
 }  // namespace s3re::game::gfx

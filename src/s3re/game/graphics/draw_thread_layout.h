@@ -38,9 +38,5 @@ struct CDrawThread : framework::CGameDrawThread {
                         std::uint32_t lobby);
     void SignalFrameDone();
 };
-static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, drawer_arg) == 0x54);
-static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, frame_done) == 0x64);
-static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, start_wparam) == 0x6c);
-static_assert(sizeof(void*) != 4 || sizeof(CDrawThread) == 0x74);
 
 }  // namespace s3re::game::gfx

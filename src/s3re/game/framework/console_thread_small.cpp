@@ -302,12 +302,9 @@ void CConsoleThread::LeaveMenus() {
 
 namespace {
 
-constexpr std::uint32_t kMenuSharedBytes = sizeof(MenuSharedData);  // 0x2dc
-static_assert(sizeof(void*) != 4 || kMenuSharedBytes == 0x2dc);
+constexpr std::uint32_t kMenuSharedBytes = sizeof(MenuSharedData);    // 0x2dc
 constexpr std::uint32_t kMenuDrawBytes = sizeof(menus::CDrawThread);  // 0x170
-static_assert(sizeof(void*) != 4 || kMenuDrawBytes == 0x170);
-constexpr std::uint32_t kMenuNetBytes = sizeof(menus::CNetThread);  // 0xfc
-static_assert(sizeof(void*) != 4 || kMenuNetBytes == 0xfc);
+constexpr std::uint32_t kMenuNetBytes = sizeof(menus::CNetThread);    // 0xfc
 
 void ThrowOutOfMemory(const GameText& name, std::int32_t line) {
     using ThrowFn = void (*)(const char* name, const char* file, std::int32_t line);
@@ -338,19 +335,13 @@ void CConsoleThread::EnterMenus(std::uint32_t flag) {
 namespace {
 
 constexpr std::uint32_t kQueueBytes = sizeof(MessageQueue);  // 0x34
-static_assert(sizeof(void*) != 4 || kQueueBytes == 0x34);
 constexpr std::uint32_t kQueueSize = 0x1000;
 constexpr std::uint32_t kSemaphoreBytes = sizeof(framework::CSemaphore);  // 0x14
-static_assert(sizeof(void*) != 4 || kSemaphoreBytes == 0x14);
-constexpr std::uint32_t kNetThreadBytes = sizeof(net::NetThread);  // 0x1278
-static_assert(sizeof(void*) != 4 || kNetThreadBytes == 0x1278);
-constexpr std::uint32_t kBounceMessageBytes = 0x4000;  // the message buffer, from its last member on
+constexpr std::uint32_t kNetThreadBytes = sizeof(net::NetThread);         // 0x1278
+constexpr std::uint32_t kBounceMessageBytes = 0x4000;                     // the message buffer, from its last member on
 constexpr std::uint32_t kBounceThreadBytes = offsetof(net::BounceThread, messages) + kBounceMessageBytes;  // 0x4074
-static_assert(sizeof(void*) != 4 || kBounceThreadBytes == 0x4074);
-constexpr std::uint32_t kDrawThreadBytes = sizeof(gfx::CDrawThread);  // 0x74
-static_assert(sizeof(void*) != 4 || kDrawThreadBytes == 0x74);
-constexpr std::uint32_t kLogicThreadBytes = sizeof(CLogicThread);  // 0x678
-static_assert(sizeof(void*) != 4 || kLogicThreadBytes == 0x678);
+constexpr std::uint32_t kDrawThreadBytes = sizeof(gfx::CDrawThread);                                       // 0x74
+constexpr std::uint32_t kLogicThreadBytes = sizeof(CLogicThread);                                          // 0x678
 constexpr std::int32_t kDrawThreadLine = 0x214;
 
 void StartAndAdd(CConsoleThread* self, framework::CGameThread* thread) {

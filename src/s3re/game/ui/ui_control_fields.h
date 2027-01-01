@@ -51,10 +51,6 @@ struct CButton : ui::CControl {
     std::uint32_t IsPressed() const;
     void SetChecked(std::uint32_t checked);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CButton, press_functor) == 0x3c);
-static_assert(sizeof(void*) != 4 || offsetof(CButton, command_id) == 0x44);
-static_assert(sizeof(void*) != 4 || offsetof(CButton, pressed) == 0x49);
-static_assert(sizeof(void*) != 4 || sizeof(CButton) == 0x70);
 
 struct ListColumn {  // CListView::CColumn
     static constexpr std::uint32_t kNoIndex = 0xffffffffu;
@@ -80,7 +76,6 @@ struct ListColumn {  // CListView::CColumn
     void SetPosition(std::uint32_t x, std::uint32_t y, std::uint32_t height);
     void SetTooltipTextId(std::uint32_t textId);
 };
-static_assert(sizeof(void*) != 4 || sizeof(ListColumn) == 0x20);
 
 struct ListLine {  // CListView::CLine
     static constexpr std::uint32_t kNoIndex = 0xffffffffu;
@@ -99,7 +94,6 @@ struct ListLine {  // CListView::CLine
     std::uint8_t hidden = 0;            // 0x0c not shown and cannot be selected
     ui::CScreenGroup* cells = nullptr;  // 0x10 the group holding the line's cells (owned)
 };
-static_assert(sizeof(void*) != 4 || sizeof(ListLine) == 0x14);
 
 using ColumnVector = containers::Vector<ListColumn>;
 using LineVector = containers::Vector<ListLine>;

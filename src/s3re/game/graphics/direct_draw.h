@@ -101,15 +101,7 @@ struct OverlayFx {
     std::uint32_t ddfx;             // +0x30
     std::uint32_t flags;            // +0x34
 };
-static_assert(sizeof(void*) != 4 || offsetof(BltFx, alpha) == 0x34);
-static_assert(sizeof(void*) != 4 || offsetof(BltFx, fill_colour) == 0x50);
-static_assert(sizeof(void*) != 4 || sizeof(BltFx) == 0x64);
-static_assert(sizeof(void*) != 4 || offsetof(OverlayFx, src_key) == 0x28);
-static_assert(sizeof(void*) != 4 || sizeof(OverlayFx) == 0x38);
 static_assert(sizeof(PixelFormat) == 0x20);
-static_assert(sizeof(void*) != 4 || offsetof(SurfaceDesc, surface) == 0x24);
-static_assert(sizeof(void*) != 4 || offsetof(SurfaceDesc, pixel_format) == 0x48);
-static_assert(sizeof(void*) != 4 || sizeof(SurfaceDesc) == 0x6c);
 
 using s3re::DeviceContext;
 

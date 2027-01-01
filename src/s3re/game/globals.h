@@ -101,11 +101,6 @@ struct PlayerInfo {
     PlayerStatistics stats;  // +0x18..+0x44
 };
 static_assert(offsetof(PlayerInfo, name) == 0x08);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerInfo, stats) == 0x18);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerInfo, stats) + offsetof(PlayerStatistics, meals) == 0x2c);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerInfo, stats) + offsetof(PlayerStatistics, offerings) == 0x38);
-static_assert(sizeof(void*) != 4 || offsetof(PlayerInfo, stats) + offsetof(PlayerStatistics, kills) == 0x40);
-static_assert(sizeof(void*) != 4 || sizeof(PlayerInfo) == 0x44);
 
 // The configuration read from the registry at startup (g_config;
 // Dirk\DGlobals.cpp). Size not known.
@@ -303,7 +298,6 @@ struct ShadowSpanState {
     std::uint32_t mask1c;      // +0x14
     ShadowSpanFn span;         // +0x18 the span function the shadow blitters call (0x5fd0c0 or 0x5fd080)
 };
-static_assert(sizeof(void*) != 4 || sizeof(ShadowSpanState) == 0x1c);
 
 // One hit area of a drawn object (g_hitAreas): what was drawn where, so a
 // click can be matched to it (CDrawer::AddHitArea 0x4d8240).

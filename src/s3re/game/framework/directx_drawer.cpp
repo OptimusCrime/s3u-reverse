@@ -97,7 +97,6 @@ using framework::CSurface;
 // Callbacks the drawer hands to DirectDraw.
 
 constexpr std::uint32_t kDisplayModeBytes = sizeof(ddraw::SurfaceDesc);  // 0x6c
-static_assert(sizeof(void*) != 4 || kDisplayModeBytes == 0x6c);
 
 // DirectX::CGameDrawThread's flag (re/directx_framework.md): Step passes it
 // to slot 13 (draw a frame) as "full redraw".

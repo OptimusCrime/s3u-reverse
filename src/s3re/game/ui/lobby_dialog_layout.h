@@ -188,6 +188,5 @@ struct CLobbyDialog : ui::CDialog {
     void ShowLobbyMessage(ui::CScreenElement* unused);
     void UpdatePrivateChatSlots();
 };
-static_assert(sizeof(void*) != 4 || sizeof(CLobbyDialog) == 0x60dc);
 
 }  // namespace s3re::game

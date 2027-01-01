@@ -74,8 +74,6 @@ static_assert(sizeof(StatusMessage) == 0x0c);
 // (WCNIsvSLink<CStatusMessage>: built by 0x5e0c80, constructor 0x5e1190).
 using StatusMessageQueue = watcom::WCQueue<StatusMessage>;
 using StatusMessageLink = watcom::ValueLink<StatusMessage>;
-static_assert(sizeof(void*) != 4 || sizeof(StatusMessageQueue) == 0x18);
-static_assert(sizeof(void*) != 4 || (sizeof(StatusMessageLink) == 0x10 && offsetof(StatusMessageLink, value) == 4));
 
 // A group record (CGroupInfo; CGroupEntry adds +0x40, +0x44), as far as the
 // lobby message constructors read it (net/lobby_messages.cpp; in this
@@ -118,9 +116,6 @@ struct Player {
     // Releases what it holds; an empty one remains.
     void Destroy() { *this = Player(); }
 };
-static_assert(sizeof(void*) != 4 || sizeof(Player) == 0x54);
-static_assert(sizeof(void*) != 4 || offsetof(Player, address) == 0x2c);
-static_assert(sizeof(void*) != 4 || offsetof(Player, unk50) == 0x50);
 
 struct Group;
 struct ChatMessage;
@@ -139,7 +134,6 @@ struct GroupRecord {
     const GroupRecord* ConstructEntry();  // Lobby::CGroupEntry's constructor
     const GroupRecord* ConstructInfo();   // Lobby::CGroupInfo's (+0x40 and +0x44 untouched)
 };
-static_assert(sizeof(void*) != 4 || sizeof(GroupRecord) == 0x48);
 
 // CImageDescription: a picture the lobby server offers (its banner).
 struct ImageDescription {
@@ -149,7 +143,6 @@ struct ImageDescription {
 
     bool operator==(const ImageDescription& other) const;  // 0x5ebfd0: its two ids
 };
-static_assert(sizeof(void*) != 4 || sizeof(ImageDescription) == 0x18);
 
 // The lobby's lists of these records.
 using ImageVector = containers::Vector<ImageDescription>;
@@ -235,14 +228,6 @@ struct Group {
     // Releases what it holds; an empty one remains.
     void Destroy() { *this = Group(); }
 };
-static_assert(sizeof(void*) != 4 || sizeof(Group) == 0x11c);
-static_assert(sizeof(void*) != 4 || offsetof(Group, entry) == 0x30);
-static_assert(sizeof(void*) != 4 || offsetof(Group, player_count) == 0x78);
-static_assert(sizeof(void*) != 4 || offsetof(Group, server_numbers) == 0x84);
-static_assert(sizeof(void*) != 4 || offsetof(Group, players) == 0x9c);
-static_assert(sizeof(void*) != 4 || offsetof(Group, groups) == 0xb8);
-static_assert(sizeof(void*) != 4 || offsetof(Group, text_ids) == 0xd4);
-static_assert(sizeof(void*) != 4 || offsetof(Group, images) == 0x100);
 
 // LobbyClient::CChatMessage (0x20 bytes; vtable 0x657184): a real C++
 // virtual class (docs/history/virtual_classes_plan.md); its bodies are in
@@ -270,7 +255,6 @@ struct ChatMessage {
     // Releases what it holds; an empty one remains.
     void Destroy() { *this = ChatMessage(); }
 };
-static_assert(sizeof(void*) != 4 || sizeof(ChatMessage) == 0x20);
 
 // LobbyClient::CPrivateChat (0x17c bytes; vtable 0x65d27c): a group, the
 // partner and three fields. A real C++ virtual class
@@ -303,10 +287,6 @@ struct PrivateChat {
     // Releases what it holds; an empty one remains.
     void Destroy() { *this = PrivateChat(); }
 };
-static_assert(sizeof(void*) != 4 || sizeof(PrivateChat) == 0x17c);
-static_assert(sizeof(void*) != 4 || offsetof(PrivateChat, partner) == 0x120);
-static_assert(sizeof(void*) != 4 || offsetof(PrivateChat, flag174) == 0x174);
-static_assert(sizeof(void*) != 4 || offsetof(PrivateChat, address) == 0x178);
 
 // LobbyClient::CLobbyClient (the part our code touches). RTTI base:
 // Win32::CObject (re/classes.json).
@@ -365,16 +345,6 @@ struct LobbyClient : framework::CObject {
     containers::SortedVector<std::string> GetLobbyServerNames();
     void RemoveGroup(const Group* group, const Group* parent);
 };
-static_assert(sizeof(void*) != 4 || offsetof(LobbyClient, indexServerAddresses) == 0x08);
-static_assert(sizeof(void*) != 4 || offsetof(LobbyClient, servers) == 0x24);
-static_assert(sizeof(void*) != 4 || offsetof(LobbyClient, addresses) == 0x40);
-static_assert(sizeof(void*) != 4 || offsetof(LobbyClient, application) == 0x5c);
-static_assert(sizeof(void*) != 4 || offsetof(LobbyClient, logon6c) == 0x6c);
-static_assert(sizeof(void*) != 4 || offsetof(LobbyClient, serverName) == 0xa0);
-static_assert(sizeof(void*) != 4 || offsetof(LobbyClient, session) == 0x04);
-static_assert(sizeof(void*) != 4 || offsetof(LobbyClient, loginArg) == 0x7c);
-static_assert(sizeof(void*) != 4 || offsetof(LobbyClient, loggedIn) == 0xb0);
-static_assert(sizeof(void*) != 4 || sizeof(LobbyClient) == 0xb4);
 
 struct LobbySession;
 
@@ -496,28 +466,6 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
 inline LobbySession* CLMMessageHandler::Session() { return static_cast<LobbySession*>(this); }
 // Where a session's message handler part lies.
 inline constexpr std::uint32_t kSessionHandlerAt = 0x48;
-static_assert(sizeof(void*) != 4 || offsetof(LobbySession, lock) == 0x4c);
-static_assert(sizeof(void*) != 4 || offsetof(LobbySession, connection) == 0x54);
-static_assert(sizeof(void*) != 4 || offsetof(LobbySession, ownPlayer) == 0x5c);
-static_assert(sizeof(void*) != 4 || offsetof(LobbySession, indexServerAddresses) == 0x60);
-static_assert(sizeof(void*) != 4 || offsetof(LobbySession, connectionLost) == 0x7c);
-static_assert(sizeof(void*) != 4 || offsetof(LobbySession, groups) == 0x11c);
-static_assert(sizeof(void*) != 4 || offsetof(LobbySession, answerCode) == 0x80);
-static_assert(sizeof(void*) != 4 || offsetof(LobbySession, serverData) == 0xdc);
-static_assert(sizeof(void*) != 4 || offsetof(LobbySession, serverAddresses) == 0xf8);
-static_assert(sizeof(void*) != 4 || offsetof(LobbySession, indexServer) == 0x114);
-static_assert(sizeof(void*) != 4 || offsetof(LobbySession, lobbyServer) == 0x115);
-static_assert(sizeof(void*) != 4 || offsetof(LobbySession, logonRetval) == 0x118);
-static_assert(sizeof(void*) != 4 || offsetof(LobbySession, chatMessages) == 0x154);
-static_assert(sizeof(void*) != 4 || offsetof(LobbySession, textId) == 0x1a4);
-static_assert(sizeof(void*) != 4 || offsetof(LobbySession, text) == 0x1a8);
-static_assert(sizeof(void*) != 4 || offsetof(LobbySession, textArguments) == 0x1b8);
-static_assert(sizeof(void*) != 4 || offsetof(LobbySession, privateChats) == 0x138);
-static_assert(sizeof(void*) != 4 || offsetof(LobbySession, statusList) == 0x18c);
-static_assert(sizeof(void*) != 4 || offsetof(LobbySession, ignoredPlayers) == 0x170);
-static_assert(sizeof(void*) != 4 || offsetof(LobbySession, chatLogEnabled) == 0x1d4);
-static_assert(sizeof(void*) != 4 || offsetof(LobbySession, chatLog) == 0x1d8);
-static_assert(sizeof(void*) != 4 || offsetof(LobbySession, chatBacklog) == 0x230);
 
 // The session's Watcom vectors are kept as byte arrays above; this views
 // one as the vector it is.
@@ -538,9 +486,6 @@ struct CHelperThread : framework::CMessagedThread {
     LobbySession* session;              // +0x0c the LobbyClient::priv::CLobbySession whose socket it serves
     framework::CCriticalSection* lock;  // +0x10 the session's critical section (Win32::CLock)
 };
-static_assert(sizeof(void*) != 4 || offsetof(CHelperThread, session) == 0x0c);
-static_assert(sizeof(void*) != 4 || offsetof(CHelperThread, lock) == 0x10);
-static_assert(sizeof(void*) != 4 || sizeof(CHelperThread) == 0x4c);
 
 }  // namespace s3re::game::lobby
 

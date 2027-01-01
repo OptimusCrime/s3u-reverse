@@ -89,9 +89,6 @@ struct ThreadExecuteFrame {
     std::uint32_t handler;                                // [ebp-0x08]   the frame handler
     std::int32_t ehState;                                 // [ebp-0x04]   EH state
 };
-static_assert(sizeof(void*) != 4 || sizeof(ThreadExecuteFrame) == 0x24);
-static_assert(sizeof(void*) != 4 || offsetof(ThreadExecuteFrame, self) == 0x24 - 0x18);
-static_assert(sizeof(void*) != 4 || offsetof(ThreadExecuteFrame, ehState) == 0x24 - 0x04);
 
 namespace {
 

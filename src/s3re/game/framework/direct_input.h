@@ -61,7 +61,6 @@ struct DirectInputDataFormat {
     std::uint32_t object_count;
     DirectInputObjectFormat* objects;
 };
-static_assert(sizeof(void*) != 4 || sizeof(DirectInputDataFormat) == 0x18, "c_dfDIMouse's dwSize (0x62ef60)");
 
 constexpr std::uint32_t kPropertyOfWholeDevice = 0;  // DIPH_DEVICE
 constexpr std::uint32_t kShareDevice = 2;            // DISCL_NONEXCLUSIVE

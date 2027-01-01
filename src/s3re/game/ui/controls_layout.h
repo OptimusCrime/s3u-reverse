@@ -41,8 +41,6 @@ struct CDialog : CGroupControl {
     void SetCancelButton(CButton* button);
     CButton* SetDefaultButton(CButton* button);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CDialog, default_button) == 0xb8);
-static_assert(sizeof(void*) != 4 || sizeof(CDialog) == 0xe4);
 
 // CImageButton (vtables 0x655f94, the element's 0x655f10): a button drawn
 // from the GUI images. Its destructor is ~CButton's.
@@ -62,7 +60,6 @@ struct CImageButton : CButton {
     void SetGfxFile(std::uint32_t file);
     std::uint32_t SetImages(std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover);
 };
-static_assert(sizeof(void*) != 4 || sizeof(CImageButton) == 0x80);
 
 // CAnimatedButton (vtables 0x656034, the element's 0x655fb0): a button that
 // cycles through its images. Its destructor is ~CButton's.
@@ -77,7 +74,6 @@ struct CAnimatedButton : CButton {
     std::int32_t frame;          // 0x50 the frame shown, counting down; -1: none
     std::uint32_t sequences[4];  // 0x54 GFX sequence ids by state, -1 = none
 };
-static_assert(sizeof(void*) != 4 || sizeof(CAnimatedButton) == 0x88);
 
 // The static controls without a text: an element and what it draws.
 struct CStaticImage : CStaticControl {
@@ -158,11 +154,6 @@ struct CVScrollBar : ui::CGroupControl {
 
     void OnButtonClicked(const ui::CScreenElement* sender);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CVScrollBar, scroll_functor) == 0xb4);
-static_assert(sizeof(void*) != 4 || offsetof(CVScrollBar, buttons[1]) == 0x138);
-static_assert(sizeof(void*) != 4 || offsetof(CVScrollBar, button_callback) == 0x2b8);
-static_assert(sizeof(void*) != 4 || offsetof(CVScrollBar, range) == 0x2e0);
-static_assert(sizeof(void*) != 4 || sizeof(CVScrollBar) == 0x314);
 
 }  // namespace s3re::game
 
@@ -183,8 +174,6 @@ struct CProgressBar : CGroupControl {
 
     void SetProgress(std::uint32_t maximum, std::uint32_t value);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CProgressBar, bar_colour) == 0xf8);
-static_assert(sizeof(void*) != 4 || sizeof(CProgressBar) == 0x12c);
 
 // CListBox: a list of texts with a scroll bar.
 struct CListBox : CGroupControl {
@@ -230,8 +219,6 @@ struct CListBox : CGroupControl {
 
     std::uint32_t OnScrollBarMoved(ui::CScreenElement* arg1, std::uint32_t position);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CListBox, fixed_range) == 0x3f0);
-static_assert(sizeof(void*) != 4 || offsetof(CListBox, selection) == 0x418);
 
 // CTextView: several lines of text with a scroll bar.
 struct CTextView : CGroupControl {
@@ -272,11 +259,6 @@ struct CTextView : CGroupControl {
     std::uint32_t OnScrollBarMoved(ui::CScreenElement* arg1, std::uint32_t line);
     std::uint32_t ScrollTo(std::uint32_t line);
 };
-static_assert(sizeof(void*) != 4 || sizeof(CListBox) == 0x464);
-static_assert(sizeof(void*) != 4 || sizeof(CTextView) == 0x454);
-static_assert(sizeof(void*) != 4 || offsetof(CTextView, client) == 0x3f0);
-static_assert(sizeof(void*) != 4 || offsetof(CTextView, text) == 0x410);
-static_assert(sizeof(void*) != 4 || offsetof(CTextView, format) == 0x428);
 
 // CListView: a table with typed cells.
 using CellDict = watcom::WCValSkipListDict<int, CScreenElement*>;
@@ -355,11 +337,6 @@ struct CListView : CGroupControl {
     std::uint32_t OnScrollBarMoved(ui::CScreenElement* arg1, std::uint32_t top);
     std::uint32_t ScrollTo(std::uint32_t line);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CListView, cells) + offsetof(CellDict, last) == 0x178);
-static_assert(sizeof(void*) != 4 || sizeof(CListView) == 0x5bc);
-static_assert(sizeof(void*) != 4 || offsetof(CListView, selection) == 0x194);
-static_assert(sizeof(void*) != 4 || offsetof(CListView, client) == 0x4e0);
-static_assert(sizeof(void*) != 4 || offsetof(CListView, header_group) == 0x4f4);
 
 // CEditControl (vtables 0x655dbc, the element's 0x655d38): a line of text the
 // player can edit.
@@ -396,9 +373,6 @@ struct CEditControl : CControl {
     std::uint32_t SetText(const std::string* text);
     std::uint32_t SetTextW(const std::u16string* text);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CEditControl, text) == 0x4c);
-static_assert(sizeof(void*) != 4 || offsetof(CEditControl, max_length) == 0x68);
-static_assert(sizeof(void*) != 4 || sizeof(CEditControl) == 0x90);
 
 // CTextButton (vtables 0x6560c8, the element's 0x656044): an image button
 // with a text on it.
@@ -417,8 +391,6 @@ struct CTextButton : CImageButton {
     void SetStyle(std::uint32_t style);
     std::uint32_t SetText(const std::string* text);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CTextButton, style) == 0x6c);
-static_assert(sizeof(void*) != 4 || sizeof(CTextButton) == 0x94);
 
 }  // namespace s3re::game::ui
 
@@ -446,11 +418,6 @@ struct CUpDown : ui::CGroupControl {
 
     void OnButtonClicked(ui::CScreenElement* button);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CUpDown, up) == 0xfc);
-static_assert(sizeof(void*) != 4 || offsetof(CUpDown, down) == 0x17c);
-static_assert(sizeof(void*) != 4 || offsetof(CUpDown, min) == 0x1fc);
-static_assert(sizeof(void*) != 4 || offsetof(CUpDown, value) == 0x204);
-static_assert(sizeof(void*) != 4 || sizeof(CUpDown) == 0x244);
 
 // CDropdown: a combo box, a field that opens a list. (In s3re::game like the
 // controls of ui_control_fields.h.)
@@ -481,10 +448,5 @@ struct CDropdown : ui::CGroupControl {
     void OnArrowClicked(ui::CScreenElement* arg1);
     std::uint32_t OnListSelect(ui::CScreenElement* list, std::uint32_t index);
 };
-static_assert(sizeof(void*) != 4 || offsetof(CDropdown, edit) == 0xb8);
-static_assert(sizeof(void*) != 4 || offsetof(CDropdown, arrow) == 0x148);
-static_assert(sizeof(void*) != 4 || offsetof(CDropdown, list) == 0x1c8);
-static_assert(sizeof(void*) != 4 || offsetof(CDropdown, open) == 0x660);
-static_assert(sizeof(void*) != 4 || offsetof(CDropdown, list_height) == 0x664);
 
 }  // namespace s3re::game

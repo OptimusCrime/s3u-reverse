@@ -24,6 +24,5 @@ struct SkipListDict : SkipNonTempBase {
 // the menus' and the lobby's string dictionaries (destructors 0x459440,
 // 0x49a070, 0x4581a0, 0x499470 in game/framework/string_members.cpp).
 struct StringKeyVal : KeyValue<std::string> {};
-static_assert(sizeof(void*) != 4 || sizeof(StringKeyVal) == 0x14);
 
 }  // namespace s3re::watcom

@@ -57,7 +57,6 @@ struct DpCaps {  // DPCAPS
     std::uint32_t rest[8];
 };
 static_assert(sizeof(DpCaps) == kCapsBytes);
-static_assert(sizeof(void*) != 4 || sizeof(framework::SessionDescription) == kDescBytes);
 
 }  // namespace
 

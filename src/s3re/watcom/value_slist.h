@@ -155,6 +155,4 @@ std::uint32_t WCValSList<T>::Equivalent(const T* a, const T* b) {
 template <typename T>
 WCPtrListBase<T>::~WCPtrListBase() noexcept(false) {}
 
-static_assert(sizeof(void*) != 4 || sizeof(ValueLink<bool>) == 8);
-
 }  // namespace s3re::watcom

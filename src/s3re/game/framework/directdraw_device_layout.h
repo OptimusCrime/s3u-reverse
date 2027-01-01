@@ -21,6 +21,5 @@ struct DirectDrawDevice {
     bool operator==(const DirectDrawDevice& other) const;  // the same GUID
 };
 static_assert(offsetof(DirectDrawDevice, description) == 0x10);
-static_assert(sizeof(void*) != 4 || offsetof(DirectDrawDevice, name) == 0x20);
 
 }  // namespace s3re::game::framework

@@ -34,6 +34,5 @@ struct CUDPSession : framework::CWaitable, CWinsockLoader {
     void RemoveSender(SocketAddress* address);
     std::int32_t SendTo(SocketAddress* to, const void* data, std::uint32_t size);
 };
-static_assert(sizeof(void*) != 4 || sizeof(CUDPSession) == 0x48);
 
 }  // namespace s3re::game::lobby

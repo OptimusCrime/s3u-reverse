@@ -32,7 +32,6 @@ struct SyncInfo {
     std::uint32_t unk04;
 };
 using SyncInfoDictionary = watcom::WCValSkipListDict<std::uint32_t, SyncInfo>;
-static_assert(sizeof(void*) != 4 || sizeof(SyncInfoDictionary) == 0x84);
 using SyncInfoIterator = watcom::WCValSkipListDictIter<std::uint32_t, SyncInfo>;
 // A node: the player's key and its flags.
 using SyncInfoNode = watcom::SkipNode<watcom::KeyValue<SyncInfo>>;
@@ -93,13 +92,6 @@ struct NetSession : framework::CGameNetSession {
 
     std::uint32_t IsTimeServer();
 };
-static_assert(sizeof(void*) != 4 || offsetof(NetSession, local_player) == 0xf8);
-static_assert(sizeof(void*) != 4 || offsetof(NetSession, closed) == 0x100);
-static_assert(sizeof(void*) != 4 || offsetof(NetSession, save_refused) == 0x107);
-static_assert(sizeof(void*) != 4 || offsetof(NetSession, long_name) == 0x108);
-static_assert(sizeof(void*) != 4 || offsetof(NetSession, short_name) == 0x118);
-static_assert(sizeof(void*) != 4 || offsetof(NetSession, sync_list) == 0x928);
-static_assert(sizeof(void*) != 4 || offsetof(NetSession, sync_list) + offsetof(SyncInfoDictionary, last) == 0x9a0);
 
 }  // namespace s3re::game::net
 

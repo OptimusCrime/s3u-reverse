@@ -129,18 +129,6 @@ struct CSiedlerMainWindow : framework::CGameMainWindow {
 
     std::uint32_t IsRightButtonHeld() const;
 };
-static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, console_queue) == 0x0c);
-static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, modifiers) == 0x14);
-static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, active) == 0x1c);
-static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, mouse_mode) == 0x20);
-static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, signal_queue) == 0x25);
-static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, cursor) == 0x2c);
-static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, mouse_dx) == 0x34);
-static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, lead_byte_waits) == 0x3c);
-static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, mouse_surface) == 0x40);
-static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, cursor_hidden) == 0x44);
-static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, cursor_cache) == 0x48);
-static_assert(sizeof(void*) != 4 || sizeof(CSiedlerMainWindow) == 0xc8);
 
 // The input message the window posts to the console queue (5 dwords; only
 // the bytes named here are written, the rest are the original's stack

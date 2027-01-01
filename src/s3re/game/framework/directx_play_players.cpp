@@ -90,11 +90,7 @@ namespace s3re::game {
 // Our replacements called here.
 std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
-namespace framework {
-
-static_assert(sizeof(void*) != 4 || sizeof(CLocalPlayer) == 0x44);
-
-}  // namespace framework
+namespace framework {}  // namespace framework
 
 namespace {
 

@@ -257,7 +257,7 @@ int GetErrorStringA(std::uint32_t error, char* text, std::uint32_t size) {
 bool UseOwnFilms() {
     const char* const given = std::getenv("S3RE_OWN_FILMS");
     const std::string_view wish = given != nullptr ? given : "";
-    return sizeof(void*) == 8 ? !wish.starts_with('0') : wish.starts_with('1');
+    return !wish.starts_with('0');
 }
 
 }  // namespace s3re::films

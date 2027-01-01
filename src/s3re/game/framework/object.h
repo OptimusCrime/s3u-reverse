@@ -25,6 +25,5 @@ struct CObject {
     CObject& operator=(const CObject&) = delete;
     virtual ~CObject() noexcept(false);  // 0x610330; slot 0: 0x60bfc0
 };
-static_assert(sizeof(void*) != 4 || sizeof(CObject) == 4);
 
 }  // namespace s3re::game::framework

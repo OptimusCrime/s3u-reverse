@@ -52,7 +52,7 @@ struct ShellInfo {  // Windows' SHELLEXECUTEINFOA as the original fills it
     std::uintptr_t rest[7];  // hInstApp ... hProcess (dwHotKey is a dword in its own slot)
 };
 constexpr std::uint32_t kInfoBytes = sizeof(ShellInfo);  // 0x3c
-static_assert(sizeof(ShellInfo) == (sizeof(void*) == 4 ? 0x3c : 0x70));
+static_assert(sizeof(ShellInfo) == 0x70);
 constexpr std::int32_t kShowDefault = 10;  // SW_SHOWDEFAULT
 
 std::string InGameFolder(const GameText& text) { return g_gameFolder.get() + text.c_str(); }

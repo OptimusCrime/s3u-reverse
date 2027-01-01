@@ -79,6 +79,5 @@ static_assert(offsetof(SocketAddress, port) == offsetof(SocketAddress, family) +
 static_assert(offsetof(SocketAddress, address) == offsetof(SocketAddress, family) + 4);
 static_assert(offsetof(SocketAddress, host) == offsetof(SocketAddress, family) + 16);
 static_assert(sizeof(SocketAddress) == offsetof(SocketAddress, host) + sizeof(std::string));
-static_assert(sizeof(void*) != 4 || sizeof(SocketAddress) == 0x24);
 
 }  // namespace s3re::game::lobby

@@ -35,7 +35,5 @@ struct CCDAudio {
     std::uint32_t SetTimeFormatTMSF();
     void Stop();
 };
-static_assert(sizeof(void*) != 4 || offsetof(CCDAudio, instance) == 0x04);
-static_assert(sizeof(void*) != 4 || sizeof(CCDAudio) == 0x18);
 
 }  // namespace s3re::game::framework
