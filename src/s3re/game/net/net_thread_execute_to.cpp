@@ -1,6 +1,5 @@
 // The handler of net message 0x11: the step the simulation may run to (Dirk\Net.cpp).
 
-#include "game/net/net_help_types.h"
 #include "game/net/net_help_layout.h"
 #include "game/debug_log.h"
 #include "game/net/net_thread_layout.h"

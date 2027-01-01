@@ -86,8 +86,6 @@ void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameTex
 
 }  // namespace protocol
 
-std::uint32_t Lobby_CLMMessageId_GetMessageId(s3re::game::framework::CLMGeneric* self);
-
 namespace {
 
 std::uint32_t BlockSize(framework::CMemoryBlock* block) { return block->Size(); }
@@ -231,6 +229,25 @@ std::string framework::CLMGeneric::ReadString(std::int32_t* offset) {
     return text;
 }
 
+S3RE_METHOD(0x00602e40, framework::CLMGeneric::ReadTextList);
+
+// Reads a counted list of texts at *offset (a dword count, then the texts).
+lobby::TextVector framework::CLMGeneric::ReadTextList(std::int32_t* offset) {
+    lobby::TextVector texts;
+    for (auto left = static_cast<std::int32_t>(ReadDword(offset)); left > 0; --left) {
+        texts.Append(ReadString(offset));
+    }
+    return texts;
+}
+
+S3RE_METHOD(0x005e3c90, framework::CLMGeneric::WriteBlock);
+
+// Appends a block of bytes with its size in front.
+void framework::CLMGeneric::WriteBlock(const void* bytes, std::uint32_t size) {
+    WriteDword(size);
+    Write(bytes, size);
+}
+
 // --- CLMGeneric: constructors -----------------------------------------------
 
 S3RE_METHOD(0x00601ef0, framework::CLMGeneric::CLMGeneric);
@@ -280,13 +297,6 @@ std::uint32_t DwordPayload(framework::CLMGeneric* self, const GameText& check, s
 
 }  // namespace
 
-S3RE_FUNCTION(0x00603310, Lobby_CLMMessageId_GetMessageId);
-
-// The message number a CLMMessageId carries.
-std::uint32_t Lobby_CLMMessageId_GetMessageId(s3re::game::framework::CLMGeneric* self) {
-    return DwordPayload(self, texts::kMessageIdPayloadSize, kLineMessageIdSize);
-}
-
 S3RE_METHOD(0x00603560, lobby::CLMAcknowledgeMessages::CLMAcknowledgeMessages);
 
 // Constructor of the protocol message that acknowledges received messages (id 0; the numbers are written by the
@@ -308,6 +318,13 @@ S3RE_METHOD(0x006038e0, framework::CLMGeneric::WriteDword);
 
 // Appends a dword to a protocol message's payload.
 void framework::CLMGeneric::WriteDword(std::uint32_t value) { Write(&value, sizeof(value)); }
+
+S3RE_METHOD(0x00603310, framework::CLMGeneric::GetMessageId);
+
+// The message number a CLMMessageId carries.
+std::uint32_t framework::CLMGeneric::GetMessageId() {
+    return DwordPayload(this, texts::kMessageIdPayloadSize, kLineMessageIdSize);
+}
 
 S3RE_METHOD(0x006038f0, framework::CLMGeneric::GetDwordPayload);
 
@@ -421,7 +438,7 @@ std::uint32_t framework::CLMMessageBlock::FirstMessageId() {
     first.block = parsed.block;
     std::uint32_t id = 0;
     if ((first.GetId() & 0xFF) == static_cast<std::uint32_t>(MessageId::MessageId)) {
-        id = Lobby_CLMMessageId_GetMessageId(&first);
+        id = first.GetMessageId();
     }
     return id;
 }

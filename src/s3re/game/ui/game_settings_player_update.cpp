@@ -1,6 +1,6 @@
 // The game setup's players as they join, change and leave over the network.
 
-#include "game/net/net_help_types.h"
+#include "game/net/net_help_layout.h"
 #include "game/framework/critical_section.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/debug_log.h"
@@ -34,7 +34,7 @@ bool GameSettings::AddNetPlayer(framework::CPlayer* player, std::uint32_t netId)
     const GameLock locked(&this->lock);
     const std::vector<std::uint8_t> data = player->GetPlayerData();
     lobby::CLMPlayerdata message(data.data(), static_cast<std::uint32_t>(data.size()));
-    const std::uint32_t team = is_savegame == 0 && by_clan != 0 ? FindTeamForClan(CLMPlayerdata_ClanPack(&message)) : 0;
+    const std::uint32_t team = is_savegame == 0 && by_clan != 0 ? FindTeamForClan(message.Clan()) : 0;
 
     // The open slot for the player: a savegame's with the same id, by clan
     // one of the clan's team, otherwise the first.

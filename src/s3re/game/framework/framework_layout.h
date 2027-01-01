@@ -513,10 +513,11 @@ struct CLMGeneric {
 
     bool operator==(const CLMGeneric& other) const;
     std::uint32_t GetDwordPayload();
+    std::uint32_t GetMessageId();
     std::uint32_t ReadDword(std::int32_t* offset);
     containers::SortedVector<std::uint32_t> ReadDwordList();
     std::string ReadString(std::int32_t* offset);
-    containers::Vector<std::string> ReadTextList(std::int32_t* cursor);
+    containers::Vector<std::string> ReadTextList(std::int32_t* offset);
     void SetHeader(std::uint32_t header);
     void WriteDword(std::uint32_t value);
     void WriteString(const std::string* s);
@@ -528,6 +529,7 @@ struct CLMGeneric {
     std::uint32_t GetSize();
     void Read(void* out, std::uint32_t n, std::int32_t* offset);
     void Write(const void* p, std::uint32_t n);
+    void WriteBlock(const void* bytes, std::uint32_t size);
     std::uint32_t FirstDword();
     std::uint32_t DwordAt4();
     std::uint32_t DwordAt8();

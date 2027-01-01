@@ -9,6 +9,7 @@
 #include "msvc6/format.h"
 #include "registration.h"
 
+#include <array>
 #include <cstdint>
 #include <string>
 
@@ -43,7 +44,7 @@ struct News {
     bool textReceived = false;
     bool textChanged = false;
     CLobbyManager::Selection selection{};
-    std::uint32_t serverNumbers[6]{};
+    std::array<std::uint32_t, 6> serverNumbers{};
     game::lobby::ImageDescription banner{};
     bool subjectChosen = false;
 };
@@ -63,7 +64,7 @@ void TakeNews(CLobbyDialog& dialog, News& news) {
     case LobbyState::kLobby: {
         TakeText(manager, news);
         game::lobby::Group group = manager.GetStateGroup(kGroupMain);
-        group.GetServerNumbers(news.serverNumbers);
+        news.serverNumbers = group.GetServerNumbers();
         if (!group.images.empty()) {
             news.banner = group.images[group.images.size() - 1];
         }
@@ -104,7 +105,7 @@ void ShowLines(CTextView& view, const game::lobby::TextVector& lines) {
     view.ScrollTo(0);
 }
 
-void ShowServerNumbers(CLobbyDialog& dialog, const std::uint32_t (&numbers)[6]) {
+void ShowServerNumbers(CLobbyDialog& dialog, const std::array<std::uint32_t, 6>& numbers) {
     struct Cell {
         std::uint32_t line;
         std::uint32_t column;

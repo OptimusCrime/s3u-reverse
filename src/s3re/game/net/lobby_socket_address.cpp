@@ -1,6 +1,5 @@
 // The lobby's network addresses, and small readers and writers of lobby message fields (Dirk\Lobby.cpp).
 
-#include "game/net/lobby_socket_address.h"
 #include "game/net/lobby_winsock.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/socket_address.h"
@@ -25,7 +24,6 @@ using lobby::SocketAddress;
 
 constexpr std::uint16_t kAfInet = 2;
 constexpr std::uint32_t kSockAddrBytes = 16;
-constexpr std::uint32_t kGamePlayerStatusBytes = 0x18;
 
 }  // namespace
 
@@ -90,19 +88,6 @@ std::uint32_t framework::CLMGeneric::DwordAt12() {
     return ReadDword(&cursor);
 }
 
-// Appends a block of bytes with its size in front to a lobby message.
-void Lobby_AppendSizedBlock(framework::CLMGeneric* self, const void* bytes, std::uint32_t size) {
-    self->WriteDword(size);
-    self->Write(bytes, size);
-}
-
-// Reads a game player's status record (0x18 bytes) from a lobby message.
-void Lobby_ReadGamePlayerStatus(s3re::game::framework::CLMGeneric* self, void* result) {
-    lobby::GamePlayerStatus status;
-    self->Read(&status, kGamePlayerStatusBytes, nullptr);
-    std::memcpy(result, &status, kGamePlayerStatusBytes);
-}
-
 // Compares two lobby image descriptions (their two ids).
 bool lobby::ImageDescription::operator==(const ImageDescription& other) const {
     return id == other.id && second == other.second;
@@ -126,8 +111,6 @@ S3RE_METHOD(0x005e9b60, framework::CLMGeneric::FirstDword);
 S3RE_METHOD(0x005eb160, framework::CLMGeneric::DwordAt4);
 S3RE_METHOD(0x005eb180, framework::CLMGeneric::DwordAt8);
 S3RE_METHOD(0x005eb1a0, framework::CLMGeneric::DwordAt12);
-S3RE_FUNCTION(0x005e3c90, Lobby_AppendSizedBlock);
-S3RE_FUNCTION(0x005ebf10, Lobby_ReadGamePlayerStatus);
 S3RE_METHOD(0x005ebfd0, lobby::ImageDescription::operator==);
 S3RE_METHOD(0x005ec250, lobby::GamePlayerStatus::operator<);
 

@@ -1,6 +1,5 @@
 // The logic's message 0x20: the step it has reached (Dirk\Net.cpp).
 
-#include "game/net/net_help_types.h"
 #include "game/class_types.h"
 #include "game/debug_log.h"
 #include "game/logic/logic_thread_layout.h"

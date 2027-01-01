@@ -34,15 +34,6 @@ std::uint32_t lobby::Group::GetPlayerCount() {
 
 S3RE_METHOD(0x005db500, lobby::Group::GetServerNumbers);
 
-// A copy of the server's six numbers shown on the lobby's first page.
-std::uint32_t* lobby::Group::GetServerNumbers(std::uint32_t* result) {
-    const Group* const group = this;
-    for (int i = 0; i < 6; ++i) {
-        result[i] = group->server_numbers[i];
-    }
-    return result;
-}
-
 S3RE_METHOD(0x005db530, lobby::Group::GetPlayers);
 
 S3RE_METHOD(0x005db570, lobby::Group::operator<);
@@ -59,14 +50,7 @@ void lobby::Group::SetPlayerCounts(std::uint32_t a, std::uint32_t b, std::uint32
     settings80 = c;
 }
 
-S3RE_METHOD(0x005dc1c0, lobby::Group::SetBlock84);
-
-// Sets the server's six numbers.
-void lobby::Group::SetBlock84(const std::uint32_t* source) {
-    for (int i = 0; i < 6; ++i) {
-        server_numbers[i] = source[i];
-    }
-}
+S3RE_METHOD(0x005dc1c0, lobby::Group::SetServerNumbers);
 
 // --- CChatMessage
 

@@ -1,7 +1,6 @@
 // Small network types (Dirk\nethelp.cpp): the lobby's player-data message, the queues' entries and the event file's
 // constructor.
 
-#include "game/net/net_help_types.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/net_help_layout.h"
 #include "game/net/event_file_layout.h"
@@ -29,11 +28,11 @@ using net::CExecuteType;
 using net::CRequestType;
 
 constexpr std::uint32_t kPlayerdataMessageId = 0;
-constexpr std::int32_t kOffsetFlag = 0;
-constexpr std::int32_t kOffsetValue4 = 0x10;
-constexpr std::int32_t kOffsetValue5 = 0x14;
-constexpr std::int32_t kOffsetClanPack = 0x18;
-constexpr std::int32_t kOffsetText = 0x1c;
+constexpr std::int32_t kOffsetReady = 0;
+constexpr std::int32_t kOffsetRequestStamp = 0x10;
+constexpr std::int32_t kOffsetVersion = 0x14;
+constexpr std::int32_t kOffsetClan = 0x18;
+constexpr std::int32_t kOffsetClanText = 0x1c;
 
 constexpr int kPlayers = 20;  // CAnnounceType's flag and counter arrays
 constexpr std::uint32_t kEventFileMagic = 0x47832443u;
@@ -49,7 +48,7 @@ std::uint32_t PacketStep(const std::uint8_t* packet) {
     return step;
 }
 
-std::uint32_t ReadDwordAt(framework::CLMGeneric* message, std::int32_t offset) { return (message)->ReadDword(&offset); }
+std::uint32_t ReadDwordAt(framework::CLMGeneric* message, std::int32_t offset) { return message->ReadDword(&offset); }
 
 }  // namespace
 
@@ -68,24 +67,13 @@ lobby::CLMPlayerdata::CLMPlayerdata(std::uint32_t flag, std::uint32_t v1, std::u
 
 lobby::CLMPlayerdata::CLMPlayerdata(const void* data, std::uint32_t size) : CLMGeneric(data, size, 0) {}
 
-// Reads the player-data message's flag (its first value).
-std::uint32_t CLMPlayerdata_IsFlagSet(s3re::game::framework::CLMGeneric* self) {
-    return ReadDwordAt(self, kOffsetFlag) != 0 ? 1 : 0;
-}
-
-// Read the player-data message's fifth and sixth values.
-std::uint32_t CLMPlayerdata_Value4(s3re::game::framework::CLMGeneric* self) { return ReadDwordAt(self, kOffsetValue4); }
-std::uint32_t CLMPlayerdata_Value5(s3re::game::framework::CLMGeneric* self) { return ReadDwordAt(self, kOffsetValue5); }
-
-// Reads the player-data message's clan pack value.
-std::uint32_t CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self) {
-    return ReadDwordAt(self, kOffsetClanPack);
-}
-
-// Reads the player-data message's text.
-std::string CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self) {
-    std::int32_t offset = kOffsetText;
-    return self->ReadString(&offset);
+bool lobby::CLMPlayerdata::IsReady() { return ReadDwordAt(this, kOffsetReady) != 0; }
+std::uint32_t lobby::CLMPlayerdata::RequestStamp() { return ReadDwordAt(this, kOffsetRequestStamp); }
+std::uint32_t lobby::CLMPlayerdata::Version() { return ReadDwordAt(this, kOffsetVersion); }
+std::uint32_t lobby::CLMPlayerdata::Clan() { return ReadDwordAt(this, kOffsetClan); }
+std::string lobby::CLMPlayerdata::ClanText() {
+    std::int32_t offset = kOffsetClanText;
+    return ReadString(&offset);
 }
 
 // --- The queues' entries
@@ -192,11 +180,11 @@ net::CEventFile::~CEventFile() noexcept(false) = default;
 
 S3RE_METHOD(0x0049ca80, lobby::CLMPlayerdata::CLMPlayerdata);
 S3RE_METHOD(0x0049cb70, lobby::CLMPlayerdata::CLMPlayerdata);
-S3RE_FUNCTION(0x0049cba0, CLMPlayerdata_IsFlagSet);
-S3RE_FUNCTION(0x0049cbc0, CLMPlayerdata_Value4);
-S3RE_FUNCTION(0x0049cbe0, CLMPlayerdata_Value5);
-S3RE_FUNCTION(0x0049cc00, CLMPlayerdata_ClanPack);
-S3RE_FUNCTION(0x0049cc20, CLMPlayerdata_Text);
+S3RE_METHOD(0x0049cba0, lobby::CLMPlayerdata::IsReady);
+S3RE_METHOD(0x0049cbc0, lobby::CLMPlayerdata::RequestStamp);
+S3RE_METHOD(0x0049cbe0, lobby::CLMPlayerdata::Version);
+S3RE_METHOD(0x0049cc00, lobby::CLMPlayerdata::Clan);
+S3RE_METHOD(0x0049cc20, lobby::CLMPlayerdata::ClanText);
 S3RE_METHOD(0x0049d760, net::CRequestType::CRequestType);
 S3RE_METHOD(0x0049d7b0, net::CRequestType::CRequestType);
 S3RE_METHOD(0x0049d7f0, net::CRequestType::operator==);

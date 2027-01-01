@@ -1384,7 +1384,7 @@ S3RE_TEXT(kInvalidDirectory, 0x69eec8, "Invalid directory");  // CMapSelectDialo
 // r20-part5: the lobby message readers (net/lobby_message18_lists.cpp, ...)
 S3RE_TEXT(kPosBelowSize, 0x7a278c, "pos < GetSize ()");
 S3RE_TEXT(kIBelowLength, 0x7a234c, "i < length");
-// r20-part5: CLobbySession::OnMessage14 / OnClanLogon (vf32/vf33_sub48)
+// r20-part5: CLobbySession::OnOwnPlayer / OnClanLogon (vf32/vf33_sub48)
 S3RE_TEXT(kLpPlayerIsNull, 0x7a20b0, "lpPlayer == NULL");  // their ASSERT
 S3RE_TEXT(kLogClanLogon, 0x7a20c4, "CLAN-logon: %i %s");
 

@@ -7,7 +7,6 @@
 #include "game/strings.h"
 #include "game/ui/upper_case.h"
 #include "game/net/lobby_client_layout.h"
-#include "game/net/lobby_message_fields.h"
 #include "game/texts.h"
 #include "system/compiler.h"
 
