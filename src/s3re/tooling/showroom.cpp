@@ -107,10 +107,10 @@ bool FreeFor(const game::CGameData* world, int x, int y, bool ship) {
 }  // namespace
 
 int MakeBuilding(game::CGameData* world, int type, int stage) {
-    const auto player = world->local_player;
+    const int player = world->local_player;
     int homeX = 0;
     int homeY = 0;
-    if (type == 0 || type >= game::kBuildingTypeCount || !FindPlayerHome(world, player, homeX, homeY)) {
+    if (type <= 0 || type >= game::kBuildingTypeCount || !FindPlayerHome(world, player, homeX, homeY)) {
         return 0;
     }
     const auto size = static_cast<int>(world->map_size);
@@ -159,7 +159,7 @@ int MakeBuilding(game::CGameData* world, int type, int stage) {
 }
 
 int MakeUnits(game::CGameData* world, int type, int count, int x, int y) {
-    const auto player = world->local_player;
+    const int player = world->local_player;
     const bool ship = type == Value(SettlerType::TradeShip) || type == Value(SettlerType::Ferry);
     const bool sevenTiles = ship || type == Value(SettlerType::Catapult);
     int made = 0;

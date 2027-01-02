@@ -52,13 +52,13 @@ std::uint32_t TickFromEnvironment(const char* name) {
 
 // S3RE_GIVE_UP_AT, or 0 if unset.
 std::uint32_t GiveUpTick() {
-    static const int value = TickFromEnvironment("S3RE_GIVE_UP_AT");
+    static const std::uint32_t value = TickFromEnvironment("S3RE_GIVE_UP_AT");
     return value;
 }
 
 // S3RE_FINISH_AT, or 0 if unset.
 std::uint32_t FinishTick() {
-    static const int value = TickFromEnvironment("S3RE_FINISH_AT");
+    static const std::uint32_t value = TickFromEnvironment("S3RE_FINISH_AT");
     return value;
 }
 
@@ -86,7 +86,7 @@ void PushDestroy(game::CLogicThread* self, int building, std::uint8_t player) {
 }  // namespace
 
 void GiveUpIfDue(game::CLogicThread* self) {
-    const int finishAt = FinishTick();
+    const std::uint32_t finishAt = FinishTick();
     if (finishAt != 0 && !g_finished && game::g_gameTick >= finishAt && self->world != nullptr) {
         g_finished = true;
         S3RE_LOG("finish: tick %lu: FinishGame (--finish-at %lu; game outcome %ld)",
@@ -95,7 +95,7 @@ void GiveUpIfDue(game::CLogicThread* self) {
         self->FinishGame();
         EndFastLogicTicks();
     }
-    const int at = GiveUpTick();
+    const std::uint32_t at = GiveUpTick();
     if (at == 0 || g_done || game::g_gameTick < at || self->world == nullptr) {
         return;
     }

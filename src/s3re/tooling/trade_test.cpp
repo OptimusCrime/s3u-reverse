@@ -84,7 +84,7 @@ constexpr int kLogDelay = 10;      // ticks after the route commands: the trade 
 
 // S3RE_TRADE_TEST, or 0 if unset.
 std::uint32_t TradeTestTick() {
-    static const int value = [] {
+    static const std::uint32_t value = [] {
         char text[32] = {};
         const int length = LauncherOption("S3RE_TRADE_TEST", text, sizeof(text));
         return (length > 0 && length < sizeof(text)) ? static_cast<std::uint32_t>(std::strtoul(text, nullptr, 10)) : 0U;
@@ -337,7 +337,7 @@ void Update(game::CLogicThread* self, int p, Trader& trader, std::uint32_t tick)
 }  // namespace
 
 void TradeTestIfDue(game::CLogicThread* self) {
-    const int at = TradeTestTick();
+    const std::uint32_t at = TradeTestTick();
     if (at == 0 || self->world == nullptr || game::g_gameTick < at) {
         return;
     }

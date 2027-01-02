@@ -151,7 +151,7 @@ struct ScriptState {
     std::vector<Line> lines;
     std::size_t next = 0;
     bool haveBase = false;
-    int base = 0;
+    std::uint32_t base = 0;
     bool loggedGeometry = false;
     int viewX = 0;  // the tile a view- action last looked at
     int viewY = 0;
@@ -357,7 +357,7 @@ constexpr int kSyncPauseMs = 15;
 
 void SyncDrawThread(game::CLogicThread* thread) {
     const game::DrawDataSlot* const slot = thread->draw_slot;
-    const int start = MillisecondsSinceStart();
+    const std::uint32_t start = MillisecondsSinceStart();
     // Only when the draw thread asks for data (force = 0), as in the game:
     // data published over data that was not drawn yet would lose what is in
     // one frame only (the panel's redraw flag and values, the tooltip's text
@@ -498,17 +498,17 @@ void PlayAs(game::CGameData* world, const Line& line) {
     const std::string wanted = line.args.empty() ? std::string() : Lower(line.args[0]);
     int player = kPlayerSlots;
     if (!wanted.empty() && std::isdigit(static_cast<unsigned char>(wanted[0]))) {
-        player = static_cast<std::uint32_t>(std::strtoul(wanted.c_str(), nullptr, 10));
+        player = static_cast<int>(std::strtoul(wanted.c_str(), nullptr, 10));
     } else {
         for (int n = kPlayerSlots; n-- > 0;) {
             const game::layout::Player& p = world->players[n];
             const int race = static_cast<int>(p.race);  // -1: no race
-            if (p.active != 0 && race < game::kRaces && wanted == kRaceNames[race]) {
+            if (p.active != 0 && race >= 0 && race < game::kRaces && wanted == kRaceNames[race]) {
                 player = n;
             }
         }
     }
-    if (player >= kPlayerSlots || world->players[player].active == 0) {
+    if (player < 0 || player >= kPlayerSlots || world->players[player].active == 0) {
         Bad(line, "no such player");
         return;
     }
@@ -925,7 +925,7 @@ void InjectScriptedInput(game::CLogicThread* self) {
     bool synced = false;
     while (s.next < s.lines.size()) {
         const Line& line = s.lines[s.next];
-        const int due = line.relative ? s.base + line.tick : line.tick;
+        const std::uint32_t due = line.relative ? s.base + line.tick : line.tick;
         if (tick < due) {
             break;
         }

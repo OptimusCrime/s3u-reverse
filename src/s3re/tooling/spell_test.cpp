@@ -110,7 +110,7 @@ constexpr std::uint8_t kLastBurningTree = 0x51;
 
 // S3RE_SPELL_TEST, or 0 if unset.
 std::uint32_t SpellTestTick() {
-    static const int value = [] {
+    static const std::uint32_t value = [] {
         char text[32] = {};
         const int length = LauncherOption("S3RE_SPELL_TEST", text, sizeof(text));
         return (length > 0 && length < sizeof(text)) ? static_cast<std::uint32_t>(std::strtoul(text, nullptr, 10)) : 0U;
@@ -131,7 +131,7 @@ bool g_setUp = false;
 int g_slotsCast = 0;
 bool g_catapultsSent = false;
 int g_attackers[game::layout::kPlayers] = {};  // the attackers' record numbers, 0 = none
-int g_lastReport = 0;
+std::uint32_t g_lastReport = 0;
 bool g_catapultsMade = false;
 bool g_ordered[game::layout::kPlayers] = {};
 Caster g_casters[game::layout::kPlayers];
@@ -466,7 +466,7 @@ void CastSlot(game::CLogicThread* self, int slot) {
 }  // namespace
 
 void SpellTestIfDue(game::CLogicThread* self) {
-    const int at = SpellTestTick();
+    const std::uint32_t at = SpellTestTick();
     if (at == 0 || self->world == nullptr || game::g_gameTick < at) {
         return;
     }

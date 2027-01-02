@@ -69,7 +69,7 @@ constexpr int kHitDamage = 100;         // a ship's health is 250
 
 // S3RE_WORKSHOP_TEST, or 0 if unset.
 std::uint32_t WorkshopTestTick() {
-    static const int value = [] {
+    static const std::uint32_t value = [] {
         char text[32] = {};
         const int length = LauncherOption("S3RE_WORKSHOP_TEST", text, sizeof(text));
         return (length > 0 && length < sizeof(text)) ? static_cast<std::uint32_t>(std::strtoul(text, nullptr, 10)) : 0U;
@@ -100,14 +100,14 @@ struct Workshop {
     int homeX = 0, homeY = 0;
     int nextOffset = 0;
     int attempts = 0;
-    int since = 0;          // the tick of the last command or stage
-    bool ordered = false;   // the stage's product is ordered
-    bool stopping = false;  // the stop is sent
+    std::uint32_t since = 0;  // the tick of the last command or stage
+    bool ordered = false;     // the stage's product is ordered
+    bool stopping = false;    // the stop is sent
 };
 
 struct Ship {
     int settler = 0;
-    int since = 0;
+    std::uint32_t since = 0;
 };
 
 // Only touched by the logic thread.
@@ -323,7 +323,7 @@ void UpdateShip(game::CLogicThread* self, int player, const Ship& ship) {
 }  // namespace
 
 void WorkshopTestIfDue(game::CLogicThread* self) {
-    const int at = WorkshopTestTick();
+    const std::uint32_t at = WorkshopTestTick();
     if (at == 0 || self->world == nullptr || game::g_gameTick < at) {
         return;
     }

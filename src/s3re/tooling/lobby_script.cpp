@@ -230,7 +230,7 @@ struct Script {
     bool loaded = false;
     std::vector<std::string> steps;
     std::size_t next = 0;
-    int lastStep = 0;
+    std::uint32_t lastStep = 0;
     int frames = 0;
     int chatDumped = 0;     // chat lines already dumped
     int backlogDumped = 0;  // backlog lines already dumped
@@ -492,7 +492,7 @@ void RunStep(game::menus::CDrawThread* thread, game::CLobbyDialog* dialog, const
             dialog->selected = player.id;
             return;
         }
-        const auto line = index;
+        const int line = index;
         if (word == "cell") {
             dialog->OnChatPlayerCell(nullptr, line);
         } else if (word == "selected") {
@@ -643,7 +643,7 @@ bool DriveLobbyScript(game::menus::CDrawThread* thread) {
     // dump in between (the state while an answer is on its way depends on
     // the timing; the dump before the following step is after it).
     const bool pause = !lastDone && s.steps[s.next].rfind("pause", 0) == 0;
-    const int wanted =
+    const std::uint32_t wanted =
         pause ? std::max<std::uint32_t>(kStepMillis, static_cast<std::uint32_t>(std::atoi(s.steps[s.next].c_str() + 5)))
               : kStepMillis;
     if (++s.frames < kSettleFrames || TickClock() - s.lastStep < wanted) {

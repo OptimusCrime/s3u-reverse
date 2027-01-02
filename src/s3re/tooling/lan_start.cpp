@@ -195,7 +195,7 @@ struct LanState {
     bool ready = false;
     int launchRounds = 0;
     int modalFrames = 0;
-    int lastHeartbeat = 0;
+    std::uint32_t lastHeartbeat = 0;
 };
 
 LanState g_lan;  // only touched by the menu thread
@@ -270,7 +270,7 @@ game::CUpDown* TeamUpDown(game::CGameSetupDialog* dialog, int team, int column) 
 }
 
 void LogTeams(game::CGameSetupDialog* dialog) {
-    const auto teams = dialog->shown_team_count;
+    const int teams = dialog->shown_team_count;
     for (int team = 0; team < teams && team < kLaunchRows; ++team) {
         game::CUpDown* const players = TeamUpDown(dialog, team, kColumnPlayers);
         game::CUpDown* const computers = TeamUpDown(dialog, team, kColumnComputers);
@@ -360,7 +360,7 @@ void ClickCells(game::CGameLaunchDialog* dialog) {
         S3RE_LOG("lan: host: cells: no open slot");
         return;
     }
-    const auto row = open;
+    const int row = open;
     for (int click = 0; click < 2; ++click) {
         S3RE_LOG("lan: host: cells: close slot on row %d", open);
         dialog->OnCloseSlotCell(nullptr, row, 0);
@@ -431,7 +431,7 @@ bool GuestCells(LanState& s, game::CGameLaunchDialog* dialog) {
 // --lan-open-slot gives team 0 one. Then it types 120 characters into its
 // chat cell (real input). True while it acts or waits.
 
-constexpr std::uint32_t kNoParty = 0xffffffffu;
+constexpr int kNoParty = -1;
 
 int RowParty(game::CGameLaunchDialog* dialog, int row) {
     const int player = dialog->PlayerIdForRow(row);
@@ -496,7 +496,7 @@ bool GuestTeamSwitch(LanState& s, game::CGameLaunchDialog* dialog) {
         return false;
     }
     S3RE_LOG("lan: join: team switch: in team %u (row %d), the team cell of row %d (team %u)", party, row, target,
-             RowParty(dialog, static_cast<std::uint32_t>(target)));
+             RowParty(dialog, target));
     dialog->OnTeamCell(nullptr, target, kColumnTeam);
     ++s.teamSwitchStage;
     return true;
@@ -971,14 +971,14 @@ std::atomic<std::uint32_t> g_lastMenuStep{0};
 
 void MenuHangWatchdog() {
     int dumps = 0;
-    int lastDumpedStep = 0;
+    std::uint32_t lastDumpedStep = 0;
     while (dumps < 3) {
         PauseThisThread(1000);
         // Once a game runs, the menus' Update stops on purpose.
         if (game::g_gameTick != 0) {
             return;
         }
-        const int last = g_lastMenuStep.load();
+        const std::uint32_t last = g_lastMenuStep.load();
         if (last != lastDumpedStep && TickClock() - last > kMenuHangSeconds * 1000) {
             S3RE_LOG("menu-hang: the menus' Update was not called for %lu s",
                      static_cast<unsigned long>((TickClock() - last) / 1000));

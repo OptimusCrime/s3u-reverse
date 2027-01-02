@@ -61,7 +61,7 @@ constexpr int kSlots = 8;
 
 // S3RE_SAVE_AT, or 0 if unset.
 std::uint32_t SaveAtTick() {
-    static const int value = [] {
+    static const std::uint32_t value = [] {
         char text[32] = {};
         const int length = LauncherOption("S3RE_SAVE_AT", text, sizeof(text));
         return (length > 0 && length < sizeof(text)) ? static_cast<std::uint32_t>(std::strtoul(text, nullptr, 10)) : 0U;
@@ -127,11 +127,11 @@ std::uint32_t TickBase(std::uint32_t tick) {
 }  // namespace
 
 void SaveIfDue(game::CLogicThread* self) {
-    const int at = SaveAtTick();
+    const std::uint32_t at = SaveAtTick();
     if (at == 0 || g_done || self->world == nullptr) {
         return;
     }
-    const int base = TickBase(game::g_gameTick);
+    const std::uint32_t base = TickBase(game::g_gameTick);
     if (game::g_gameTick - base < at) {
         return;
     }

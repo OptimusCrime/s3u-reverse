@@ -44,7 +44,7 @@ constexpr int kTutorialStepEntries = 58;  // g_tutorialSteps: steps 0 .. 600
 
 // S3RE_TUTORIAL_WALK, or 0 if unset.
 std::uint32_t WalkTicks() {
-    static const int value = [] {
+    static const std::uint32_t value = [] {
         char text[32] = {};
         const int length = LauncherOption("S3RE_TUTORIAL_WALK", text, sizeof(text));
         return (length > 0 && length < sizeof(text)) ? static_cast<std::uint32_t>(std::strtoul(text, nullptr, 10)) : 0U;
@@ -72,7 +72,7 @@ int NextStep(int step) {
 
 // Only touched by the logic thread.
 int g_step = -1;
-int g_since = 0;
+std::uint32_t g_since = 0;
 std::uint32_t g_lastTick = 0xffffffffu;
 bool g_done = false;
 

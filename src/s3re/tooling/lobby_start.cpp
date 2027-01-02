@@ -262,7 +262,7 @@ struct LogonState {
     std::vector<std::string> plan;
     std::size_t planNext = 0;
     std::string action;  // the plan step under way (empty: none)
-    int actionStart = 0;
+    std::uint32_t actionStart = 0;
     bool statusCancelled = false;
     int createStage = 0;  // the create-player dialog's OK clicks so far
     int planFrames = 0;

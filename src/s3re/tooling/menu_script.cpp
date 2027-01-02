@@ -504,11 +504,11 @@ struct ScriptState {
     std::string name;
     std::size_t next = 0;
     int frames = 0;
-    int readySince = 0;
+    std::uint32_t readySince = 0;
     std::uint32_t lastState = 0xffffffffu;
     std::string lastScreen;
     bool lastBox = false;
-    int lastHeartbeat = 0;
+    std::uint32_t lastHeartbeat = 0;
 };
 
 ScriptState g_script;  // only touched by the menu thread
