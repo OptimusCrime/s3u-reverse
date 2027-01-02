@@ -22,13 +22,13 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kLineGamebase = 369;  // DirectX\Gamebase.cpp
-constexpr std::uint32_t kLineDxbase = 75;     // DirectX\Dxbase.cpp
+constexpr int kLineGamebase = 369;  // DirectX\Gamebase.cpp
+constexpr int kLineDxbase = 75;     // DirectX\Dxbase.cpp
 
 using CoInitializeExFn = int (*)(void* reserved, std::uint32_t flags);
 
 // Starts COM for this thread, with the newer function where ole32 has it.
-void InitializeCom(const char* file, std::uint32_t line) {
+void InitializeCom(const char* file, int line) {
     void* const ole32 = LoadedLibrary(texts::kOle32.c_str());
     if (ole32 == nullptr) {
         std::string location = texts::kEmpty.c_str();

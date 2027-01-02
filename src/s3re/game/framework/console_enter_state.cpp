@@ -38,12 +38,12 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kConsoleQueueSize = 0x2000;
-constexpr std::uint32_t kLineInvalidState = 0x190;
+constexpr int kConsoleQueueSize = 0x2000;
+constexpr int kLineInvalidState = 0x190;
 constexpr std::uint32_t kDDSCLFullscreenExclusive = 0x13;  // DDSCL_FULLSCREEN | DDSCL_ALLOWREBOOT | DDSCL_EXCLUSIVE
-constexpr std::uint32_t kMouseBufferEvents = 128;          // DIPROP_BUFFERSIZE
-constexpr std::uint32_t kStateMenus = 0;
-constexpr std::uint32_t kStateGame = 1;
+constexpr int kMouseBufferEvents = 128;                    // DIPROP_BUFFERSIZE
+constexpr int kStateMenus = 0;
+constexpr int kStateGame = 1;
 constexpr std::uint32_t kBoxError = 0x10;  // MB_ICONHAND
 
 [[noreturn]] void FailWithoutDirectX() {
@@ -96,8 +96,8 @@ void CreateDirectDraw(CConsoleThread* self) {
     DirectX_ThrowIfDDFailed(directDraw()->SetCooperativeLevel(window, kDDSCLFullscreenExclusive),
                             texts::kDDSetCooperativeLevel.c_str());
     const std::uint32_t bits = g_config.ColorBits();
-    const std::uint32_t height = g_config.GetDisplayHeight();
-    const std::uint32_t width = g_config.GetDisplayWidth();
+    const int height = g_config.GetDisplayHeight();
+    const int width = g_config.GetDisplayWidth();
     DirectX_ThrowIfDDFailed(directDraw()->SetDisplayMode(width, height, bits, 0, 0), texts::kDDSetDisplayMode.c_str());
 }
 
@@ -176,7 +176,7 @@ void CConsoleThread::EnterState() {
 
 S3RE_METHOD(0x00404b60, CConsoleThread::EnterState);
 
-std::uint32_t CConsoleThread::Initialize() {
+int CConsoleThread::Initialize() {
     EnterState();
     return 0;
 }

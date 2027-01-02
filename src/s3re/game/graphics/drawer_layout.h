@@ -69,10 +69,10 @@ inline constexpr int kNoLabelText = -1;
 struct CDrawer : framework::CGameDrawer {
     CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directDraw, std::uint32_t lobbyFlag);  // 0x42c820
     ~CDrawer() noexcept(false) override;                                                                   // 0x42ca00
-    std::uint32_t RestoreSurfaces() override;                                                              // 0x42cb30
-    void ReleaseSurfaces(std::uint32_t keepGraphics) override;                                             // 0x42caa0
-    std::uint32_t SetConfiguredDisplayMode() override;                                                     // 0x42ca70
-    std::uint32_t CreateSurfaces(std::uint32_t keepGraphics) override;                                     // 0x42ca90
+    int RestoreSurfaces() override;                                                                        // 0x42cb30
+    void ReleaseSurfaces(int keepGraphics) override;                                                       // 0x42caa0
+    int SetConfiguredDisplayMode() override;                                                               // 0x42ca70
+    int CreateSurfaces(int keepGraphics) override;                                                         // 0x42ca90
     virtual std::uint32_t InitSurfaces(std::uint32_t keepGraphics);                                        // 0x42e430
 
     ddraw::SurfaceDesc surface_descriptor;  // +0x080 of the locked draw surface; the GfxDword draw methods

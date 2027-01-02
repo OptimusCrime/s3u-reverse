@@ -20,10 +20,10 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kLineRegisterClass = 104;  // Win32\cdaudio.cpp
-constexpr std::uint32_t kLineCreateWindow = 107;
+constexpr int kLineRegisterClass = 104;  // Win32\cdaudio.cpp
+constexpr int kLineCreateWindow = 107;
 
-void Throw(const GameText& expression, std::uint32_t line, const std::string* location) {
+void Throw(const GameText& expression, int line, const std::string* location) {
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression.c_str(), texts::kCDAudioFile.c_str(), line, error, location);
 }

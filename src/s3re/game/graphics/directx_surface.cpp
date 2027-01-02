@@ -54,8 +54,8 @@ S3RE_METHOD(0x005bf0c0, framework::CSimpleSurface::DDBlt);
 
 // Copies or fills a rectangle on a DirectDraw surface (the game's basic drawing call for the menus and the map),
 // waiting while the card is busy and restoring lost surfaces.
-std::uint32_t framework::CSimpleSurface::DDBlt(const PixelRect* dst, s3re::game::framework::CSimpleSurface* src,
-                                               const PixelRect* srcRect, std::uint32_t flags, void* fx) {
+int framework::CSimpleSurface::DDBlt(const PixelRect* dst, s3re::game::framework::CSimpleSurface* src,
+                                     const PixelRect* srcRect, std::uint32_t flags, void* fx) {
     int hr;
     do {
         ddraw::Surface* source = src != nullptr ? src->surface : nullptr;
@@ -81,9 +81,8 @@ S3RE_METHOD(0x005bf130, framework::CSimpleSurface::DDBltFast);
 
 // Copies a rectangle of one surface to a position on another without scaling (DirectDraw's fast blit), with the same
 // waiting and error handling as DDBlt.
-std::uint32_t framework::CSimpleSurface::DDBltFast(std::uint32_t x, std::uint32_t y,
-                                                   s3re::game::framework::CSimpleSurface* src, const PixelRect* srcRect,
-                                                   std::uint32_t flags) {
+int framework::CSimpleSurface::DDBltFast(int x, int y, s3re::game::framework::CSimpleSurface* src,
+                                         const PixelRect* srcRect, std::uint32_t flags) {
     int hr;
     do {
         hr = surface->BltFast(x, y, src->surface, srcRect, flags | kDDBltFastWait);
@@ -97,7 +96,7 @@ std::uint32_t framework::CSimpleSurface::DDBltFast(std::uint32_t x, std::uint32_
     return 0;
 }
 
-std::uint32_t framework::CSurface::Release() {
+int framework::CSurface::Release() {
     createdInterface->Release();
     createdInterface = nullptr;
     surface = nullptr;

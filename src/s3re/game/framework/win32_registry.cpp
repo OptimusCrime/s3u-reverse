@@ -32,26 +32,25 @@ constexpr std::uint32_t kRegExpandSz = 2;         // REG_EXPAND_SZ
 constexpr std::uint32_t kDwordSize = 4;
 
 // Source lines of the checks (Win32\Registry.cpp).
-constexpr std::uint32_t kLineCreate = 48;
-constexpr std::uint32_t kLineDeleteSubKey = 62;
-constexpr std::uint32_t kLineOpen = 74;
-constexpr std::uint32_t kLineClose = 85;
-constexpr std::uint32_t kLineQueryInfo = 126;
-constexpr std::uint32_t kLineEnumKey = 153;
-constexpr std::uint32_t kLineEnumValue = 250;
-constexpr std::uint32_t kLineQueryValue = 297;
-constexpr std::uint32_t kLineSetValue = 367;
-constexpr std::uint32_t kLineValueExists = 418;
+constexpr int kLineCreate = 48;
+constexpr int kLineDeleteSubKey = 62;
+constexpr int kLineOpen = 74;
+constexpr int kLineClose = 85;
+constexpr int kLineQueryInfo = 126;
+constexpr int kLineEnumKey = 153;
+constexpr int kLineEnumValue = 250;
+constexpr int kLineQueryValue = 297;
+constexpr int kLineSetValue = 367;
+constexpr int kLineValueExists = 418;
 
 // The check failed: throws the registry call's result.
-void ThrowRegistryError(int result, std::uint32_t line) {
+void ThrowRegistryError(int result, int line) {
     std::string location = texts::kEmpty.c_str();
-    Win32_ThrowWin32Error(texts::kErrorCheck.c_str(), texts::kRegistryFile.c_str(), line,
-                          static_cast<std::uint32_t>(result), &location);
+    Win32_ThrowWin32Error(texts::kErrorCheck.c_str(), texts::kRegistryFile.c_str(), line, result, &location);
 }
 
 // The check of a call that must succeed.
-void Check(int result, std::uint32_t line) {
+void Check(int result, int line) {
     if (result != 0) {
         ThrowRegistryError(result, line);
     }
@@ -119,7 +118,7 @@ void framework::CRegistryKey::QueryInfo(char* keyClass, std::uint32_t* classLeng
 S3RE_METHOD(0x00616f90, framework::CRegistryKey::EnumKey);
 
 // Reads the name of sub key number `index`; false when there is no such sub key.
-bool framework::CRegistryKey::EnumKey(std::uint32_t index, char* name, std::uint32_t* nameLength, char* keyClass,
+bool framework::CRegistryKey::EnumKey(int index, char* name, std::uint32_t* nameLength, char* keyClass,
                                       std::uint32_t* classLength, void* lastWrite) {
     std::uint32_t written[2] = {0, 0};  // a FILETIME
     const int result = NameOfSubkey(key, index, name, nameLength, nullptr, keyClass, classLength, written);
@@ -138,7 +137,7 @@ bool framework::CRegistryKey::EnumKey(std::uint32_t index, char* name, std::uint
 S3RE_METHOD(0x006175c0, framework::CRegistryKey::EnumValue);
 
 // Reads value number `index` (name, type, data); false when there is no such value.
-void framework::CRegistryKey::EnumValue(std::uint32_t index, char* name, std::uint32_t* nameLength, std::uint32_t* type,
+void framework::CRegistryKey::EnumValue(int index, char* name, std::uint32_t* nameLength, std::uint32_t* type,
                                         void* data, std::uint32_t* dataSize) {
     const int result = SettingByNumber(key, index, name, nameLength, nullptr, type, data, dataSize);
     if (result == kErrorNoMoreItems) {
@@ -180,7 +179,7 @@ bool framework::CRegistryKey::ValueExists(const char* name) {
 S3RE_METHOD(0x006171f0, framework::CRegistryKey::GetSubKeyCount);
 
 // The number of sub keys.
-std::uint32_t framework::CRegistryKey::GetSubKeyCount() {
+int framework::CRegistryKey::GetSubKeyCount() {
     std::uint32_t count = 0;  // uninitialized in the original; written by a successful query
     QueryInfo(nullptr, nullptr, &count, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
     return count;
@@ -189,7 +188,7 @@ std::uint32_t framework::CRegistryKey::GetSubKeyCount() {
 S3RE_METHOD(0x00617320, framework::CRegistryKey::GetValueCount);
 
 // The number of values.
-std::uint32_t framework::CRegistryKey::GetValueCount() {
+int framework::CRegistryKey::GetValueCount() {
     std::uint32_t count = 0;  // uninitialized in the original; written by a successful query
     QueryInfo(nullptr, nullptr, nullptr, nullptr, nullptr, &count, nullptr, nullptr, nullptr, nullptr);
     return count;
@@ -254,7 +253,7 @@ void framework::CRegistryKey::SetString(const std::string* name, const std::stri
 S3RE_METHOD(0x00617220, framework::CRegistryKey::GetSubKey);
 
 // Opens sub key number `index` (used to walk all sub keys).
-framework::CRegistryKey framework::CRegistryKey::GetSubKey(std::uint32_t index) {
+framework::CRegistryKey framework::CRegistryKey::GetSubKey(int index) {
     std::uint32_t length = 0;
     QueryInfo(nullptr, nullptr, nullptr, &length, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
     length += 1;
@@ -268,7 +267,7 @@ framework::CRegistryKey framework::CRegistryKey::GetSubKey(std::uint32_t index) 
 S3RE_METHOD(0x00617350, framework::CRegistryKey::GetValueInfo);
 
 // The name and type of value number `index` (used to walk all values).
-framework::CRegistryValueInfo framework::CRegistryKey::GetValueInfo(std::uint32_t index) {
+framework::CRegistryValueInfo framework::CRegistryKey::GetValueInfo(int index) {
     std::uint32_t longest = 0;
     QueryInfo(nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, &longest, nullptr, nullptr, nullptr);
     std::uint32_t length = longest + 1;

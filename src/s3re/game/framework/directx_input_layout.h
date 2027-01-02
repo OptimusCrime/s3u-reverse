@@ -17,8 +17,8 @@ struct CDirectInputException : CRunTimeError {
     std::string Describe() const override;                 // 0x5b95c0
     std::uint32_t GetCode() const override { return static_cast<std::uint32_t>(result); }
 
-    std::int32_t result;  // the HRESULT
-    const char* where;    // the call's name ("CDirectInputDevice::DIAcquire", ...)
+    int result;         // the HRESULT
+    const char* where;  // the call's name ("CDirectInputDevice::DIAcquire", ...)
 };
 
 // DirectX::CDirectDrawException: a failed DirectDraw call.
@@ -27,8 +27,8 @@ struct CDirectDrawException : CRunTimeError {
     std::string Describe() const override;                // 0x5be4e0
     std::uint32_t GetCode() const override { return static_cast<std::uint32_t>(result); }
 
-    std::int32_t result;  // the HRESULT
-    const char* where;    // the call's name
+    int result;         // the HRESULT
+    const char* where;  // the call's name
 };
 
 // DirectX::CDirectInputErrorHandler: a base without fields.
@@ -46,7 +46,7 @@ struct CDirectInputDevice : CDirectInputErrorHandler, CWin32Waitable {
     DirectInputDevice* device;
 
     void Create(const Guid* guid);
-    void DIGetDeviceData(std::uint32_t size, DirectInputEvent* data, std::uint32_t* count, std::uint32_t flags);
+    void DIGetDeviceData(int size, DirectInputEvent* data, std::uint32_t* count, std::uint32_t flags);
     void DISetCooperativeLevel(WindowHandle window, std::uint32_t flags);
     void DISetEventNotification(void* event);
     void DISetProperty(PropertyId property, const DirectInputPropertyHeader* header);
@@ -66,7 +66,7 @@ struct CDIMouse : CDirectInputDevice {
 
     bool HasBufferedData();
     void Initialize();
-    std::uint32_t ReadBufferedData(DirectInputEvent* data, std::uint32_t count, std::uint32_t flags);
+    int ReadBufferedData(DirectInputEvent* data, std::uint32_t count, std::uint32_t flags);
 };
 
 }  // namespace s3re::game::framework

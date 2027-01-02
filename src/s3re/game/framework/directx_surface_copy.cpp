@@ -159,13 +159,13 @@ void CopyRowsBlocks(const RectCopy& copy, int srcPitch, int dstPitch, std::uint3
         const std::uint8_t* s = srcRow;
         std::uint8_t* d = dstRow;
         if (runs(head)) {
-            CopyByteRun(d, s, static_cast<std::uint32_t>(head));
+            CopyByteRun(d, s, head);
         }
         if (runs(blocks)) {
-            CopyBlocks(d, s, static_cast<std::uint32_t>(blocks), block);
+            CopyBlocks(d, s, blocks, block);
         }
         if (runs(tail)) {
-            CopyByteRun(d, s, static_cast<std::uint32_t>(tail));
+            CopyByteRun(d, s, tail);
         }
         srcRow += srcPitch;
         dstRow += dstPitch;
@@ -226,7 +226,7 @@ void ProtectedCopy(framework::CSimpleSurface* src, framework::CSimpleSurface* ds
 void WaitUntilIdle(framework::CSimpleSurface* surface) {
     do {
         PauseThread(0);
-    } while (static_cast<std::uint32_t>(surface->DDGetBltStatus(kCanBlt)) != 0);
+    } while (surface->DDGetBltStatus(kCanBlt) != 0);
 }
 
 }  // namespace
@@ -398,8 +398,7 @@ std::uint32_t SurfaceCopy_BltFast(framework::CSimpleSurface* src, framework::CSi
                                   const PixelRect* srcRects, const PixelRect* dstRects) {
     std::uint32_t result = 0;
     for (std::uint32_t i = 0; i != count; ++i) {
-        result = dst->DDBltFast(static_cast<std::uint32_t>(dstRects[i].left),
-                                static_cast<std::uint32_t>(dstRects[i].top), src, &srcRects[i], kBltFastWait);
+        result = dst->DDBltFast(dstRects[i].left, dstRects[i].top, src, &srcRects[i], kBltFastWait);
     }
     return result;
 }

@@ -16,9 +16,9 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uint32_t kMciNotify = 0x3b9;  // MM_MCINOTIFY
-constexpr std::uint32_t kPlayMessage = 0x600;
-constexpr std::uint32_t kStopMessage = 0x601;
-constexpr std::uint32_t kTrackCountMessage = 0x602;
+constexpr int kPlayMessage = 0x600;
+constexpr int kStopMessage = 0x601;
+constexpr int kTrackCountMessage = 0x602;
 
 // The player of each window. (Its messages come one after the other, on the window's thread.)
 std::map<WindowHandle, framework::CCDAudio*> g_players;
@@ -37,7 +37,7 @@ std::intptr_t Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, std::uint32_t
     case kWindowDestroyed: g_players.erase(hwnd); return 0;
     case kMciNotify: {
         framework::CCDAudio* const audio = g_players[hwnd];
-        audio->notified = static_cast<std::uint32_t>(wParam);  // x64-ok: a number, no address
+        audio->notified = static_cast<int>(wParam);  // x64-ok: a number, no address
         if (audio->notifyWindow != nullptr) {
             PostToWindow(static_cast<WindowHandle>(audio->notifyWindow), kMciNotify, lParam, wParam);
         }

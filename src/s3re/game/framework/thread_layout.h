@@ -22,15 +22,15 @@ using Win32Handle = void*;
 
 // A Windows handle and whether the object owns it.
 struct CWin32Handle : CObject {
-    CWin32Handle(Win32Handle handle, std::uint32_t owned);  // 0x60be60
-    ~CWin32Handle() noexcept(false) override;               // 0x60beb0
+    CWin32Handle(Win32Handle handle, int owned);  // 0x60be60
+    ~CWin32Handle() noexcept(false) override;     // 0x60beb0
     // 0x60bf20
     virtual void Close();
 
     Win32Handle handle;
-    std::uint32_t owned;  // 1: closed by Close
+    int owned;  // 1: closed by Close
 
-    void* Set(void* handle, std::uint32_t owned);
+    void* Set(void* handle, int owned);
 
     Win32Handle GetHandle() const;
 };
@@ -42,7 +42,7 @@ struct CFile : CWin32Handle {
               std::uint32_t flags, void* templateFile);
     void Read(void* buffer, std::uint32_t size, std::uint32_t* done, void* overlapped);
     void Write(const void* buffer, std::uint32_t size, std::uint32_t* done, void* overlapped);
-    std::uint32_t Seek(int low, int* high, std::uint32_t method);
+    std::uint32_t Seek(int low, int* high, int method);
     std::uint32_t GetSize(std::uint32_t* high);
 };
 
@@ -76,7 +76,7 @@ struct CWaitable {
 
 // An object a thread can wait for, with its handle.
 struct CWin32Waitable : CWaitable, CWin32Handle {
-    CWin32Waitable(Win32Handle handle, std::uint32_t owned);         // 0x60bf50
+    CWin32Waitable(Win32Handle handle, int owned);                   // 0x60bf50
     ~CWin32Waitable() noexcept(false) override;                      // 0x60bfe0
     bool Wait(std::uint32_t timeout, bool throwOnTimeout) override;  // 0x60c060
     virtual CWin32Waitable* WaitForDispatchingMessages(CMessageQueue* queue, std::uint32_t timeout,
@@ -119,29 +119,29 @@ struct CWaitableBag : containers::Vector<CWin32Waitable*> {
 struct CEvent : CWin32Waitable {
     CEvent();  // 0x60c510
 
-    void Create(SecurityAttributes* security, std::uint32_t manualReset, std::uint32_t initialState, const char* name);
+    void Create(SecurityAttributes* security, int manualReset, int initialState, const char* name);
     void Pulse();
-    std::uint32_t Reset();
-    std::uint32_t Set();
+    int Reset();
+    int Set();
 };
 
 // A Windows semaphore.
 struct CSemaphore : CWin32Waitable {
     CSemaphore();  // 0x60c770
-    void Release(std::uint32_t count);
-    void Create(SecurityAttributes* security, std::uint32_t initial, std::uint32_t maximum, const char* name);
+    void Release(int count);
+    void Create(SecurityAttributes* security, int initial, int maximum, const char* name);
 };
 
 // A Windows mutex.
 struct CMutex : CWin32Waitable {
     CMutex();  // 0x60c9e0
-    void Create(SecurityAttributes* security, std::uint32_t initialOwner, const char* name);
+    void Create(SecurityAttributes* security, int initialOwner, const char* name);
 };
 
 // A thread with its start parameters.
 struct CThread : CWin32Waitable {
     // 0x60df70
-    CThread(std::uint32_t a, std::uint32_t b);
+    CThread(int a, int b);
     ~CThread() noexcept(false) override;  // 0x60dff0
     virtual bool IsMessagedThread();      // 0x610310
     virtual void OnStart();               // 0x610370
@@ -157,7 +157,7 @@ struct CThread : CWin32Waitable {
     std::uint32_t unk20;  // second constructor argument
     CThread* parent;      // the parent thread (Start's argument; HandleUnhandledException tells it)
 
-    void SetPriority(std::uint32_t priority);
+    void SetPriority(int priority);
     void Start(CThread* parameter);
 };
 
@@ -167,15 +167,14 @@ struct CMessageQueue : CObject {
     ~CMessageQueue() noexcept(false) override = default;
     virtual void OnIdle();  // 0x60d720 (asserts: a class with idle work overrides it)
     // A message posted to the thread, not to a window: ignored.
-    virtual std::uint32_t OnThreadMessage(std::uint32_t /*message*/, std::uintptr_t /*wParam*/,
-                                          std::uintptr_t /*lParam*/) {
+    virtual int OnThreadMessage(int /*message*/, std::uintptr_t /*wParam*/, std::uintptr_t /*lParam*/) {
         return 0;
     }  // 0x41abd0
 
     SystemWindow* window;  // only messages for this window (null: all)
 
     bool HasPendingMessage() const;
-    std::uint32_t ProcessMessage(std::uint32_t* quitCode);
+    int ProcessMessage(std::uint32_t* quitCode);
     std::uint32_t Run();
     std::uint32_t RunWithIdle();
 };
@@ -184,7 +183,7 @@ struct CMessageQueue : CObject {
 // is both this and a CApplication has one of each.
 struct CMessagedThread : virtual CThread, virtual CMessageQueue {
     // 0x60f290
-    CMessagedThread(std::uint32_t a, std::uint32_t b);
+    CMessagedThread(int a, int b);
     ~CMessagedThread() noexcept(false) override;  // 0x60f340
     bool IsMessagedThread() override;             // 0x466200
     void OnStart() override;                      // 0x60f430
@@ -192,7 +191,7 @@ struct CMessagedThread : virtual CThread, virtual CMessageQueue {
 
     CEvent startedEvent;  // (each Start makes and closes it)
 
-    void Post(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
+    void Post(int message, std::uintptr_t wParam, std::uintptr_t lParam);
     void Start(void* parent);
 };
 
@@ -213,7 +212,7 @@ struct CGameThread : CThread {
     CCriticalSection section;       // guards requests
     CEvent event;                   // set while active
     std::uint32_t stop_result;      // what Main returns after a stop request
-    std::int32_t com_count;         // COM initializations not undone yet
+    int com_count;                  // COM initializations not undone yet
 
     void RequestQuit();
     void RequestStop(std::uint32_t result);
@@ -225,22 +224,22 @@ struct CGameDrawer;
 
 // A game thread that draws a frame per step through its CGameDrawer.
 struct CGameDrawThread : CGameThread {
-    CGameDrawThread();                                         // 0x5b6530
-    ~CGameDrawThread() noexcept(false) override;               // 0x5b65a0
-    void OnStart() override;                                   // 0x5b65d0
-    void OnExit() override;                                    // 0x5b6670
-    void Step() override;                                      // 0x5b66a0
-    void OnActivate(bool nowActive) override;                  // 0x5b6710
-    virtual void StartWithWindow(void* window);                // 0x5b65c0
-    virtual CGameDrawer* CreateDrawer() = 0;                   // makes `drawer`
-    virtual std::uint32_t Draw(std::uint32_t fullRedraw) = 0;  // one frame
+    CGameDrawThread();                            // 0x5b6530
+    ~CGameDrawThread() noexcept(false) override;  // 0x5b65a0
+    void OnStart() override;                      // 0x5b65d0
+    void OnExit() override;                       // 0x5b6670
+    void Step() override;                         // 0x5b66a0
+    void OnActivate(bool nowActive) override;     // 0x5b6710
+    virtual void StartWithWindow(void* window);   // 0x5b65c0
+    virtual CGameDrawer* CreateDrawer() = 0;      // makes `drawer`
+    virtual int Draw(int fullRedraw) = 0;         // one frame
 
     std::unique_ptr<CGameDrawer> drawer;
     void* window;
-    std::uint32_t frames;       // Step count
-    std::uint32_t full_redraw;  // the next frame is drawn completely
+    int frames;       // Step count
+    int full_redraw;  // the next frame is drawn completely
 
-    std::uint32_t RequestFullRedraw();
+    int RequestFullRedraw();
 };
 
 // The application classes (Win32\Classes.cpp, DirectX\Gamebase.cpp). The application object is the main thread: each
@@ -265,26 +264,26 @@ struct CApplication : virtual CThread {
 
 // A CApplication that is also a CMessagedThread (both share the one CThread).
 struct CWindowedApp : CApplication, CMessagedThread {
-    CWindowedApp(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x60f6b0
-    ~CWindowedApp() noexcept(false) override;                                          // 0x60f7c0
-    void Start() override;                                                             // 0x60f860
-    [[noreturn]] void OnException(const std::exception_ptr& exception);                // 0x60f8b0
-    void OnStart() override;                                                           // 0x60f880
-    std::uint32_t Main() override { return CMessagedThread::Main(); }                  // 0x5b8710
-    std::uint32_t Execute() override { return CApplication::Execute(); }               // 0x40a7d0
+    CWindowedApp(void* instance, const char* programCommandLine, int show);  // 0x60f6b0
+    ~CWindowedApp() noexcept(false) override;                                // 0x60f7c0
+    void Start() override;                                                   // 0x60f860
+    [[noreturn]] void OnException(const std::exception_ptr& exception);      // 0x60f8b0
+    void OnStart() override;                                                 // 0x60f880
+    std::uint32_t Main() override { return CMessagedThread::Main(); }        // 0x5b8710
+    std::uint32_t Execute() override { return CApplication::Execute(); }     // 0x40a7d0
     // 0x60f940
-    std::uint32_t OnThreadMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;
+    int OnThreadMessage(int message, std::uintptr_t wParam, std::uintptr_t lParam) override;
 
-    const char* commandLine;    // the program's command line
-    std::uint32_t showCommand;  // WinMain's nCmdShow
+    const char* commandLine;  // the program's command line
+    int showCommand;          // WinMain's nCmdShow
 };
 
 // A CWindowedApp with an active flag.
 struct CDirectXApplication : CWindowedApp {
-    CDirectXApplication(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x5b8c50
-    virtual void SetActive(bool nowActive);                                                   // 0x5b8c30
-    void OnStart() override;                                                                  // 0x5b8d40
-    void OnExit() override;                                                                   // 0x5b8fb0
+    CDirectXApplication(void* instance, const char* programCommandLine, int show);  // 0x5b8c50
+    virtual void SetActive(bool nowActive);                                         // 0x5b8c30
+    void OnStart() override;                                                        // 0x5b8d40
+    void OnExit() override;                                                         // 0x5b8fb0
     bool IsActive() const;
 
     std::uint8_t active;  // the application is active (0 after construction)
@@ -292,14 +291,14 @@ struct CDirectXApplication : CWindowedApp {
 
 // The application with its game threads.
 struct CGameApp : CDirectXApplication {
-    CGameApp(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x5b52a0
-    ~CGameApp() noexcept(false) override;                                          // 0x5b53d0
-    void SetActive(bool nowActive) override;                                       // 0x5b5620
-    virtual void StopThreads();                                                    // 0x5b5730
-    virtual std::uint32_t Initialize();                                            // 0x5b5550
-    virtual void Shutdown();                                                       // 0x5b5610
-    void OnStart() override;                                                       // 0x5b5510
-    void OnExit() override;                                                        // 0x5b5530
+    CGameApp(void* instance, const char* programCommandLine, int show);  // 0x5b52a0
+    ~CGameApp() noexcept(false) override;                                // 0x5b53d0
+    void SetActive(bool nowActive) override;                             // 0x5b5620
+    virtual void StopThreads();                                          // 0x5b5730
+    virtual int Initialize();                                            // 0x5b5550
+    virtual void Shutdown();                                             // 0x5b5610
+    void OnStart() override;                                             // 0x5b5510
+    void OnExit() override;                                              // 0x5b5530
     void AddThread(s3re::game::framework::CGameThread* thread);
 
     CGameThreadBag threads;
@@ -307,10 +306,10 @@ struct CGameApp : CDirectXApplication {
 
 // A game application with a main window.
 struct CGameAppDraw : CGameApp {
-    CGameAppDraw(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x5b58d0
-    ~CGameAppDraw() noexcept(false) override;                                          // 0x5b59d0
-    std::uint32_t Initialize() override;                                               // 0x5b5a40
-    void Shutdown() override;                                                          // 0x5b5cb0
+    CGameAppDraw(void* instance, const char* programCommandLine, int show);  // 0x5b58d0
+    ~CGameAppDraw() noexcept(false) override;                                // 0x5b59d0
+    int Initialize() override;                                               // 0x5b5a40
+    void Shutdown() override;                                                // 0x5b5cb0
     // the main window (the class above keeps it)
     virtual CWindow* CreateMainWindow() = 0;
     virtual CGameDrawThread* GetDrawThread() = 0;

@@ -30,17 +30,17 @@ constexpr std::uint32_t kErrorFileNotFound = 2;
 constexpr std::uint32_t kErrorPathNotFound = 3;
 
 // Source lines of the VERIFY checks (Win32\Mapping.cpp).
-constexpr std::uint32_t kLineOpen = 46;
-constexpr std::uint32_t kLineRead = 60;
-constexpr std::uint32_t kLineWrite = 68;
-constexpr std::uint32_t kLineSeek = 77;
-constexpr std::uint32_t kLineSeekHigh = 79;
-constexpr std::uint32_t kLineGetSize = 90;
-constexpr std::uint32_t kLineGetSizeHigh = 92;
-constexpr std::uint32_t kLineCreateMapping = 135;
-constexpr std::uint32_t kLineMapView = 168;
+constexpr int kLineOpen = 46;
+constexpr int kLineRead = 60;
+constexpr int kLineWrite = 68;
+constexpr int kLineSeek = 77;
+constexpr int kLineSeekHigh = 79;
+constexpr int kLineGetSize = 90;
+constexpr int kLineGetSizeHigh = 92;
+constexpr int kLineCreateMapping = 135;
+constexpr int kLineMapView = 168;
 
-void ThrowWin32Error(const char* expression, std::uint32_t line) {
+void ThrowWin32Error(const char* expression, int line) {
     std::string message;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression, texts::kMappingFile, line, error, &message);
@@ -50,7 +50,7 @@ void ThrowWin32Error(const char* expression, std::uint32_t line) {
 
 // The checks of Seek and GetSize: without a high dword only -1 fails; with one, VERIFY((r != -1) && (GetLastError() !=
 // NO_ERROR)).
-void CheckSizeResult(std::uint32_t result, bool withHigh, std::uint32_t line, std::uint32_t highLine) {
+void CheckSizeResult(std::uint32_t result, bool withHigh, int line, int highLine) {
     if (!withHigh) {
         if (result == kInvalidSize) {
             ThrowWin32Error(texts::kRetvalValid, line);
@@ -103,7 +103,7 @@ void framework::CFile::Write(const void* buffer, std::uint32_t size, std::uint32
 S3RE_METHOD(0x00619d50, framework::CFile::Seek);
 
 // Moves the file position (SetFilePointer).
-std::uint32_t framework::CFile::Seek(int low, int* high, std::uint32_t method) {
+std::uint32_t framework::CFile::Seek(int low, int* high, int method) {
     const std::uint32_t result = MoveInFile(handle, low, high, method);
     CheckSizeResult(result, high != nullptr, kLineSeek, kLineSeekHigh);
     return result;
@@ -176,7 +176,7 @@ S3RE_METHOD(0x0061aa40, framework::CFileMapping::UnmapView);
 // Unmaps a view and forgets it.
 void framework::CFileMapping::UnmapView(std::uint8_t* view) {
     CloseFileView(view);
-    for (std::uint32_t i = 0; i < views.size(); ++i) {
+    for (int i = 0; i < views.size(); ++i) {
         if (views[i] == view) {
             views.RemoveAt(i);
             break;

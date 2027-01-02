@@ -29,10 +29,10 @@ namespace {
 
 constexpr std::uint32_t kKeyAllAccess = 0xF003F;  // KEY_ALL_ACCESS (raw-ok: an access mask)
 constexpr std::uint32_t kKeystreamMultiplier = 0xFED42531;
-constexpr std::uint32_t kSerialCopies = 4;  // the stored text holds the serial four times
-constexpr std::uint32_t kRegBinary = 3;     // REG_BINARY
-constexpr int kPlusMissionBase = 48;        // "CampaignsPlus" holds the missions from 48 on
-constexpr int kUnlockedMissions = 24;       // with HasMissionCD set, missions 0..23 count as done
+constexpr int kSerialCopies = 4;         // the stored text holds the serial four times
+constexpr std::uint32_t kRegBinary = 3;  // REG_BINARY
+constexpr int kPlusMissionBase = 48;     // "CampaignsPlus" holds the missions from 48 on
+constexpr int kUnlockedMissions = 24;    // with HasMissionCD set, missions 0..23 count as done
 
 void TryReadText(framework::CRegistryKey* key, std::string* raw) {
     try {
@@ -182,7 +182,7 @@ void GameConfig::ReadCampaigns() {
         key.Close();
 
         const auto takeMissions = [this](const CampaignValue& value, int base) {
-            for (int mission = 0; mission < static_cast<int>(kMissionsPerValue); ++mission) {
+            for (int mission = 0; mission < kMissionsPerValue; ++mission) {
                 if (MissionDone(value, mission)) {
                     campaign_ids.Insert(mission + base);
                 }
@@ -213,7 +213,7 @@ namespace {
 // Each mission's byte gets a random value in which one bit says whether the mission was won; one that comes out 0 is
 // drawn again. (Several missions share a byte: the later ones change what the earlier ones drew, as in the original.)
 void EncodeMissionBits(const containers::SortedVector<int>& ids, CampaignValue* value, int base) {
-    for (int mission = 0; mission < static_cast<int>(kMissionsPerValue); ++mission) {
+    for (int mission = 0; mission < kMissionsPerValue; ++mission) {
         std::uint8_t& slot = value->bytes[(mission * 7) % static_cast<int>(kCampaignCodedBytes)];
         const auto bit = static_cast<std::uint8_t>(1 << (mission & 7));
         const bool done = ids.Contains(mission + base);

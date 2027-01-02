@@ -20,7 +20,7 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uint32_t kInvalidArg = 0x80070057;    // E_INVALIDARG
-constexpr std::uint32_t kLineNullModule = 475;       // Win32\Detach.cpp
+constexpr int kLineNullModule = 475;                 // Win32\Detach.cpp
 constexpr std::uint32_t kDetachExecutable = 0x100;   // GetSectionDetachFlag: a code section
 constexpr std::uint32_t kMinimumCodeSize = 2000000;  // smaller code sections are left out
 
@@ -92,8 +92,7 @@ std::uint64_t Win32_ChecksumModuleCode(const void* module) {
             continue;
         }
         const auto* code = &RawAt<std::uint32_t>(module, Read<std::uint32_t>(section, kSectionAddress));
-        checksum = Win32_ChecksumBlockOfPristineCode(code, static_cast<std::uint32_t>(size),
-                                                     static_cast<std::uint32_t>(checksum),
+        checksum = Win32_ChecksumBlockOfPristineCode(code, size, static_cast<std::uint32_t>(checksum),
                                                      static_cast<std::uint32_t>(checksum >> 32));
     }
     return checksum;

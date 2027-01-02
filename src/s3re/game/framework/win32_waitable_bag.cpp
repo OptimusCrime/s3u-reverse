@@ -27,7 +27,7 @@ using framework::Win32Handle;
 namespace {
 
 constexpr std::uint32_t kWaitTimeout = 0x102;  // WAIT_TIMEOUT
-constexpr std::uint32_t kLineErrorCheck = 260;
+constexpr int kLineErrorCheck = 260;
 constexpr std::uint32_t kProcessMessageQuit = 1;  // ProcessMessage: WM_QUIT came
 
 // The waitables' handles.

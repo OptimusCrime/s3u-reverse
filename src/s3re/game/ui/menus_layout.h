@@ -27,12 +27,12 @@ inline constexpr std::uint32_t kMessageBoxOk = 1;  // ShowMessageBox's buttons: 
 // The menu thread; its Update runs the menu state machine.
 struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
     CDrawThread(MessageQueue* eventQueue, framework::CDirectDraw* directDraw, MenuSharedData* sharedData,
-                std::uint32_t firstState);                  // 0x492f50
-    ~CDrawThread() noexcept(false) override;                // 0x493140; 0x493110
-    void OnStart() override;                                // 0x4932e0
-    void OnExit() override;                                 // 0x493750
-    framework::CGameDrawer* CreateDrawer() override;        // 0x493800
-    std::uint32_t Draw(std::uint32_t fullRedraw) override;  // 0x493880
+                std::uint32_t firstState);            // 0x492f50
+    ~CDrawThread() noexcept(false) override;          // 0x493140; 0x493110
+    void OnStart() override;                          // 0x4932e0
+    void OnExit() override;                           // 0x493750
+    framework::CGameDrawer* CreateDrawer() override;  // 0x493800
+    int Draw(int fullRedraw) override;                // 0x493880
     // One handler per screen for the message (five dwords) with the result of its dialog.
     // 0x494990
     virtual bool OnMainMenuResult(std::uint32_t code, std::uint32_t arg6);
@@ -118,11 +118,11 @@ struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
 // The menus' drawer.
 struct CDrawer : framework::CGameDrawer {
     CDrawer(const framework::CDirectDraw* other, gfx::CGraphicsData* menuGraphics,
-            sound::CSoundData* menuSound);                              // 0x497d50
-    std::uint32_t RestoreSurfaces() override;                           // 0x498690
-    void ReleaseSurfaces(std::uint32_t keepGraphics) override;          // 0x498640
-    std::uint32_t SetConfiguredDisplayMode() override;                  // 0x497ed0
-    std::uint32_t CreateSurfaces(std::uint32_t keepGraphics) override;  // 0x497ef0
+            sound::CSoundData* menuSound);            // 0x497d50
+    int RestoreSurfaces() override;                   // 0x498690
+    void ReleaseSurfaces(int keepGraphics) override;  // 0x498640
+    int SetConfiguredDisplayMode() override;          // 0x497ed0
+    int CreateSurfaces(int keepGraphics) override;    // 0x497ef0
 
     std::int32_t width;                   // +0x80 the menu resolution (the config's, or 640 x 480)
     std::int32_t height;                  // +0x84

@@ -31,14 +31,14 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uint32_t kKeyAllAccess = kRegistryAllAccess;
-constexpr std::uint32_t kNoIndex = 0xFFFFFFFFu;  // lastIndex before a pending patch is found
+constexpr std::uint32_t kNoIndex = 0xffffffff;  // lastIndex before a pending patch is found: above every number
 constexpr int kMaxConvertRuns = 3;
 constexpr std::uint32_t kBoxYesNoWarning = 0x34;  // MB_YESNO | MB_ICONEXCLAMATION
 constexpr std::uint32_t kBoxError = 0x10;         // MB_ICONHAND
 constexpr int kIdNo = 7;
 constexpr std::uint32_t kProcessAllAccess = 0x1f0fff;  // raw-ok: PROCESS_ALL_ACCESS of the old SDK
-constexpr std::uint32_t kLineConvertHandle = 0x41d;    // the VERIFYs' lines in Console.cpp
-constexpr std::uint32_t kLinePatchHandle = 0x402;
+constexpr int kLineConvertHandle = 0x41d;              // the VERIFYs' lines in Console.cpp
+constexpr int kLinePatchHandle = 0x402;
 constexpr std::size_t kKeyNameBytes = 0x400;
 constexpr std::size_t kNumberBytes = 0x400;
 constexpr int kExitFailure = -1;
@@ -75,9 +75,9 @@ struct Runner {
     std::string folder;               // a copy of g_gameFolder
     std::string convertValue;         // the "Convert" value
     std::uint32_t lastIndex;
-    std::uint32_t inPatch;
+    int inPatch;
     bool converting;
-    std::int32_t convertNumber;
+    int convertNumber;
 };
 
 // The patch under way and the number of conversions tried.
@@ -152,7 +152,7 @@ bool TryCHResult(Body body) {
 
 // The lowest-numbered patch not installed yet.
 void FindPendingPatch(Runner* r) {
-    const int count = static_cast<int>(r->patches.GetSubKeyCount());
+    const int count = r->patches.GetSubKeyCount();
     for (int i = 0; i < count; ++i) {
         char name[kKeyNameBytes];
         std::uint32_t size = kKeyNameBytes;
@@ -160,13 +160,13 @@ void FindPendingPatch(Runner* r) {
             continue;
         }
         const auto number = static_cast<std::uint32_t>(msvc6::NumberOf(name));
-        r->patch = r->patches.GetSubKey(static_cast<std::uint32_t>(i));
+        r->patch = r->patches.GetSubKey(i);
         TryCHResult([&] { ConsiderSubKey(r, number, name); });
     }
 }
 
 // Reports a failed system function as the original's VERIFY macro does.
-[[noreturn]] void ThrowVerifyFailed(std::uint32_t line) {
+[[noreturn]] void ThrowVerifyFailed(int line) {
     const std::uint32_t error = LastSystemError();
     const std::string location(texts::kEmpty.c_str());
     Win32_ThrowWin32Error(texts::kVerifyDuplicateHandle, texts::kConsoleFile, line, error, &location);
@@ -174,7 +174,7 @@ void FindPendingPatch(Runner* r) {
 }
 
 // A handle of this process that the started program inherits, as text.
-void InheritableProcessHandle(char* number, std::uint32_t line) {
+void InheritableProcessHandle(char* number, int line) {
     void* const targetProcess = ThisProgram();
     void* const source = ThisProgram();
     void* const sourceProcess = ThisProgram();

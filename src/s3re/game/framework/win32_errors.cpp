@@ -35,13 +35,13 @@ S3RE_METHOD(0x00612a20, framework::CAssertmentFailed::CAssertmentFailed);
 
 // Constructor of the exception thrown by a failed assertion in the framework: keeps the expression, source file and
 // line for the report.
-framework::CAssertmentFailed::CAssertmentFailed(const char* expression_, const char* file_, std::uint32_t line_)
+framework::CAssertmentFailed::CAssertmentFailed(const char* expression_, const char* file_, int line_)
     : CProgrammingError(texts::kEmpty.c_str()), expression(expression_), file(file_), line(line_) {}
 
 // The framework's assert: throws CAssertmentFailed with the failed expression, source file and line (ends in the game's
 // error report).
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, int line) {
-    throw framework::CAssertmentFailed(expression, file, static_cast<std::uint32_t>(line));
+    throw framework::CAssertmentFailed(expression, file, line);
 }
 
 S3RE_FUNCTION(0x006119b0, Win32_ThrowAssertmentFailed);

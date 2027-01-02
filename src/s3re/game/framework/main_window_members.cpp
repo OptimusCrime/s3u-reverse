@@ -23,13 +23,13 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uint32_t kDefaultStyle = 0x90c80000u;  // WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-constexpr std::uint32_t kDefaultCursorId = 0x73;
-constexpr std::uint32_t kArrowCursor = 0x7f00;  // IDC_ARROW
-constexpr std::uint32_t kLineWindowClassCursor = 118;
-constexpr std::uint32_t kIconId = 142;
+constexpr int kDefaultCursorId = 0x73;
+constexpr int kArrowCursor = 0x7f00;  // IDC_ARROW
+constexpr int kLineWindowClassCursor = 118;
+constexpr int kIconId = 142;
 constexpr int kNullBrush = 5;                    // NULL_BRUSH
 constexpr std::uint32_t kStyleDoubleClicks = 8;  // CS_DBLCLKS
-constexpr std::uint32_t kExStyleTopmost = 8;     // WS_EX_TOPMOST
+constexpr int kExStyleTopmost = 8;               // WS_EX_TOPMOST
 
 }  // namespace
 

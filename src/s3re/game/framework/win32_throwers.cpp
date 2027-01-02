@@ -32,7 +32,7 @@ constexpr std::uint32_t kFacilityMask = 0x1FFF0000;
 constexpr std::uint32_t kFacilityWin32 = 7u << 16;     // FACILITY_WIN32 (7) in the facility bits
 constexpr std::uint32_t kWin32ErrorBase = 0x80070000;  // HRESULT_FROM_WIN32's high word
 constexpr std::uint32_t kWin32CodeMask = 0xFFFF;
-constexpr std::uint32_t kLineEndLength = 2;  // the CR LF FormatMessageA ends its text with
+constexpr int kLineEndLength = 2;  // the CR LF FormatMessageA ends its text with
 
 constexpr std::uint32_t kDescribeBufferBytes = 0x1000;  // CHResult::Describe's sprintf buffer
 constexpr std::uint32_t kMciTextBytes = 0x400;          // CMCIException::Describe's text buffer

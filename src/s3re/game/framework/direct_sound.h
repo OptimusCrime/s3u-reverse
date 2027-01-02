@@ -14,10 +14,10 @@ struct WaveFormat;
 
 // DSBUFFERDESC (DirectX 5).
 struct SoundBufferDescription {
-    std::uint32_t size;   // dwSize
+    int size;             // dwSize
     std::uint32_t flags;  // DSBCAPS_*
     std::uint32_t bytes;  // dwBufferBytes
-    std::uint32_t reserved;
+    int reserved;
     const WaveFormat* format;
 };
 

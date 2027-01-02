@@ -12,6 +12,6 @@ namespace s3re::game::config_registry {
 // them coded, holding one bit per mission.
 constexpr std::uint32_t kCampaignBufferBytes = 54;
 constexpr std::uint32_t kCampaignCodedBytes = 53;
-constexpr std::uint32_t kMissionsPerValue = 48;
+constexpr int kMissionsPerValue = 48;
 
 }  // namespace s3re::game::config_registry

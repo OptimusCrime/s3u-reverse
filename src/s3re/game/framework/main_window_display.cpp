@@ -21,14 +21,14 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kArrowCursor = 0x7f00;  // IDC_ARROW
+constexpr int kArrowCursor = 0x7f00;  // IDC_ARROW
 constexpr std::uint32_t kNoCursorResource = 0xFFFFFFFFu;
-constexpr std::uint32_t kLineArrow = 138;  // Dirk\mainwindow.cpp
-constexpr std::uint32_t kLineGameCursor = 144;
-constexpr std::uint32_t kLineSetArrow = 730;  // SetGameCursor's VERIFYs
-constexpr std::uint32_t kLineCachedCursor = 743;
+constexpr int kLineArrow = 138;  // Dirk\mainwindow.cpp
+constexpr int kLineGameCursor = 144;
+constexpr int kLineSetArrow = 730;  // SetGameCursor's VERIFYs
+constexpr int kLineCachedCursor = 743;
 
-void ThrowCursorVerify(std::uint32_t line, const std::string* location,
+void ThrowCursorVerify(int line, const std::string* location,
                        const char* expression = texts::kVerifyCursorNotNull.c_str()) {
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression, texts::kMainWindowFile.c_str(), line, error, location);
@@ -42,7 +42,7 @@ S3RE_METHOD(0x0045c3a0, CSiedlerMainWindow::SetGameCursor);
 
 // The screen mode changed (e.g. the game switched to full screen): loads the Windows cursor again and sets it, unless
 // the game draws its own.
-void CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits, std::uint32_t width, std::uint32_t height) {
+void CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits, int width, int height) {
     DebugLog(texts::kDisplayChangeLog, width, height, bits);
     if (mouse_surface == nullptr) {
         cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
@@ -66,7 +66,7 @@ void CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits, std:
 
 // Switches the mouse pointer to one of the game's cursor shapes (loaded once and cached), or hides it; with the game's
 // own drawn cursor it only remembers the shape.
-void CSiedlerMainWindow::SetGameCursor(SystemWindow*, std::uint32_t id) {
+void CSiedlerMainWindow::SetGameCursor(SystemWindow*, int id) {
     if (mouse_surface != nullptr) {
         game_cursor = id;
         return;
@@ -85,18 +85,17 @@ void CSiedlerMainWindow::SetGameCursor(SystemWindow*, std::uint32_t id) {
         game_cursor = id;
         return;
     }
-    const auto key = static_cast<int>(id);
-    if (!cursor_cache.Contains(key)) {
+    if (!cursor_cache.Contains(id)) {
         // Load the cursor and cache it.
         void* const instance = g_app.get()->instance;
         const char* const resource = ResourceName(id);
-        cursor_cache.Insert(key, LoadPointerPicture(instance, resource));
-        if (cursor_cache.ValueOf(key) == nullptr) {
+        cursor_cache.Insert(id, LoadPointerPicture(instance, resource));
+        if (cursor_cache.ValueOf(id) == nullptr) {
             const std::string location;
             ThrowCursorVerify(kLineCachedCursor, &location, texts::kVerifyLoadedCursor.c_str());
         }
     }
-    cursor = cursor_cache.ValueOf(key);
+    cursor = cursor_cache.ValueOf(id);
     SetPointerPicture(cursor);
     game_cursor = id;
 }

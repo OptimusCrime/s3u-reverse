@@ -24,15 +24,15 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kStateB4 = 1;
-constexpr std::uint32_t kValueBc = 13;
+constexpr int kStateB4 = 1;
+constexpr int kValueBc = 13;
 
 }  // namespace
 
 S3RE_METHOD(0x004043d0, CConsoleThread::CConsoleThread);
 
 // The application: its events, mutex and state. The game folder is empty until OnStart has found it.
-CConsoleThread::CConsoleThread(void* programInstance, const char* programCommandLine, std::uint32_t show)
+CConsoleThread::CConsoleThread(void* programInstance, const char* programCommandLine, int show)
     : CThread(0, 0),
       CMessageQueue(nullptr),
       CGameAppDraw(programInstance, programCommandLine, show),

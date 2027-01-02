@@ -30,18 +30,18 @@ struct LobbyClient;
 namespace s3re::game {
 
 struct CConsoleThread : framework::CGameAppDraw {
-    CConsoleThread(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x4043d0
-    ~CConsoleThread() noexcept(false) override;                                          // 0x40a860
-    std::uint32_t Initialize() override;                                                 // EnterState
-    void Shutdown() override;                                                            // LeaveState
-    framework::CWindow* CreateMainWindow() override;                                     // 0x405b00
-    framework::CGameDrawThread* GetDrawThread() override;                                // 0x405b10
-    void OnStart() override;                                                             // 0x40b3f0
-    std::uint32_t Main() override;                                                       // 0x404860
-    void OnExit() override;                                                              // 0x404b10
-    std::uint32_t OnThreadMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;
+    CConsoleThread(void* instance, const char* programCommandLine, int show);  // 0x4043d0
+    ~CConsoleThread() noexcept(false) override;                                // 0x40a860
+    int Initialize() override;                                                 // EnterState
+    void Shutdown() override;                                                  // LeaveState
+    framework::CWindow* CreateMainWindow() override;                           // 0x405b00
+    framework::CGameDrawThread* GetDrawThread() override;                      // 0x405b10
+    void OnStart() override;                                                   // 0x40b3f0
+    std::uint32_t Main() override;                                             // 0x404860
+    void OnExit() override;                                                    // 0x404b10
+    int OnThreadMessage(int message, std::uintptr_t wParam, std::uintptr_t lParam) override;
 
-    std::uint32_t game_state;                             // 0: the menus, 1: a game (-demo starts with 1)
+    int game_state;                                       // 0: the menus, 1: a game (-demo starts with 1)
     std::unique_ptr<MessageQueue> console_queue;          // "lpConsoleQueue": events of window and mouse,
                                                           // passed to the menu draw thread and the logic thread
     std::unique_ptr<MessageQueue> to_net_queue;           // the queue to the network thread, during a game
@@ -67,12 +67,12 @@ struct CConsoleThread : framework::CGameAppDraw {
     std::uint8_t game_running;                     // set when CountStartupStep reaches 4, cleared by LeaveGame
     std::uint8_t exiting;                          // set by OnExit; LeaveState then also destroys what EnterState made
     std::uint8_t network_works;                    // WinSock works; the lobby needs it
-    std::uint32_t startup_steps;                   // CountStartupStep's counter
-    std::uint32_t game_number;       // the number of the game; CountStartupStep counts only the steps of this one
-    std::uint32_t menu_start_state;  // what the menus begin with: 13 at the start, 14 or 15 after a game
+    int startup_steps;                             // CountStartupStep's counter
+    int game_number;       // the number of the game; CountStartupStep counts only the steps of this one
+    int menu_start_state;  // what the menus begin with: 13 at the start, 14 or 15 after a game
     framework::CMutex running_mutex;
 
-    std::uint32_t CountStartupStep(std::uint32_t value);
+    int CountStartupStep(int value);
     void EnterGame();
     void EnterMenus();
     void EnterState();
@@ -82,8 +82,8 @@ struct CConsoleThread : framework::CGameAppDraw {
     void ParseCommandLine();
     void ReleaseDirectDraw();
     void RunPatches();
-    bool SetDisplayMode(std::uint32_t mode);
-    std::uint32_t SetGameState(std::uint32_t state, bool flag);
+    bool SetDisplayMode(int mode);
+    int SetGameState(int state, bool flag);
     framework::CGameDrawThread* CurrentDrawThread() const;
 
     void DeleteDonePatchKeys(framework::CRegistryKey* key);

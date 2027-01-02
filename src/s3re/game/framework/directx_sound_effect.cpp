@@ -120,7 +120,7 @@ void framework::CSoundEffect::Unload() {
 S3RE_METHOD(0x005c2ba0, framework::CSoundEffect::Load);
 
 // Loads a sample from a sound file into the effect's own DirectSound buffer (the effect keeps the file for restoring).
-void framework::CSoundEffect::Load(std::unique_ptr<CSoundFile> soundFile, std::uint32_t /*unused*/) {
+void framework::CSoundEffect::Load(std::unique_ptr<CSoundFile> soundFile, int /*unused*/) {
     CSoundEffect* const effect = this;
     effect->file = std::move(soundFile);
     effect->file->Open();
@@ -137,7 +137,7 @@ void framework::CSoundEffect::Load(std::unique_ptr<CSoundFile> soundFile, std::u
 S3RE_METHOD(0x005c2d20, framework::CSoundEffect::Restore);
 
 // Refills the effect's buffers from its file after DirectSound lost their memory.
-std::uint32_t framework::CSoundEffect::Restore() {
+int framework::CSoundEffect::Restore() {
     CSoundEffect* const effect = this;
     effect->file->Open();
     const std::vector<std::uint8_t> block = ReadSample(effect);
@@ -191,7 +191,7 @@ S3RE_METHOD(0x005c3210, framework::CSoundEffect::PurgeStoppedDuplicates);
 
 // At most every 2.5 s, deletes the duplicate buffers that have stopped; true when the effect is idle (no duplicates,
 // its own buffer stopped), so that the sound data may delete it.
-std::uint32_t framework::CSoundEffect::PurgeStoppedDuplicates() {
+int framework::CSoundEffect::PurgeStoppedDuplicates() {
     CSoundEffect* const effect = this;
     containers::Vector<int> keys;
     std::uint8_t idle = 0;
@@ -218,7 +218,7 @@ std::uint32_t framework::CSoundEffect::PurgeStoppedDuplicates() {
 S3RE_METHOD(0x005c28e0, framework::CSoundEffectBuffer::Restore);
 
 // A lost effect buffer: refills its effect if the game is the active application, else throws "application not active".
-std::uint32_t framework::CSoundEffectBuffer::Restore() {
+int framework::CSoundEffectBuffer::Restore() {
     if (!ApplicationActive()) {
         framework::ThrowAppNotActive();
     }

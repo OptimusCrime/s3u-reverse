@@ -78,14 +78,14 @@ struct DirkPlayer {
 
     bool operator==(const DirkPlayer& other) const { return player_id == other.player_id; }
 
-    std::uint32_t NetPlayerId() const;     // id04 (0x618250)
-    std::uint32_t PlayerId() const;        // player_id (0x49f4d0)
-    std::uint32_t Party() const;           // (0x49f590)
-    std::uint32_t Type() const;            // (0x49f350)
-    std::uint32_t Race() const;            // (0x49f510)
-    bool RaceLocked() const;               // race_locked (0x49f580)
-    std::uint32_t RequestedParty() const;  // requested_party (0x49dec0)
-    const std::string& Name() const;       // name (0x5db260)
+    std::uint32_t NetPlayerId() const;  // id04 (0x618250)
+    int PlayerId() const;               // player_id (0x49f4d0)
+    int Party() const;                  // (0x49f590)
+    int Type() const;                   // (0x49f350)
+    int Race() const;                   // (0x49f510)
+    bool RaceLocked() const;            // race_locked (0x49f580)
+    int RequestedParty() const;         // requested_party (0x49dec0)
+    const std::string& Name() const;    // name (0x5db260)
 
     void AddPing(std::uint32_t sent);
     void AttachNetPlayer(std::uint32_t id, std::uint32_t b, framework::CPlayer* netPlayer, std::uint32_t flag);
@@ -100,7 +100,7 @@ struct DirkPlayer {
     void RefreshSlots();
     void RequestParty(std::uint32_t party);
     std::uint32_t RequestedRace();
-    std::uint32_t SavedValues(std::uint32_t* a, std::uint32_t* b, std::uint32_t* c);
+    int SavedValues(std::uint32_t* a, std::uint32_t* b, std::uint32_t* c);
     void SendSetup();
     void Set(std::uint32_t newType, std::uint32_t newSlotLocked, std::uint32_t newParty, std::uint32_t newRace,
              std::uint32_t newRaceLocked, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t newColour);

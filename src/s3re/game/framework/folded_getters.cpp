@@ -18,24 +18,24 @@
 
 namespace s3re::game {
 
-std::uint32_t DirkPlayer::Race() const { return race; }
+int DirkPlayer::Race() const { return race; }
 
 // The setting "Newbie".
 std::uint8_t GameConfig::IsNewbie() const { return newbie; }
 
-std::uint32_t DirkPlayer::PlayerId() const { return player_id; }
+int DirkPlayer::PlayerId() const { return player_id; }
 
-std::uint32_t DirkPlayer::Party() const { return party; }
+int DirkPlayer::Party() const { return party; }
 
-std::uint32_t DirkPlayer::Type() const { return type; }
+int DirkPlayer::Type() const { return type; }
 
-std::uint32_t DirkPlayer::RequestedParty() const { return requested_party; }
+int DirkPlayer::RequestedParty() const { return requested_party; }
 
 bool DirkPlayer::RaceLocked() const { return race_locked; }
 
 // Gives three values of a player setup that the savegame and the setup dialogs store (probably start-position data from
 // the map).
-std::uint32_t DirkPlayer::SavedValues(std::uint32_t* a, std::uint32_t* b, std::uint32_t* c) {
+int DirkPlayer::SavedValues(std::uint32_t* a, std::uint32_t* b, std::uint32_t* c) {
     *a = saved_values[0];
     *b = saved_values[1];
     *c = saved_values[2];

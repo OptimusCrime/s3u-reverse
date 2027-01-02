@@ -26,8 +26,8 @@ namespace {
 
 constexpr int kLineMainWindow = 193;
 constexpr int kLineDrawThread = 197;
-constexpr std::uint32_t kStopTimeoutKind = 0;  // GetTimeout(0): 25 s (for ever with -debug)
-constexpr std::uint8_t kThreadRunning = 4;     // of a thread's state
+constexpr int kStopTimeoutKind = 0;         // GetTimeout(0): 25 s (for ever with -debug)
+constexpr std::uint8_t kThreadRunning = 4;  // of a thread's state
 
 }  // namespace
 
@@ -59,7 +59,7 @@ void framework::CGameApp::OnExit() {
 }
 
 // Tells every game thread whether the application is active (at start-up).
-std::uint32_t framework::CGameApp::Initialize() {
+int framework::CGameApp::Initialize() {
     for (framework::CGameThread* const thread : threads) {
         thread->SetActive(IsActive());
     }
@@ -123,7 +123,7 @@ void framework::CGameApp::StopThreads() {
 
 // start-up of the drawing application: gets the main window, shows it, starts the draw thread on it, and adds the
 // thread to the application's threads.
-std::uint32_t framework::CGameAppDraw::Initialize() {
+int framework::CGameAppDraw::Initialize() {
     if (mainWindow == nullptr) {
         mainWindow = CreateMainWindow();
         if (mainWindow == nullptr) {

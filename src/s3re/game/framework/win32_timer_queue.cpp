@@ -18,8 +18,8 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kQuit = 1;  // ProcessMessage's result that ends the loop
-constexpr std::uint32_t kHundredNsPerMs = 10000;
+constexpr int kQuit = 1;  // ProcessMessage's result that ends the loop
+constexpr int kHundredNsPerMs = 10000;
 
 }  // namespace
 
@@ -47,7 +47,7 @@ std::uint32_t framework::CMessageQueue::RunWithIdle() {
 }
 
 // Creates the timer's Windows object: through its creator callback if it has one, else as its event.
-void framework::CTimer::Create(SecurityAttributes* security, std::uint32_t manualReset, char* name) {
+void framework::CTimer::Create(SecurityAttributes* security, int manualReset, char* name) {
     framework::CWin32Handle* const handlePart = this;
     if (create_waitable_timer != nullptr) {
         void* const handle = create_waitable_timer(security, manualReset, name);

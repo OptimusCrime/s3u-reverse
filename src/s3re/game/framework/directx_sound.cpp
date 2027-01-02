@@ -37,7 +37,7 @@ constexpr std::uint32_t kSecondaryFlags = 0xe0;  // DSBCAPS_CTRLFREQUENCY | DSBC
 // The name of a DirectSound error code, for the error message of a failed sound call.
 const char* DirectX_DSErrorText(int hr) {
     for (const DSErrorName& entry : g_dsErrorNames.get()) {
-        if (entry.code == static_cast<std::uint32_t>(hr)) {
+        if (entry.code == hr) {
             return entry.text;
         }
     }
@@ -117,8 +117,8 @@ void framework::CDirectSound::DSDuplicateSoundBuffer(framework::DirectSoundBuffe
 S3RE_METHOD(0x005c2030, framework::CDirectSoundBuffer::Release);
 
 // Releases the DirectSound buffer and forgets it.
-std::uint32_t framework::CDirectSoundBuffer::Release() {
-    const std::uint32_t references = buffer->Release();
+int framework::CDirectSoundBuffer::Release() {
+    const int references = buffer->Release();
     buffer = nullptr;
     return references;
 }
@@ -184,7 +184,7 @@ void framework::CDirectSoundBuffer::DSCreateSoundBuffer(framework::SoundBufferDe
 S3RE_METHOD(0x005c20b0, framework::CDirectSoundBuffer::DSGetStatus);
 
 // Whether the buffer is playing.
-std::uint32_t framework::CDirectSoundBuffer::DSGetStatus() {
+int framework::CDirectSoundBuffer::DSGetStatus() {
     std::uint32_t status = 0;
     const int hr = buffer->GetStatus(&status);
     CheckResult(hr, texts::kDSGetStatus);

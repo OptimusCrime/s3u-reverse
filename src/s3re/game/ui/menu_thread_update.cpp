@@ -188,7 +188,7 @@ bool StartGameFromStartMap(menus::CDrawThread* self) {
 
 bool IsStartupMapNewGameCall() { return g_inStartupMapNewGame; }
 
-std::uint32_t menus::CDrawThread::Draw(std::uint32_t fullRedraw) {
+int menus::CDrawThread::Draw(int fullRedraw) {
     MenuDrawThread_UpdateWithTooling(this, fullRedraw);
     return 0;
 }

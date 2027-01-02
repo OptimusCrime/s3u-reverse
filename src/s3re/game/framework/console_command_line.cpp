@@ -17,8 +17,8 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kDetachAlways = 2;  // copy the files to the swap file: always
-constexpr std::uint32_t kDetachNever = 1;   //   never
+constexpr int kDetachAlways = 2;  // copy the files to the swap file: always
+constexpr int kDetachNever = 1;   //   never
 
 bool Has(const std::string* line, const char* option) { return line->find(option) != std::string::npos; }
 

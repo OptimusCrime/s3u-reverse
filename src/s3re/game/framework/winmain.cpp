@@ -29,7 +29,7 @@ int S3_WinMain(void* instance, void* /*previous*/, char* commandLine, int showCo
         AskUser(nullptr, texts::kYear2038Refusal.c_str(), texts::kTheSettlers3.c_str(), kBoxOk);
         s3re::host::HostExit(-1);
     }
-    CConsoleThread application(instance, commandLine, static_cast<std::uint32_t>(showCommand));
+    CConsoleThread application(instance, commandLine, showCommand);
     return static_cast<int>(application.Execute());
 }
 

@@ -40,7 +40,7 @@ S3RE_METHOD(0x005b6ed0, framework::CGameDrawer::Initialize);
 
 // Starts the drawer for the game window: lists the DirectDraw devices, sets up the display mode and creates the
 // surfaces.
-std::uint32_t framework::CGameDrawer::Initialize(void* gameWindow) {
+int framework::CGameDrawer::Initialize(void* gameWindow) {
     window = gameWindow;
     framework::CDirectDraw::DDDirectDrawEnumerate(&DirectX_CGameDrawer_EnumDevicesCallback, this);
     SetConfiguredDisplayMode();
@@ -49,7 +49,7 @@ std::uint32_t framework::CGameDrawer::Initialize(void* gameWindow) {
 
 namespace {
 
-std::uint32_t ConnectAndListModes(framework::CGameDrawer* self, const void* device) {
+int ConnectAndListModes(framework::CGameDrawer* self, const void* device) {
     self->CDirectDraw::Connect(device);
     return self->DDEnumDisplayModes(0, nullptr, self, &DirectX_CGameDrawer_EnumModesCallback);
 }
@@ -59,7 +59,7 @@ std::uint32_t ConnectAndListModes(framework::CGameDrawer* self, const void* devi
 S3RE_METHOD(0x005b6f60, framework::CGameDrawer::CreateOnDevice);
 
 // Connects to DirectDraw on a chosen device and collects its display modes.
-std::uint32_t framework::CGameDrawer::CreateOnDevice(void* device) { return ConnectAndListModes(this, device); }
+int framework::CGameDrawer::CreateOnDevice(void* device) { return ConnectAndListModes(this, device); }
 
 S3RE_METHOD(0x005b6f90, framework::CGameDrawer::Connect);
 
@@ -118,7 +118,7 @@ S3RE_METHOD(0x005b7170, framework::CGameDrawer::ReleaseSurfaces);
 
 // Releases and deletes every surface of the drawer (before a display mode change or at the end), the primary surface
 // last.
-void framework::CGameDrawer::ReleaseSurfaces(std::uint32_t /*keepGraphics*/) {
+void framework::CGameDrawer::ReleaseSurfaces(int /*keepGraphics*/) {
     for (CSurface* const surface : surfaces) {
         if (surface != PrimaryPartOrNull(this)) {
             surface->Release();
@@ -136,7 +136,7 @@ void framework::CGameDrawer::ReleaseSurfaces(std::uint32_t /*keepGraphics*/) {
 S3RE_METHOD(0x005b72e0, framework::CGameDrawer::RestoreSurfaces);
 
 // Restores every surface DirectDraw lost (after Alt+Tab or a mode change).
-std::uint32_t framework::CGameDrawer::RestoreSurfaces() {
+int framework::CGameDrawer::RestoreSurfaces() {
     for (CSurface* const surface : surfaces) {
         surface->RestoreIfLost();
     }
@@ -146,7 +146,7 @@ std::uint32_t framework::CGameDrawer::RestoreSurfaces() {
 S3RE_METHOD(0x005b7390, framework::CGameDrawer::ReleasePalettes);
 
 // Releases the DirectDraw palette of every palette the drawer keeps.
-std::uint32_t framework::CGameDrawer::ReleasePalettes(std::uint32_t /*unused*/) {
+int framework::CGameDrawer::ReleasePalettes(int /*unused*/) {
     for (framework::CPalette* const palette : palettes) {
         palette->Release();
     }
@@ -158,7 +158,7 @@ std::uint32_t framework::CGameDrawer::ReleasePalettes(std::uint32_t /*unused*/) 
 S3RE_METHOD(0x005b6730, framework::CGameDrawThread::RequestFullRedraw);
 
 // Asks the draw thread to draw the next frame completely (after a display mode change).
-std::uint32_t framework::CGameDrawThread::RequestFullRedraw() {
+int framework::CGameDrawThread::RequestFullRedraw() {
     full_redraw = 1;
     return 0;
 }

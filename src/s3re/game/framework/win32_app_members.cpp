@@ -19,18 +19,18 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kLineMessageQueueOnIdle = 550;  // Win32\synchronize.ipp
-constexpr std::uint32_t kLineApplicationStart = 274;    // Win32\Classes.cpp
-constexpr std::uint32_t kLineWindowedAppStart = 432;
+constexpr int kLineMessageQueueOnIdle = 550;  // Win32\synchronize.ipp
+constexpr int kLineApplicationStart = 274;    // Win32\Classes.cpp
+constexpr int kLineWindowedAppStart = 432;
 
 // The wait time of a kind (0 or 1) from a table of {normal, with -debug} pairs.
-std::uint32_t Timeout(const std::uint32_t (&table)[2][2], std::uint32_t kind) {
-    const std::uint32_t column = g_debugSwitch != 0 ? 1 : 0;
+std::uint32_t Timeout(const std::uint32_t (&table)[2][2], int kind) {
+    const int column = g_debugSwitch != 0 ? 1 : 0;
     return table[kind][column];
 }
 
-void Assert(const GameText& expression, const GameText& file, std::uint32_t line) {
-    Win32_ThrowAssertmentFailed(expression, file, static_cast<int>(line));
+void Assert(const GameText& expression, const GameText& file, int line) {
+    Win32_ThrowAssertmentFailed(expression, file, line);
 }
 
 }  // namespace
@@ -60,12 +60,12 @@ framework::CSemaphore::CSemaphore() : CWin32Waitable(nullptr, 0) {}
 framework::CMutex::CMutex() : CWin32Waitable(nullptr, 0) {}
 
 // The framework's wait times (ms) for its thread waits.
-std::uint32_t Win32_GetTimeout(std::uint32_t kind) { return Timeout(g_win32Timeouts.get(), kind); }
+std::uint32_t Win32_GetTimeout(int kind) { return Timeout(g_win32Timeouts.get(), kind); }
 
 S3RE_FUNCTION(0x0060df50, Win32_GetTimeout);
 
 // The DirectX layer's wait times (ms) for its thread waits.
-std::uint32_t DirectX_GetTimeout(std::uint32_t kind) { return Timeout(g_directXTimeouts.get(), kind); }
+std::uint32_t DirectX_GetTimeout(int kind) { return Timeout(g_directXTimeouts.get(), kind); }
 
 S3RE_FUNCTION(0x005b8c10, DirectX_GetTimeout);
 

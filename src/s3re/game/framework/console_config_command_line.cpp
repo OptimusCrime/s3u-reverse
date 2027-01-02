@@ -20,10 +20,10 @@ namespace s3re::game {
 namespace {
 
 constexpr std::size_t kNotFound = std::string::npos;
-constexpr std::uint32_t kMesseWidth = 640;
-constexpr std::uint32_t kMesseHeight = 480;
-constexpr std::uint32_t kMapOptionLength = 5;      // "-map "
-constexpr std::uint32_t kVersionOptionLength = 9;  // "-version "
+constexpr int kMesseWidth = 640;
+constexpr int kMesseHeight = 480;
+constexpr int kMapOptionLength = 5;      // "-map "
+constexpr int kVersionOptionLength = 9;  // "-version "
 
 std::size_t Find(const std::string* line, const GameText& text, std::size_t from) {
     return line->find(text.c_str(), from);
@@ -32,7 +32,7 @@ char CharAt(const std::string* line, std::size_t pos) { return (*line)[pos]; }
 
 // The argument behind a switch into `target`: in double quotes, or after any spaces up to and including the next space.
 // False if the closing quote is missing.
-bool TakeArgument(const std::string* line, const GameText& option, std::uint32_t optionLength, std::string* target) {
+bool TakeArgument(const std::string* line, const GameText& option, int optionLength, std::string* target) {
     std::size_t begin = Find(line, option, 0) + optionLength;
     std::size_t last;
     if (CharAt(line, begin) == '"') {

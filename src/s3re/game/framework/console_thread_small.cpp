@@ -45,8 +45,8 @@ std::unique_ptr<framework::CEvent> g_mouseTypeChanged;
 
 namespace {
 constexpr int kInvalidGameStateLine = 0x251;
-constexpr std::uint32_t kStateZero = 0;
-constexpr std::uint32_t kStateOne = 1;
+constexpr int kStateZero = 0;
+constexpr int kStateOne = 1;
 }  // namespace
 
 // The draw thread of the current state.
@@ -68,18 +68,18 @@ framework::CGameDrawThread* CConsoleThread::GetDrawThread() { return CurrentDraw
 
 namespace {
 
-constexpr std::uint32_t kMessageStartupStep = 0x800;
-constexpr std::uint32_t kMessageSetGameState = 0x801;
-constexpr std::uint32_t kStepsUntilReady = 4;
-constexpr std::uint32_t kStateClosing = 2;
-constexpr std::uint32_t kWmClose = 16;
+constexpr int kMessageStartupStep = 0x800;
+constexpr int kMessageSetGameState = 0x801;
+constexpr int kStepsUntilReady = 4;
+constexpr int kStateClosing = 2;
+constexpr int kWmClose = 16;
 constexpr std::uint32_t kValueFromStateOneWithFlag = 14;
-constexpr std::uint32_t kValueFromStateOne = 15;
+constexpr int kValueFromStateOne = 15;
 
 }  // namespace
 
 // Counts the startup steps the other threads report for game number `value`; after four the main window shows the game.
-std::uint32_t CConsoleThread::CountStartupStep(std::uint32_t value) {
+int CConsoleThread::CountStartupStep(int value) {
     if (game_state != kStateOne || value != game_number) {
         return 1;
     }
@@ -93,7 +93,7 @@ std::uint32_t CConsoleThread::CountStartupStep(std::uint32_t value) {
 }
 
 // Switches between the menus (0) and a game (1); 2 closes the window.
-std::uint32_t CConsoleThread::SetGameState(std::uint32_t state, bool flag) {
+int CConsoleThread::SetGameState(int state, bool flag) {
     if (state == kStateClosing) {
         return main_window->QueueMessage(kWmClose, 0, 0);
     }
@@ -107,12 +107,12 @@ std::uint32_t CConsoleThread::SetGameState(std::uint32_t state, bool flag) {
 }
 
 // The messages of the other threads: startup steps and state changes; the rest goes to the application base class.
-std::uint32_t CConsoleThread::OnThreadMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
+int CConsoleThread::OnThreadMessage(int message, std::uintptr_t wParam, std::uintptr_t lParam) {
     if (message == kMessageStartupStep) {
-        return CountStartupStep(static_cast<std::uint32_t>(wParam));  // x64-ok: a number, no address
+        return CountStartupStep(static_cast<int>(wParam));  // x64-ok: a number, no address
     }
     if (message == kMessageSetGameState) {
-        return SetGameState(static_cast<std::uint32_t>(wParam), lParam != 0);  // x64-ok: a number, no address
+        return SetGameState(static_cast<int>(wParam), lParam != 0);  // x64-ok: a number, no address
     }
     return framework::CWindowedApp::OnThreadMessage(message, wParam, lParam);
 }
@@ -167,7 +167,7 @@ void CConsoleThread::EnterMenus() {
 
 namespace {
 
-constexpr std::uint32_t kQueueSize = 0x1000;
+constexpr int kQueueSize = 0x1000;
 constexpr int kDrawThreadLine = 0x214;
 
 void StartAndAdd(CConsoleThread* self, framework::CGameThread* thread) {
@@ -186,7 +186,7 @@ void CConsoleThread::EnterGame() {
     from_net_queue = std::make_unique<MessageQueue>(kQueueSize);
     draw_request_event.Create(nullptr, 0, 1, nullptr);
     draw_data_event.Create(nullptr, 0, 0, nullptr);
-    const std::uint32_t localPlayer = g_gameSettings.LocalPlayerId() & 0xff;
+    const int localPlayer = g_gameSettings.LocalPlayerId() & 0xff;
     g_graphicsDataLock = std::make_unique<framework::CSemaphore>();
     g_graphicsDataLock->Create(nullptr, 0, 1, nullptr);
     const bool multiplayer = g_gameSettings.IsMultiplayer();
@@ -205,10 +205,10 @@ void CConsoleThread::EnterGame() {
     }
     const bool lobby = this->lobby != nullptr && this->lobby->IsLoggedIn();
     draw_thread->Setup(&draw_slot, &draw_data_event, &draw_request_event, direct_draw.get(), g_drawSetupByte.get(),
-                       game_number, static_cast<std::uint32_t>(lobby ? 1 : 0));
+                       game_number, lobby ? 1 : 0);
     framework::CGameAppDraw::Initialize();
     logic_thread = new CLogicThread;
-    const std::uint32_t localPlayerSlot = static_cast<std::uint8_t>(localPlayer);
+    const int localPlayerSlot = static_cast<std::uint8_t>(localPlayer);
     logic_thread->Setup(console_queue.get(), to_net_queue.get(), from_net_queue.get(), localPlayerSlot, &draw_slot,
                         &draw_data_event, &draw_request_event, game_number, this->lobby.get(), lobby_manager.get());
     StartAndAdd(this, logic_thread);

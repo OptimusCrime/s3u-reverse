@@ -438,11 +438,11 @@ void menus::CDrawer::DrawAndFlip(s3re::game::ui::CScreenElement* element) {
     primary->DDBltFast(0, 0, drawer->back, &source, 0);
 }
 
-std::uint32_t CDrawer::SetConfiguredDisplayMode() {
+int CDrawer::SetConfiguredDisplayMode() {
     return static_cast<std::uint32_t>(SendToWindow(window, kMessageSetDisplayMode, 1, 0));
 }
 
-void CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
+void CDrawer::ReleaseSurfaces(int keepGraphics) {
     PostToWindow(window, kMessageReleaseSurfaces, 0, 0);
     graphics->Close();
     framework::CGameDrawer::ReleaseSurfaces(keepGraphics);
@@ -451,7 +451,7 @@ void CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
     mouse_surface = nullptr;
 }
 
-std::uint32_t CDrawer::RestoreSurfaces() {
+int CDrawer::RestoreSurfaces() {
     framework::CGameDrawer::RestoreSurfaces();
     SetCursor(cursor);
     return 0;

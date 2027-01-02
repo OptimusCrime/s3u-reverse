@@ -26,7 +26,7 @@ struct CSoundFile {
     virtual void Open() = 0;
     virtual void Close() = 0;
     virtual void GetFormat(WaveFormat* format, std::uint32_t* bytes) = 0;
-    virtual void Read(std::uint32_t count, void* dest) = 0;
+    virtual void Read(int count, void* dest) = 0;
 
     std::string name;
 };
@@ -35,11 +35,11 @@ struct CSoundFile {
 #pragma pack(push, 1)
 struct CMemorySoundFile : CSoundFile {
     CMemorySoundFile(const void* sourceFormat, const void* samples, std::uint32_t sampleBytes,
-                     std::uint32_t conversion);                         // 0x5c24e0
+                     int conversion);                                   // 0x5c24e0
     void Open() override { Rewind(); }                                  // 0x5c27b0
     void Close() override { Rewind(); }                                 // 0x5c27b0
     void GetFormat(WaveFormat* format, std::uint32_t* bytes) override;  // 0x5c27c0
-    void Read(std::uint32_t count, void* dest) override;                // 0x5c2800
+    void Read(int count, void* dest) override;                          // 0x5c2800
 
     WaveFormat format;  // as converted by the constructor
     std::uint8_t pad26[2];
@@ -69,10 +69,10 @@ struct CSoundEffect {
     std::uint32_t bytes;      // the sample's size in the buffer
     std::uint32_t lastPurge;  // timeGetTime of the last duplicate purge
 
-    void Load(std::unique_ptr<CSoundFile> soundFile, std::uint32_t unused);
+    void Load(std::unique_ptr<CSoundFile> soundFile, int unused);
     void Play(int volume, int pan, std::uint32_t flags);
-    std::uint32_t PurgeStoppedDuplicates();
-    std::uint32_t Restore();
+    int PurgeStoppedDuplicates();
+    int Restore();
 };
 
 // DirectX::CDirectSoundException: a failed DirectSound call.
@@ -81,8 +81,8 @@ struct CDirectSoundException : CRunTimeError {
     std::string Describe() const override;                 // 0x5c1930
     std::uint32_t GetCode() const override { return static_cast<std::uint32_t>(result); }
 
-    std::int32_t result;  // the HRESULT
-    const char* where;    // the call's name ("CDirectSoundBuffer::DSPlay", ...)
+    int result;         // the HRESULT
+    const char* where;  // the call's name ("CDirectSoundBuffer::DSPlay", ...)
 };
 
 }  // namespace s3re::game::framework

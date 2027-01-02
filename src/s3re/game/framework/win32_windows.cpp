@@ -23,13 +23,13 @@ namespace s3re::game {
 namespace {
 
 // Window messages.
-constexpr std::uint32_t kWmDestroy = 0x2;
-constexpr std::uint32_t kWmPaint = 0xf;
-constexpr std::uint32_t kWmClose = 0x10;
-constexpr std::uint32_t kWmEraseBackground = 0x14;
-constexpr std::uint32_t kWmActivateApp = 0x1c;
-constexpr std::uint32_t kWmSetCursor = 0x20;
-constexpr std::uint32_t kWmSysCommand = 0x112;
+constexpr int kWmDestroy = 0x2;
+constexpr int kWmPaint = 0xf;
+constexpr int kWmClose = 0x10;
+constexpr int kWmEraseBackground = 0x14;
+constexpr int kWmActivateApp = 0x1c;
+constexpr int kWmSetCursor = 0x20;
+constexpr int kWmSysCommand = 0x112;
 
 // Window creation values.
 constexpr int kUseDefault = static_cast<int>(0x80000000);  // CW_USEDEFAULT
@@ -125,7 +125,7 @@ std::intptr_t Win32_CWindow_StaticWindowProc(SystemWindow* hwnd, std::uint32_t m
 S3RE_FUNCTION(0x00610040, Win32_CWindow_StaticWindowProc);
 
 // WM_DESTROY of the main window: ends the message loop.
-std::uint32_t framework::CMainWindow::OnDestroy(SystemWindow* /*hwnd*/) {
+int framework::CMainWindow::OnDestroy(SystemWindow* /*hwnd*/) {
     PostQuit(0);
     return 0;
 }
@@ -141,8 +141,7 @@ std::uintptr_t framework::CMainWindow::WindowProc(SystemWindow* hwnd, std::uint3
 }
 
 // WM_ACTIVATEAPP: tells the application whether the game is now in the foreground.
-void framework::CDirectXMainWindow::OnActivateApp(SystemWindow* /*hwnd*/, std::uint32_t active,
-                                                  std::uint32_t /*threadId*/) {
+void framework::CDirectXMainWindow::OnActivateApp(SystemWindow* /*hwnd*/, int active, std::uint32_t /*threadId*/) {
     auto* const app = static_cast<framework::CGameAppDraw*>(DirectX_GetApplication());
     app->SetActive(active != 0);
 }
@@ -153,7 +152,7 @@ std::uintptr_t framework::CDirectXMainWindow::WindowProc(SystemWindow* hwnd, std
                                                          std::uintptr_t wParam, std::uintptr_t lParam) {
     if (message == kWmActivateApp) {
         // x64-ok: a number, no address
-        OnActivateApp(hwnd, static_cast<std::uint32_t>(wParam), static_cast<std::uint32_t>(lParam));
+        OnActivateApp(hwnd, static_cast<int>(wParam), static_cast<std::uint32_t>(lParam));
         return 0;
     }
     return CMainWindow::WindowProc(hwnd, message, wParam, lParam);
@@ -177,11 +176,10 @@ std::uintptr_t framework::CGameMainWindow::WindowProc(SystemWindow* hwnd, std::u
     switch (message) {
     case kWmPaint: OnPaint(hwnd); return 0;
     case kWmClose: OnClose(hwnd); return 0;
-    case kWmEraseBackground:
-        return OnEraseBackground(hwnd, static_cast<std::uint32_t>(wParam));  // x64-ok: a number, no address
+    case kWmEraseBackground: return OnEraseBackground(hwnd, static_cast<int>(wParam));  // x64-ok: a number, no address
     case kWmSetCursor:
         // x64-ok: a number, no address
-        return OnSetCursor(hwnd, static_cast<std::uint32_t>(wParam), lParam & 0xFFFF,
+        return OnSetCursor(hwnd, static_cast<int>(wParam), lParam & 0xFFFF,
                            static_cast<std::uint32_t>(lParam) >> 16);  // x64-ok: a number, no address
     case kWmSysCommand: {
         const auto x = static_cast<std::int16_t>(lParam & 0xFFFF);

@@ -96,7 +96,7 @@ void CDrawer::SetMouseCursor(int id) {
 
 // After the surfaces were lost (e.g. the game was switched away from), restores them and draws the current cursor
 // again.
-std::uint32_t CDrawer::RestoreSurfaces() {
+int CDrawer::RestoreSurfaces() {
     framework::CGameDrawer::RestoreSurfaces();
     const int cursor = cursor_id;
     if (cursor != kNoCursor) {
@@ -108,7 +108,7 @@ std::uint32_t CDrawer::RestoreSurfaces() {
 
 // Releases the drawing surfaces (before a display mode change or at the end), and with them the graphics data unless
 // they are kept.
-void CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
+void CDrawer::ReleaseSurfaces(int keepGraphics) {
     PostToWindow(window, kMessageSurfacesReleased, 0, 0);
     text_surface.reset();
     framework::CGameDrawer::ReleaseSurfaces(keepGraphics);
@@ -126,10 +126,10 @@ void CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
 }
 
 // Creates the drawing surfaces.
-std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) { return InitSurfaces(keepGraphics); }
+int CDrawer::CreateSurfaces(int keepGraphics) { return InitSurfaces(keepGraphics); }
 
 // Switches to the display mode of the game's settings.
-std::uint32_t CDrawer::SetConfiguredDisplayMode() {
+int CDrawer::SetConfiguredDisplayMode() {
     return SetDisplayMode(static_cast<std::uint32_t>(g_displayWidth.get()),
                           static_cast<std::uint32_t>(g_displayHeight.get()),
                           static_cast<std::uint32_t>(g_displayBitsPerPixel.get()), 0, 0);

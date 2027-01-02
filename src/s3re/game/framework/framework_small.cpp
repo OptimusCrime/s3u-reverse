@@ -43,7 +43,7 @@ S3RE_FUNCTION(0x0044c450, ScaledBy4);
 S3RE_METHOD(0x0060bf00, framework::CWin32Handle::Set);
 
 // Sets a Windows handle wrapper's handle and whether it owns it.
-void* framework::CWin32Handle::Set(void* handle, std::uint32_t owned) {
+void* framework::CWin32Handle::Set(void* handle, int owned) {
     this->handle = handle;
     this->owned = owned;
     return handle;
@@ -60,9 +60,9 @@ framework::CEvent::CEvent() : CWin32Waitable(nullptr, 0) {}
 S3RE_METHOD(0x005fac70, gfx::CGraphicsData::GuiImagePointer);
 
 // The address of a GUI image (menus, buttons) in the loaded graphics (id: group << 16 | index).
-gfx::GfxDword gfx::CGraphicsData::GuiImagePointer(std::uint32_t id) {
-    const std::uint32_t group = id >> 16;
-    const std::uint32_t frame = id & 0xffff;
+gfx::GfxDword gfx::CGraphicsData::GuiImagePointer(int id) {
+    const int group = id >> 16;
+    const int frame = id & 0xffff;
     const gfx::CGraphicsData* const gfx = this;
     const std::uint32_t offset = gfx->guiImageTables[group]->offsets[frame];
     return {gfx::ImageAddress(gfx->views[group], offset)};
@@ -71,9 +71,9 @@ gfx::GfxDword gfx::CGraphicsData::GuiImagePointer(std::uint32_t id) {
 S3RE_METHOD(0x005faaf0, gfx::CGraphicsData::AnimationPointer);
 
 // The address of an animation's data in the loaded graphics; one out of range is only logged, as in the original.
-gfx::GfxDword gfx::CGraphicsData::AnimationPointer(std::uint32_t id) {
-    const std::uint32_t group = id >> 16;
-    const std::uint32_t frame = id & 0xffff;
+gfx::GfxDword gfx::CGraphicsData::AnimationPointer(int id) {
+    const int group = id >> 16;
+    const int frame = id & 0xffff;
     const gfx::CGraphicsData* const gfx = this;
     if (frame >= gfx->animationTables[group]->count) {
         DebugLog(texts::kAnimationNotFound, group, frame);

@@ -134,7 +134,7 @@ void PrepareComputerPlayers() {
 
 // The order matters: the first random number after the seed belongs to the dictionaries.
 void PrepareGlobalObjects() {
-    msvc6::SeedRand(static_cast<std::uint32_t>(msvc6::SecondsNow()));
+    msvc6::SeedRand(msvc6::SecondsNow());
     PrepareComputerPlayers();
     g_skipListRandomBits = msvc6::Rand();
 }

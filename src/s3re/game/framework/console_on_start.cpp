@@ -25,9 +25,9 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uint32_t kPathBytes = 0x400;
-constexpr std::uint32_t kThreadPriority = 2;  // THREAD_PRIORITY_HIGHEST
-constexpr std::uint32_t kDetachNever = 1;     // GameConfig::GetDetachFlags
-constexpr std::uint32_t kDetachAlways = 2;
+constexpr int kThreadPriority = 2;  // THREAD_PRIORITY_HIGHEST
+constexpr int kDetachNever = 1;     // GameConfig::GetDetachFlags
+constexpr int kDetachAlways = 2;
 
 void CreateSynchronization(CConsoleThread* thread) {
     const std::uint64_t checksum = thread->ChecksumCode();

@@ -41,7 +41,7 @@ std::uint32_t GameConfig::GetDisplayWidth() const { return window_width; }
 std::uint32_t GameConfig::GetDisplayHeight() const { return window_height; }
 
 // The bytes per row of a text surface.
-std::uint32_t CTextSurface::GetPitch() const { return pitch; }
+int CTextSurface::GetPitch() const { return pitch; }
 
 // The code of the error an FTP thread caught.
 std::uint32_t menus::CFTPThread::GetError() const { return error; }

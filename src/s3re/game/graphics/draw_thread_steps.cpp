@@ -80,7 +80,7 @@ framework::CGameDrawer* gfx::CDrawThread::CreateDrawer() {
 }
 
 // One frame of the draw thread: takes the newest draw data and draws it (or, without a drawer, only takes it).
-std::uint32_t gfx::CDrawThread::Draw(std::uint32_t fullRedraw) {
+int gfx::CDrawThread::Draw(int fullRedraw) {
     if (initialized == 0) {
         OnStart();
     }

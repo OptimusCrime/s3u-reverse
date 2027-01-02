@@ -21,12 +21,12 @@ using framework::CGameThread;
 constexpr std::uint32_t kRequestQuit = 1;
 constexpr std::uint32_t kRequestActivation = 2;
 constexpr std::uint32_t kRequestStop = 4;
-constexpr std::uint32_t kTimeoutKind = 1;
-constexpr std::uint32_t kWmClose = 0x10;
-constexpr std::uint32_t kWmSetCursor = 0x20;
-constexpr std::uint32_t kWmSysCommand = 0x112;
+constexpr int kTimeoutKind = 1;
+constexpr int kWmClose = 0x10;
+constexpr int kWmSetCursor = 0x20;
+constexpr int kWmSysCommand = 0x112;
 constexpr std::uint32_t kScMask = 0xfff0;
-constexpr std::uint32_t kScKeyMenu = 0xf100;
+constexpr int kScKeyMenu = 0xf100;
 constexpr std::uint32_t kPaintStructBytes = sizeof(WindowPainting);  // 0x40
 
 void Enter(CGameThread* thread) { thread->section.Enter(); }
@@ -101,10 +101,10 @@ std::uint32_t framework::CGameThread::Main() {
 S3RE_METHOD(0x005b5dc0, framework::CGameMainWindow::OnClose);
 
 // WM_CLOSE of the game window: tells the application, then the default handling.
-std::uint32_t framework::CGameMainWindow::OnClose(SystemWindow* hwnd) {
+int framework::CGameMainWindow::OnClose(SystemWindow* hwnd) {
     static_cast<framework::CGameAppDraw*>(g_app.get())->StopThreads();
 
-    return static_cast<std::uint32_t>(AnswerAsUsual(hwnd, kWmClose, 0, 0));
+    return static_cast<int>(AnswerAsUsual(hwnd, kWmClose, 0, 0));
 }
 
 S3RE_METHOD(0x005b5df0, framework::CGameMainWindow::OnPaint);
@@ -119,16 +119,14 @@ void framework::CGameMainWindow::OnPaint(SystemWindow* hwnd) {
 S3RE_METHOD(0x005b5e20, framework::CGameMainWindow::OnSetCursor);
 
 // WM_SETCURSOR of the game window: the default handling.
-std::uint32_t framework::CGameMainWindow::OnSetCursor(SystemWindow* hwnd, std::uint32_t cursorWindow,
-                                                      std::uint32_t hitTest, std::uint32_t message) {
-    return static_cast<std::uint32_t>(AnswerAsUsual(hwnd, kWmSetCursor, cursorWindow, MakeLong(hitTest, message)));
+int framework::CGameMainWindow::OnSetCursor(SystemWindow* hwnd, int cursorWindow, int hitTest, int message) {
+    return static_cast<int>(AnswerAsUsual(hwnd, kWmSetCursor, cursorWindow, MakeLong(hitTest, message)));
 }
 
 S3RE_METHOD(0x005b5e50, framework::CGameMainWindow::OnSysCommand);
 
 // WM_SYSCOMMAND of the game window: the Alt key's menu (SC_KEYMENU) is swallowed, the rest gets the default handling.
-void framework::CGameMainWindow::OnSysCommand(SystemWindow* hwnd, std::uint32_t command, std::uint32_t x,
-                                              std::uint32_t y) {
+void framework::CGameMainWindow::OnSysCommand(SystemWindow* hwnd, std::uint32_t command, int x, int y) {
     if ((command & kScMask) == kScKeyMenu) {
         return;
     }

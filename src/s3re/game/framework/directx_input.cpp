@@ -58,7 +58,7 @@ namespace {
 template <std::size_t N>
 std::string NameOfCode(int code, const DSErrorName (&table)[N]) {
     for (const DSErrorName& entry : table) {
-        if (entry.code == static_cast<std::uint32_t>(code)) {
+        if (entry.code == code) {
             return OrEmpty(entry.text);
         }
     }
@@ -145,7 +145,7 @@ void framework::CDirectInputDevice::Create(const framework::Guid* guid) {
     framework::DirectInputDevice* created;
     CheckInputResult(device->directInput->CreateDevice(*guid, &created, nullptr), texts::kDICreate4.c_str());
     device->device = created;
-    const std::uint32_t eax = device->directInput->Release();
+    const int eax = device->directInput->Release();
     device->directInput = nullptr;
 }
 
@@ -174,8 +174,8 @@ void framework::CDirectInputDevice::DIUnacquire() {
 S3RE_METHOD(0x005b9fd0, framework::CDirectInputDevice::DIGetDeviceData);
 
 // Reads (or peeks at) the device's buffered input events.
-void framework::CDirectInputDevice::DIGetDeviceData(std::uint32_t size, framework::DirectInputEvent* data,
-                                                    std::uint32_t* count, std::uint32_t flags) {
+void framework::CDirectInputDevice::DIGetDeviceData(int size, framework::DirectInputEvent* data, std::uint32_t* count,
+                                                    std::uint32_t flags) {
     CheckInputResult(device->GetDeviceData(size, data, count, flags), texts::kDIGetDeviceData.c_str());
 }
 
@@ -244,8 +244,7 @@ bool framework::CDIMouse::HasBufferedData() {
 S3RE_METHOD(0x005ba290, framework::CDIMouse::ReadBufferedData);
 
 // Reads up to `count` buffered mouse events; returns how many were read.
-std::uint32_t framework::CDIMouse::ReadBufferedData(framework::DirectInputEvent* data, std::uint32_t count,
-                                                    std::uint32_t flags) {
+int framework::CDIMouse::ReadBufferedData(framework::DirectInputEvent* data, std::uint32_t count, std::uint32_t flags) {
     DIGetDeviceData(sizeof(framework::DirectInputEvent), data, &count, flags);
     return count;
 }

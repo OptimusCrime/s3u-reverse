@@ -31,9 +31,9 @@ constexpr std::uint32_t kDetachHeader = 0x1000;
 constexpr std::uint32_t kRootSize = 4;  // "X:\" and its terminator
 
 // Source lines (Win32\Detach.cpp).
-constexpr std::uint32_t kLineFileName = 356;
-constexpr std::uint32_t kLineHeader = 380;
-constexpr std::uint32_t kLineSection = 399;
+constexpr int kLineFileName = 356;
+constexpr int kLineHeader = 380;
+constexpr int kLineSection = 399;
 
 // The parts of the PE headers DetachModule reads.
 constexpr std::uint32_t kLfanew = 0x3c;         // IMAGE_DOS_HEADER::e_lfanew
@@ -53,12 +53,11 @@ T Read(const std::uint8_t* p, std::uint32_t offset) {
 }
 
 // DetachMemory, with a negative result reported as ThrowHResult.
-int Detach(std::uint8_t* start, std::uint32_t size, std::uint32_t line) {
+int Detach(std::uint8_t* start, std::uint32_t size, int line) {
     const int result = static_cast<int>(Win32_DetachMemory(start, size));
     if (result < 0) {
         const std::string location;
-        Win32_ThrowHResult(texts::kErrorCheck.c_str(), texts::kDetachFile.c_str(), line,
-                           static_cast<std::uint32_t>(result), &location);
+        Win32_ThrowHResult(texts::kErrorCheck.c_str(), texts::kDetachFile.c_str(), line, result, &location);
     }
     return result;
 }
@@ -100,8 +99,8 @@ std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags) {
     } else {
         DebugLog(texts::kNotDetachingHeader);
     }
-    const std::uint32_t sections = Read<std::uint16_t>(nt, kSectionCount);
-    for (std::uint32_t i = 0; i < sections; ++i) {
+    const int sections = Read<std::uint16_t>(nt, kSectionCount);
+    for (int i = 0; i < sections; ++i) {
         const std::uint8_t* section = nt + kFirstSection + Read<std::uint16_t>(nt, kOptionalSize) + i * kSectionSize;
         if ((flags & Win32_GetSectionDetachFlag(section, nt)) != 0) {
             result = Detach(base + Read<std::uint32_t>(section, kSectionAddress),

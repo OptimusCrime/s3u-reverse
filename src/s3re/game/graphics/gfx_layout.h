@@ -107,13 +107,13 @@ struct CGraphicsData : framework::CObject {
     std::uint32_t languageCount;                     // +0xc3c zeroed by the constructor and Close
     std::uint32_t language;                          // +0xc40 the current language (TextAddress uses it for -1)
 
-    GfxDword AnimationPointer(std::uint32_t id);
+    GfxDword AnimationPointer(int id);
     void Close();
     GfxDword ColorIndexedAnimationPointer(std::uint32_t id);
     void DetachFromMedium(bool always);
     const ddraw::PixelFormat& GetPixelFormat() const { return pixelFormat; }
     SequenceFrame GetSequenceFrame(std::uint32_t id, std::uint32_t frame);
-    GfxDword GuiImagePointer(std::uint32_t id);
+    GfxDword GuiImagePointer(int id);
     GfxDword GuiImagePointerAt(std::uint32_t id, std::uint32_t add);
     GfxDword LandscapeTexturePointer(std::uint32_t id);
     std::uint32_t LanguageCount();

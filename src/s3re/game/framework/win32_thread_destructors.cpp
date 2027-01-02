@@ -21,7 +21,7 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uint8_t kThreadRunning = 4;  // in CThread::state
-constexpr std::uint32_t kThreadVerifyLine = 63;
+constexpr int kThreadVerifyLine = 63;
 
 template <typename Object>
 Object* ObjectOf(framework::CWin32Handle* self) {

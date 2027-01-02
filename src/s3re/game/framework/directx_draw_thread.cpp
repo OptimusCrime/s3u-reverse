@@ -21,13 +21,13 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kDrawerCheckLine = 506;  // Gamebase.cpp, the lpDrawer check
+constexpr int kDrawerCheckLine = 506;  // Gamebase.cpp, the lpDrawer check
 
 using framework::CGameDrawThread;
 
 struct S3RE_NO_VTABLE GameDrawThreadPart : CGameDrawThread {
     framework::CGameDrawer* CreateDrawer() override { return nullptr; }
-    std::uint32_t Draw(std::uint32_t) override { return 0; }
+    int Draw(int) override { return 0; }
 };
 
 void CleanUpFailedStart(CGameDrawThread* thread) {

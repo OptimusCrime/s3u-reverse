@@ -37,7 +37,7 @@ using framework::CWindowedApp;
 namespace framework {
 
 // Constructor of a thread with a message queue.
-CMessagedThread::CMessagedThread(std::uint32_t a, std::uint32_t b) : CThread(a, b), CMessageQueue(nullptr) {}
+CMessagedThread::CMessagedThread(int a, int b) : CThread(a, b), CMessageQueue(nullptr) {}
 
 // Constructor of the (one) application object: a second one is an error. Remembers it in the application pointer and
 // makes the current thread its thread.
@@ -52,7 +52,7 @@ CApplication::CApplication(void* programInstance) : CThread(0, 0), instance(prog
     threadId = ThisThreadNumber();
 }
 
-CWindowedApp::CWindowedApp(void* programInstance, const char* programCommandLine, std::uint32_t show)
+CWindowedApp::CWindowedApp(void* programInstance, const char* programCommandLine, int show)
     : CThread(0, 0),
       CMessageQueue(nullptr),
       CApplication(programInstance),
@@ -60,18 +60,18 @@ CWindowedApp::CWindowedApp(void* programInstance, const char* programCommandLine
       commandLine(programCommandLine),
       showCommand(show) {}
 
-CDirectXApplication::CDirectXApplication(void* programInstance, const char* programCommandLine, std::uint32_t show)
+CDirectXApplication::CDirectXApplication(void* programInstance, const char* programCommandLine, int show)
     : CThread(0, 0), CMessageQueue(nullptr), CWindowedApp(programInstance, programCommandLine, show), active(0) {}
 
-CGameApp::CGameApp(void* programInstance, const char* programCommandLine, std::uint32_t show)
+CGameApp::CGameApp(void* programInstance, const char* programCommandLine, int show)
     : CThread(0, 0), CMessageQueue(nullptr), CDirectXApplication(programInstance, programCommandLine, show) {}
 
-CGameAppDraw::CGameAppDraw(void* programInstance, const char* programCommandLine, std::uint32_t show)
+CGameAppDraw::CGameAppDraw(void* programInstance, const char* programCommandLine, int show)
     : CGameApp(programInstance, programCommandLine, show), mainWindow(nullptr) {}
 
 // A complete CGameAppDraw, whose class is abstract (nobody in the game asks for one).
 struct CGameAppDrawAlone final : CGameAppDraw {
-    CGameAppDrawAlone(void* programInstance, const char* programCommandLine, std::uint32_t show)
+    CGameAppDrawAlone(void* programInstance, const char* programCommandLine, int show)
         : CThread(0, 0), CMessageQueue(nullptr), CGameAppDraw(programInstance, programCommandLine, show) {}
     CWindow* CreateMainWindow() override { return nullptr; }       // (pure in CGameAppDraw)
     CGameDrawThread* GetDrawThread() override { return nullptr; }  // (pure in CGameAppDraw)

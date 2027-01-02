@@ -45,7 +45,7 @@ void framework::CWin32Handle::Close() {
 S3RE_METHOD(0x0060df70, framework::CThread::CThread);
 
 // The thread itself is started later.
-framework::CThread::CThread(std::uint32_t a, std::uint32_t b)
+framework::CThread::CThread(int a, int b)
     : CWin32Waitable(nullptr, 0), threadId(0), state(1), unk1c(a), unk20(b), parent(nullptr) {}
 
 }  // namespace s3re::game

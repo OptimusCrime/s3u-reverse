@@ -29,12 +29,12 @@ S3RE_METHOD(0x00610320, framework::CObject::CObject);
 S3RE_METHOD(0x00610330, framework::CObject::~CObject);
 
 // Constructor of the wrapper around a Windows handle (events, threads, files).
-framework::CWin32Handle::CWin32Handle(Win32Handle handle_, std::uint32_t owned_) : handle(handle_), owned(owned_) {}
+framework::CWin32Handle::CWin32Handle(Win32Handle handle_, int owned_) : handle(handle_), owned(owned_) {}
 
 framework::CWaitable::CWaitable() = default;
 
 // Constructor of a waitable object (something a thread can wait on, built around a Windows handle).
-framework::CWin32Waitable::CWin32Waitable(Win32Handle handle_, std::uint32_t owned_) : CWin32Handle(handle_, owned_) {}
+framework::CWin32Waitable::CWin32Waitable(Win32Handle handle_, int owned_) : CWin32Handle(handle_, owned_) {}
 
 S3RE_METHOD(0x0060be60, framework::CWin32Handle::CWin32Handle);
 
@@ -62,7 +62,7 @@ framework::CSimpleSurface::CSimpleSurface() {
 S3RE_METHOD(0x005befe0, framework::CSimpleSurface::CSimpleSurface);
 
 framework::CSimpleSurface::CSimpleSurface(CDirectDraw* directDraw, ddraw::Surface* created, ddraw::Surface* drawing,
-                                          std::uint32_t interfaceVersion)
+                                          int interfaceVersion)
     : createdInterface(created), surface(drawing), owner(directDraw), version(interfaceVersion) {}
 
 S3RE_METHOD(0x005c1f70, framework::CDirectSoundBuffer::CDirectSoundBuffer);

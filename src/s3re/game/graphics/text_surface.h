@@ -38,7 +38,7 @@ struct CTextSurface : framework::CObject {
     std::uint8_t* Lock();
     void Unlock();
 
-    std::uint32_t GetPitch() const;
+    int GetPitch() const;
 };
 
 }  // namespace s3re::game

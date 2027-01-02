@@ -20,22 +20,23 @@
 #include <cstdint>
 #include <cstring>
 #include <functional>
+#include <iterator>
 #include <vector>
 
 namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kStateMenus = 0;
-constexpr std::uint32_t kStateGame = 1;
+constexpr int kStateMenus = 0;
+constexpr int kStateGame = 1;
 constexpr int kInvalidGameStateLine = 0x19f;
 constexpr std::uint32_t kDdsclNormal = 8;
-constexpr std::uint32_t kBitsPerPixel = 16;
+constexpr int kBitsPerPixel = 16;
 
 // The display modes of SetDisplayMode (mode 0, 1, 2).
 struct DisplayMode {
-    std::uint32_t width;
-    std::uint32_t height;
+    int width;
+    int height;
 };
 constexpr DisplayMode kDisplayModes[] = {{640, 480}, {800, 600}, {1024, 768}};
 
@@ -102,8 +103,8 @@ void CConsoleThread::ReleaseDirectDraw() {
 }
 
 // Switches the screen to the resolution of a screen layout (0: 640x480, 1: 800x600, 2: 1024x768, 16-bit colour).
-bool CConsoleThread::SetDisplayMode(std::uint32_t mode) {
-    if (mode >= sizeof(kDisplayModes) / sizeof(kDisplayModes[0])) {
+bool CConsoleThread::SetDisplayMode(int mode) {
+    if (mode < 0 || mode >= std::ssize(kDisplayModes)) {
         return true;
     }
     const int hr = direct_draw->directDraw->SetDisplayMode(kDisplayModes[mode].width, kDisplayModes[mode].height,

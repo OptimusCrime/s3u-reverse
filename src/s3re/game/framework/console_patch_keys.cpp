@@ -58,14 +58,14 @@ void WalkSubKeys(framework::CRegistryKey* key) {
     framework::CRegistryKey sub;
     char text[kKeyNameBytes];
     int index = 0;
-    while (index < static_cast<int>(key->GetSubKeyCount())) {
+    while (index < key->GetSubKeyCount()) {
         std::uint32_t size = kKeyNameBytes;
         if (!key->EnumKey(index, text, &size, nullptr, nullptr, nullptr)) {
             ++index;
             continue;
         }
         const int number = msvc6::NumberOf(text);
-        sub = key->GetSubKey(static_cast<std::uint32_t>(index));
+        sub = key->GetSubKey(index);
         index = TryHandleSubKey(key, &sub, index, number, text);
     }
 }

@@ -20,18 +20,18 @@ namespace {
 constexpr std::uint32_t kUnexpected = 0x8000ffff;  // E_UNEXPECTED
 
 // Source lines of the checks (Win32\Detach.cpp).
-constexpr std::uint32_t kLineProtectChanged = 119;
-constexpr std::uint32_t kLineProtect = 123;
-constexpr std::uint32_t kLineRestore = 149;
-constexpr std::uint32_t kLineQuery = 159;
+constexpr int kLineProtectChanged = 119;
+constexpr int kLineProtect = 123;
+constexpr int kLineRestore = 149;
+constexpr int kLineQuery = 159;
 
-void ThrowWin32Error(std::uint32_t line) {
+void ThrowWin32Error(int line) {
     const std::string message{};
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(texts::kFalse, texts::kDetachFile, line, error, &message);
 }
 
-void ThrowUnexpected(std::uint32_t line) {
+void ThrowUnexpected(int line) {
     const std::string message{};
     Win32_ThrowHResult(texts::kErrorCheck, texts::kDetachFile, line, kUnexpected, &message);
 }

@@ -22,7 +22,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kThreadExceptionMessage = 0x600;      // posted when a thread caught an exception
+constexpr int kThreadExceptionMessage = 0x600;                // posted when a thread caught an exception
 constexpr std::uint32_t kPeekNoRemove = 0;                    // PM_NOREMOVE
 constexpr std::size_t kMessageBytes = sizeof(QueuedMessage);  // 0x1c
 
@@ -73,8 +73,7 @@ void framework::CWindowedApp::OnException(const std::exception_ptr& exception) {
 }
 
 // The application thread's handling of thread messages: the "exception in a thread" message is passed to OnException.
-std::uint32_t framework::CWindowedApp::OnThreadMessage(std::uint32_t message, std::uintptr_t /*wParam*/,
-                                                       std::uintptr_t lParam) {
+int framework::CWindowedApp::OnThreadMessage(int message, std::uintptr_t /*wParam*/, std::uintptr_t lParam) {
     if (message != kThreadExceptionMessage) {
         return 0;
     }

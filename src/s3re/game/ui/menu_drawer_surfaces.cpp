@@ -151,7 +151,7 @@ void WaitForMouseType() { g_mouseTypeChanged->Wait(kLockTimeout, true); }
 
 // Creates the menus' drawing surfaces (the screen, the back buffer the menus are drawn into, the software mouse
 // cursor), opens the graphics and sound data and shows the wait cursor.
-std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) {
+int CDrawer::CreateSurfaces(int keepGraphics) {
     const bool noSoftwareCursor = (g_config.UsesGdiMouse() & 0xff) != 0;
     MarkSurfacesMade();
     ddraw::SurfaceDesc desc;

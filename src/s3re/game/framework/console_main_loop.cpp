@@ -21,11 +21,11 @@ namespace {
 
 constexpr std::uint32_t kInputLost = 0x8007001Eu;    // DIERR_INPUTLOST
 constexpr std::uint32_t kNotAcquired = 0x8007000Cu;  // DIERR_NOTACQUIRED
-constexpr std::uint32_t kQuitMessage = 1;            // ProcessMessage: WM_QUIT was read
-constexpr std::uint32_t kEventsAsked = 2;            // events read per call
+constexpr int kQuitMessage = 1;                      // ProcessMessage: WM_QUIT was read
+constexpr int kEventsAsked = 2;                      // events read per call
 constexpr std::size_t kEventSlots = 16;
 constexpr std::uint32_t kWaitForever = 0xffffffffu;
-constexpr std::uint32_t kWaitArgument = 0xff;
+constexpr int kWaitArgument = 0xff;
 
 using MouseEvent = framework::DirectInputEvent;
 
@@ -53,7 +53,7 @@ void HandleInputError(CConsoleThread* thread, const framework::CDirectInputExcep
 // Gives the buffered mouse events to the window.
 void FeedMouseEvents(CConsoleThread* thread, MouseEvent* events) {
     while (thread->mouse->HasBufferedData()) {
-        const int count = static_cast<int>(thread->mouse->ReadBufferedData(events, kEventsAsked, 0));
+        const int count = thread->mouse->ReadBufferedData(events, kEventsAsked, 0);
         for (int i = 0; i < count; ++i) {
             thread->main_window->OnMouseData(&events[i]);
         }

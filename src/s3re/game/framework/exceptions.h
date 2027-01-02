@@ -39,12 +39,12 @@ struct CProgrammingError : CException {
 
 // Win32::CAssertmentFailed: a failed assertion.
 struct CAssertmentFailed : CProgrammingError {
-    CAssertmentFailed(const char* expression, const char* file, std::uint32_t line);  // 0x612a20
-    std::string Describe() const override;                                            // 0x612e80
+    CAssertmentFailed(const char* expression, const char* file, int line);  // 0x612a20
+    std::string Describe() const override;                                  // 0x612e80
 
     const char* expression;  // C text
     const char* file;        // C text
-    std::uint32_t line;
+    int line;
 };
 
 // Win32::COutOfMemory.

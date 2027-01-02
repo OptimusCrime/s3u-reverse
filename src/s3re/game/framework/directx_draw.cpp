@@ -69,7 +69,7 @@ constexpr std::uint32_t kLockWait = 0x1;              // DDLOCK_WAIT
 constexpr std::uint32_t kLockFlagsVersion1 = 0x33;    // the DDLOCK flags of IDirectDrawSurface
 constexpr std::uint32_t kLockFlagsVersion3 = 0x833;   // ... and of IDirectDrawSurface3
 constexpr std::uint32_t kOverlayHide = 0x200;         // DDOVER_HIDE
-constexpr std::uint32_t kLineTripleBuffering = 734;   // 0x2de
+constexpr int kLineTripleBuffering = 734;             // 0x2de
 
 CSurface* AsSurface(framework::CSurface* self) { return self; }
 
@@ -160,14 +160,14 @@ S3RE_METHOD(0x005bec80, framework::CDirectDraw::DDCreateSurface);
 
 // Creates a DirectDraw surface from a description and returns it as an IDirectDrawSurface3 if the driver has that
 // interface (version 3), else as the plain IDirectDrawSurface (version 1).
-std::uint32_t framework::CDirectDraw::DDCreateSurface(ddraw::SurfaceDesc* desc, ddraw::Surface** out) {
+int framework::CDirectDraw::DDCreateSurface(ddraw::SurfaceDesc* desc, ddraw::Surface** out) {
     auto* const directDraw = this->directDraw;
     ddraw::Surface* created = nullptr;
     void* surface = nullptr;
     int hr = directDraw->CreateSurface(desc, &created, nullptr);
     DirectX_ThrowIfDDFailed(hr, texts::kDDCreateSurface1.c_str());
     hr = created->QueryInterface(&g_iidDirectDrawSurface3, &surface);
-    std::uint32_t version;
+    int version;
     if (hr == kNoInterface) {
         created->AddRef();
         version = 1;
@@ -184,9 +184,9 @@ std::uint32_t framework::CDirectDraw::DDCreateSurface(ddraw::SurfaceDesc* desc, 
 S3RE_METHOD(0x005bed10, framework::CDirectDraw::DDEnumDisplayModes);
 
 // Lists the display modes of the device (the game collects them for the resolution check).
-std::uint32_t framework::CDirectDraw::DDEnumDisplayModes(std::uint32_t flags, ddraw::SurfaceDesc* desc,
-                                                         framework::CGameDrawer* context,
-                                                         s3re::game::framework::EnumModesFn callback) {
+int framework::CDirectDraw::DDEnumDisplayModes(std::uint32_t flags, ddraw::SurfaceDesc* desc,
+                                               framework::CGameDrawer* context,
+                                               s3re::game::framework::EnumModesFn callback) {
     const int hr = directDraw->EnumDisplayModes(flags, desc, context, callback);
     DirectX_ThrowIfDDFailed(hr, texts::kDDEnumDisplayModes.c_str());
     return 0;
@@ -246,9 +246,9 @@ void framework::CDirectDraw::RestoreLostSurfaces() {
 }
 
 // CGameDrawer, which has surfaces, answers these.
-std::uint32_t framework::CDirectDraw::RestoreSurfaces() { return 0; }
-void framework::CDirectDraw::ReleaseSurfaces(std::uint32_t /*keepGraphics*/) {}
-std::uint32_t framework::CDirectDraw::ReleasePalettes(std::uint32_t /*unused*/) { return 0; }
+int framework::CDirectDraw::RestoreSurfaces() { return 0; }
+void framework::CDirectDraw::ReleaseSurfaces(int /*keepGraphics*/) {}
+int framework::CDirectDraw::ReleasePalettes(int /*unused*/) { return 0; }
 
 // --- DirectX::CSimpleSurface / DirectX::CSurface
 
@@ -331,13 +331,12 @@ void framework::CSimpleSurface::SetDirectDraw(s3re::game::framework::CDirectDraw
 S3RE_METHOD(0x005bf310, framework::CSurface::DDGetSurfaceDesc);
 
 // Reads the surface's size after creating it and keeps it as the rectangle (0, 0, width, height).
-std::uint32_t framework::CSurface::DDGetSurfaceDesc() {
+int framework::CSurface::DDGetSurfaceDesc() {
     CSurface* const object = this;
     SurfaceDesc desc{};
     desc.size = sizeof(SurfaceDesc);
     ddraw::GetSurfaceDescChecked(object, &desc);
-    return static_cast<std::uint32_t>(
-        FillRectangle(object->rect, 0, 0, static_cast<int>(desc.width), static_cast<int>(desc.height)));
+    return FillRectangle(object->rect, 0, 0, static_cast<int>(desc.width), static_cast<int>(desc.height));
 }
 
 S3RE_METHOD(0x005bf390, framework::CSurface::RestoreIfLost);
@@ -386,7 +385,7 @@ void framework::CSurface::DDRestore() {
 
 S3RE_METHOD(0x005bf5c0, framework::CFlipSurface::CFlipSurface);
 
-framework::CFlipSurface::CFlipSurface(std::uint32_t backBuffers) : backBufferCount(backBuffers) {}
+framework::CFlipSurface::CFlipSurface(int backBuffers) : backBufferCount(backBuffers) {}
 
 framework::CFlipSurface::~CFlipSurface() noexcept(false) = default;
 
@@ -452,7 +451,7 @@ void framework::CPrimarySurface::Create() {
 
 S3RE_METHOD(0x005bf890, framework::CPrimaryFlipSurface::CPrimaryFlipSurface);
 
-framework::CPrimaryFlipSurface::CPrimaryFlipSurface(std::uint32_t backBuffers) : CFlipSurface(backBuffers) {}
+framework::CPrimaryFlipSurface::CPrimaryFlipSurface(int backBuffers) : CFlipSurface(backBuffers) {}
 
 S3RE_METHOD(0x005bf9b0, framework::CPrimaryFlipSurface::Create);
 
@@ -496,7 +495,7 @@ namespace {
 
 // COffscreenSurface::Create and COverlaySurface::Create: a surface of the
 // given size with these caps.
-void CreateSized(CSurface* surface, std::uint32_t width, std::uint32_t height, std::uint32_t caps) {
+void CreateSized(CSurface* surface, int width, int height, std::uint32_t caps) {
     SurfaceDesc desc{};
     desc.caps = surface->caps | caps;
     desc.size = sizeof(SurfaceDesc);
@@ -514,7 +513,7 @@ void CreateSized(CSurface* surface, std::uint32_t width, std::uint32_t height, s
 S3RE_METHOD(0x005bfaf0, framework::COffscreenSurface::Create);
 
 // Creates the off-screen surface with the given size.
-void framework::COffscreenSurface::Create(std::uint32_t width, std::uint32_t height) {
+void framework::COffscreenSurface::Create(int width, int height) {
     CreateSized(AsSurface(this), width, height, kCapsOffscreenPlain);
     contentsValid = 1;
 }
@@ -538,7 +537,7 @@ framework::COverlaySurface::COverlaySurface() = default;
 S3RE_METHOD(0x005bfbc0, framework::COverlaySurface::Create);
 
 // Creates the overlay surface (in video memory) with the given size.
-void framework::COverlaySurface::Create(std::uint32_t width, std::uint32_t height) {
+void framework::COverlaySurface::Create(int width, int height) {
     CreateSized(this, width, height, kCapsOverlay | kCapsVideoMemory);
 }
 

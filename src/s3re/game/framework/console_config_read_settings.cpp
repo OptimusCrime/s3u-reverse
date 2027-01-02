@@ -26,17 +26,17 @@ constexpr std::uint32_t kKeyAllAccess = 0xF003F;  // KEY_ALL_ACCESS (raw-ok: an 
 constexpr std::uint32_t kUserNameBytes = 0x400;
 
 constexpr int kMaxResolution = 2;  // screen layouts 0..2
-constexpr std::uint32_t kDefaultFogSpeed = 7;
-constexpr std::uint32_t kDefaultScrollSpeed = 5;
+constexpr int kDefaultFogSpeed = 7;
+constexpr int kDefaultScrollSpeed = 5;
 constexpr int kMinScrollSpeed = 1;
 constexpr int kMaxScrollSpeed = 10;
-constexpr std::uint32_t kDefaultSoundFormat = 1;
+constexpr int kDefaultSoundFormat = 1;
 constexpr int kMaxMessageLevel = 9;
 constexpr std::uint32_t kGameZoneMask = 0x1ff;
 // The sets of graphics files (CGraphicsData::Open) by the add-ons found.
-constexpr std::uint32_t kGroupSetMission = 2;
-constexpr std::uint32_t kGroupSetPlus = 3;
-constexpr std::uint32_t kGroupSetMissionAndPlus = 4;
+constexpr int kGroupSetMission = 2;
+constexpr int kGroupSetPlus = 3;
+constexpr int kGroupSetMissionAndPlus = 4;
 
 // One number; false if the value does not exist.
 bool ReadDword(framework::CRegistryKey* key, const std::string& valueName, std::uint32_t* value) {
@@ -68,8 +68,8 @@ void ReadNumber(framework::CRegistryKey* key, const std::string& valueName, std:
     }
 }
 
-bool IsOneOf(std::uint32_t value, std::initializer_list<std::uint32_t> allowed) {
-    for (const std::uint32_t a : allowed) {
+bool IsOneOf(int value, std::initializer_list<int> allowed) {
+    for (const int a : allowed) {
         if (value == a) {
             return true;
         }
@@ -194,9 +194,9 @@ void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
 
 void ReadIndexServerValues(framework::CRegistryKey* key, containers::Vector<std::string>& servers) {
     key->Open(LocalMachineKey(), g_indexServerKeyPath.c_str(), kKeyAllAccess);
-    const auto count = static_cast<int>(key->GetValueCount());
+    const auto count = key->GetValueCount();
     for (int i = 0; i < count; ++i) {
-        servers.Append(key->GetValueInfo(static_cast<std::uint32_t>(i)).name);
+        servers.Append(key->GetValueInfo(i).name);
     }
 }
 

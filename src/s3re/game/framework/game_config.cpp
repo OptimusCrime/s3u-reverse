@@ -74,8 +74,8 @@ void GameConfig::ClearStartMap() { start_map.clear(); }
 // slots.
 int GameConfig::PathIndexForFileKind(int kind) const {
     const bool group61 = static_cast<std::uint8_t>(g_config.GfxGroup61()) != 0;
-    const std::uint32_t index = static_cast<std::uint32_t>(kind - 1);
-    if (index < 16) {
+    const int index = kind - 1;
+    if (index >= 0 && index < 16) {
         return group61 ? kPathSlotGroup61[index] : kPathSlotDefault[index];
     }
     Win32_ThrowAssertmentFailed(texts::kUnknownFunction, texts::kDGlobalsFile,
@@ -87,7 +87,7 @@ const std::string& GameConfig::SerialNumber() const { return serial; }
 
 // One of the folders of the game's files (the slot PathIndexForFileKind picks; 5 and anything else give the last one).
 const std::string& GameConfig::PathString(std::uint32_t index) const {
-    constexpr std::uint32_t kLastPath = 5;
+    constexpr int kLastPath = 5;
     return paths[index < kLastPath ? index : kLastPath];
 }
 

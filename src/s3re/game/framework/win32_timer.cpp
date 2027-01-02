@@ -34,29 +34,29 @@ constexpr std::uint32_t kTimeOneShot = 0;   // TIME_ONESHOT
 constexpr std::uint32_t kTimePeriodic = 1;  // TIME_PERIODIC
 
 // Source lines (Win32\Synchronize.cpp).
-constexpr std::uint32_t kLineKernel = 261;
-constexpr std::uint32_t kLineBeginPeriod = 282;
-constexpr std::uint32_t kLineEndPeriod = 308;
-constexpr std::uint32_t kLineSetTimer = 362;
-constexpr std::uint32_t kLineDueTime = 375;
-constexpr std::uint32_t kLinePeriod = 382;
-constexpr std::uint32_t kLineTimerId = 389;
-constexpr std::uint32_t kLineCancelTimer = 413;
-constexpr std::uint32_t kLineKillEvent = 420;
-constexpr std::uint32_t kLineGetMessage = 567;
+constexpr int kLineKernel = 261;
+constexpr int kLineBeginPeriod = 282;
+constexpr int kLineEndPeriod = 308;
+constexpr int kLineSetTimer = 362;
+constexpr int kLineDueTime = 375;
+constexpr int kLinePeriod = 382;
+constexpr int kLineTimerId = 389;
+constexpr int kLineCancelTimer = 413;
+constexpr int kLineKillEvent = 420;
+constexpr int kLineGetMessage = 567;
 
 // A failed VERIFY: throws the system's last error.
-void ThrowLastError(const GameText& expression, std::uint32_t line) {
+void ThrowLastError(const GameText& expression, int line) {
     std::string location = texts::kEmpty.c_str();
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression.c_str(), texts::kSynchronizeFile.c_str(), line, error, &location);
 }
 
-void ThrowMMError(const GameText& expression, std::uint32_t line, std::uint32_t code) {
+void ThrowMMError(const GameText& expression, int line, int code) {
     Win32_ThrowMMError(expression.c_str(), texts::kSynchronizeFile.c_str(), line, code);
 }
 
-void Assert(const GameText& expression, std::uint32_t line) {
+void Assert(const GameText& expression, int line) {
     Win32_ThrowAssertmentFailed(expression.c_str(), texts::kSynchronizeFile.c_str(), line);
 }
 
@@ -93,7 +93,7 @@ framework::CTimer::CTimer(std::uint32_t resolution_)
         return;
     }
     if (resolution != 0) {
-        const std::uint32_t result = AskForFineTimers(resolution);
+        const int result = AskForFineTimers(resolution);
         if (result != 0) {
             ThrowMMError(texts::kErrorCheck, kLineBeginPeriod, result);
         }
@@ -106,7 +106,7 @@ framework::CTimer::~CTimer() noexcept(false) {
             Stop();
         }
         if (resolution != 0) {
-            const std::uint32_t result = EndFineTimers(resolution);
+            const int result = EndFineTimers(resolution);
             if (result != 0) {
                 ThrowMMError(texts::kErrorCheck, kLineEndPeriod, result);
             }
@@ -117,7 +117,7 @@ framework::CTimer::~CTimer() noexcept(false) {
 // Starts the timer: first after `due` (100 ns units), then every `period` milliseconds (0: once).
 void framework::CTimer::Start(const std::int64_t* due, std::uint32_t period, std::uint32_t resume) {
     if (create_waitable_timer != nullptr) {
-        const std::uint32_t result = set_waitable_timer(handle, due, period, nullptr, nullptr, resume);
+        const int result = set_waitable_timer(handle, due, period, nullptr, nullptr, resume);
         if (result == 0) {
             ThrowLastError(texts::kVerifyRes, kLineSetTimer);
         }
@@ -147,13 +147,13 @@ void framework::CTimer::Start(const std::int64_t* due, std::uint32_t period, std
 // Stops the timer.
 void framework::CTimer::Stop() {
     if (create_waitable_timer != nullptr) {
-        const std::uint32_t result = cancel_waitable_timer(handle);
+        const int result = cancel_waitable_timer(handle);
         if (result == 0) {
             ThrowLastError(texts::kVerifyRes, kLineCancelTimer);
         }
         return;
     }
-    const std::uint32_t result = StopTimer(timer_id);
+    const int result = StopTimer(timer_id);
     if (result != 0) {
         ThrowMMError(texts::kErrorCheck, kLineKillEvent, result);
     }
@@ -161,7 +161,7 @@ void framework::CTimer::Stop() {
 }
 
 // Waits for the thread's next Windows message and handles it; returns 1 when the quit message came.
-std::uint32_t framework::CMessageQueue::ProcessMessage(std::uint32_t* quitCode) {
+int framework::CMessageQueue::ProcessMessage(std::uint32_t* quitCode) {
     QueuedMessage message;
     const int result = NextMessage(&message, window, 0, 0);
     if (result == -1) {

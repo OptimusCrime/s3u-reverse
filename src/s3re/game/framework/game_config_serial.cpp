@@ -14,21 +14,21 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kSerialLength = 24;
-constexpr std::uint32_t kDashPositions[] = {4, 9, 14, 19};
-constexpr std::uint32_t kBlacklistEntries = 3;
+constexpr int kSerialLength = 24;
+constexpr int kDashPositions[] = {4, 9, 14, 19};
+constexpr int kBlacklistEntries = 3;
 // The characters each check digit covers, in the order they are copied.
 constexpr std::uint32_t kFirstPart[] = {5, 12, 2, 20, 17, 8, 21, 7, 22};
 constexpr std::uint32_t kSecondPart[] = {16, 0, 10, 11, 18, 23, 15, 1, 13};
-constexpr std::uint32_t kFirstCheckPosition = 6;
-constexpr std::uint32_t kSecondCheckPosition = 3;
+constexpr int kFirstCheckPosition = 6;
+constexpr int kSecondCheckPosition = 3;
 
-char SerialChar(const std::string* serial, std::uint32_t pos) { return (*serial)[pos]; }
+char SerialChar(const std::string* serial, int pos) { return (*serial)[pos]; }
 
-char InlineChar(const std::string* serial, std::uint32_t pos) { return (*serial)[pos]; }
+char InlineChar(const std::string* serial, int pos) { return (*serial)[pos]; }
 
 bool IsBlacklisted(const std::string* serial) {
-    for (std::uint32_t i = 0; i < kBlacklistEntries; ++i) {
+    for (int i = 0; i < kBlacklistEntries; ++i) {
         const char* entry = g_serialBlacklist.get()[i];
         if (*serial == OrEmpty(entry)) {
             return true;
@@ -53,7 +53,7 @@ bool GameConfig::IsValidSerial(const std::string* serial) {
     if (serial->size() != kSerialLength) {
         return false;
     }
-    for (const std::uint32_t dash : kDashPositions) {
+    for (const int dash : kDashPositions) {
         if (SerialChar(serial, dash) != '-') {
             return false;
         }

@@ -24,10 +24,10 @@ using framework::CSoundFile;
 using framework::WaveFormat;
 
 // How CMemorySoundFile converts its sample.
-constexpr std::uint32_t kModeCopy = 1;
+constexpr int kModeCopy = 1;
 constexpr std::uint32_t kModeTo8Bit = 2;
 constexpr std::uint32_t kModeTo8BitHalfRate = 4;
-constexpr std::uint32_t kHalfRateMinimum = 22050;  // Hz
+constexpr int kHalfRateMinimum = 22050;  // Hz
 constexpr std::uint16_t kBits16 = 16;
 constexpr std::uint16_t kBits8 = 8;
 constexpr std::uint8_t kSignFlip = 0x80;  // signed to unsigned 8-bit samples
@@ -71,7 +71,7 @@ S3RE_METHOD(0x005c24e0, framework::CMemorySoundFile::CMemorySoundFile);
 
 // A sample in memory, optionally converted to 8 bits and half the rate for slower machines.
 framework::CMemorySoundFile::CMemorySoundFile(const void* sourceFormat, const void* samples, std::uint32_t sampleBytes,
-                                              std::uint32_t conversion)
+                                              int conversion)
     : CSoundFile(texts::kMemoryMappedFile.c_str()),
       data(static_cast<const std::uint8_t*>(samples)),
       bytes(sampleBytes),
@@ -98,7 +98,7 @@ void framework::CMemorySoundFile::GetFormat(WaveFormat* format, std::uint32_t* b
 S3RE_METHOD(0x005c2800, framework::CMemorySoundFile::Read);
 
 // Delivers the next `count` bytes of the sample, converted to 8 bits in modes 2 and 4.
-void framework::CMemorySoundFile::Read(std::uint32_t count, void* dest) {
+void framework::CMemorySoundFile::Read(int count, void* dest) {
     CMemorySoundFile* const file = this;
     auto* out = static_cast<std::uint8_t*>(dest);
     if (file->mode == kModeCopy) {
@@ -109,8 +109,8 @@ void framework::CMemorySoundFile::Read(std::uint32_t count, void* dest) {
     if (file->mode != kModeTo8Bit && file->mode != kModeTo8BitHalfRate) {
         return;
     }
-    const std::uint32_t step = file->mode;  // bytes per input sample: 2, or 4 to skip every other one
-    for (std::uint32_t i = 0; i < count; ++i) {
+    const int step = file->mode;  // bytes per input sample: 2, or 4 to skip every other one
+    for (int i = 0; i < count; ++i) {
         // The high byte of the little-endian 16-bit sample.
         out[i] = static_cast<std::uint8_t>(file->data[file->position + 1] + kSignFlip);
         file->position += step;

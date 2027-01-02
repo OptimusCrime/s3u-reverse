@@ -17,7 +17,7 @@ namespace {
 
 using framework::CCDAudio;
 
-constexpr std::uint32_t kAfterSecondCatch =
+constexpr int kAfterSecondCatch =
     0x00615716;  // (an address in the original: what Init returned after a failed time format)
 
 // Creates the window and opens the device; an error leaves the device closed.

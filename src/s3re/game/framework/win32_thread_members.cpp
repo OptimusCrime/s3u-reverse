@@ -20,10 +20,10 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kLineDetach = 290;    // Classes.cpp
-constexpr std::uint32_t kTimeoutStart = 0;    // GetTimeout's kind for the thread start
-constexpr std::uint32_t kDetachAll = 0x1f1f;  // DetachModule's flags
-constexpr std::uint32_t kDetachSome = 0x1f09;
+constexpr int kLineDetach = 290;            // Classes.cpp
+constexpr std::uint32_t kTimeoutStart = 0;  // GetTimeout's kind for the thread start
+constexpr int kDetachAll = 0x1f1f;          // DetachModule's flags
+constexpr int kDetachSome = 0x1f09;
 
 }  // namespace
 

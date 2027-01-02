@@ -30,7 +30,7 @@ constexpr char kLastLetter = 'Z';
 constexpr int kKindVideoMain = 1;  // file kinds of the video folders
 constexpr int kKindVideoAddOn = 3;
 constexpr int kKindVideoQuota = 5;
-constexpr std::uint32_t kLineInvalidVideo = 1407;  // Dirk\DGlobals.cpp
+constexpr int kLineInvalidVideo = 1407;  // Dirk\DGlobals.cpp
 
 bool Accessible(const char* root, const std::string& file) {
     return FileAttributes((root + file).c_str()) != kNoAttributes;
@@ -88,7 +88,7 @@ std::string GameConfig::GetCDVideoDirectory(int which) const {
 
 namespace {
 
-constexpr std::uint32_t kLastPathSlot = 5;
+constexpr int kLastPathSlot = 5;
 
 }  // namespace
 
@@ -97,7 +97,7 @@ S3RE_METHOD(0x00412830, GameConfig::SetCDDrive);
 // Remembers where one of the game's data sets (CD or installation folder) was found.
 void GameConfig::SetCDDrive(int which, const std::string& path) {
     DebugLog(texts::kSetCDDriveLog, which, path.c_str());
-    paths[std::min(static_cast<std::uint32_t>(which), kLastPathSlot)] = path;
+    paths[which >= 0 && which < kLastPathSlot ? which : kLastPathSlot] = path;
 }
 
 // What FindCD looks for; the negative ones are groups, of which the first CD found counts.

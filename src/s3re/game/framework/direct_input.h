@@ -15,7 +15,7 @@
 
 namespace s3re::game::framework {
 
-constexpr std::uint32_t kDirectInputVersion = 0x0300;
+constexpr int kDirectInputVersion = 0x0300;
 
 // DIDEVICEOBJECTDATA: something moved or was pressed.
 struct DirectInputEvent {
@@ -59,10 +59,10 @@ struct DirectInputDataFormat {
     DirectInputObjectFormat* objects;
 };
 
-constexpr std::uint32_t kPropertyOfWholeDevice = 0;  // DIPH_DEVICE
-constexpr std::uint32_t kShareDevice = 2;            // DISCL_NONEXCLUSIVE
-constexpr std::uint32_t kOnlyInForeground = 4;       // DISCL_FOREGROUND
-constexpr std::uint32_t kPeekEvents = 1;             // DIGDD_PEEK
+constexpr int kPropertyOfWholeDevice = 0;       // DIPH_DEVICE
+constexpr std::uint32_t kShareDevice = 2;       // DISCL_NONEXCLUSIVE
+constexpr std::uint32_t kOnlyInForeground = 4;  // DISCL_FOREGROUND
+constexpr std::uint32_t kPeekEvents = 1;        // DIGDD_PEEK
 
 // Which property: a GUID, by its address (REFGUID).
 using PropertyId = const Guid&;

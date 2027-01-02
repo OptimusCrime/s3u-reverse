@@ -27,7 +27,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kCDDrive = 2;         // FindCDByValue / PathString: the Mission CD
+constexpr int kCDDrive = 2;                   // FindCDByValue / PathString: the Mission CD
 constexpr std::uint32_t kBoxQuestion = 0x31;  // MB_OKCANCEL | MB_ICONEXCLAMATION
 constexpr std::uint32_t kBoxError = 0x10;     // MB_ICONHAND
 constexpr int kIdOk = 1;
@@ -35,10 +35,10 @@ constexpr int kIdCancel = 2;
 constexpr std::uint32_t kPathNotFound = 0x80070003u;  // HRESULT of ERROR_PATH_NOT_FOUND
 constexpr std::uint32_t kFileAttributeNormal = 0x80;
 constexpr std::uint32_t kProcessAllAccess = 0x1f0fff;  // raw-ok: PROCESS_ALL_ACCESS of the old SDK
-constexpr std::uint32_t kLineFindClose = 0x482;        // the VERIFYs' lines in Console.cpp
-constexpr std::uint32_t kLineCopyFile = 0x496;
-constexpr std::uint32_t kLineSetAttributes = 0x4a3;
-constexpr std::uint32_t kLineDuplicateHandle = 0x4aa;
+constexpr int kLineFindClose = 0x482;                  // the VERIFYs' lines in Console.cpp
+constexpr int kLineCopyFile = 0x496;
+constexpr int kLineSetAttributes = 0x4a3;
+constexpr int kLineDuplicateHandle = 0x4aa;
 constexpr std::size_t kNumberBytes = 0x400;
 constexpr std::size_t kFindDataBytes = 0x140;  // WIN32_FIND_DATAA
 constexpr int kExitFailure = -1;
@@ -49,7 +49,7 @@ constexpr int kExitFailure = -1;
 }
 
 // Reports a failed system function as the original's VERIFY macro does.
-[[noreturn]] void ThrowVerifyFailed(const char* expression, std::uint32_t line) {
+[[noreturn]] void ThrowVerifyFailed(const char* expression, int line) {
     const std::uint32_t error = LastSystemError();
     const std::string location(texts::kEmpty.c_str());
     Win32_ThrowWin32Error(expression, texts::kConsoleFile, line, error, &location);

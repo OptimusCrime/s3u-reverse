@@ -23,19 +23,19 @@ namespace {
 
 using framework::CCDAudio;
 
-constexpr std::uint32_t kMciSet = 0x80d;
-constexpr std::uint32_t kMciStop = 0x808;
+constexpr int kMciSet = 0x80d;
+constexpr int kMciStop = 0x808;
 constexpr std::uint32_t kMciStatus = 0x814;
-constexpr std::uint32_t kMciSetTimeFormat = 0x400;     // MCI_SET_TIME_FORMAT
-constexpr std::uint32_t kMciStatusItem = 0x100;        // MCI_STATUS_ITEM
-constexpr std::uint32_t kFormatTmsf = 10;              // MCI_FORMAT_TMSF
-constexpr std::uint32_t kStatusNumberOfTracks = 3;     // MCI_STATUS_NUMBER_OF_TRACKS
-constexpr std::uint32_t kUnsupportedFunction = 0x106;  // MCIERR_UNSUPPORTED_FUNCTION
-constexpr std::uint32_t kMessagePlay = 0x600;          // to the CD window: play (lParam: to << 16 | from)
-constexpr std::uint32_t kMessageStop = 0x601;
-constexpr std::uint32_t kMciOpen = 0x803;
-constexpr std::uint32_t kMciClose = 0x804;
-constexpr std::uint32_t kMciPlay = 0x806;
+constexpr std::uint32_t kMciSetTimeFormat = 0x400;  // MCI_SET_TIME_FORMAT
+constexpr std::uint32_t kMciStatusItem = 0x100;     // MCI_STATUS_ITEM
+constexpr int kFormatTmsf = 10;                     // MCI_FORMAT_TMSF
+constexpr int kStatusNumberOfTracks = 3;            // MCI_STATUS_NUMBER_OF_TRACKS
+constexpr int kUnsupportedFunction = 0x106;         // MCIERR_UNSUPPORTED_FUNCTION
+constexpr int kMessagePlay = 0x600;                 // to the CD window: play (lParam: to << 16 | from)
+constexpr int kMessageStop = 0x601;
+constexpr int kMciOpen = 0x803;
+constexpr int kMciClose = 0x804;
+constexpr int kMciPlay = 0x806;
 constexpr std::uint32_t kOpenTypeShareable = 0x2100;  // MCI_OPEN_TYPE | MCI_OPEN_SHAREABLE
 constexpr std::uint32_t kMciNotify = 1;               // MCI_NOTIFY
 constexpr std::uint32_t kMciFrom = 4;                 // MCI_FROM
@@ -43,17 +43,17 @@ constexpr std::uint32_t kMciTo = 8;                   // MCI_TO
 constexpr std::uint32_t kMciErrorMask = 0xFFFF;       // the error code part of an MCIERROR
 constexpr std::uint32_t kNoTrack = 0xFFFFFFFF;        // DoPlay's "from the start" / "to the end"
 constexpr std::uint32_t kTrackMask = 0xFF;            // MCI_MAKE_TMSF(track, 0, 0, 0)
-constexpr std::uint32_t kLineOpen = 83;               // the checks' lines in cdaudio.cpp
-constexpr std::uint32_t kLineClose = 155;
+constexpr int kLineOpen = 83;                         // the checks' lines in cdaudio.cpp
+constexpr int kLineClose = 155;
 
 // The MCI checks: an error (its low word) is thrown as CMCIException.
-void CheckMci(std::uint32_t error, std::uint32_t line) {
+void CheckMci(std::uint32_t error, int line) {
     if ((error & kMciErrorMask) != 0) {
         Win32_ThrowMCIError(texts::kErrorCheck.c_str(), texts::kCDAudioFile.c_str(), line, error);
     }
 }
 
-std::uint32_t SendCommand(std::uint32_t device, std::uint32_t message, std::uint32_t flags, void* parameters) {
+int SendCommand(int device, int message, std::uint32_t flags, void* parameters) {
     return SendPlayerCommand(device, message, flags, parameters);
 }
 
@@ -84,13 +84,13 @@ void framework::CCDAudio::SetTimeFormatTMSF() {
 S3RE_METHOD(0x00615ea0, framework::CCDAudio::Play);
 
 // Asks the CD window's thread to play tracks `from` to `to`.
-std::uint32_t framework::CCDAudio::Play(std::uint32_t from, std::uint32_t to) {
+int framework::CCDAudio::Play(std::uint32_t from, std::uint32_t to) {
     void* const window = this->window;
     if (window == nullptr) {
         return 0;
     }
     const std::uint32_t range = (to & 0xFFFF) << 16 | (from & 0xFFFF);
-    return static_cast<std::uint32_t>(PostToWindow(window, kMessagePlay, 0, range));
+    return PostToWindow(window, kMessagePlay, 0, range);
 }
 
 S3RE_METHOD(0x00615f70, framework::CCDAudio::Stop);
@@ -108,7 +108,7 @@ S3RE_METHOD(0x00615f90, framework::CCDAudio::DoStop);
 
 // Stops the CD device (on the CD window's thread).
 void framework::CCDAudio::DoStop() {
-    const std::uint32_t device = this->device;
+    const int device = this->device;
     if (device == 0) {
         return;
     }
@@ -122,8 +122,8 @@ void framework::CCDAudio::DoStop() {
 S3RE_METHOD(0x00615fc0, framework::CCDAudio::GetTrackCount);
 
 // The number of tracks on the CD (0 if unknown).
-std::uint32_t framework::CCDAudio::GetTrackCount() {
-    const std::uint32_t device = this->device;
+int framework::CCDAudio::GetTrackCount() {
+    const int device = this->device;
     if (device == 0) {
         return 0;
     }
@@ -136,7 +136,7 @@ std::uint32_t framework::CCDAudio::GetTrackCount() {
         DebugLog(texts::kCDGetTrackCountError, error);
         return 0;
     }
-    return static_cast<std::uint32_t>(parameters.result);  // x64-ok: a number, no address
+    return static_cast<int>(parameters.result);  // x64-ok: a number, no address
 }
 
 S3RE_METHOD(0x00615740, framework::CCDAudio::Open);
@@ -153,7 +153,7 @@ S3RE_METHOD(0x00615e20, framework::CCDAudio::Close);
 
 // Closes the CD audio device.
 void framework::CCDAudio::Close() {
-    const std::uint32_t result = SendCommand(device, kMciClose, 0, nullptr);
+    const int result = SendCommand(device, kMciClose, 0, nullptr);
     CheckMci(result, kLineClose);
     device = 0;
 }

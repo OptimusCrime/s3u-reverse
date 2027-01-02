@@ -23,7 +23,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kMessageUnhandledException = 0x600;             // posted to the parent thread
+constexpr int kMessageUnhandledException = 0x600;                       // posted to the parent thread
 constexpr std::uint32_t kErrorBoxStyle = kBoxError | kBoxInFrontOfAll;  // 0x1010
 constexpr int kExitCode = -1;
 
