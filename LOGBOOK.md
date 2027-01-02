@@ -19,8 +19,15 @@ After it: network games of our own (`docs/todo/network.md`), and the enhancement
 
 **Under way on 2027-01-02, stopped for a reboot in the afternoon:** unsigned numbers become `int` and needless casts go, on two branches with worktrees of their own. Go on there first
 (`git log`; a commit "Unfinished, not checked" says what is missing), then merge both into `main`, simulation first:
-- `cleanup/int-sim` (`../s3re-int`): economy, world, environment, spells are done; buildings, settlers, map, mapgen, pathing, logic, ai were next.
-- `cleanup/int-ui` (`../s3re-intui`): sound, fileformats, tooling, framework, ui are done; graphics was next, then all menus and pictures on Linux.
+- `cleanup/int-sim` (`../s3re-int`, c1f32d764): **every folder is converted** (`std::uint32_t` 6,988 to 814, `static_cast` 2,300 to 1,345). Windows: 598 unit tests, 46 games, eight long games against the old
+  program and the `--check undefined` games are identical. **Not checked: menus, pictures, network** (code of drawing and clicks changed), GitHub's result not looked at. Next:
+  1. `tools/wsl_checks.sh` (build, then menus, screens, multiplayer), then merge.
+  2. Needless casts in a commit of its own, which should leave the program byte for byte the same: same type to same type, 8 or 16 bits to `int` in arithmetic, comparisons, indexes and log arguments.
+  3. `map_size` and the high-water marks of the world's record as `std::int32_t`: most of the 220 comparisons of `int` with an unsigned number go (they compare without the sign: a trap).
+  Later: some 600 locals and parameters of 8 and 16 bits that are plain numbers, 68 unsigned tables. To look at: with `--check undefined` the unit tests report indexes out of bounds
+  (`execute_commands_net.cpp:251`, `prepare_draw_data.cpp:568` and `:802`, `panel_tests.cpp:169` and `:395`) and NaN in `truncate.h`; probably older than this work, not proven.
+- `cleanup/int-ui` (`../s3re-intui`, 52ed7a2a9): sound, fileformats, tooling, framework, ui are done; graphics is converted but **not checked** (commit "Unfinished"). Next: check it, then all menus and
+  pictures on Linux, then merge (the two branches may touch the same headers).
 - The agents' briefs are in `build/resume/` here, their conversion tools in `build/int-tool` of each worktree (not in git).
 
 **Then** the rest of "Modern C++" in `docs/todo/cleanup.md` (the user's goal), the variables, tables and texts (item 8) before the small things; a run of `tools/tidy.py` with more
