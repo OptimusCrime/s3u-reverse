@@ -18,8 +18,8 @@ namespace {
 using layout::kTileBlocked;
 
 // Tiles are carried as 32-bit byte offsets from the world (TileOffset) and stepped to their neighbours.
-constexpr int kRow = static_cast<int>(kTileRowBytes);  // x + 1
-constexpr int kColumn = static_cast<int>(kTileBytes);  // y + 1
+constexpr int kRow = kTileRowBytes;  // x + 1
+constexpr int kColumn = kTileBytes;  // y + 1
 
 // ScatterResources: resources go into mountains and terrain class 0x80
 // (unknown); each cluster covers 32..95 offset entries and fills a tile with

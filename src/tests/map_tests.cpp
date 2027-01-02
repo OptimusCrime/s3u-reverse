@@ -26,7 +26,7 @@ std::uint32_t PreviousDirection(std::uint32_t direction);
 std::uint32_t NextDirection(std::uint32_t direction);
 std::uint32_t DirectionFromDelta(int dx, int dy);
 // game/world/player_queries.cpp
-std::uint32_t GoodAllowedForRace(std::uint32_t race, std::uint32_t good);
+int GoodAllowedForRace(std::uint32_t race, int good);
 
 namespace {
 

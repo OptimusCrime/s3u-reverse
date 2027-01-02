@@ -21,16 +21,16 @@ namespace {
 
 using layout::Player;
 
-constexpr std::uint32_t kPlayers = layout::kPlayers;
-constexpr std::uint32_t kNoPlayer = 0xffffffffu;  // FindTownlessPlayerOfTeam: -1
+constexpr int kPlayers = layout::kPlayers;
+constexpr int kNoPlayer = -1;  // FindTownlessPlayerOfTeam: -1
 
 }  // namespace
 
 // 0x507f10: The first player of a team who takes part and has no place to start yet; kNoPlayer if there is none.
-std::uint32_t CGameData::FindTownlessPlayerOfTeam(std::uint32_t team) {
-    for (std::uint32_t player = 0; player < kPlayers; ++player) {
+int CGameData::FindTownlessPlayerOfTeam(int team) {
+    for (int player = 0; player < kPlayers; ++player) {
         const Player& record = players[player];
-        if (record.active != 0 && record.town_placed == 0 && static_cast<std::uint32_t>(record.team) == team) {
+        if (record.active != 0 && record.town_placed == 0 && record.team == team) {
             return player;
         }
     }
@@ -39,7 +39,7 @@ std::uint32_t CGameData::FindTownlessPlayerOfTeam(std::uint32_t team) {
 
 // 0x4ffd60: Some goods exist only for certain races (wine for the Romans, rice for the Asians,...). The goods panels
 // and charts ask this whether to show a good to the local player's race. Only the low byte of `race` counts.
-std::uint32_t GoodAllowedForRace(std::uint32_t race, std::uint32_t good) {
+int GoodAllowedForRace(std::uint32_t race, int good) {
     const auto r = static_cast<Race>(static_cast<std::uint8_t>(race));
     switch (good) {
     case Value(Good::Wine): return r == Race::Roman;
@@ -57,32 +57,31 @@ std::uint32_t GoodAllowedForRace(std::uint32_t race, std::uint32_t good) {
 
 namespace {
 
-constexpr std::uint32_t kSurveyEntries = 19995;  // 0x4e1b entries of world->offsets
+constexpr int kSurveyEntries = 19995;  // 0x4e1b entries of world->offsets
 
 // The weight of a tile falls with its index in the offset table (which
 // spirals outwards from the start position): 4 for the first 3,500, then
 // 3, 2 and 1.
-std::uint32_t SurveyWeight(std::uint32_t index) { return index < 3500 ? 4 : index < 8000 ? 3 : index < 13500 ? 2 : 1; }
+int SurveyWeight(int index) { return index < 3500 ? 4 : index < 8000 ? 3 : index < 13500 ? 2 : 1; }
 
 }  // namespace
 
 // 0x507f60: Debug output only: how much land and how many resources (trees, stone, coal,...) lie around a player's
 // start position. Probably a leftover from tuning the maps or the computer players.
-void CGameData::LogPlayerLandResources(std::uint32_t player) {
+void CGameData::LogPlayerLandResources(int player) {
     const Player& record = players[player];  // player is not checked
-    const auto px = static_cast<std::uint32_t>(record.start_x);
-    const auto py = static_cast<std::uint32_t>(record.start_y);
-    std::uint32_t land = 0, trees = 0, stone = 0, coal = 0, iron = 0, gold = 0, sulfur = 0, gems = 0, fish = 0,
-                  swamp = 0, stream = 0;
-    for (std::uint32_t i = 0; i < kSurveyEntries; ++i) {
-        const std::uint32_t weight = SurveyWeight(i);
+    const int px = record.start_x;
+    const int py = record.start_y;
+    int land = 0, trees = 0, stone = 0, coal = 0, iron = 0, gold = 0, sulfur = 0, gems = 0, fish = 0, swamp = 0,
+        stream = 0;
+    for (int i = 0; i < kSurveyEntries; ++i) {
+        const int weight = SurveyWeight(i);
         const auto [x, y] = TileAround(this, px, py, i);
-        const std::uint32_t size = map_size;
-        if (x >= size || y >= size) {
+        if (!this->IsOnMap(x, y)) {
             continue;
         }
         const layout::Tile& tile = tiles[x][y];
-        const std::uint32_t terrain = tile.terrain;
+        const int terrain = tile.terrain;
         if ((terrain & kTerrainClassMask) == kTerrainClassGrass) {
             land += weight;
         }
@@ -92,15 +91,15 @@ void CGameData::LogPlayerLandResources(std::uint32_t player) {
         if ((terrain & kTerrainClassMask) == kTerrainClassStream) {
             stream += weight;
         }
-        const std::uint32_t object = tile.object;
+        const int object = tile.object;
         if (object >= kObjectFirstTree && object <= kObjectLastTree) {
             trees += weight;
         }
         if (object >= kObjectFirstStone && object <= kObjectLastStone) {
             stone += (kObjectStoneUsedUp - object) * weight;
         }
-        const std::uint32_t resource = tile.resources;
-        const std::uint32_t amount = (resource & kResourceAmountMask) * weight;
+        const int resource = tile.resources;
+        const int amount = (resource & kResourceAmountMask) * weight;
         switch (resource & kResourceKindMask) {
         case kResourceFish: fish += amount; break;
         case kResourceCoal: coal += amount; break;

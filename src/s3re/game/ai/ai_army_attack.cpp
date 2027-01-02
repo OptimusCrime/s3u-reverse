@@ -499,7 +499,7 @@ void ai::AiGroupOrders::SendHunter(std::uint32_t player, std::uint32_t prey) {
     --length;
     const layout::Settler& target = SettlerAt(g_aiMapWorld, prey);
     g_aiCommandSender->SendMoveSettler(player, hunter, target.x, target.y);
-    hunters.push_back(HunterEntry{hunter, prey});
+    hunters.push_back(HunterEntry{static_cast<int>(hunter), static_cast<int>(prey)});
 }
 
 // 0x593ad0: Sends hunters after enemy thieves in a computer player's land.

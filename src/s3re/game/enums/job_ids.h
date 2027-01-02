@@ -422,6 +422,6 @@ enum class SettlerJob : std::uint16_t {
     ThiefSteal = 403,                     // 0x193 handler 0x4f7a84
     ThiefReturned = 404,                  // 0x194 handler 0x4f7bdf
 };
-constexpr std::uint32_t kSettlerJobCount = 405;
+constexpr int kSettlerJobCount = 405;
 
 }  // namespace s3re::game

@@ -173,7 +173,9 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
         const std::uint32_t toX = world->TileScreenX(ex, ey);
         const std::uint32_t fromY = world->TileScreenY(sx, sy) + offsetY - kArrowHeight;
         const std::uint32_t fromX = world->TileScreenX(sx, sy) + offsetX;
-        effects->SpawnArrow(tick, {fromX, fromY, sx, sy}, {toX, toY, ex, ey});
+        effects->SpawnArrow(
+            tick, {static_cast<int>(fromX), static_cast<int>(fromY), static_cast<int>(sx), static_cast<int>(sy)},
+            {static_cast<int>(toX), static_cast<int>(toY), static_cast<int>(ex), static_cast<int>(ey)});
     };
     auto arrow = [&](bool fromTarget) {
         EffectPlace from = EffectPlaceOf(world, s.x, s.y);

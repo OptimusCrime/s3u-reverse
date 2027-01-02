@@ -75,7 +75,7 @@ void ClearMapAndRings(CGameData* world) {
     Zero(world->active_settlers);
 }
 
-void ResetPlayer(CGameData* world, std::uint32_t p) {
+void ResetPlayer(CGameData* world, int p) {
     layout::Player& player = world->players[p];
     world->lobby_ids[p] = 0;
     player.active = 0;
@@ -139,7 +139,7 @@ CGameData::CGameData() {
     counters_disabled = 0;
     random_map_symmetry = 0;
     std::memset(&players[0], 0, sizeof(players));
-    for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
+    for (int p = 0; p < layout::kPlayers; ++p) {
         ResetPlayer(this, p);
     }
     tutorial_step = 0;

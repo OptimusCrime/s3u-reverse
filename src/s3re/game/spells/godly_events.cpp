@@ -15,7 +15,7 @@ namespace {
 
 using layout::Player;
 
-constexpr std::uint32_t kSpellSlots = 8;
+constexpr int kSpellSlots = 8;
 static_assert(sizeof(Player::spell_mana) == kSpellSlots * sizeof(std::int32_t));
 
 // int32[race][8]: the spells of each race, in S3.EXE.
@@ -23,29 +23,29 @@ static_assert(sizeof(Player::spell_mana) == kSpellSlots * sizeof(std::int32_t));
 }  // namespace
 
 // 0x54b240: Whether a player has enough mana (collected through their temples) to cast a given spell ('god event').
-bool CGameData::HasManaForSpell(std::uint32_t player, std::uint32_t spell) {
+bool CGameData::HasManaForSpell(int player, int spell) {
     const Player& record = players[player];  // player is not checked
-    const auto* spells = g_raceSpells[static_cast<std::uint32_t>(record.race)];
-    std::uint32_t slot = 0;
+    const auto* spells = g_raceSpells[static_cast<int>(record.race)];
+    int slot = 0;
     while (slot < kSpellSlots && spells[slot] != spell) {
         ++slot;
     }
     // Slot 8 (spell not in the list) reads the number after spell_mana (Player::promotion_cost), like the original.
     const auto needed = static_cast<std::uint32_t>(record.spell_mana[slot]);
     DebugLog(texts::kManaNeeded, needed, slot);
-    return static_cast<std::uint32_t>(record.mana) >= needed;
+    return record.mana >= needed;
 }
 
 // 0x54b2b0: Takes the mana for a cast spell from the player and makes the next cast of that spell dearer.
-void CGameData::PayForSpell(std::uint32_t player, std::uint32_t spell) {
+void CGameData::PayForSpell(int player, int spell) {
     Player& record = players[player];
-    const auto* spells = g_raceSpells[static_cast<std::uint32_t>(record.race)];
-    std::uint32_t slot = 0;
+    const auto* spells = g_raceSpells[static_cast<int>(record.race)];
+    int slot = 0;
     while (slot < kSpellSlots && spells[slot] != spell) {
         ++slot;
     }
     std::int32_t& cost = slot < kSpellSlots ? record.spell_mana[slot] : record.promotion_cost;
-    const auto needed = static_cast<std::uint32_t>(cost);
+    const int needed = cost;
     record.mana = static_cast<int>(static_cast<std::uint32_t>(record.mana) - needed);
     cost = static_cast<int>(((needed - 1) >> 2) + 1 + needed);
 }

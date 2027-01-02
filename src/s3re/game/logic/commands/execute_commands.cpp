@@ -338,9 +338,12 @@ void CastSpell(Run& run) {
     if (distance - kSpellDistanceAllowance >= g_spellCastRange[spell]) {
         return;
     }
-    run.world()->AddTimer(layout::TimerType::SpellEffects, 1, {player, x, y, priest, spell});
+    run.world()->AddTimer(layout::TimerType::SpellEffects, 1,
+                          {static_cast<int>(player), static_cast<int>(x), static_cast<int>(y), static_cast<int>(priest),
+                           static_cast<int>(spell)});
     run.world()->AddTimer(layout::TimerType::Spell, static_cast<std::uint32_t>(g_spellTicks[spell]) + 1,
-                          {player, x, y, priest, spell});
+                          {static_cast<int>(player), static_cast<int>(x), static_cast<int>(y), static_cast<int>(priest),
+                           static_cast<int>(spell)});
     const Settler& after = SettlerAt(run.world(), priest);
     DebugLog(texts::kGodlyEventHappened, spell, x, y, static_cast<std::uint32_t>(after.x),
              static_cast<std::uint32_t>(after.y), g_spellCastRange[spell]);

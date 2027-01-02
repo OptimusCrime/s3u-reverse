@@ -17,6 +17,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <vector>
 
 namespace s3re::game {
@@ -30,9 +31,9 @@ using layout::Settler;
 constexpr std::uint8_t kFree = 0xff;  // Settler::owner / Building::owner of a free record
 
 // Room the residences add to their owner's population limit.
-constexpr std::uint32_t kSmallResidenceRoom = 10;
-constexpr std::uint32_t kMediumResidenceRoom = 30;
-constexpr std::uint32_t kLargeResidenceRoom = 100;
+constexpr int kSmallResidenceRoom = 10;
+constexpr int kMediumResidenceRoom = 30;
+constexpr int kLargeResidenceRoom = 100;
 
 // The player record of an owner byte (no bound check).
 Player& PlayerOf(CGameData* world, std::uint8_t owner) { return *(world->players + owner); }
@@ -48,7 +49,7 @@ void CGameData::RecountPlayerPopulation() {
         player.carriers = 0;
         player.surplus_carriers = 0;
     }
-    for (std::uint32_t n = 1; n <= settler_high_water; ++n) {
+    for (int n = 1; n <= settler_high_water; ++n) {
         const Settler& settler = settlers[n];
         if (settler.owner == kFree || !CountsAsPopulation(ClassOf(settler))) {
             continue;
@@ -58,7 +59,7 @@ void CGameData::RecountPlayerPopulation() {
             ++PlayerOf(this, settler.owner).carriers;
         }
     }
-    for (std::uint32_t n = 1; n <= building_high_water; ++n) {
+    for (int n = 1; n <= building_high_water; ++n) {
         const Building& building = buildings[n];
         if (building.owner == kFree || building.buildup != 0) {
             continue;
@@ -72,10 +73,10 @@ void CGameData::RecountPlayerPopulation() {
         }
     }
     for (Player& player : players) {
-        const std::uint32_t population = player.population;
+        const int population = player.population;
         if (population != 0 && population > player.population_limit) {
             // The limit's share of the population as a 16.16 fraction, applied to the carriers (truncating).
-            const std::uint32_t share = (player.population_limit << 16) / population;
+            const int share = (player.population_limit << 16) / population;
             player.surplus_carriers = player.carriers - ((share * player.carriers) >> 16);
         } else {
             player.surplus_carriers = 0;
@@ -88,13 +89,13 @@ namespace {
 // The soldiers' animations in military buildings: 374 (0x176) is the first,
 // then 9 per building kind (small tower, large tower, castle) and 27 per
 // race.
-constexpr std::uint32_t kTowerSoldierAnimation = 374;
-constexpr std::uint32_t kAnimationsPerBuilding = 9;
-constexpr std::uint32_t kAnimationsPerRace = 27;
+constexpr int kTowerSoldierAnimation = 374;
+constexpr int kAnimationsPerBuilding = 9;
+constexpr int kAnimationsPerRace = 27;
 
 // A soldier's place among the nine soldier types (swordsmen, bowmen,
 // pikemen, levels 1..3 each); other types count as the first.
-std::uint32_t SoldierAnimationIndex(SettlerType type) {
+int SoldierAnimationIndex(SettlerType type) {
     switch (type) {
     case SettlerType::Swordsman2: return 1;
     case SettlerType::Swordsman3: return 2;
@@ -112,9 +113,9 @@ std::uint32_t SoldierAnimationIndex(SettlerType type) {
 
 // 0x50e200: Gives a soldier who has just entered a military building the animation for his type, the building's type
 // and the building's race.
-void CGameData::SetTowerSoldierAnimation(std::uint32_t settler) {
+void CGameData::SetTowerSoldierAnimation(int settler) {
     const Settler& soldier = settlers[settler];
-    std::uint32_t kind = kTowerSoldierAnimation + SoldierAnimationIndex(soldier.art);
+    int kind = kTowerSoldierAnimation + SoldierAnimationIndex(soldier.art);
     const Building& building = buildings[soldier.building];
     if (building.art == BuildingType::LargeTower) {
         kind += kAnimationsPerBuilding;
@@ -147,24 +148,24 @@ using Job = SettlerJob;
 
 constexpr std::uint8_t kSettlerFlagSurplus = 0x80;  // Settler::flags: surplus carrier (job 1)
 constexpr std::uint8_t kPileFull = 8;               // units a storehouse pile holds
-constexpr std::uint32_t kMinIdleCarriers = 4;       // DispatchPileCarrier keeps at least this many idle
-constexpr std::uint32_t kStoreDistanceBias = 70;    // 0x46: added to every storehouse pile's distance
-constexpr std::uint32_t kPercent = 100;             // settings_extra are percentages of the civilians
+constexpr int kMinIdleCarriers = 4;                 // DispatchPileCarrier keeps at least this many idle
+constexpr int kStoreDistanceBias = 70;              // 0x46: added to every storehouse pile's distance
+constexpr int kPercent = 100;                       // settings_extra are percentages of the civilians
 
 // NotifyLocalPlayer's kinds (the table at S3.EXE 0x659dd0).
 
 // The settler of the list starting at `head` nearest to (x, y) by TileDistance(x, y, settler), the first of equals; settlers
 // with the surplus flag are skipped if `skipSurplus`.
 template <typename X, typename Y>
-std::uint32_t NearestInList(CGameData* world, std::uint32_t head, bool skipSurplus, X x, Y y) {
-    std::uint32_t best = 0xffffffffu;
-    std::uint32_t found = 0;
-    for (std::uint32_t n = head; n != 0; n = world->settlers[n].next) {
+std::uint32_t NearestInList(CGameData* world, int head, bool skipSurplus, X x, Y y) {
+    int best = std::numeric_limits<int>::max();
+    int found = 0;
+    for (int n = head; n != 0; n = world->settlers[n].next) {
         const Settler& s = world->settlers[n];
         if (skipSurplus && (s.flags & kSettlerFlagSurplus) != 0) {
             continue;
         }
-        const std::uint32_t d = TileDistance(x(), y(), s.x, s.y);
+        const int d = TileDistance(x(), y(), s.x, s.y);
         if (d < best) {
             best = d;
             found = n;
@@ -174,20 +175,18 @@ std::uint32_t NearestInList(CGameData* world, std::uint32_t head, bool skipSurpl
 }
 
 // The list head of settler type `type` in an area (no bound check).
-std::uint16_t& TypeList(Area& area, std::uint32_t type) { return *(area.settlers_by_type + type); }
+std::uint16_t& TypeList(Area& area, int type) { return *(area.settlers_by_type + type); }
 
-bool IsDiggerOrBuilder(std::uint32_t type) {
-    return type == Value(SettlerType::Digger) || type == Value(SettlerType::Builder);
-}
+bool IsDiggerOrBuilder(int type) { return type == Value(SettlerType::Digger) || type == Value(SettlerType::Builder); }
 
 // The goods type (a tool) a carrier must fetch to become a worker of `type`,
 // kNoTool if he can be converted at once, or kCannot if the type can't be
 // made this way. Diggers and builders are handled by the caller (shovel,
 // hammer).
-constexpr std::uint32_t kNoTool = Value(Good::Nothing);
-constexpr std::uint32_t kCannot = 0xffffffffu;
+constexpr int kNoTool = Value(Good::Nothing);
+constexpr int kCannot = -1;
 
-std::uint32_t ToolForType(std::uint32_t type) {
+int ToolForType(int type) {
     using S = SettlerType;
     using G = Good;
     switch (type) {
@@ -224,7 +223,7 @@ std::uint32_t ToolForType(std::uint32_t type) {
 }
 
 // The notification sent when no pile of a tool is found.
-Notice MissingToolNotification(std::uint32_t tool) {
+Notice MissingToolNotification(int tool) {
     using G = Good;
     switch (tool) {
     case Value(G::Shovel): return Notice::kNoShovel;
@@ -245,17 +244,17 @@ namespace {
 // 0x4dacd0, step 2 with a tool: the nearest pile of the tool in the area that
 // still has a unit not already taken. Piles other than output piles count
 // with their fill and reservations. 0 if there is none.
-std::uint32_t NearestToolPile(CGameData* world, const Area& area, const Building& building, std::uint32_t tool) {
+int NearestToolPile(CGameData* world, const Area& area, const Building& building, int tool) {
     std::uint32_t best = 0xffffffffu;
-    std::uint32_t source = 0;
-    for (std::uint32_t q = *(area.piles_by_goods + tool); q != 0; q = world->piles[q].next) {
+    int source = 0;
+    for (int q = *(area.piles_by_goods + tool); q != 0; q = world->piles[q].next) {
         const Pile& p = world->piles[q];
         if (p.amount == p.leaving) {
             continue;
         }
         std::uint32_t d = TileDistance(building.x, building.y, p.x, p.y);
         if (p.art != PileKind::Output) {
-            d = 2 * (d + 5 * p.amount) - 10 * (static_cast<std::uint32_t>(p.leaving) + 1);
+            d = 2 * (d + 5 * p.amount) - 10 * (p.leaving + 1);
         }
         if (d < best) {
             best = d;
@@ -270,16 +269,16 @@ std::uint32_t NearestToolPile(CGameData* world, const Area& area, const Building
 // 0x4dacd0: Finds a worker of a type for a building: the nearest idle one of that type in the building's economy area,
 // else a carrier who becomes one (directly, or after fetching the tool the job needs), if enough carriers are left.
 // Notifies the player when carriers or a tool are missing. Returns the settler, or 0.
-std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number, std::uint32_t type) {
+int CGameData::RequestSettlerForBuilding(int number, int type) {
     Building& b = buildings[number];
-    const std::uint32_t areaNumber = TileAt(this, b.door_x, b.door_y).area;
+    const int areaNumber = TileAt(this, b.door_x, b.door_y).area;
     Area& area = areas[areaNumber];
-    auto bx = [&] { return static_cast<std::uint32_t>(b.x); };
-    auto by = [&] { return static_cast<std::uint32_t>(b.y); };
+    auto bx = [&] { return static_cast<int>(b.x); };
+    auto by = [&] { return static_cast<int>(b.y); };
 
     // 1) An idle settler of the type.
     std::uint16_t& idle = TypeList(area, type);
-    const std::uint32_t worker = NearestInList(this, idle, true, bx, by);
+    const int worker = NearestInList(this, idle, true, bx, by);
     if (worker != 0) {
         Settler& s = settlers[worker];
         Unlink(settlers, idle, settlers[worker]);
@@ -291,18 +290,18 @@ std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number, std::ui
     }
 
     // 2) A carrier becomes one, if the area can spare him.
-    const std::uint32_t civilians = CountAreaSettlersOfClass0(areaNumber);
-    const std::uint32_t carriers = CountAreaSettlersOfType(areaNumber, Value(SettlerType::Carrier));
+    const int civilians = CountAreaSettlersOfClass0(areaNumber);
+    const int carriers = CountAreaSettlersOfType(areaNumber, Value(SettlerType::Carrier));
     if (area.settings_extra[0] * civilians / kPercent >= carriers) {
         if (!IsDiggerOrBuilder(type)) {
             this->NotifyLocalPlayer(b.owner, Notice::kNoCarriers, b.x, b.y);
         }
         return 0;
     }
-    std::uint32_t tool = kNoTool;
+    int tool = kNoTool;
     if (IsDiggerOrBuilder(type)) {
         // Diggers and builders have their own share of the civilians.
-        const std::uint32_t count = CountAreaSettlersOfType(areaNumber, type);
+        const int count = CountAreaSettlersOfType(areaNumber, type);
         if (area.settings_extra[type] * civilians / kPercent <= count) {
             return 0;
         }
@@ -316,7 +315,7 @@ std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number, std::ui
     std::uint16_t& carrierList = area.settlers_by_type[Value(SettlerType::Carrier)];
 
     if (tool == kNoTool) {
-        const std::uint32_t carrier = NearestInList(this, carrierList, true, bx, by);
+        const int carrier = NearestInList(this, carrierList, true, bx, by);
         if (carrier == 0) {
             return 0;
         }
@@ -331,7 +330,7 @@ std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number, std::ui
     }
 
     // The carrier fetches the tool first.
-    const std::uint32_t source = NearestToolPile(this, area, b, tool);
+    const int source = NearestToolPile(this, area, b, tool);
     if (source == 0) {
         // Diggers and builders without a shovel or hammer are not reported.
         if ((tool == Value(Good::Shovel) && type == Value(SettlerType::Digger)) ||
@@ -345,9 +344,8 @@ std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number, std::ui
         return 0;
     }
     const Pile& pile = piles[source];
-    const std::uint32_t carrier = NearestInList(
-        this, carrierList, true, [&] { return static_cast<std::uint32_t>(pile.x); },
-        [&] { return static_cast<std::uint32_t>(pile.y); });
+    const int carrier = NearestInList(
+        this, carrierList, true, [&] { return static_cast<int>(pile.x); }, [&] { return static_cast<int>(pile.y); });
     if (carrier == 0) {
         return 0;
     }
@@ -366,9 +364,9 @@ std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number, std::ui
 namespace {
 
 // 0x5052c0: whether the area's idle carrier list has at least four settlers.
-bool HasIdleCarriersToSpare(CGameData* world, std::uint32_t carrierList) {
-    std::uint32_t idle = 0;
-    for (std::uint32_t n = carrierList; n != 0 && idle != kMinIdleCarriers; n = world->settlers[n].next) {
+bool HasIdleCarriersToSpare(CGameData* world, int carrierList) {
+    int idle = 0;
+    for (int n = carrierList; n != 0 && idle != kMinIdleCarriers; n = world->settlers[n].next) {
         ++idle;
     }
     return idle == kMinIdleCarriers;
@@ -377,27 +375,27 @@ bool HasIdleCarriersToSpare(CGameData* world, std::uint32_t carrierList) {
 // 0x5052c0: where the pile's goods go: the nearest storehouse pile of the
 // good with room (fuller ones count as farther), or an empty storehouse
 // place (three times as far). 0 if there is none.
-std::uint32_t StorehouseTarget(CGameData* world, const Area& area, const Pile& pile) {
-    std::uint32_t best = 0xffffffffu;
-    std::uint32_t target = 0;
-    for (std::uint32_t q = *(area.piles_by_goods + Value(pile.good)); q != 0; q = world->piles[q].next) {
+int StorehouseTarget(CGameData* world, const Area& area, const Pile& pile) {
+    int best = std::numeric_limits<int>::max();
+    int target = 0;
+    for (int q = *(area.piles_by_goods + Value(pile.good)); q != 0; q = world->piles[q].next) {
         const Pile& p = world->piles[q];
         if (Value(p.art) > kLastStoragePileKind || Value(p.good) != Value(pile.good)) {
             continue;
         }
-        const std::uint32_t filled = static_cast<std::uint32_t>(p.amount) + p.coming;
+        const int filled = p.amount + p.coming;
         if (filled == kPileFull) {
             continue;
         }
-        const std::uint32_t d = TileDistance(pile.x, pile.y, p.x, p.y) + kStoreDistanceBias - filled * 10;
+        const int d = TileDistance(pile.x, pile.y, p.x, p.y) + kStoreDistanceBias - filled * 10;
         if (d < best) {
             best = d;
             target = q;
         }
     }
-    for (std::uint32_t q = area.pile_list; q != 0; q = world->piles[q].next) {
+    for (int q = area.pile_list; q != 0; q = world->piles[q].next) {
         const Pile& p = world->piles[q];
-        const std::uint32_t d = TileDistance(pile.x, pile.y, p.x, p.y) * 3 + kStoreDistanceBias;
+        const int d = TileDistance(pile.x, pile.y, p.x, p.y) * 3 + kStoreDistanceBias;
         if (d < best) {
             best = d;
             target = q;
@@ -412,9 +410,9 @@ std::uint32_t StorehouseTarget(CGameData* world, const Area& area, const Pile& p
 // destination: the nearest storehouse pile of that good with room (fuller ones count as farther), or an empty
 // storehouse place (counted three times as far). Only if the area's setting for that good allows it and at least four
 // carriers are idle.
-void CGameData::DispatchPileCarrier(std::uint32_t number) {
+void CGameData::DispatchPileCarrier(int number) {
     Pile& pile = piles[number];
-    const std::uint32_t areaNumber = TileAt(this, pile.x, pile.y).area;
+    const int areaNumber = TileAt(this, pile.x, pile.y).area;
     Area& area = areas[areaNumber];
     if (area.goods_stored[Value(pile.good)] == 0) {
         return;
@@ -423,13 +421,12 @@ void CGameData::DispatchPileCarrier(std::uint32_t number) {
     if (!HasIdleCarriersToSpare(this, carrierList)) {
         return;
     }
-    const std::uint32_t target = StorehouseTarget(this, area, pile);
+    const int target = StorehouseTarget(this, area, pile);
     if (target == 0) {
         return;
     }
-    const std::uint32_t carrier = NearestInList(
-        this, carrierList, false, [&] { return static_cast<std::uint32_t>(pile.x); },
-        [&] { return static_cast<std::uint32_t>(pile.y); });
+    const int carrier = NearestInList(
+        this, carrierList, false, [&] { return static_cast<int>(pile.x); }, [&] { return static_cast<int>(pile.y); });
     if (carrier == 0) {
         return;
     }

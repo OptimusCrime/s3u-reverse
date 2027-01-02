@@ -17,8 +17,8 @@ using layout::Tile;
 
 namespace {
 
-constexpr std::uint32_t kNeighbourCount = 19;  // the first 19 entries of world->offsets (radius 0..2)
-constexpr std::uint32_t kPileSlots = 3;        // Building::piles, numbered 1..3 by the callers
+constexpr int kNeighbourCount = 19;  // the first 19 entries of world->offsets (radius 0..2)
+constexpr int kPileSlots = 3;        // Building::piles, numbered 1..3 by the callers
 
 constexpr std::uint8_t kNoOwner = 0xff;  // Tile::owner of land nobody owns
 
@@ -31,7 +31,7 @@ constexpr std::uint8_t kLastCountedPileKind = 8;
 
 // 0x4df9b0: Whether one of a building's goods piles (its input or output stock) has anything on it. Checked constantly
 // by settlers deciding what to do next.
-bool CGameData::BuildingPileHasGoods(std::uint32_t building, std::uint32_t slot) {
+bool CGameData::BuildingPileHasGoods(int building, int slot) {
     slot &= 0xff;
     if (slot < 1 || slot > kPileSlots) {
         return false;
@@ -42,15 +42,15 @@ bool CGameData::BuildingPileHasGoods(std::uint32_t building, std::uint32_t slot)
 
 namespace {
 
-std::uint32_t RecountPlayerGoodsBody(CGameData* world, std::uint8_t lastCountedKind) {
+int RecountPlayerGoodsBody(CGameData* world, std::uint8_t lastCountedKind) {
     for (layout::Player& player : world->players) {
         // The original clears the 36 goods words as 18 dwords (same bytes).
         for (std::uint16_t& goods : player.goods) {
             goods = 0;
         }
     }
-    std::uint32_t count = world->pile_high_water;
-    for (std::uint32_t number = 1; number <= count; ++number) {
+    int count = world->pile_high_water;
+    for (int number = 1; number <= count; ++number) {
         const Pile& pile = world->piles[number];
         const std::uint8_t kind = Value(pile.art);
         const std::uint8_t good = Value(pile.good);
@@ -75,10 +75,10 @@ std::uint32_t RecountPlayerGoodsBody(CGameData* world, std::uint8_t lastCountedK
 void CGameData::RecountPlayerGoods() { RecountPlayerGoodsBody(this, kLastCountedPileKind); }
 
 // 0x505fd0: The goods type of the storehouse next to a pile (Good::Empty: none), which an emptied pile of it gets back.
-Good CGameData::StorehouseGoodOfPile(std::uint32_t pile) {
+Good CGameData::StorehouseGoodOfPile(int pile) {
     const Pile& p = piles[pile];
-    std::uint32_t building = 0;
-    for (std::uint32_t i = 0; i < kNeighbourCount && building == 0; ++i) {
+    int building = 0;
+    for (int i = 0; i < kNeighbourCount && building == 0; ++i) {
         const auto [x, y] = TileAround(this, p.x, p.y, i);
         const Tile& tile = TileAt(this, x, y);
         const std::uint16_t found = tile.object_number;

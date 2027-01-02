@@ -20,7 +20,7 @@ bool layout::MapEffect::IsExpired(std::uint32_t tick) {
     // 32-bit wrapping sums, compared signed.
     const auto now = static_cast<int>(tick);
     if (duration != -1) {
-        const auto end = static_cast<int>(start_tick + static_cast<std::uint32_t>(int{duration}));
+        const auto end = static_cast<int>(start_tick + int{duration});
         return now >= end;
     }
     return now >= static_cast<int>(start_tick + 15);
@@ -30,15 +30,15 @@ bool layout::MapEffect::IsExpired(std::uint32_t tick) {
 void layout::MapEffectTable::ExpireSome(std::uint32_t tick) {
     for (int n = 0; n < block_count_16; ++n) {
         const int cursor = static_cast<int>(expire_cursor) + 1;
-        expire_cursor = static_cast<std::uint32_t>(cursor);
+        expire_cursor = cursor;
         if (cursor >= blocks_x * blocks_y + 1) {
             expire_cursor = 1;
         }
-        std::uint32_t slot = cell_heads[expire_cursor];
+        int slot = cell_heads[expire_cursor];
         while (slot != 0) {
             MapEffect& record = records[slot];
             if (record.IsExpired(tick)) {
-                const std::uint32_t next = record.next;
+                const int next = record.next;
                 this->Unlink(slot);
                 record.Reset();
                 slot = next;

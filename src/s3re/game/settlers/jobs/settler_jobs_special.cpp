@@ -111,7 +111,8 @@ void ReturnAlongRoute(SettlerContext& ctx, const Trade& trade, Job job, bool shi
 // Two tiles from a harbour's or shipyard's work point, away from the water.
 TilePosition TwoOffTheWater(const Building& b) {
     const std::uint32_t away = (std::uint32_t{b.dock_direction} + 3) % 6;
-    return {NeighbourX(NeighbourX(b.work_x, away), away), NeighbourY(NeighbourY(b.work_y, away), away)};
+    return {static_cast<int>(NeighbourX(NeighbourX(b.work_x, away), away)),
+            static_cast<int>(NeighbourY(NeighbourY(b.work_y, away), away))};
 }
 
 // 0x4f6e6a: the trip ends here (no usable route or building).

@@ -290,8 +290,9 @@ JobResult MillerGrind(SettlerContext& ctx) {
     // While the sails turn, a bit of the mill is set that only construction sites need; nothing reads it here.
     const std::uint32_t start = static_cast<std::uint32_t>(g_millRunningTicks[Value(building.race)]);
     const std::uint32_t duration = static_cast<std::uint32_t>(g_millRunningTicks[Value(building.race) + 4]);
-    world->AddTimer(TimerType::BuildingRequests, start, {number, kMillRunning, 0xff});
-    world->AddTimer(TimerType::BuildingRequests, start + duration - 1, {number, 0, ~kMillRunning});
+    world->AddTimer(TimerType::BuildingRequests, start, {static_cast<int>(number), kMillRunning, 0xff});
+    world->AddTimer(TimerType::BuildingRequests, start + duration - 1,
+                    {static_cast<int>(number), 0, static_cast<int>(~kMillRunning)});
     return JobResult::Next;
 }
 

@@ -24,18 +24,18 @@ namespace {
 using layout::Notification;
 using layout::NotificationTimer;
 
-constexpr std::uint32_t kListEntries = 100;
-constexpr std::uint32_t kTimersPerType = 10;
+constexpr int kListEntries = 100;
+constexpr int kTimersPerType = 10;
 
 }  // namespace
 
 // 0x4fec10: Tells the local player about an event at a place (e.g. an attack, a mine running out), unless the
 // notification level hides it or the same message came from nearby a short while ago.
-void CGameData::NotifyLocalPlayer(std::uint32_t player, Notice notice, std::uint32_t x, std::uint32_t y) {
-    if (static_cast<int>(player) != local_player) {
+void CGameData::NotifyLocalPlayer(int player, Notice notice, int x, int y) {
+    if (player != local_player) {
         return;
     }
-    const std::uint32_t type = Value(notice);
+    const int type = Value(notice);
     const NotificationKind& kind = g_notificationKinds[type];
     const auto setting = static_cast<int>(g_config.NotificationLevel());
     if (kind.level < 9 - setting) {
@@ -44,9 +44,8 @@ void CGameData::NotifyLocalPlayer(std::uint32_t player, Notice notice, std::uint
     NotificationTimer* const timers = notification_timers[type];
     if (kind.radius != 0) {
         bool recent = false;
-        for (std::uint32_t k = 0; k < kTimersPerType && timers[k].countdown != 0; ++k) {
-            if (TileDistance(x, y, static_cast<std::uint32_t>(timers[k].x), static_cast<std::uint32_t>(timers[k].y)) <
-                kind.radius) {
+        for (int k = 0; k < kTimersPerType && timers[k].countdown != 0; ++k) {
+            if (TileDistance(x, y, timers[k].x, timers[k].y) < kind.radius) {
                 recent = true;
             }
         }
@@ -55,14 +54,14 @@ void CGameData::NotifyLocalPlayer(std::uint32_t player, Notice notice, std::uint
         }
     }
     // The original indexes with list - 1 in 32 bits (list 0 lies before the array).
-    Notification* const list = &notifications[0][0] + (kind.list - 1) * static_cast<int>(kListEntries);
-    for (std::uint32_t k = 0; k < kListEntries; ++k) {
+    Notification* const list = &notifications[0][0] + (kind.list - 1) * kListEntries;
+    for (int k = 0; k < kListEntries; ++k) {
         if (list[k].type != 0) {
             continue;
         }
-        list[k].type = static_cast<int>(type);
-        list[k].x = static_cast<int>(x);
-        list[k].y = static_cast<int>(y);
+        list[k].type = type;
+        list[k].x = x;
+        list[k].y = y;
         switch (notice) {
         case Notice::kUnderAttack:
         case Notice{20}: PushUiFeedback(0x50); break;
@@ -78,11 +77,11 @@ void CGameData::NotifyLocalPlayer(std::uint32_t player, Notice notice, std::uint
     if (kind.radius == 0) {
         return;
     }
-    for (std::uint32_t k = 0; k < kTimersPerType; ++k) {
+    for (int k = 0; k < kTimersPerType; ++k) {
         if (timers[k].countdown == 0) {
             timers[k].countdown = kind.repeat;
-            timers[k].x = static_cast<int>(x);
-            timers[k].y = static_cast<int>(y);
+            timers[k].x = x;
+            timers[k].y = y;
             break;
         }
     }
@@ -96,7 +95,7 @@ S3RE_METHOD(0x004fec10, CGameData::NotifyLocalPlayer);
 
 namespace {
 
-constexpr std::uint32_t kJumpMemorySeconds = 20;
+constexpr int kJumpMemorySeconds = 20;
 constexpr std::uint32_t kTickMilliseconds = 64;
 constexpr int kMarkerOffsetX = 3;  // the tile whose fog the marker gets, relative to the entry
 constexpr int kMarkerOffsetY = 6;
@@ -105,10 +104,10 @@ constexpr int kMarkerOffsetY = 6;
 
 // 0x4fee90: Shows the oldest message of a notification list: the camera jumps to its place (remembering where it was,
 // for jumping back), a marker appears there, and the message leaves the list.
-void CGameData::GoToNotification(std::uint32_t list) {
+void CGameData::GoToNotification(int list) {
     Notification* const entries = &notifications[0][0] + (list - 1) * kListEntries;
-    notification_icon = g_notificationKinds[static_cast<std::uint32_t>(entries[0].type)].icon;
-    const std::uint32_t seconds = (g_gameTick - jump_tick) * kTickMilliseconds / 1000u;
+    notification_icon = g_notificationKinds[entries[0].type].icon;
+    const int seconds = (g_gameTick - jump_tick) * kTickMilliseconds / 1000;
     if (jump_return_x == 0 || seconds > kJumpMemorySeconds) {
         jump_return_x = static_cast<int>(ScreenCenterTileX());
         jump_return_y = static_cast<int>(ScreenCenterTileY());
@@ -121,7 +120,7 @@ void CGameData::GoToNotification(std::uint32_t list) {
     marker.tile_x += kMarkerOffsetX;
     marker.tile_y += kMarkerOffsetY;
     map_effects.SpawnNoticeMarker(g_gameTick, marker);
-    for (std::uint32_t k = 0; k + 1 < kListEntries && entries[k].type != 0; ++k) {
+    for (int k = 0; k + 1 < kListEntries && entries[k].type != 0; ++k) {
         entries[k] = entries[k + 1];
     }
     entries[kListEntries - 1].type = 0;

@@ -43,7 +43,7 @@ constexpr int kRadius2[18] = {0x300, -0x300, 1,      -1,     0x301,  -0x301, 0x6
 
 // The tile `delta` tile indices from the tile at byte offset `centre` (may lie outside the map).
 Tile& TileNear(CGameData* world, std::uint32_t centre, int delta) {
-    return TileAtOffset(world, centre + static_cast<std::uint32_t>(delta * static_cast<int>(kTileBytes)));
+    return TileAtOffset(world, centre + static_cast<std::uint32_t>(delta * kTileBytes));
 }
 
 }  // namespace

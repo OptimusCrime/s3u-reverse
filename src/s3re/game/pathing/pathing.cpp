@@ -205,7 +205,7 @@ private:
     std::int32_t angle_base = 0;     // subtracted from Angle() by TrackAngle
 };
 
-constexpr auto kDirections = static_cast<int>(kDirectionCount);
+constexpr int kDirections = kDirectionCount;
 constexpr int kNoDirection = 1000;
 
 // The directions beside one.
@@ -620,7 +620,7 @@ std::uint32_t Pathfinder::ResolveBlocker(std::uint32_t direction) {
         }
     }
     // A queue: try the six directions from a random one.
-    int random = static_cast<int>(world->RandomBelow6());
+    int random = world->RandomBelow6();
     for (int i = 0; i < kDirections; ++i) {
         if (CanStep(x, y, random, true)) {
             return static_cast<std::uint32_t>(random) | kStepRandom;

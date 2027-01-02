@@ -21,21 +21,21 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kTypeLocalPlayer = 1;  // Dirk::CPlayer::type
-constexpr std::uint32_t kTypeComputer = 2;
-constexpr std::uint32_t kType3 = 3;                  // shown as "(name)"
-constexpr std::uint32_t kTextLocalPlayer = 0x900c1;  // the single player's name (a text id, raw-ok)
-constexpr std::uint32_t kTextComputer = 0x90053;     // a computer player's name (a text id, raw-ok)
-constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
+constexpr int kTypeLocalPlayer = 1;  // Dirk::CPlayer::type
+constexpr int kTypeComputer = 2;
+constexpr int kType3 = 3;                  // shown as "(name)"
+constexpr int kTextLocalPlayer = 0x900c1;  // the single player's name (a text id, raw-ok)
+constexpr int kTextComputer = 0x90053;     // a computer player's name (a text id, raw-ok)
+constexpr int kCurrentLanguage = -1;
 constexpr int kOutcomeUndecided = -1;
 
-const DirkPlayer* SetupOf(std::uint32_t player) { return g_gameSettings.PlayerSetup(player); }
+const DirkPlayer* SetupOf(int player) { return g_gameSettings.PlayerSetup(player); }
 
 // The lobby's name of setup `player`.
-std::string LobbyName(std::uint32_t player) { return SetupOf(player)->Name(); }
+std::string LobbyName(int player) { return SetupOf(player)->Name(); }
 
-void SetName(std::string* name, std::uint32_t player) {
-    const std::uint32_t type = SetupOf(player)->type;  // (the getter GetMemberDword5C)
+void SetName(std::string* name, int player) {
+    const int type = SetupOf(player)->type;  // (the getter GetMemberDword5C)
     if (type == kTypeLocalPlayer) {
         if ((g_gameSettings.IsMultiplayer() & 0xff) != 0) {
             *name = LobbyName(player);
@@ -57,7 +57,7 @@ S3RE_METHOD(0x004fd0d0, CGameData::InitPlayerInfo);
 // lobby or computer names), and counts the players taking part.
 void CGameData::InitPlayerInfo() {
     g_activePlayerCount = 0;
-    for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
+    for (int p = 0; p < layout::kPlayers; ++p) {
         PlayerInfo& info = g_playerInfo[p];
         info.unk00 = 0;
         info.rank = 0;
@@ -65,7 +65,7 @@ void CGameData::InitPlayerInfo() {
         SetName(&info.name, p);
         layout::Player& player = players[p];
         info.stats.team = player.team;
-        info.stats.player = static_cast<int>(p);
+        info.stats.player = p;
         for (int* counter = &info.stats.score; counter <= &info.stats.kills; ++counter) {
             *counter = 0;
         }

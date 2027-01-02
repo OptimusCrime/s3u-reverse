@@ -22,19 +22,19 @@ using layout::Trade;
 
 namespace {
 
-constexpr std::uint32_t kBuildingExtraLimit = layout::kMaxTrade + 1;  // 999: never used
-constexpr std::uint32_t kTimerLimit = layout::kMaxTimer + 1;          // 9999: never used
+constexpr int kBuildingExtraLimit = layout::kMaxTrade + 1;  // 999: never used
+constexpr int kTimerLimit = layout::kMaxTimer + 1;          // 9999: never used
 
-constexpr std::uint32_t kRingEntries = 1000;
-constexpr std::uint32_t kDedupedType = 6;
-constexpr std::uint32_t kDedupedPendingType = 4;
+constexpr int kRingEntries = 1000;
+constexpr int kDedupedType = 6;
+constexpr int kDedupedPendingType = 4;
 
-constexpr std::uint32_t kTileRingEntries = 10000;
+constexpr int kTileRingEntries = 10000;
 
-constexpr std::uint32_t kTimerLists = 42;
-constexpr std::uint32_t kTimersPerList = 10;
+constexpr int kTimerLists = 42;
+constexpr int kTimersPerList = 10;
 
-constexpr std::uint32_t kPileClaimCount = 0x80;
+constexpr int kPileClaimCount = 0x80;
 
 std::uint16_t PileClaimsCursor() { return g_pileClaimsCursor; }
 
@@ -42,8 +42,8 @@ std::uint16_t PileClaimsCursor() { return g_pileClaimsCursor; }
 
 // 0x4df0a0: Finds a free record in a table of extra data that some buildings need (probably for production or storage
 // details) and initialises it.
-std::uint32_t CGameData::AllocBuildingExtra(std::uint32_t value) {
-    std::uint32_t record = 1;
+int CGameData::AllocBuildingExtra(int value) {
+    int record = 1;
     while (trades[record].kind != 0xff) {
         if (record == kBuildingExtraLimit) {
             return 0;
@@ -71,8 +71,8 @@ std::uint32_t CGameData::AllocBuildingExtra(std::uint32_t value) {
 }
 
 // 0x4fefd0: Something happens in `steps` steps; nothing if all timers are in use. (Parameters left out are 0.)
-void CGameData::AddTimer(layout::TimerType type, std::uint32_t steps, std::initializer_list<std::uint32_t> params) {
-    std::uint32_t number = 1;
+void CGameData::AddTimer(layout::TimerType type, int steps, std::initializer_list<int> params) {
+    int number = 1;
     while (timers[number].type != TimerType::Free && number != kTimerLimit) {
         ++number;
     }
@@ -85,23 +85,21 @@ void CGameData::AddTimer(layout::TimerType type, std::uint32_t steps, std::initi
     Timer timer{};
     timer.type = type;
     timer.countdown = static_cast<std::uint16_t>(steps);
-    std::transform(params.begin(), params.end(), timer.params,
-                   [](std::uint32_t p) { return static_cast<std::uint16_t>(p); });
+    std::transform(params.begin(), params.end(), timer.params, [](int p) { return static_cast<std::uint16_t>(p); });
     timers[number] = timer;
 }
 
 // 0x4e8ad0: Adds an event to the world's event queue (e.g. 'settler changed', 'building finished'), from which other
 // parts of the game (probably the UI, sound and messages) learn what happened. Some duplicate events are skipped.
-void CGameData::QueueEvent(std::uint32_t type, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+void CGameData::QueueEvent(int type, int a, int b, int c) {
     if (type == kDedupedType) {
-        std::uint32_t read = pending_event_index.read;
-        const std::uint32_t write = pending_event_index.write;
+        int read = pending_event_index.read;
+        const int write = pending_event_index.write;
         if (read != write) {
             bool found = false;
             do {
                 const PendingEvent& entry = pending_events[read];
-                found =
-                    static_cast<std::uint32_t>(entry.type) == kDedupedType && static_cast<std::uint32_t>(entry.a) == a;
+                found = entry.type == kDedupedType && entry.a == a;
                 if (++read == kRingEntries) {
                     read = 0;
                 }
@@ -111,22 +109,22 @@ void CGameData::QueueEvent(std::uint32_t type, std::uint32_t a, std::uint32_t b,
             }
         }
     }
-    events[event_index.write].type = static_cast<int>(type);
-    events[event_index.write].a = static_cast<int>(a);
-    events[event_index.write].b = static_cast<int>(b);
-    events[event_index.write].c = static_cast<int>(c);
-    const std::uint32_t next = event_index.write + 1;
+    events[event_index.write].type = type;
+    events[event_index.write].a = a;
+    events[event_index.write].b = b;
+    events[event_index.write].c = c;
+    const int next = event_index.write + 1;
     event_index.write = next == kRingEntries ? 0 : next;
 }
 
 namespace {
 
 // Appends (x, y) to the tile ring and clears the tile's mark.
-void PushMarkedTile(CGameData* world, Tile& tile, std::uint32_t x, std::uint32_t y) {
+void PushMarkedTile(CGameData* world, Tile& tile, int x, int y) {
     world->tile_ring[world->tile_ring_index.write].x = static_cast<std::uint16_t>(x);
     world->tile_ring[world->tile_ring_index.write].y = static_cast<std::uint16_t>(y);
     tile.flags &= 0xef;
-    const std::uint32_t next = world->tile_ring_index.write + 1;
+    const int next = world->tile_ring_index.write + 1;
     world->tile_ring_index.write = next == kTileRingEntries ? 0 : next;
 }
 
@@ -134,7 +132,7 @@ void PushMarkedTile(CGameData* world, Tile& tile, std::uint32_t x, std::uint32_t
 
 // 0x4e6c40: One step of a flood fill over a player's marked tiles: queues a neighbour if it is marked and belongs to
 // that player, and unmarks it so it is visited only once.
-void CGameData::QueueMarkedTile(std::uint32_t x, std::uint32_t y, std::uint32_t player) {
+void CGameData::QueueMarkedTile(int x, int y, int player) {
     Tile& tile = TileAt(this, x, y);
     const std::uint8_t flags = tile.flags;
     if ((flags & 0x10) == 0 || (flags & 0x01) != 0 || tile.owner != player) {
@@ -145,7 +143,7 @@ void CGameData::QueueMarkedTile(std::uint32_t x, std::uint32_t y, std::uint32_t 
 
 // 0x51ce50: Like QueueMarkedTile, for marked tiles of three particular terrain types (probably water or other non-land
 // terrain).
-void CGameData::QueueMarkedWaterTile(std::uint32_t x, std::uint32_t y) {
+void CGameData::QueueMarkedWaterTile(int x, int y) {
     Tile& tile = TileAt(this, x, y);
     const std::uint8_t flags = tile.flags;
     const std::uint8_t terrain = tile.terrain;
@@ -156,7 +154,7 @@ void CGameData::QueueMarkedWaterTile(std::uint32_t x, std::uint32_t y) {
 }
 
 // 0x51d3d0: Like QueueMarkedTile, without the owner check.
-void CGameData::QueueMarkedTileNoOwner(std::uint32_t x, std::uint32_t y) {
+void CGameData::QueueMarkedTileNoOwner(int x, int y) {
     Tile& tile = TileAt(this, x, y);
     const std::uint8_t flags = tile.flags;
     if ((flags & 0x10) == 0 || (flags & 0x01) != 0) {
@@ -169,17 +167,17 @@ void CGameData::QueueMarkedTileNoOwner(std::uint32_t x, std::uint32_t y) {
 // probably drives delayed actions.
 void CGameData::CountDownTimers() {
     for (auto& timers : notification_timers) {
-        for (std::uint32_t i = 0; i < kTimersPerList; ++i) {
+        for (int i = 0; i < kTimersPerList; ++i) {
             std::int32_t& timer = timers[i].countdown;
             if (timer == 0) {
                 break;
             }
-            timer = static_cast<int>(static_cast<std::uint32_t>(timer) - 1);  // 32-bit wrap
+            --timer;
             if (timer != 0) {
                 continue;
             }
             // Remove entry i: move the later ones up, clear the last one's countdown, and look at slot i again.
-            for (std::uint32_t k = i; k < kTimersPerList - 1; ++k) {
+            for (int k = i; k < kTimersPerList - 1; ++k) {
                 timers[k].countdown = timers[k + 1].countdown;
                 timers[k].x = timers[k + 1].x;
                 timers[k].y = timers[k + 1].y;
@@ -192,7 +190,7 @@ void CGameData::CountDownTimers() {
 
 // 0x510770: Notes that a settler has claimed a goods pile (it expires after 128 steps), so other settlers
 // (UpdateSettlers job 0x152, CountOtherPileClaims) know how many units of the pile are already spoken for.
-void CGameData::AddPileClaim(std::uint32_t settler, std::uint32_t pile) {
+void CGameData::AddPileClaim(int settler, int pile) {
     const auto settler16 = static_cast<std::uint16_t>(settler);
     const auto pile16 = static_cast<std::uint16_t>(pile);
     for (layout::PileClaim& claim : pile_claims) {
@@ -201,7 +199,7 @@ void CGameData::AddPileClaim(std::uint32_t settler, std::uint32_t pile) {
         }
     }
     const std::uint16_t cursor = PileClaimsCursor();
-    std::uint32_t slot = cursor == 0 ? kPileClaimCount - 1 : cursor - 1u;
+    int slot = cursor == 0 ? kPileClaimCount - 1 : cursor - 1;
     while (pile_claims[slot].pile != 0 || pile_claims[slot].settler != 0) {
         slot = slot == 0 ? kPileClaimCount - 1 : slot - 1;
     }
@@ -212,7 +210,7 @@ void CGameData::AddPileClaim(std::uint32_t settler, std::uint32_t pile) {
 namespace {
 
 // Appends (x, y) to the tile ring (without touching the tile flags).
-void PushTile(CGameData* world, std::uint32_t x, std::uint32_t y) {
+void PushTile(CGameData* world, int x, int y) {
     std::uint32_t& index = world->tile_ring_index.write;
     world->tile_ring[index].x = static_cast<std::uint16_t>(x);
     world->tile_ring[index].y = static_cast<std::uint16_t>(y);
@@ -223,8 +221,7 @@ void PushTile(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 // 0x51c560: One step of a flood fill: if a tile still has the old region number, give it the new one and remember it so
 // its neighbours get checked next.
-void CGameData::ReplaceWideRegionAndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t expected,
-                                          std::uint32_t value) {
+void CGameData::ReplaceWideRegionAndQueue(int x, int y, int expected, int value) {
     std::uint16_t& field = TileAt(this, x, y).wide_region;
     if (field == expected) {
         field = static_cast<std::uint16_t>(value);
@@ -233,8 +230,7 @@ void CGameData::ReplaceWideRegionAndQueue(std::uint32_t x, std::uint32_t y, std:
 }
 
 // 0x51c820: Like ReplaceWideRegionAndQueue, for the other kind of region number stored in each tile.
-void CGameData::ReplaceWalkRegionAndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t expected,
-                                          std::uint32_t value) {
+void CGameData::ReplaceWalkRegionAndQueue(int x, int y, int expected, int value) {
     std::uint8_t& field = TileAt(this, x, y).walk_region;
     if (field == expected) {
         field = static_cast<std::uint8_t>(value);
@@ -245,16 +241,15 @@ void CGameData::ReplaceWalkRegionAndQueue(std::uint32_t x, std::uint32_t y, std:
 // 0x4e8ba0: Adds an entry to the world's second, smaller event queue (the one QueueEvent checks for duplicates;
 // probably events still to be handled, e.g. for areas); an entry of type 4 for the same thing that is already queued is
 // not added again.
-void CGameData::QueuePendingEvent(std::uint32_t type, std::uint32_t a, std::uint32_t b) {
+void CGameData::QueuePendingEvent(int type, int a, int b) {
     if (type == kDedupedPendingType) {
-        std::uint32_t read = pending_event_index.read;
-        const std::uint32_t write = pending_event_index.write;
+        int read = pending_event_index.read;
+        const int write = pending_event_index.write;
         if (read != write) {
             bool found = false;
             do {
                 const PendingEvent& entry = pending_events[read];
-                found = static_cast<std::uint32_t>(entry.type) == kDedupedPendingType &&
-                        static_cast<std::uint32_t>(entry.a) == a;
+                found = entry.type == kDedupedPendingType && entry.a == a;
                 if (++read == kRingEntries) {
                     read = 0;
                 }
@@ -264,10 +259,10 @@ void CGameData::QueuePendingEvent(std::uint32_t type, std::uint32_t a, std::uint
             }
         }
     }
-    pending_events[pending_event_index.write].type = static_cast<int>(type);
-    pending_events[pending_event_index.write].a = static_cast<int>(a);
-    pending_events[pending_event_index.write].b = static_cast<int>(b);
-    const std::uint32_t next = pending_event_index.write + 1;
+    pending_events[pending_event_index.write].type = type;
+    pending_events[pending_event_index.write].a = a;
+    pending_events[pending_event_index.write].b = b;
+    const int next = pending_event_index.write + 1;
     pending_event_index.write = next;
     if (next == kRingEntries) {
         pending_event_index.write = 0;

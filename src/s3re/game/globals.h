@@ -50,8 +50,8 @@ struct AiPlayerSetup;
 struct AiToolAndWorker;
 // One of a computer player's hunters (g_aiHunterVectors).
 struct HunterEntry {
-    std::uint32_t hunter;  // +0 the settler sent hunting
-    std::uint32_t target;  // +4 the settler it hunts, 0 = none
+    int hunter;  // +0 the settler sent hunting
+    int target;  // +4 the settler it hunts, 0 = none
 };
 struct ComputerPlayer;
 }  // namespace ai

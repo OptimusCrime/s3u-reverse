@@ -18,21 +18,17 @@ namespace s3re::game {
 
 // 0x4ff320: The number of steps between two tiles on the six-neighbour grid. Used whenever the game needs 'how far away
 // is this', e.g. to pick the nearest settler or to check a work radius.
-std::uint32_t TileDistance(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
-    if (x0 < x1) {
-        const std::uint32_t dx = x1 - x0;
-        if (y0 < y1) {
-            const std::uint32_t dy = y1 - y0;
-            return dy > dx ? dy : dx;
-        }
-        return dx + (y0 - y1);
+int TileDistance(int x0, int y0, int x1, int y1) {
+    // Compared without the sign, as the original does: a place below zero lies behind the map's far edge, and its
+    // distance can come out negative.
+    const bool right = static_cast<std::uint32_t>(x0) < static_cast<std::uint32_t>(x1);
+    const bool down = static_cast<std::uint32_t>(y0) < static_cast<std::uint32_t>(y1);
+    const int dx = right ? x1 - x0 : x0 - x1;
+    const int dy = down ? y1 - y0 : y0 - y1;
+    if (right != down) {
+        return dx + dy;
     }
-    const std::uint32_t dx = x0 - x1;
-    if (y0 < y1) {
-        return dx + (y1 - y0);
-    }
-    const std::uint32_t dy = y0 - y1;
-    return dy > dx ? dy : dx;
+    return static_cast<std::uint32_t>(dy) > static_cast<std::uint32_t>(dx) ? dy : dx;
 }
 
 S3RE_FUNCTION(0x004ff320, TileDistance);

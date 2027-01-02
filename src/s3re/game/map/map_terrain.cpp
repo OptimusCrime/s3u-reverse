@@ -34,8 +34,8 @@ constexpr std::uint32_t kPercent = 100;
 constexpr std::uint32_t kRandomLowBitsShift = 16;
 
 // Tiles are carried as 32-bit byte offsets from the world (TileOffset) and stepped to their neighbours.
-constexpr int kRow = static_cast<int>(kTileRowBytes);  // x + 1
-constexpr int kColumn = static_cast<int>(kTileBytes);  // y + 1
+constexpr int kRow = kTileRowBytes;  // x + 1
+constexpr int kColumn = kTileBytes;  // y + 1
 
 std::uint32_t Terrain(CGameData* world, std::uint32_t tile) { return TileAtOffset(world, tile).terrain; }
 

@@ -19,7 +19,7 @@ namespace {
 
 constexpr int kEffectMargin = 200;  // its second argument (pixels around the map)
 constexpr int kStartCursorMode = 6;
-constexpr std::uint32_t kStartLandscapeStep = 13;
+constexpr int kStartLandscapeStep = 13;
 constexpr int kObjectivesMenu = 11;  // ui_selection_mode with new game objectives
 
 }  // namespace

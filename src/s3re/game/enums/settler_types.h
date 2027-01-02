@@ -63,7 +63,7 @@ enum class SettlerType : std::uint8_t {
     MeadMaker = 46,       // building 52
     Alchemist = 47,       // building 53
 };
-constexpr std::uint32_t kSettlerTypeCount = 48;
+constexpr int kSettlerTypeCount = 48;
 
 // ---------------------------------------------------------------- SettlerClass
 // The class of a settler type (int32 table g_settlerTypeClass, S3.EXE

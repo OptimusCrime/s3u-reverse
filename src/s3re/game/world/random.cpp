@@ -51,7 +51,7 @@ S3RE_METHOD(0x004feb70, CGameData::Random);
 
 // 0x503880: A random number from 0 to 5, i.e. a random direction on the six-sided tile grid (the low byte of Random() % 6).
 // Used when settlers pick a direction to face or wander, and by the landscape update.
-std::uint32_t CGameData::RandomBelow6() { return (this->Random() & 0xffu) % 6u; }
+int CGameData::RandomBelow6() { return (this->Random() & 0xff) % 6; }
 
 S3RE_METHOD(0x00503880, CGameData::RandomBelow6);
 
@@ -94,7 +94,7 @@ void CGameData_SeedRandom(CGameData* world, std::uint32_t seed) {
     if (forced >= 0) {
         S3RE_LOG("CGameData::SeedRandom(world=%p, seed=%u) called from %p; forced to %d", static_cast<void*>(world),
                  seed & 0xFFFF, S3RE_RETURN_ADDRESS(), forced);
-        seed = static_cast<std::uint32_t>(forced);
+        seed = forced;
     } else {
         S3RE_LOG("CGameData::SeedRandom(world=%p, seed=%u) called from %p", static_cast<void*>(world), seed & 0xFFFF,
                  S3RE_RETURN_ADDRESS());

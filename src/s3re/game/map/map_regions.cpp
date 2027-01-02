@@ -34,8 +34,8 @@ constexpr std::uint8_t kLastWaterTerrain = 7;
 constexpr std::uint8_t kFirstWaterObject = 13;
 constexpr std::uint8_t kLastWaterObject = 16;
 
-constexpr int kRow = static_cast<int>(kTileRowBytes);  // x + 1
-constexpr int kColumn = static_cast<int>(kTileBytes);  // y + 1
+constexpr int kRow = kTileRowBytes;  // x + 1
+constexpr int kColumn = kTileBytes;  // y + 1
 
 std::uint32_t MapSize(CGameData* world) { return world->map_size; }
 

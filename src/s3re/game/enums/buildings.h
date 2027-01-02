@@ -72,7 +72,7 @@ enum class BuildingType : std::uint8_t {
     AmazonLargeTemple = 55,
     AmazonSulfurMine = 56,
 };
-constexpr std::uint32_t kBuildingTypeCount = 57;  // the layout table has 0x39 entries per race
+constexpr int kBuildingTypeCount = 57;  // the layout table has 0x39 entries per race
 
 // What a workshop or the shipyard is making (BuildingWorkshopBytes::state, 0: nothing): the kind, and the owner's race in the
 // low nibble.

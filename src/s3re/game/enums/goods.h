@@ -53,6 +53,6 @@ enum class Good : std::uint8_t {
     Honey = 35,
     Empty = 255,  // 0xff: a building's pile that holds no goods type yet
 };
-constexpr std::uint32_t kGoodCount = 36;
+constexpr int kGoodCount = 36;
 
 }  // namespace s3re::game

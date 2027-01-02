@@ -19,7 +19,7 @@ using layout::MapEffect;
 namespace {
 
 constexpr std::int16_t kForever = -1;  // duration of an effect that doesn't expire
-constexpr std::uint32_t kNoGraphic = 0xffffffffu;
+constexpr int kNoGraphic = -1;
 constexpr int kVisibleMargin = 30;  // pixels around the view an effect may stick out
 
 }  // namespace
@@ -42,8 +42,8 @@ void layout::MapEffectTable::Init() {
 // 0x5441c0: Which tile a moving map effect (probably a flying stone or a spell) is over at a given tick, e.g. to check
 // whether it is in view or under fog.
 layout::Point layout::MapEffect::TileAt(std::uint32_t tick) {
-    const std::uint32_t done = tick - start_tick;
-    const std::uint32_t left = static_cast<std::uint32_t>(duration) - done;
+    const int done = tick - start_tick;
+    const int left = duration - done;
     return {static_cast<int>(done * end_tile_x + start_tile_x * left) / duration,
             static_cast<int>(done * end_tile_y + start_tile_y * left) / duration};
 }
@@ -69,9 +69,9 @@ S3RE_METHOD(0x00544030, layout::MapEffect::IsVisibleIn);
 
 // 0x544100: What the drawing needs of an effect at `tick`: its position in pixels, its tile, the frame and the light (the
 // record's own if non-zero, else the one of its tile). A duration of -1 is set to 0 on the way: the record changes.
-DrawExtraSprite layout::MapEffect::DrawRecordAt(int tick, std::uint32_t light) {
+DrawExtraSprite layout::MapEffect::DrawRecordAt(int tick, int light) {
     const Point pixel = PositionAt(tick);
-    const Point tile = TileAt(static_cast<std::uint32_t>(tick));
+    const Point tile = TileAt(tick);
     int frame = 0;
     if (graphic != kNoGraphic) {
         const int elapsed = tick - static_cast<int>(start_tick);
@@ -87,7 +87,7 @@ DrawExtraSprite layout::MapEffect::DrawRecordAt(int tick, std::uint32_t light) {
             .animation = graphic,
             .frame = frame,
             .colour = colour,
-            .param = static_cast<int>(brightness != 0 ? brightness : light),
+            .param = brightness != 0 ? brightness : light,
             .sound = sound};
 }
 
@@ -95,8 +95,8 @@ S3RE_METHOD(0x00544100, layout::MapEffect::DrawRecordAt);
 
 namespace {
 
-constexpr std::uint32_t kOffMapLight = 0xff;
-constexpr std::uint32_t kLightPerFogLevel = 36;
+constexpr int kOffMapLight = 0xff;
+constexpr int kLightPerFogLevel = 36;
 constexpr std::uint8_t kFogLevelMask = 0x07;
 
 }  // namespace
@@ -120,12 +120,12 @@ int layout::MapEffectTable::CollectVisible(const CGameData* world, int tick, int
             if (cell < 0 || cell >= blocks_y * blocks_x + 1) {
                 continue;
             }
-            for (std::uint32_t slot = cell_heads[cell]; slot != 0;) {
+            for (int slot = cell_heads[cell]; slot != 0;) {
                 MapEffect& effect = records[slot];
                 if (effect.IsVisibleIn(tick, left, top, right, bottom) && count < max) {
-                    const auto [tileX, tileY] = effect.TileAt(static_cast<std::uint32_t>(tick));
+                    const auto [tileX, tileY] = effect.TileAt(tick);
                     const int size = world->map_size;
-                    std::uint32_t light = kOffMapLight;
+                    int light = kOffMapLight;
                     if (tileX >= 0 && tileX < size && tileY >= 0 && tileY < size) {
                         light = (world->tiles[tileX][tileY].draw_flags & kFogLevelMask) * kLightPerFogLevel;
                     }

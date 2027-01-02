@@ -10,22 +10,18 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kNoPlayer = 0xff;
+constexpr int kNoPlayer = 0xff;
 
 // Player::goods[index] of `player` (not range-checked).
-std::uint16_t* Counter(CGameData* world, std::uint32_t player, std::uint32_t index) {
-    return &world->players[player].goods[index];
-}
+std::uint16_t* Counter(CGameData* world, int player, int index) { return &world->players[player].goods[index]; }
 
-bool CountersFrozen(CGameData* world, std::uint32_t player) {
-    return player == kNoPlayer || world->counters_disabled != 0;
-}
+bool CountersFrozen(CGameData* world, int player) { return player == kNoPlayer || world->counters_disabled != 0; }
 
 }  // namespace
 
 // 0x4ffb00: Adds to one of a player's per-goods counters (how much of each kind of goods the player has). Used when goods are
 // produced or picked up. Nothing happens for player 0xff ("nobody").
-void CGameData::AddPlayerCounter(std::uint32_t player, std::uint32_t index, std::uint32_t amount) {
+void CGameData::AddPlayerCounter(int player, int index, int amount) {
     if (CountersFrozen(this, player)) {
         return;
     }
@@ -34,7 +30,7 @@ void CGameData::AddPlayerCounter(std::uint32_t player, std::uint32_t index, std:
 }
 
 // 0x4ffb40: Takes away from one of a player's per-goods counters, never going below zero. Used when goods are used up.
-void CGameData::SubtractPlayerCounter(std::uint32_t player, std::uint32_t index, std::uint32_t amount) {
+void CGameData::SubtractPlayerCounter(int player, int index, int amount) {
     if (CountersFrozen(this, player)) {
         return;
     }

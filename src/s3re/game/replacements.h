@@ -15,6 +15,6 @@ std::uint32_t NeighbourX(std::uint32_t x, std::uint32_t direction);
 std::uint32_t NeighbourY(std::uint32_t y, std::uint32_t direction);
 
 // world_search.cpp
-std::uint32_t TileDistance(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1);
+int TileDistance(int x0, int y0, int x1, int y1);
 
 }  // namespace s3re::game

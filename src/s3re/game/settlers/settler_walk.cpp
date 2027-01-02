@@ -685,7 +685,7 @@ bool SoldierShoot(Walk& w) {
     }
     const std::uint32_t shotTicks =
         world->map_effects.SpawnShot(g_gameTick, me.race, EffectPlaceOf(world, s.x, s.y), EffectPlaceOf(world, tx, ty));
-    world->AddTimer(hit, shotTicks, {target, damage});
+    world->AddTimer(hit, shotTicks, {static_cast<int>(target), static_cast<int>(damage)});
     return true;
 }
 

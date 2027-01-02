@@ -37,7 +37,7 @@
 #include <string>
 
 namespace s3re::game {
-std::uint32_t GoodAllowedForRace(std::uint32_t race, std::uint32_t good);
+int GoodAllowedForRace(std::uint32_t race, int good);
 }  // namespace s3re::game
 
 namespace s3re::game::events {

@@ -46,7 +46,7 @@ constexpr std::uint8_t kFootprintTraffic = 8;
 }  // namespace
 
 // 0x503980: Lets the foot traffic on a tile fade, so that paths nobody walks any more grow back into grass.
-void CGameData::DecayTraffic(std::uint32_t x, std::uint32_t y) {
+void CGameData::DecayTraffic(int x, int y) {
     Tile& tile = TileAtOffset(this, TileOffset(x, y));
     const std::uint8_t traffic = tile.traffic;
     if (traffic == 0) {
@@ -89,28 +89,28 @@ constexpr std::uint8_t kNobody = 0xff;  // Settler::owner of a free record, Area
 // The timed events (Timer::type).
 
 // QueuePendingEvent type 8: a tile (or a spell's area) changed and must be redrawn (probably).
-constexpr std::uint32_t kPendingTileChanged = 8;
+constexpr int kPendingTileChanged = 8;
 
 // NotifyLocalPlayer message types.
 
 // UpdateEnvironment's cycles.
-constexpr std::uint32_t kPileStride = 64;    // every 64th pile per step
-constexpr std::uint32_t kFogClearSteps = 8;  // ClearSightSlice 0..7
-constexpr std::uint32_t kFogMarkSteps = 16;  // MarkBuildingSight / MarkSettlerSight 0..15 each
-constexpr std::uint32_t kFogBuildingStep = kFogClearSteps;
-constexpr std::uint32_t kFogSettlerStep = kFogBuildingStep + kFogMarkSteps;  // 24
-constexpr std::uint32_t kFogUpdateStep = kFogSettlerStep + kFogMarkSteps;    // 40
-constexpr std::uint32_t kFogCycle = kFogUpdateStep + 16;                     // 56 (0x38)
-constexpr std::uint32_t kMinimapCycle = 64;
-constexpr int kTilesPerLandscapeStep = 2000;        // map tiles / 2000 per step
-constexpr std::uint32_t kStatisticsInterval = 220;  // 0xdc ticks
+constexpr int kPileStride = 64;    // every 64th pile per step
+constexpr int kFogClearSteps = 8;  // ClearSightSlice 0..7
+constexpr int kFogMarkSteps = 16;  // MarkBuildingSight / MarkSettlerSight 0..15 each
+constexpr int kFogBuildingStep = kFogClearSteps;
+constexpr int kFogSettlerStep = kFogBuildingStep + kFogMarkSteps;  // 24
+constexpr int kFogUpdateStep = kFogSettlerStep + kFogMarkSteps;    // 40
+constexpr int kFogCycle = kFogUpdateStep + 16;                     // 56 (0x38)
+constexpr int kMinimapCycle = 64;
+constexpr int kTilesPerLandscapeStep = 2000;  // map tiles / 2000 per step
+constexpr int kStatisticsInterval = 220;      // 0xdc ticks
 std::uint32_t Tick() { return g_gameTick; }
 
 // Event type 5: a building hit (by a catapult stone, probably).
 void BuildingHit(CGameData* world, const Timer& e) {
-    const std::uint32_t number = e.params[0];
+    const int number = e.params[0];
     Building& b = world->buildings[number];
-    const std::uint32_t damage = e.params[1];
+    const int damage = e.params[1];
     if (b.hit_points >= damage) {
         b.hit_points = static_cast<std::uint16_t>(b.hit_points - damage);
     } else {
@@ -124,7 +124,7 @@ void BuildingHit(CGameData* world, const Timer& e) {
 void CatapultHit(CGameData* world, const Timer& e) {
     Settler& s = world->settlers[e.params[0]];
     if (s.art == S::Catapult) {
-        const std::uint32_t damage = e.params[1];
+        const int damage = e.params[1];
         if (s.health >= damage) {
             s.health = static_cast<std::uint8_t>(s.health - damage);
         } else {
@@ -134,13 +134,11 @@ void CatapultHit(CGameData* world, const Timer& e) {
             // tiles' settler words cleared.
             static constexpr int kTiles[7][2] = {{0, 0}, {1, 0}, {0, 1}, {1, 1}, {-1, 0}, {0, -1}, {-1, -1}};
             for (const auto& d : kTiles) {
-                const Tile& t =
-                    TileAt(world, s.x + static_cast<std::uint32_t>(d[0]), s.y + static_cast<std::uint32_t>(d[1]));
+                const Tile& t = TileAt(world, s.x + d[0], s.y + d[1]);
                 world->settlers[t.settler].owner = kNobody;
             }
             for (const auto& d : kTiles) {
-                TileAt(world, s.x + static_cast<std::uint32_t>(d[0]), s.y + static_cast<std::uint32_t>(d[1])).settler =
-                    0;
+                TileAt(world, s.x + d[0], s.y + d[1]).settler = 0;
             }
             world->map_effects.SpawnCatapultDestroyed(Tick(), EffectPlaceOf(world, s.x, s.y));
         }
@@ -150,10 +148,10 @@ void CatapultHit(CGameData* world, const Timer& e) {
 
 // Event type 7: a ship (a trade ship, or a ferry, which carries settlers) hit.
 void ShipHit(CGameData* world, const Timer& e) {
-    const std::uint32_t number = e.params[0];
+    const int number = e.params[0];
     Settler& s = world->settlers[number];
     if ((s.art == S::TradeShip || s.art == S::Ferry) && s.owner != kNobody) {
-        const std::uint32_t damage = e.params[1];
+        const int damage = e.params[1];
         if (s.health >= damage) {
             s.health = static_cast<std::uint8_t>(s.health - damage);
             world->NotifyLocalPlayer(s.owner, Notice::kShipHit, s.x, s.y);
@@ -165,19 +163,19 @@ void ShipHit(CGameData* world, const Timer& e) {
             }
             if (s.art == S::Ferry) {
                 // The passengers' chain (next links) goes down with the ship.
-                std::uint32_t current = s.next;
+                int current = s.next;
                 while (current != 0) {
                     Settler& p = world->settlers[current];
                     p.owner = kNobody;
                     p.prev = 0;
-                    const std::uint32_t next = p.next;
+                    const int next = p.next;
                     world->settlers[world->settlers[next].prev].next = 0;
                     current = next;
                 }
                 s.passengers = 0;
             }
             if (s.art == S::TradeShip) {
-                for (std::uint32_t place = 0; place < kShipCargoPlaces; ++place) {
+                for (int place = 0; place < kShipCargoPlaces; ++place) {
                     const ShipCargo cargo = ShipCargoAt(s, place);
                     if (cargo.amount != 0) {
                         world->SubtractPlayerCounter(s.owner, cargo.good, cargo.amount);
@@ -194,7 +192,7 @@ void ShipHit(CGameData* world, const Timer& e) {
 }
 
 void RunTimedEvents(CGameData* world) {
-    for (std::uint32_t i = 1; i <= world->timer_high_water; ++i) {
+    for (int i = 1; i <= world->timer_high_water; ++i) {
         Timer& e = world->timers[i];
         if (e.type == TimerType::Free) {
             continue;
@@ -234,34 +232,34 @@ void RunTimedEvents(CGameData* world) {
 // gold (Egyptians: 2 per gold and 8 per gem) on the piles of the player's
 // areas; above 256 every further 64 count half (four times); halved, and
 // with objectives enabled halved once more (* 50 / 100).
-constexpr std::uint32_t kStrengthBase = 0x600;  // 1536
+constexpr int kStrengthBase = 0x600;  // 1536
 constexpr std::uint32_t kStrengthDivisorOffset = 4;
-constexpr std::uint32_t kStrengthDampingSteps[] = {256, 320, 384, 448};  // 0x100, 0x140, 0x180, 0x1c0
-constexpr std::uint32_t kObjectivesStrengthPercent = 50;
+constexpr int kStrengthDampingSteps[] = {256, 320, 384, 448};  // 0x100, 0x140, 0x180, 0x1c0
+constexpr int kObjectivesStrengthPercent = 50;
 
 void UpdateSoldierStrength(CGameData* world) {
     // One per possible player byte (not range-checked).
-    std::uint32_t sums[256] = {};
-    std::uint32_t extra[256] = {};
-    const std::uint32_t areas = world->area_high_water;
-    for (std::uint32_t n = 1; n <= areas; ++n) {
+    int sums[256] = {};
+    int extra[256] = {};
+    const int areas = world->area_high_water;
+    for (int n = 1; n <= areas; ++n) {
         const Area& a = world->areas[n];
         const std::uint8_t player = a.player;
         if (player == kNobody) {
             continue;
         }
-        for (std::uint32_t pile = a.piles_by_goods[Value(Good::Gold)]; pile != 0; pile = world->piles[pile].next) {
+        for (int pile = a.piles_by_goods[Value(Good::Gold)]; pile != 0; pile = world->piles[pile].next) {
             sums[player] += world->piles[pile].amount;
         }
-        for (std::uint32_t pile = a.piles_by_goods[Value(Good::Gems)]; pile != 0; pile = world->piles[pile].next) {
+        for (int pile = a.piles_by_goods[Value(Good::Gems)]; pile != 0; pile = world->piles[pile].next) {
             extra[player] += world->piles[pile].amount;
         }
     }
-    for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
+    for (int p = 0; p < layout::kPlayers; ++p) {
         Player& player = world->players[p];
-        const std::uint32_t base = kStrengthBase / (g_activePlayerCount + kStrengthDivisorOffset);
-        std::uint32_t value = player.race == Race::Egyptian ? base + (sums[p] + extra[p] * 4) * 2 : base + sums[p] * 4;
-        for (const std::uint32_t limit : kStrengthDampingSteps) {
+        const int base = kStrengthBase / (g_activePlayerCount + kStrengthDivisorOffset);
+        int value = player.race == Race::Egyptian ? base + (sums[p] + extra[p] * 4) * 2 : base + sums[p] * 4;
+        for (const int limit : kStrengthDampingSteps) {
             if (value > limit) {
                 value = ((value - limit) >> 1) + limit;
             }
@@ -269,7 +267,7 @@ void UpdateSoldierStrength(CGameData* world) {
         if (world->objectives_enabled == 0) {
             player.soldier_strength = value >> 1;
         } else {
-            player.soldier_strength = ((value >> 1) * kObjectivesStrengthPercent) / 100u;
+            player.soldier_strength = ((value >> 1) * kObjectivesStrengthPercent) / 100;
         }
     }
 }
@@ -285,13 +283,12 @@ void UpdateLandscapeTile(CGameData* world) {
 
     // A field (terrain 0x16) without crops (0x55..0x6f) around turns back into grass.
     if (TileAt(world, x(), y()).terrain == kTerrainField && world->IsOnMap(x(), y())) {
-        const std::uint32_t cx = x();
-        const std::uint32_t cy = y();
+        const int cx = x();
+        const int cy = y();
         static constexpr int kAround[7][2] = {{0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, 1}};
         bool clear = true;
         for (const auto& d : kAround) {
-            if (IsCrop(TileAt(world, cx + static_cast<std::uint32_t>(d[0]), cy + static_cast<std::uint32_t>(d[1]))
-                           .object)) {
+            if (IsCrop(TileAt(world, cx + d[0], cy + d[1]).object)) {
                 clear = false;
                 break;
             }
@@ -316,7 +313,7 @@ void UpdateLandscapeTile(CGameData* world) {
     // bit wraps into 0x44..0x53.
     if (object() >= g_ruleNumbers.get().object_age_start && object() <= kObjectLastGrowingTree) {
         std::uint8_t& o = object();
-        const std::uint32_t r = world->Random();
+        const int r = world->Random();
         o = static_cast<std::uint8_t>((r & 1) + ((o + 0x4a) << 1));
     }
     if (object() >= kObjectFirstYoungTree && object() <= kObjectLastYoungTree) {
@@ -324,7 +321,7 @@ void UpdateLandscapeTile(CGameData* world) {
     }
     // A sapling becomes a young tree of a random stage (0xe0..0xe4, 0xe6).
     if (object() == kObjectSapling) {
-        std::uint32_t stage = (world->Random() & 0xffff) % 6;
+        int stage = (world->Random() & 0xffff) % 6;
         if (stage == 5) {
             stage = 6;
         }
@@ -334,8 +331,8 @@ void UpdateLandscapeTile(CGameData* world) {
         // Trees (0x44..0x52) among the first 201 ring offsets; one within
         // the first 19 is needed to go on.
         bool treeNear = false;
-        std::uint32_t trees = 0;
-        for (std::uint32_t i = 0; i <= 200; ++i) {
+        int trees = 0;
+        for (int i = 0; i <= 200; ++i) {
             const auto [tx, ty] = TileAround(world, x(), y(), i);
             if (world->IsOnMap(tx, ty)) {
                 const std::uint8_t o = TileAt(world, tx, ty).object;
@@ -356,8 +353,8 @@ void UpdateLandscapeTile(CGameData* world) {
                 world->UnblockTile(x(), y());
             }
         } else if (object() < kObjectHiveFull) {
-            const std::uint32_t chance = trees < 10 ? trees * 10 : 100;
-            const std::uint32_t roll = (world->Random() & 0xffff) % 0x63;
+            const int chance = trees < 10 ? trees * 10 : 100;
+            const int roll = (world->Random() & 0xffff) % 0x63;
             if (chance >= roll) {
                 ++object();
             }
@@ -384,12 +381,12 @@ void UpdateLandscapeTile(CGameData* world) {
             world->TransformTerrainAround(0x20, x(), y());
         }
         // Fire spreads to trees (0x44..0x53) at ring offsets 19..60.
-        for (std::uint32_t i = 19; i < 19 + 0x2a; ++i) {
+        for (int i = 19; i < 19 + 0x2a; ++i) {
             if ((world->Random() & 0xffff) <= 40000) {
                 continue;
             }
             const auto [tx, ty] = TileAround(world, x(), y(), i);
-            if (tx >= world->map_size || ty >= world->map_size) {
+            if (!world->IsOnMap(tx, ty)) {
                 continue;
             }
             Tile& t = TileAt(world, tx, ty);
@@ -405,10 +402,10 @@ void UpdateLandscapeTile(CGameData* world) {
     // the water.
     const std::uint8_t fish = TileAt(world, x(), y()).resources;
     if (fish <= kResourceMaxAmount && fish != 0) {
-        const std::uint32_t direction = world->RandomBelow6();
-        const std::uint32_t nx = NeighbourX(x(), direction);
-        const std::uint32_t ny = NeighbourY(y(), direction);
-        if (nx < world->map_size && ny < world->map_size) {
+        const int direction = world->RandomBelow6();
+        const int nx = NeighbourX(x(), direction);
+        const int ny = NeighbourY(y(), direction);
+        if (world->IsOnMap(nx, ny)) {
             Tile& to = TileAt(world, nx, ny);
             if ((to.terrain & kTerrainClassMask) == kTerrainClassWater && to.resources != kResourceMaxAmount) {
                 ++to.resources;
@@ -434,7 +431,7 @@ void CGameData::UpdateEnvironment() {
     }
     // Every 64th pile: goods lying on the ground whose area wants that good
     // carried away get a carrier.
-    for (std::uint32_t n = Tick() & (kPileStride - 1); n <= pile_high_water; n += kPileStride) {
+    for (int n = Tick() & (kPileStride - 1); n <= pile_high_water; n += kPileStride) {
         const Pile& pile = piles[n];
         if (pile.art != PileKind::Dropped) {
             continue;
@@ -447,27 +444,27 @@ void CGameData::UpdateEnvironment() {
     RunTimedEvents(this);
     UpdateSoldierStrength(this);
     // Reveal points run out.
-    std::uint32_t i = 0;
+    int i = 0;
     do {
         layout::RevealPoint& point = reveal_points[i];
         if (point.countdown > 0 && --point.countdown == 0) {
             point.active = 0;
         }
         ++i;
-    } while (i <= static_cast<std::uint32_t>(reveal_point_high_water));
+    } while (i <= reveal_point_high_water);
     const auto fastForwarding = [] { return g_fastForwarding != 0; };
     // Fog of war, 56 steps.
     bool resetFog = true;
     if (!fastForwarding()) {
-        const std::uint32_t step = fog_cycle;
+        const int step = fog_cycle;
         if (step < kFogClearSteps) {
             ClearSightSlice(step);
-        } else if (step - kFogBuildingStep < kFogMarkSteps) {
+        } else if (step < kFogBuildingStep + kFogMarkSteps) {
             MarkBuildingSight(step - kFogBuildingStep);
-            if (step - kFogBuildingStep == 0) {
+            if (step == kFogBuildingStep) {
                 MarkRevealPointsSight();
             }
-        } else if (step - kFogSettlerStep < kFogMarkSteps) {
+        } else if (step < kFogSettlerStep + kFogMarkSteps) {
             MarkSettlerSight(step - kFogSettlerStep);
         } else {
             UpdateFogSlice(step - kFogUpdateStep);
@@ -487,12 +484,12 @@ void CGameData::UpdateEnvironment() {
     // Landscape: size * size / 2000 tiles per step.
     auto tilesPerStep = [this] {
         const auto cells = static_cast<int>(map_size * map_size);
-        return static_cast<std::uint32_t>(cells / kTilesPerLandscapeStep);
+        return cells / kTilesPerLandscapeStep;
     };
     if (tilesPerStep() != 0) {
-        std::uint32_t done = 0;
+        int done = 0;
         do {
-            const std::uint32_t size = map_size;
+            const int size = map_size;
             landscape_x += landscape_step;
             if (landscape_x >= size) {
                 landscape_x -= size;

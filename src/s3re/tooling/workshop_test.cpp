@@ -316,7 +316,7 @@ void UpdateShip(game::CLogicThread* self, U player, const Ship& ship) {
         (age - kFirstHitDelay) % kHitInterval == 0) {
         S3RE_LOG("workshop-test: tick %u: a shot at ship %u (health %u, passengers %u)", game::g_gameTick.get(),
                  ship.settler, U{settler.health}, U{settler.passengers});
-        self->world->AddTimer(game::layout::TimerType::ShipHit, kHitTime, {ship.settler, kHitDamage});
+        self->world->AddTimer(game::layout::TimerType::ShipHit, kHitTime, {static_cast<int>(ship.settler), kHitDamage});
     }
 }
 

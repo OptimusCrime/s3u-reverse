@@ -36,16 +36,16 @@ using layout::Tile;
 
 constexpr std::uint32_t kEffectSettlerTicks = 9;
 constexpr std::uint32_t kEffectChangeTicks = 12;
-constexpr std::uint32_t kEffectSettlerGraphics = 0xd0031;  // raw-ok: graphics (group << 16 | index), not an offset
-constexpr std::uint32_t kEffectChangeGraphics = 0xd0030;   // raw-ok: graphics, not an offset
-constexpr std::uint32_t kConvertSound = 0x5f;              // ConvertGoods
-constexpr std::uint32_t kGodlySound = 0x62;                // GodlyGoods
-constexpr int kEffectDelays = 8;                           // rand() % 8 ticks
-constexpr int kScatter = 4;                                // GodlyGoods effects at x + rand() % 4 - 2
+constexpr int kEffectSettlerGraphics = 0xd0031;  // raw-ok: graphics (group << 16 | index), not an offset
+constexpr int kEffectChangeGraphics = 0xd0030;   // raw-ok: graphics, not an offset
+constexpr int kConvertSound = 0x5f;              // ConvertGoods
+constexpr int kGodlySound = 0x62;                // GodlyGoods
+constexpr int kEffectDelays = 8;                 // rand() % 8 ticks
+constexpr int kScatter = 4;                      // GodlyGoods effects at x + rand() % 4 - 2
 constexpr int kScatterShift = 2;
 
-constexpr std::uint32_t kUnitsPerPile = 9;  // a pile gives at most 9 units (k <= 8)
-constexpr std::uint32_t kGodlyDrops = 4;
+constexpr int kUnitsPerPile = 9;  // a pile gives at most 9 units (k <= 8)
+constexpr int kGodlyDrops = 4;
 constexpr int kGodlyKinds = 8;
 constexpr int kGodlyMaxAmount = 8;
 constexpr int kConvertAssertLine = 0x456;  // 1110
@@ -54,7 +54,7 @@ constexpr int kGodlyAssertLine = 0x411;    // 1041
 int CrtRand() { return static_cast<int>(msvc6::Rand()); }
 
 // The race's spell of a per-race group. An unknown race is an exception, as in the original.
-std::uint32_t SpellOfRace(int race, const std::uint32_t (&spells)[4], int assertLine) {
+int SpellOfRace(int race, const int (&spells)[4], int assertLine) {
     if (race < 0 || race > 3) {
         Win32_ThrowAssertmentFailed(texts::kGodlyEventsAssert.c_str(), texts::kGodlyEventsFile.c_str(), assertLine);
     }
@@ -63,9 +63,9 @@ std::uint32_t SpellOfRace(int race, const std::uint32_t (&spells)[4], int assert
 
 // The pile on a tile that a goods spell may take from: not a building's,
 // with units. 0 if none.
-std::uint32_t PileOn(CGameData* world, std::uint32_t x, std::uint32_t y) {
+int PileOn(CGameData* world, int x, int y) {
     const Tile& tile = world->tiles[x][y];
-    const std::uint32_t pile = tile.object_number;
+    const int pile = tile.object_number;
     if (pile == 0 || (tile.flags & layout::kTileHasBuilding) != 0) {
         return 0;
     }
@@ -74,15 +74,15 @@ std::uint32_t PileOn(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 // Takes one unit from the pile (StealGoodFromPile); true if that worked,
 // with the unit's good (read before the call) in `good`.
-bool StealUnit(CGameData* world, std::uint32_t pile, std::uint32_t& good) {
+bool StealUnit(CGameData* world, int pile, int& good) {
     good = Value(world->piles[pile].good);
     return world->StealGoodFromPile(pile);
 }
 
 // The owner of the pile's tile loses the unit from its tallies.
-void SubtractFromOwner(CGameData* world, std::uint32_t pile, std::uint32_t good) {
+void SubtractFromOwner(CGameData* world, int pile, int good) {
     const Pile& p = world->piles[pile];
-    const std::uint32_t owner = world->tiles[p.x][p.y].owner;
+    const int owner = world->tiles[p.x][p.y].owner;
     world->SubtractPlayerCounter(owner, good, 1);
 }
 
@@ -90,43 +90,43 @@ void SubtractFromOwner(CGameData* world, std::uint32_t pile, std::uint32_t good)
 
 // 0x549bd0: Spells 18, 19, 20 and 27 (one per race): turns the goods of one kind around a spot into a more valuable
 // kind (e.g. Roman iron into gold).
-void CGameData::SpellConvertGoods(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
-    static constexpr std::uint32_t kSpells[4] = {Value(Spell::ConvertGoodsRoman), Value(Spell::ConvertGoodsEgyptian),
-                                                 Value(Spell::ConvertGoodsAsian), Value(Spell::ConvertGoodsAmazon)};
+void CGameData::SpellConvertGoods(int player, int x, int y) {
+    static constexpr int kSpells[4] = {Value(Spell::ConvertGoodsRoman), Value(Spell::ConvertGoodsEgyptian),
+                                       Value(Spell::ConvertGoodsAsian), Value(Spell::ConvertGoodsAmazon)};
     const int race = Value(players[player].race);
-    const std::uint32_t spell = SpellOfRace(race, kSpells, kConvertAssertLine);
+    const int spell = SpellOfRace(race, kSpells, kConvertAssertLine);
     if (!HasManaForSpell(player, spell)) {
         return;
     }
     DebugLog(texts::kConvertGoodsMax, g_spellMaxObjects[spell]);
     bool done = false;
-    std::uint32_t count = 0;
+    int count = 0;
     int i = 0;
     while (i < g_spellRingCounts[spell]) {
-        if (count >= static_cast<std::uint32_t>(g_spellMaxObjects[spell])) {
+        if (count >= g_spellMaxObjects[spell]) {
             break;
         }
         const MapOffset& o = offsets[i];
-        const std::uint32_t tx = o.dx + x;
-        const std::uint32_t ty = o.dy + y;
+        const int tx = o.dx + x;
+        const int ty = o.dy + y;
         if (!IsOnMap(tx, ty)) {
             // Original bug: i is not advanced, so this repeats forever; kept for identical behaviour.
             continue;
         }
-        const std::uint32_t pile = PileOn(this, tx, ty);
-        const std::uint32_t kind = pile != 0 ? Value(piles[pile].good) : 0;
-        const bool convertible = pile != 0 && (kind == static_cast<std::uint32_t>(g_convertGoodsFrom[race]) ||
+        const int pile = PileOn(this, tx, ty);
+        const int kind = pile != 0 ? Value(piles[pile].good) : 0;
+        const bool convertible = pile != 0 && (kind == g_convertGoodsFrom[race] ||
                                                (static_cast<Race>(race) == Race::Amazon && kind == Value(Good::Gems)));
         if (convertible) {
             done = true;
-            for (std::uint32_t k = 0; count < static_cast<std::uint32_t>(g_spellMaxObjects[spell]);) {
+            for (int k = 0; count < g_spellMaxObjects[spell];) {
                 if (piles[pile].amount == 0 || k >= kUnitsPerPile) {
                     break;
                 }
                 ++k;
-                std::uint32_t good = 0;
+                int good = 0;
                 if (StealUnit(this, pile, good)) {
-                    DropGoodNear(static_cast<std::uint32_t>(g_convertGoodsTo[race]), 1, tx, ty);
+                    DropGoodNear(g_convertGoodsTo[race], 1, tx, ty);
                     SubtractFromOwner(this, pile, good);
                     ++count;
                 } else {
@@ -134,7 +134,7 @@ void CGameData::SpellConvertGoods(std::uint32_t player, std::uint32_t x, std::ui
                 }
             }
             DebugLog(texts::kGoodStolenAndAdded, count);
-            const std::uint32_t tick = g_gameTick + static_cast<std::uint32_t>(CrtRand() % kEffectDelays);
+            const std::uint32_t tick = g_gameTick + (CrtRand() % kEffectDelays);
             PlaySoundAt(this, tick, tx, ty, kConvertSound);
             ShowPicture(this, tick, kEffectChangeTicks, tx, ty, kEffectSettlerGraphics);
         }
@@ -146,16 +146,16 @@ void CGameData::SpellConvertGoods(std::uint32_t player, std::uint32_t x, std::ui
 }
 
 // 0x5499b0: Spells 21, 22, 23 and 26 (one per race): the gods drop four random heaps of goods at a spot.
-void CGameData::SpellGodlyGoods(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
-    static constexpr std::uint32_t kSpells[4] = {Value(Spell::GodlyGoodsRoman), Value(Spell::GodlyGoodsEgyptian),
-                                                 Value(Spell::GodlyGoodsAsian), Value(Spell::GodlyGoodsAmazon)};
+void CGameData::SpellGodlyGoods(int player, int x, int y) {
+    static constexpr int kSpells[4] = {Value(Spell::GodlyGoodsRoman), Value(Spell::GodlyGoodsEgyptian),
+                                       Value(Spell::GodlyGoodsAsian), Value(Spell::GodlyGoodsAmazon)};
     const int race = Value(players[player].race);
-    const std::uint32_t spell = SpellOfRace(race, kSpells, kGodlyAssertLine);
+    const int spell = SpellOfRace(race, kSpells, kGodlyAssertLine);
     if (!HasManaForSpell(player, spell)) {
         return;
     }
     Random();  // 0x549a33: the first number is thrown away
-    for (std::uint32_t n = 0; n < kGodlyDrops; ++n) {
+    for (int n = 0; n < kGodlyDrops; ++n) {
         const auto chance = static_cast<int>(Random() & 0xffff);
         int k = 0;
         while (k < kGodlyKinds && chance >= g_godlyGoodsChance[race * kGodlyKinds + k]) {
@@ -169,11 +169,11 @@ void CGameData::SpellGodlyGoods(std::uint32_t player, std::uint32_t x, std::uint
         if (amount > kGodlyMaxAmount) {
             amount = kGodlyMaxAmount;
         }
-        DropGoodNear(static_cast<std::uint32_t>(good), static_cast<std::uint32_t>(amount), x, y);
+        DropGoodNear(good, amount, x, y);
         const int delay = CrtRand() % kEffectDelays;
-        const std::uint32_t ex = x + static_cast<std::uint32_t>(CrtRand() % kScatter - kScatterShift);
-        const std::uint32_t ey = y + static_cast<std::uint32_t>(CrtRand() % kScatter - kScatterShift);
-        const std::uint32_t tick = g_gameTick + static_cast<std::uint32_t>(delay);
+        const int ex = x + (CrtRand() % kScatter - kScatterShift);
+        const int ey = y + (CrtRand() % kScatter - kScatterShift);
+        const std::uint32_t tick = g_gameTick + delay;
         ShowPicture(this, tick, kEffectChangeTicks, ex, ey, kEffectChangeGraphics);
         PlaySoundAt(this, tick, ex, ey, kGodlySound);
     }
@@ -183,18 +183,17 @@ void CGameData::SpellGodlyGoods(std::uint32_t player, std::uint32_t x, std::uint
 namespace {
 
 // Spells 28 and 29: moves up to 9 units of the pile, each dropped at (toX, toY), with an effect at (x, y). Stops at the spell's limit.
-void MovePileUnits(CGameData* world, std::uint32_t pile, std::uint32_t spell, std::uint32_t& count, std::uint32_t x,
-                   std::uint32_t y, std::uint32_t toX, std::uint32_t toY) {
-    if (count >= static_cast<std::uint32_t>(g_spellMaxObjects[spell])) {
+void MovePileUnits(CGameData* world, int pile, int spell, int& count, int x, int y, int toX, int toY) {
+    if (count >= g_spellMaxObjects[spell]) {
         return;
     }
-    std::uint32_t k = 0;
+    int k = 0;
     do {
         if (world->piles[pile].amount == 0 || k >= kUnitsPerPile) {
             return;
         }
         ++k;
-        std::uint32_t good = 0;
+        int good = 0;
         if (StealUnit(world, pile, good)) {
             world->DropGoodNear(good, 1, toX, toY);
             SubtractFromOwner(world, pile, good);
@@ -203,32 +202,32 @@ void MovePileUnits(CGameData* world, std::uint32_t pile, std::uint32_t spell, st
         } else {
             DebugLog(texts::kCannotStealGoodBan);
         }
-    } while (count < static_cast<std::uint32_t>(g_spellMaxObjects[spell]));
+    } while (count < g_spellMaxObjects[spell]);
 }
 
 }  // namespace
 
 // 0x54aa40: Spell 28 (Amazon): carries off the goods lying around a (probably enemy) settler to a spot.
-void CGameData::SpellGoodsBan(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t settler) {
-    constexpr std::uint32_t kSpell = Value(Spell::GoodsBan);
+void CGameData::SpellGoodsBan(int player, int x, int y, int settler) {
+    constexpr int kSpell = Value(Spell::GoodsBan);
     DebugLog(texts::kGoodsBanMax, g_spellMaxObjects[kSpell]);
     if (!HasManaForSpell(player, kSpell)) {
         return;
     }
     bool done = false;
-    std::uint32_t count = 0;
-    for (std::uint32_t i = 0; i <= static_cast<std::uint32_t>(g_spellRingCounts[kSpell]); ++i) {
-        if (count >= static_cast<std::uint32_t>(g_spellMaxObjects[kSpell])) {
+    int count = 0;
+    for (int i = 0; i <= g_spellRingCounts[kSpell]; ++i) {
+        if (count >= g_spellMaxObjects[kSpell]) {
             break;
         }
         const MapOffset& o = offsets[i];
         const Settler& centre = settlers[settler];
-        const std::uint32_t tx = centre.x + o.dx;
-        const std::uint32_t ty = centre.y + o.dy;
+        const int tx = centre.x + o.dx;
+        const int ty = centre.y + o.dy;
         if (!IsOnMap(tx, ty)) {
             continue;
         }
-        const std::uint32_t pile = PileOn(this, tx, ty);
+        const int pile = PileOn(this, tx, ty);
         if (pile == 0) {
             continue;
         }
@@ -242,24 +241,24 @@ void CGameData::SpellGoodsBan(std::uint32_t player, std::uint32_t x, std::uint32
 }
 
 // 0x54acd0: Spell 29 (Amazon): fetches the caster's goods lying around a spot to one of its settlers.
-void CGameData::SpellGoodsSummon(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t settler) {
-    constexpr std::uint32_t kSpell = Value(Spell::GoodsSummon);
+void CGameData::SpellGoodsSummon(int player, int x, int y, int settler) {
+    constexpr int kSpell = Value(Spell::GoodsSummon);
     if (!HasManaForSpell(player, kSpell)) {
         return;
     }
     bool done = false;
-    std::uint32_t count = 0;
-    for (std::uint32_t i = 0; i <= static_cast<std::uint32_t>(g_spellRingCounts[kSpell]); ++i) {
-        if (count >= static_cast<std::uint32_t>(g_spellMaxObjects[kSpell])) {
+    int count = 0;
+    for (int i = 0; i <= g_spellRingCounts[kSpell]; ++i) {
+        if (count >= g_spellMaxObjects[kSpell]) {
             break;
         }
         const MapOffset& o = offsets[i];
-        const std::uint32_t tx = o.dx + x;
-        const std::uint32_t ty = o.dy + y;
+        const int tx = o.dx + x;
+        const int ty = o.dy + y;
         if (!IsOnMap(tx, ty)) {
             continue;
         }
-        const std::uint32_t pile = PileOn(this, tx, ty);
+        const int pile = PileOn(this, tx, ty);
         if (pile == 0 || tiles[tx][ty].owner != player) {
             continue;
         }

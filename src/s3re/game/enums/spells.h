@@ -54,6 +54,6 @@ enum class Spell : std::uint32_t {
     TreeCurse = 30,    // Amazon: "EventTreeCurse" (handler 0x5492a0)
     RevealMap = 31,    // Amazon: "EventRevealMap", the whole map for the local player
 };
-constexpr std::uint32_t kSpellCount = 32;
+constexpr int kSpellCount = 32;
 
 }  // namespace s3re::game
