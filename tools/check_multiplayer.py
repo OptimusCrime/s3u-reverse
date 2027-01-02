@@ -570,7 +570,7 @@ def main():
         parser.error("--s3lobby: that server only talks to our program (encrypted); the original needs the test server")
     if args.portable:
         args.standalone = True
-    if args.lobby and not args.no_go_build:
+    if args.lobby and not args.s3lobby and not args.no_go_build:
         check_lobby.build_server()
 
     # The original's instances come from the normal build when ours is the direct one.
