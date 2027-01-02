@@ -8,6 +8,8 @@
 # Logs: build/wsl-GROUP.txt. The texts in the pictures are a Swedish PC's (docs/portable_plan.md, "Language").
 # Three players through the relay: build the server for Linux first, on Windows: python tools/s3lobby.py, then
 #   ... wsl_checks.sh relay3 multiplayer --players 3 --relay
+# and our lobby server, encrypted (the same server):  ... wsl_checks.sh lobby s3lobby [--wrong-key | --without-key]
+#   ... wsl_checks.sh lobby2 multiplayer --lobby --s3lobby
 # (build takes 10 compilers at once, or as many as S3RE_JOBS says: wsl -d Ubuntu -u dev -- env S3RE_JOBS=4 bash ...)
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 name=$(basename "$root")
@@ -42,7 +44,8 @@ case $kind in
 menus) command=(tools/check_menus.py --portable "$program" ${1:+--scripts "$1"}) ;;
 screens) command=(tools/check_all_screens.py "--portable=$program" "$@") ;;
 multiplayer) command=(tools/check_multiplayer.py --portable "$program" --no-record "$@") ;;
-*) echo "menus, screens or multiplayer, not '$kind'"; exit 1 ;;
+s3lobby) command=(tools/check_s3lobby.py --portable "$program" "$@") ;;
+*) echo "menus, screens, multiplayer or s3lobby, not '$kind'"; exit 1 ;;
 esac
 LC_ALL=sv_SE.UTF-8 LANG=sv_SE.UTF-8 python3 "${command[@]}" > "build/wsl-$group.txt" 2>&1
 echo "$group exit $?" | tee -a "build/wsl-$group.txt"

@@ -204,9 +204,9 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
         real_server = s3lobby.Server(os.path.join(out_dir, f"{mode}-s3lobby"), lobby=args.s3lobby,
                                      players=["Host"] + ["Guest" if k == 1 else f"Guest{k}" for k in range(1, args.players)])
         if args.relay and mode == "ours":
-            environment["S3RE_NETWORK_RELAY"] = real_server.relay
+            environment["S3RE_NETWORK_RELAY"] = real_server.relay_key
     if args.lobby and args.s3lobby:
-        common += ["--lobby-server", real_server.index, "--lobby-password", s3lobby.PASSWORD]
+        common += ["--lobby-server", real_server.index_key, "--lobby-password", s3lobby.PASSWORD]
         host_role = ["--lobby-logon", "Host", "--lobby-host"]
         guest_role = lambda name: ["--lobby-logon", name, "--lobby-join"]  # noqa: E731
     elif args.lobby:
@@ -222,6 +222,8 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
                                    "-seed", "1", "-log", server_log,
                                    *(["-features"] if args.server_features else [])])
         common += ["--lobby-server", f"127.0.0.1:{index_port}"]
+        if portable:  # (the test server talks the original's protocol, which isn't encrypted)
+            common.append("--lobby-cleartext")
         host_role = ["--lobby-logon", "Host", "--lobby-host"]
         guest_role = lambda name: ["--lobby-logon", name, "--lobby-join"]  # noqa: E731
     else:
@@ -332,6 +334,11 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
         server.wait(timeout=10)
     if real_server is not None:
         print(f"check_multiplayer: {mode}: s3lobby: {real_server.stop()}")
+        used = (["relay"] if args.relay else []) + (["index", "lobby"] if args.s3lobby else [])
+        problems = real_server.readable([s3lobby.PASSWORD, "Guest"], used)
+        for problem in problems:
+            print(f"check_multiplayer: {mode}: ERROR: {problem}")
+        args.all_ended_well = args.all_ended_well and not problems
     result = {}
     for role, folder in folders.items():
         log = os.path.join(out_dir, f"{mode}-{role}.log")
@@ -559,6 +566,8 @@ def main():
     parser.add_argument("--reference", metavar="TRACE",
                         help="compare our host's trace with this one too (the original's, from an earlier run)")
     args = parser.parse_args()
+    if args.s3lobby and (args.original or args.against_original):
+        parser.error("--s3lobby: that server only talks to our program (encrypted); the original needs the test server")
     if args.portable:
         args.standalone = True
     if args.lobby and not args.no_go_build:

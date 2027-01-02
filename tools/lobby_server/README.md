@@ -9,7 +9,8 @@ result codes, with addresses).
 
 **The server for real players is another program, `s3lobby`** (`cmd/s3lobby`; packages `lobby`,
 `accounts`, `relay`, `service`; `OPERATING.md`). It shares `protocol` and `messages` with this
-one. Note for both: the game sends passwords in clear text.
+one; its packages `secure` (keys, TLS) and `service` (the lobby's blocks over TCP) are its own. **Note for the test server: what
+the game sends it, passwords too, is not encrypted.** Our program talks to it only with `--lobby-cleartext` (`tools/portable_launcher.py`), and only on the same computer.
 
 ## Go
 

@@ -38,8 +38,9 @@ def game(folder, program, role, args):
             "--exit-after-seconds", str(args.seconds), "--timeout", str(args.seconds + 60), *NAMES[role]]
 
 
-def environment():
-    return {**os.environ, "S3RE_NETWORK_RELAY": f"127.0.0.1:{RELAY_PORT}"}
+def environment(key):
+    # (127.0.0.1 itself: WSL lets Windows reach no other address)
+    return {**os.environ, "S3RE_NETWORK_RELAY": f"127.0.0.1:{RELAY_PORT}#{key}"}
 
 
 def wait_for_room(folder, seconds=120):
@@ -71,10 +72,10 @@ def linux_part(args):
             folder = os.path.join(work, "game")
             role = "guest" if args.windows_hosts else "host"
             command = game(folder, args.linux_program, role, args)
-            print("relay", flush=True)
+            print(f"relay {server.key}", flush=True)
             if args.windows_hosts:
                 sys.stdin.readline()  # (the Windows host's session is open)
-            process = subprocess.Popen(command, env=environment(), stdout=sys.stderr)
+            process = subprocess.Popen(command, env=environment(server.key), stdout=sys.stderr)
             if not args.windows_hosts:
                 wait_for_room(folder)
                 print("room", flush=True)
@@ -113,12 +114,13 @@ def main():
         print(f"Linux: {line}", flush=True)
         if not line.startswith(word):
             raise RuntimeError(f"the Linux part said {line!r}, not {word!r}")
+        return line[len(word):].strip()
 
     folder = os.path.join(OUT, "windows-game")
     command = game(folder, args.program, "host" if args.windows_hosts else "guest", args)
+    key = expect("relay")
     # (SDL's own "dummy" screen: with the hidden desktop not even an error message can appear)
-    variables = {**environment(), "SDL_VIDEO_DRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy"}
-    expect("relay")
+    variables = {**environment(key), "SDL_VIDEO_DRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy"}
     if not args.windows_hosts:
         expect("room")
     windows = hidden_desktop.Program(command, variables)
