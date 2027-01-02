@@ -166,9 +166,10 @@ private:
         unsent_.erase(unsent_.begin(), unsent_.begin() + static_cast<std::ptrdiff_t>(done));
         return sent >= 0;
     }
-    bool ReceiveAll() {
+    // Takes what has arrived, unless the game leaves too much lying. False: the connection has ended, or is no good.
+    bool ReceiveSome() {
         std::uint8_t buffer[0x4000];
-        for (;;) {
+        while (!shared_->Full()) {
             const int got = connection_.Receive(buffer, sizeof(buffer));
             if (got <= 0) {
                 return got == 0;
@@ -177,6 +178,9 @@ private:
             std::size_t at = 0;
             while (received_.size() - at >= kLengthBytes) {
                 const std::size_t size = received_[at] | received_[at + 1] << 8;
+                if (size == 0) {
+                    return false;  // (not allowed)
+                }
                 if (received_.size() - at - kLengthBytes < size) {
                     break;
                 }
@@ -186,6 +190,7 @@ private:
             }
             received_.erase(received_.begin(), received_.begin() + static_cast<std::ptrdiff_t>(at));
         }
+        return true;
     }
 
     bool Connect() {
@@ -236,8 +241,7 @@ private:
             bool sending = false;
             {
                 const std::lock_guard lock(mutex_);
-                const bool full = shared_->Full();
-                if ((!full && !ReceiveAll()) || !SendUnsent()) {
+                if (!ReceiveSome() || !SendUnsent()) {
                     const bool properly = connection_.EndedProperly();
                     state_ = properly ? State::kEnded : State::kFailed;
                     if (!properly && !stop_) {

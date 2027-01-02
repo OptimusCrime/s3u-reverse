@@ -32,7 +32,12 @@ constexpr int kPatience = 10000;  // milliseconds
 
 Bytes BytesOf(std::string_view text) { return {text.begin(), text.end()}; }
 
-// Takes one connection after another and sends back what comes, after the block "goodbye" or "cut" ends the connection.
+constexpr int kFlood = 3000;              // blocks
+constexpr std::size_t kFloodSize = 1000;  // bytes of each
+Bytes FloodBlock(int number) { return Bytes(kFloodSize, static_cast<std::uint8_t>(number)); }
+
+// Takes one connection after another and sends back what comes. The blocks "goodbye" and "cut" end the connection,
+// "empty" is answered with an empty block and "flood" with very many.
 class Echo {
 public:
     explicit Echo(ServerKey* key) : key_(key), listener_(platform::Socket::Tcp()) {
@@ -94,7 +99,17 @@ private:
                 if (block == BytesOf("cut")) {
                     return;
                 }
-                unsent.insert(unsent.end(), received.begin(), end);
+                if (block == BytesOf("empty")) {
+                    unsent.insert(unsent.end(), {0, 0});
+                } else if (block == BytesOf("flood")) {
+                    for (int k = 0; k < kFlood; ++k) {
+                        const Bytes part = FloodBlock(k);
+                        unsent.insert(unsent.end(), {kFloodSize & 0xff, kFloodSize >> 8});
+                        unsent.insert(unsent.end(), part.begin(), part.end());
+                    }
+                } else {
+                    unsent.insert(unsent.end(), received.begin(), end);
+                }
                 received.erase(received.begin(), end);
             }
             if (!unsent.empty()) {
@@ -260,6 +275,27 @@ TEST(SecureLobby, ACutConnectionIsLostAndAGoodbyeIsNot) {
     Send(&lobby, echo.Address(), BytesOf("cut"));
     EXPECT_EQ(Next(&lobby), BytesOf("lost"));
     EXPECT_EQ(Next(&lobby, nullptr, 0), BytesOf("nothing"));  // (told once)
+}
+
+// An empty block would look like nothing to the game, and any number of them would count as no bytes.
+TEST(SecureLobby, AnEmptyBlockEndsTheConnection) {
+    ServerKey key;
+    Echo echo(&key);
+    SecureLobby lobby({.keys = {key.Fingerprint()}});
+    Send(&lobby, echo.Address(), BytesOf("empty"));
+    EXPECT_EQ(Next(&lobby), BytesOf("lost"));
+}
+
+// More than the lobby keeps for a game that doesn't ask: the rest waits in the network and nothing gets lost.
+TEST(SecureLobby, AGameThatDoesNotListenForAWhileMissesNothing) {
+    ServerKey key;
+    Echo echo(&key);
+    SecureLobby lobby({.keys = {key.Fingerprint()}});
+    Send(&lobby, echo.Address(), BytesOf("flood"));
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    for (int k = 0; k < kFlood; ++k) {
+        ASSERT_EQ(Next(&lobby) == FloodBlock(k), true) << k;
+    }
 }
 
 // One server of several that isn't there doesn't matter; when none is left it does.

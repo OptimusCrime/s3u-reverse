@@ -597,6 +597,7 @@ NetworkError OwnTransport::Join(std::unique_lock<std::mutex>* lock, const Guid& 
         const auto end = Clock::now() + kConnectTime;
         Frame type{};
         while (!host.lost && Clock::now() < end) {
+            host.Flush();
             host.Fetch();
             if (host.NextFrame(&type, &answer)) {
                 if (type == Frame::kJoinAnswer) {

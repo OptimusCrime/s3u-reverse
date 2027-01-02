@@ -236,6 +236,7 @@ TEST(SecureConnection, LargeMessagesArriveWhole) {
             down[k] = static_cast<std::uint8_t>(k * k >> 7);
         }
         Bytes got;
+        std::atomic<std::size_t> gotSize = 0;
         Bytes received;
         {
             Server server([&](ServerConnection* side, const std::atomic<bool>& stop) {
@@ -250,6 +251,7 @@ TEST(SecureConnection, LargeMessagesArriveWhole) {
                         return;
                     }
                     got.insert(got.end(), buffer, buffer + count);
+                    gotSize = got.size();
                     if (given < size) {
                         given += static_cast<std::size_t>((std::max)(0, side->Send(down.data() + given, size - given)));
                     }
@@ -275,7 +277,7 @@ TEST(SecureConnection, LargeMessagesArriveWhole) {
                 ASSERT_GE(count, 0);
                 received.insert(received.end(), buffer, buffer + count);
             }
-            while (got.size() < size && std::chrono::steady_clock::now() < end) {
+            while (gotSize < size && std::chrono::steady_clock::now() < end) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(5));
             }
         }
