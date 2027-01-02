@@ -57,7 +57,7 @@ class Tap:
 
     def __init__(self, port, file):
         self.port, self.file = port, file
-        self.record, self.lock = open(file, "wb"), threading.Lock()
+        self.heard = []  # the bytes of each direction of each connection
         self.socket = socket.create_server(("127.0.0.2", port), backlog=50)
         threading.Thread(target=self.accept, daemon=True).start()
 
@@ -75,8 +75,9 @@ class Tap:
             server.settimeout(None)
             for s in (client, server):
                 s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-            kept = (bytearray(), bytearray())
-            for source, target, heard in ((client, server, kept[0]), (server, client, kept[1])):
+            for source, target in ((client, server), (server, client)):
+                heard = bytearray()
+                self.heard.append(heard)
                 threading.Thread(target=self.forward, args=(source, target, heard), daemon=True).start()
 
     def forward(self, source, target, heard):
@@ -91,14 +92,12 @@ class Tap:
                     s.shutdown(socket.SHUT_RDWR)
                 except OSError:
                     pass
-        with self.lock:  # (one direction of one connection in one piece)
-            self.record.write(heard)
 
     def stop(self):
         self.socket.close()
         time.sleep(0.5)
-        with self.lock:
-            self.record.close()
+        with open(self.file, "wb") as f:  # (also of connections that are still open)
+            f.writelines([bytes(heard) for heard in self.heard])
 
 
 class Server:
