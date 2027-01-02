@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the program on Windows, with clang: build/portable/bin/s3re.exe (and its checks and unit tests).
 
-python tools/build_clang.py [--jobs 10] [--configure] [--portable] [--check undefined|address|alignment|unused|coverage]
+python tools/build_clang.py [--jobs 10] [--configure] [--portable] [--check undefined|sign|address|alignment|unused|coverage]
 
 --check: clang's own checks built in, in a folder of its own (build/portable-undefined, ...-address,
 ...-alignment; `--build portable-undefined/` of the check scripts takes that one).
@@ -35,6 +35,9 @@ CMAKE = (r"C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\Com
 CHECKS = {
     "undefined": ("-fsanitize=undefined,float-cast-overflow -fno-sanitize=vptr,function,alignment",
                   ["clang_rt.ubsan_standalone-x86_64.lib", "clang_rt.ubsan_standalone_cxx-x86_64.lib"]),
+    # Not errors: where an unsigned number wraps below zero or a negative one becomes unsigned, for changes of sign.
+    "sign": ("-fsanitize=unsigned-integer-overflow,implicit-integer-sign-change",
+             ["clang_rt.ubsan_standalone-x86_64.lib", "clang_rt.ubsan_standalone_cxx-x86_64.lib"]),
     # (Packed structs are read byte by byte or as ARM allows it; this one finds the pointers into them.)
     "alignment": ("-fsanitize=alignment",
                   ["clang_rt.ubsan_standalone-x86_64.lib", "clang_rt.ubsan_standalone_cxx-x86_64.lib"]),
