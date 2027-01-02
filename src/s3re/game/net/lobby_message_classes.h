@@ -47,7 +47,7 @@ struct CLMGetLobbyServerList : framework::CLMGeneric {
 };
 // The logon request.
 struct CLMLogon : framework::CLMGeneric {
-    CLMLogon(const std::string* user, const std::string* password, std::uint32_t version,
+    CLMLogon(std::uint32_t format, const std::string* user, const std::string* password, std::uint32_t version,
              const std::string* serial);  // 0x5e1d50
 };
 // A "result" (two values).

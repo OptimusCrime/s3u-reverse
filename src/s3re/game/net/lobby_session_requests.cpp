@@ -7,6 +7,7 @@
 #include "game/net/lobby_session_handlers.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
+#include "host/secure_lobby.h"
 #include "msvc6/random.h"
 #include "registration.h"
 
@@ -63,7 +64,11 @@ std::uint32_t lobby::LobbySession::Logon(const lobby::SocketAddressVector& addre
                 lobby::SocketAddress* const sender = AddSender(&address);
                 connection->OpenPlayer(sender);
                 DebugLog(texts::kSearchingLobbyServer, TextOf(address).c_str());
-                lobby::CLMLogon message(user, password, version, serial);
+                // Our own server doesn't get the serial: it has no use for it.
+                const std::string none;
+                const bool original = host::LobbySecurityInUse().cleartext;
+                lobby::CLMLogon message(original ? host::kLogonOfOriginal : host::kLogonWithoutSerial, user, password,
+                                        version, original ? serial : &none);
                 connection->SendProtocolMessage(sender, &message, 0);
             }
         }

@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"s3re/lobbyserver/lobby"
 )
@@ -22,10 +23,10 @@ import (
 type Config struct {
 	// Listen addresses. The defaults are this computer only: a server for
 	// others says "0.0.0.0:3344" and so on.
-	Index  string `json:"index"`  // UDP
-	Lobby  string `json:"lobby"`  // UDP
-	Relay  string `json:"relay"`  // TCP
-	Status string `json:"status"` // TCP, HTTP; this computer only
+	Index  string `json:"index"` // TCP, as all of them
+	Lobby  string `json:"lobby"`
+	Relay  string `json:"relay"`
+	Status string `json:"status"` // HTTP; this computer only
 
 	// PublicAddress is the IP address or host name under which the players
 	// reach this server. Needed when the lobby listens on every address.
@@ -36,13 +37,14 @@ type Config struct {
 	Motd         []string     `json:"message_of_the_day"`
 	MotdDE       []string     `json:"message_of_the_day_german"`
 	Admins       []string     `json:"admins"`
-	Chat         string       `json:"chat"`         // "server" or "direct"
 	Registration string       `json:"registration"` // "game", "first-logon" or "closed"
 
 	// Files, relative to the configuration file's folder (without one: the
 	// current folder).
 	Accounts string `json:"accounts_file"`
 	Bans     string `json:"bans_file"`
+	// Key is the server's private key, made at the first start (package secure).
+	Key string `json:"key_file"`
 
 	MinPassword int `json:"min_password_length"`
 
@@ -54,7 +56,8 @@ type Config struct {
 	StopSeconds int    `json:"stop_seconds"` // between the announcement and the stop
 
 	dir        string
-	iterations int // of the password hash; 0: the usual (tests only)
+	iterations int           // of the password hash; 0: the usual (tests only)
+	unused     time.Duration // of a connection to the lobby; 0: the usual (tests only)
 }
 
 // Limits bound what one player, one address and all together can use.
@@ -80,12 +83,12 @@ type Limits struct {
 func DefaultConfig() Config {
 	return Config{
 		Index: "127.0.0.1:3344", Lobby: "127.0.0.1:3345", Relay: "127.0.0.1:3346", Status: "127.0.0.1:3350",
-		Name: "Settlers 3", Chat: "server", Registration: string(lobby.RegisterInGame),
+		Name: "Settlers 3", Registration: string(lobby.RegisterInGame),
 		Zones: []lobby.Zone{{Name: "Settlers", Text: "Chat and games", Channels: []lobby.Channel{
 			{Name: "Lobby", Text: "Everybody"}, {Name: "Games", Text: "Looking for players"}, {Name: "Deutsch", Text: "Deutschsprachig"}}}},
 		Motd:     []string{"Welcome", "Write /help in a channel for the server's commands."},
 		MotdDE:   []string{"Willkommen", "/help in einem Kanal zeigt die Befehle des Servers."},
-		Accounts: "accounts.json", Bans: "bans.txt", MinPassword: 6, LogLevel: "info", StopSeconds: 5,
+		Accounts: "accounts.json", Bans: "bans.txt", Key: "server_key.pem", MinPassword: 6, LogLevel: "info", StopSeconds: 5,
 		Limits: Limits{Players: 500, PlayersPerChannel: 60, Accounts: 50000, ChatGroups: 100, Games: 200,
 			ConnectionsPerIP: 16, PacketsPerSecond: 200, FailedLogons: 20, NewAccounts: 5, PasswordChecks: 2,
 			RelaySessions: 200, RelayConnections: 4000, RelayPerIP: 64, RelayBytesPerSecond: 512 << 10},
@@ -150,6 +153,9 @@ func (c Config) check() error {
 			return fmt.Errorf("%s: want ADDRESS:PORT, e.g. 0.0.0.0:3344: %w", name, err)
 		}
 	}
+	if c.Key == "" {
+		return errors.New("key_file is needed")
+	}
 	if c.Status != "" && !netip.MustParseAddrPort(c.Status).Addr().IsLoopback() {
 		return errors.New("status: only an address of this computer (127.0.0.1:PORT)")
 	}
@@ -175,9 +181,6 @@ func (c Config) check() error {
 					return errors.New("zones: a channel without a name")
 				}
 			}
-		}
-		if c.Chat != "server" && c.Chat != "direct" {
-			return errors.New(`chat: "server" or "direct"`)
 		}
 		switch lobby.Registration(c.Registration) {
 		case lobby.RegisterInGame, lobby.RegisterFirstLogon, lobby.RegisterClosed:

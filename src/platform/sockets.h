@@ -3,6 +3,7 @@
 // TCP and UDP over IPv4, for our network layer (s3re/host/direct_play.cpp): Winsock, or the
 // sockets of every other system (sockets.cpp).
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -78,8 +79,8 @@ private:
     std::intptr_t handle_ = kNone;
 };
 
-// A TCP connection, or an invalid socket after `milliseconds`.
-Socket ConnectTo(const NetAddress& address, int milliseconds);
+// A TCP connection, or an invalid socket after `milliseconds` (or soon after `stop` has become true).
+Socket ConnectTo(const NetAddress& address, int milliseconds, const std::atomic<bool>* stop = nullptr);
 // Waits until something arrives or can be sent. False: these can't be waited for (none, or
 // one was closed meanwhile).
 bool WaitForSockets(const std::vector<std::intptr_t>& readable, const std::vector<std::intptr_t>& writable,

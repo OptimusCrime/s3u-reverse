@@ -19,8 +19,6 @@ using lobby::GroupRecord;
 
 namespace {
 
-constexpr std::uint32_t kLogonFormat = 14;  // CLMLogon's first field (probably the request's format version)
-
 enum LobbyMessageId : std::uint32_t {
     kIdLogon = 7,
     kIdResult = 9,
@@ -74,11 +72,11 @@ void AppendGroup(framework::CLMGeneric* self, const GroupRecord* group, bool ent
 }  // namespace
 
 // Builds the lobby logon request (user name, password, version and serial number, probably), sent when the player logs
-// on to the lobby server.
-lobby::CLMLogon::CLMLogon(const std::string* user, const std::string* password, std::uint32_t version,
-                          const std::string* serial)
+// on to the lobby server. `format` is 14 in the original; what ours sends: host/secure_lobby.h.
+lobby::CLMLogon::CLMLogon(std::uint32_t format, const std::string* user, const std::string* password,
+                          std::uint32_t version, const std::string* serial)
     : CLMGeneric(kIdLogon) {
-    AppendDword(this, kLogonFormat);
+    AppendDword(this, format);
     AppendString(this, user);
     AppendString(this, password);
     AppendDword(this, version);

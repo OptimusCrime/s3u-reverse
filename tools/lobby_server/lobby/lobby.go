@@ -47,17 +47,15 @@ type Zone struct {
 
 // Config is the lobby's configuration; texts are UTF-8.
 type Config struct {
-	Name    string
-	Zones   []Zone
-	Motd    []string // message of the day: title, then lines
-	MotdDE  []string // for the German game (empty: Motd)
-	Admins  []string // names of the accounts with the operator's commands
-	Address netip.AddrPort
-	// DirectChat lists the players' own addresses, so the clients send each
-	// other their chat as with the original servers. Otherwise every member
-	// is listed at our Address: the clients send us their chat and we pass
-	// it on.
-	DirectChat     bool
+	Name   string
+	Zones  []Zone
+	Motd   []string // message of the day: title, then lines
+	MotdDE []string // for the German game (empty: Motd)
+	Admins []string // names of the accounts with the operator's commands
+	// Address is ours. Every member of a channel is listed at it: the clients
+	// send us their chat and we pass it on. (With the original servers they
+	// sent it to each other.)
+	Address        netip.AddrPort
 	Registration   Registration
 	MaxPlayers     int
 	ChannelPlayers int

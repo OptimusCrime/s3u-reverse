@@ -1,12 +1,14 @@
 // Package relay joins the connections of players who can't reach each other
 // (docs/network_layer.md, "The relay"): our own network layer
 // (src/s3re/host/own_transport.cpp) with S3RE_NETWORK_RELAY set. It copies
-// bytes and knows nothing of the game's messages.
+// bytes and knows nothing of the game's messages. Every connection is
+// encrypted (package secure).
 package relay
 
 import (
 	"crypto/rand"
 	"crypto/subtle"
+	"crypto/tls"
 	"encoding/binary"
 	"errors"
 	"io"
@@ -15,10 +17,13 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"s3re/lobbyserver/secure"
 )
 
-// magic is the first word of every connection, "S3R1".
-const magic uint32 = 0x31523353
+// magic is the first word of every connection, "S3R2" ("S3R1" was the same
+// without encryption, until 2027-01-02).
+const magic uint32 = 0x32523353
 
 // Frame types.
 const (
@@ -83,7 +88,7 @@ type guid [16]byte
 
 // control is one computer's control connection.
 type control struct {
-	conn    net.Conn
+	conn    *tls.Conn
 	address uint32
 	secret  secret
 	out     chan []byte
@@ -104,7 +109,7 @@ type session struct {
 
 // waiting is a connection made for a ticket.
 type waiting struct {
-	accepted chan net.Conn
+	accepted chan *joined
 }
 
 // Counts are the numbers for the statistics.
@@ -117,6 +122,7 @@ type Counts struct {
 type Relay struct {
 	cfg      Config
 	log      Logger
+	identity *secure.Identity
 	listener net.Listener
 	wg       sync.WaitGroup
 
@@ -134,8 +140,8 @@ type Relay struct {
 	bytes     atomic.Uint64
 }
 
-// Start listens on a TCP address.
-func Start(address string, cfg Config, log Logger) (*Relay, error) {
+// Start listens on a TCP address, with the server's key.
+func Start(address string, id *secure.Identity, cfg Config, log Logger) (*Relay, error) {
 	l, err := net.Listen("tcp4", address)
 	if err != nil {
 		return nil, err
@@ -149,7 +155,7 @@ func Start(address string, cfg Config, log Logger) (*Relay, error) {
 	if cfg.pingEvery == 0 {
 		cfg.pingEvery = pingInterval
 	}
-	r := &Relay{cfg: cfg, log: log, listener: l, conns: map[net.Conn]netip.Addr{}, perIP: map[netip.Addr]int{},
+	r := &Relay{cfg: cfg, log: log, identity: id, listener: l, conns: map[net.Conn]netip.Addr{}, perIP: map[netip.Addr]int{},
 		byAddress: map[uint32]*control{}, bySecret: map[secret]*control{}, sessions: map[guid]*session{}, tickets: map[secret]*waiting{}}
 	r.wg.Go(r.accept)
 	return r, nil
@@ -194,7 +200,7 @@ func (r *Relay) accept() {
 		}
 		r.wg.Go(func() {
 			defer r.drop(c)
-			r.serve(c)
+			r.serve(r.identity.Server(c))
 		})
 	}
 }
@@ -225,8 +231,8 @@ func (r *Relay) drop(c net.Conn) {
 }
 
 // serve handles one connection to its end.
-func (r *Relay) serve(c net.Conn) {
-	_ = c.SetDeadline(time.Now().Add(r.cfg.hello))
+func (r *Relay) serve(c *tls.Conn) {
+	_ = c.SetDeadline(time.Now().Add(r.cfg.hello)) // (the handshake too, which the first reading does)
 	kind, body, err := readFrame(c, maxHello)
 	if err != nil || kind != frameHello {
 		return
@@ -266,33 +272,31 @@ func (r *Relay) serve(c net.Conn) {
 		done := make(chan struct{})
 		w.accepted <- &joined{Conn: c, done: done}
 		<-done
+		_ = c.Close()
 	}
 }
 
 // joined is the accepting side's connection in the caller's hands.
 type joined struct {
-	net.Conn
+	*tls.Conn
 	done chan struct{}
 	once sync.Once
 }
 
-func (j *joined) Close() error {
-	err := j.Conn.Close()
-	j.once.Do(func() { close(j.done) })
-	return err
-}
+func (j *joined) release() { j.once.Do(func() { close(j.done) }) }
 
-func (r *Relay) refuse(c net.Conn) {
+func (r *Relay) refuse(c *tls.Conn) {
 	r.mu.Lock()
 	r.refused++
 	r.mu.Unlock()
 	_ = c.SetWriteDeadline(time.Now().Add(5 * time.Second))
 	_, _ = c.Write(frame(frameRefused, nil))
+	_ = c.CloseWrite()
 }
 
 // --- Control connections -----------------------------------------------------
 
-func (r *Relay) control(c net.Conn) {
+func (r *Relay) control(c *tls.Conn) {
 	k := &control{conn: c, out: make(chan []byte, controlQueue)}
 	_, _ = rand.Read(k.secret[:])
 	r.mu.Lock()
@@ -347,7 +351,7 @@ func (k *control) send(kind byte, body []byte) {
 	select {
 	case k.out <- frame(kind, body):
 	default:
-		k.conn.Close()
+		k.conn.NetConn().Close() // (at once: the relay is locked)
 	}
 }
 
@@ -427,10 +431,10 @@ func (r *Relay) handle(k *control, kind byte, body []byte) bool {
 // --- Pipes ---------------------------------------------------------------------
 
 // connect asks the computer `to` to open a connection and joins the two.
-func (r *Relay) connect(c net.Conn, s secret, to uint32) {
+func (r *Relay) connect(c *tls.Conn, s secret, to uint32) {
 	var ticket secret
 	_, _ = rand.Read(ticket[:])
-	w := &waiting{accepted: make(chan net.Conn, 1)}
+	w := &waiting{accepted: make(chan *joined, 1)}
 	r.mu.Lock()
 	from, target := r.bySecret[s], r.byAddress[to]
 	if from == nil || target == nil || from == target {
@@ -441,7 +445,7 @@ func (r *Relay) connect(c net.Conn, s secret, to uint32) {
 	r.tickets[ticket] = w
 	r.mu.Unlock()
 	target.send(frameIncoming, append(binary.LittleEndian.AppendUint32(nil, from.address), ticket[:]...))
-	var other net.Conn
+	var other *joined
 	select {
 	case other = <-w.accepted:
 	case <-time.After(r.cfg.hello):
@@ -455,7 +459,7 @@ func (r *Relay) connect(c net.Conn, s secret, to uint32) {
 		}
 		other = <-w.accepted // (just taken: it comes at once)
 	}
-	defer other.Close()
+	defer other.release()
 	r.mu.Lock()
 	r.pipes++
 	r.mu.Unlock()
@@ -468,7 +472,7 @@ func (r *Relay) connect(c net.Conn, s secret, to uint32) {
 	now := time.Now()
 	_ = c.SetDeadline(now.Add(r.cfg.idle))
 	_ = other.SetDeadline(now.Add(r.cfg.idle))
-	for _, side := range []net.Conn{c, other} {
+	for _, side := range []*tls.Conn{c, other.Conn} {
 		if _, err := side.Write(frame(frameConnected, nil)); err != nil {
 			return
 		}
@@ -476,15 +480,15 @@ func (r *Relay) connect(c net.Conn, s secret, to uint32) {
 	var both sync.WaitGroup
 	var active atomic.Int64 // when a byte passed, either way
 	active.Store(now.UnixNano())
-	both.Go(func() { r.copy(other, c, &active) })
-	r.copy(c, other, &active)
+	both.Go(func() { r.copy(other.Conn, c, &active) })
+	r.copy(c, other.Conn, &active)
 	both.Wait()
 }
 
 // copy passes bytes on until the sender ends (the receiver is then told so:
 // the network layer ends each direction by itself) or something fails (both
 // are closed).
-func (r *Relay) copy(to, from net.Conn, active *atomic.Int64) {
+func (r *Relay) copy(to, from *tls.Conn, active *atomic.Int64) {
 	buf := make([]byte, pipeBuffer)
 	var b bucket
 	rate := float64(r.cfg.BytesPerSecond)
@@ -508,20 +512,15 @@ func (r *Relay) copy(to, from net.Conn, active *atomic.Int64) {
 		if err == nil {
 			continue
 		}
-		if errors.Is(err, io.EOF) && closeWrite(to) == nil {
+		// (io.EOF: the sender said that it ends. One that was cut off gives secure.ErrCutOff.)
+		if errors.Is(err, io.EOF) && to.CloseWrite() == nil {
 			return
 		}
-		from.Close()
-		to.Close()
+		// Without a word of goodbye, so that neither side takes it for an end the other one wanted.
+		from.NetConn().Close()
+		to.NetConn().Close()
 		return
 	}
-}
-
-func closeWrite(c net.Conn) error {
-	if j, ok := c.(*joined); ok {
-		c = j.Conn
-	}
-	return c.(*net.TCPConn).CloseWrite()
 }
 
 // --- Frames --------------------------------------------------------------------

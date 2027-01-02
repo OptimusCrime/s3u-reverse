@@ -89,9 +89,14 @@ func (r *running) begin() {
 	r.stopper = stop
 }
 
+// logon is a player with this name and password.
+func (r *running) logon(name, password, serial string, register bool) (*testclient.Player, error) {
+	return testclient.NewSecure(r.Fingerprint).NewPlayer(r.IndexAddr, name, password, serial, register)
+}
+
 func (r *running) player(name string, register bool) *testclient.Player {
 	r.t.Helper()
-	p, err := testclient.NewPlayer(r.IndexAddr, name, testPassword, testSerial, register)
+	p, err := r.logon(name, testPassword, testSerial, register)
 	if err != nil {
 		r.t.Fatalf("%s: %v", name, err)
 	}
@@ -144,7 +149,7 @@ func TestLogonAndAccounts(t *testing.T) {
 		name, password string
 		register       bool
 	}{{"Anna", "wrong-password", false}, {"Nobody", testPassword, false}, {"anna", "wrong-password", true}, {"X\x01", testPassword, true}, {"Short", "abc", true}} {
-		if _, err := testclient.NewPlayer(r.IndexAddr, c.name, c.password, testSerial, c.register); err == nil {
+		if _, err := r.logon(c.name, c.password, testSerial, c.register); err == nil {
 			t.Errorf("%q was let in", c.name)
 		}
 	}
@@ -165,7 +170,7 @@ func TestLogonAndAccounts(t *testing.T) {
 	r.stopper()
 	must(t, os.WriteFile(filepath.Join(r.dir, r.cfg.Bans), []byte("name Bert\n"), 0o600))
 	r.begin()
-	if _, err := testclient.NewPlayer(r.IndexAddr, "Bert", testPassword, testSerial, false); err == nil {
+	if _, err := r.logon("Bert", testPassword, testSerial, false); err == nil {
 		t.Error("a banned player was let in")
 	}
 	r.stopper()
@@ -199,20 +204,20 @@ func (r *running) checkSecrets(names ...string) {
 
 func TestRegistrationModes(t *testing.T) {
 	r := start(t, func(c *Config) { c.Registration = "closed" })
-	if _, err := testclient.NewPlayer(r.IndexAddr, "Anna", testPassword, "", true); err == nil {
+	if _, err := r.logon("Anna", testPassword, "", true); err == nil {
 		t.Error("registered although closed")
 	}
 	r = start(t, func(c *Config) { c.Registration = "first-logon"; c.Limits.NewAccounts = 1 })
 	r.player("Anna", false)
-	if _, err := testclient.NewPlayer(r.IndexAddr, "Bert", testPassword, "", false); err == nil {
+	if _, err := r.logon("Bert", testPassword, "", false); err == nil {
 		t.Error("more accounts than the limit")
 	}
 	r = start(t, func(c *Config) { c.Limits.FailedLogons = 3 })
 	r.player("Anna", true)
 	for range 3 {
-		_, _ = testclient.NewPlayer(r.IndexAddr, "Anna", "wrong-password", "", false)
+		_, _ = r.logon("Anna", "wrong-password", "", false)
 	}
-	if _, err := testclient.NewPlayer(r.IndexAddr, "Anna", testPassword, "", false); err == nil {
+	if _, err := r.logon("Anna", testPassword, "", false); err == nil {
 		t.Error("let in after too many failures")
 	}
 }
@@ -277,7 +282,7 @@ func TestChat(t *testing.T) {
 	wait(t, b, "help", holds(messages.IDChatCommandResponse, "/who"))
 	must(t, a.Lobby.Send(command(a, "/kick carl")))
 	wait(t, a, "carl gone", is(messages.IDRemovePlayerFromGroup, channel, c.ID))
-	if _, err := testclient.NewPlayer(r.IndexAddr, "Carl", "another-one", "", false); err != nil {
+	if _, err := r.logon("Carl", "another-one", "", false); err != nil {
 		t.Error(err)
 	}
 	// The message of the day.
@@ -433,7 +438,7 @@ func TestConfig(t *testing.T) {
 func TestLoad(t *testing.T) {
 	for _, o := range []loadtest.Options{{Players: 60, Channels: 2, Lines: 3}, {Players: 30, Channels: 2, Lines: 3, Loss: 0.1}} {
 		r := start(t, func(c *Config) { c.Limits.PlayersPerChannel = o.Players })
-		o.Index, o.Logf = r.IndexAddr, t.Logf
+		o.Index, o.Server, o.Logf = r.IndexAddr, r.Fingerprint, t.Logf
 		rep, err := loadtest.Run(o)
 		if err != nil {
 			t.Fatal(err)

@@ -25,17 +25,8 @@ type Player struct {
 // flagNewPlayer: the game's "create player" dialog.
 const flagNewPlayer = 1
 
-// NewPlayer logs on at the index server's first lobby server; register
-// makes the account first.
-func NewPlayer(index netip.AddrPort, name, password, serial string, register bool) (*Player, error) {
-	c, err := New()
-	if err != nil {
-		return nil, err
-	}
-	return c.NewPlayer(index, name, password, serial, register)
-}
-
-// NewPlayer logs on with this client, and closes it if that fails.
+// NewPlayer logs on at the index server's first lobby server with this
+// client, and closes it if that fails; register makes the account first.
 func (c *Client) NewPlayer(index netip.AddrPort, name, password, serial string, register bool) (*Player, error) {
 	l := messages.Logon{Serial: serial, Name: name, Password: password}
 	if register {

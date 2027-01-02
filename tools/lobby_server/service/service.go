@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net"
@@ -18,6 +17,7 @@ import (
 	"s3re/lobbyserver/messages"
 	"s3re/lobbyserver/protocol"
 	"s3re/lobbyserver/relay"
+	"s3re/lobbyserver/secure"
 )
 
 const tickInterval = 50 * time.Millisecond
@@ -25,24 +25,27 @@ const tickInterval = 50 * time.Millisecond
 // Service is a running server.
 type Service struct {
 	IndexAddr, LobbyAddr, RelayAddr, StatusAddr netip.AddrPort
+	// Fingerprint is that of our key, for the players.
+	Fingerprint secure.Fingerprint
 
-	cfg     Config
-	log     *slog.Logger
-	store   *accounts.Store
-	started time.Time
-	roles   []*role
-	closers []func()
-	wg      sync.WaitGroup // the roles
-	saver   sync.WaitGroup
-	stopRun chan struct{}
-	relay   *relay.Relay
-	http    *http.Server
+	cfg      Config
+	log      *slog.Logger
+	identity *secure.Identity
+	store    *accounts.Store
+	started  time.Time
+	roles    []*role
+	closers  []func()
+	wg       sync.WaitGroup // the roles
+	saver    sync.WaitGroup
+	stopRun  chan struct{}
+	relay    *relay.Relay
+	http     *http.Server
 }
 
-// role is one UDP socket with its endpoint, driven by one goroutine.
+// role is one listening socket with its connections and its endpoint, driven by one goroutine.
 type role struct {
 	name  string
-	conn  *net.UDPConn
+	net   *streams
 	ep    *protocol.Endpoint
 	poll  func(time.Time)
 	setup func(time.Time) // the time of the callbacks
@@ -63,16 +66,13 @@ type numbers struct {
 	stats atomic.Pointer[map[string]any]
 }
 
-func listenUDP(addr string) (*net.UDPConn, netip.AddrPort, error) {
-	c, err := net.ListenUDP("udp4", net.UDPAddrFromAddrPort(netip.MustParseAddrPort(addr)))
+// OpenKey reads the server's key, or makes it at the first start.
+func OpenKey(c Config) (id *secure.Identity, made bool, err error) {
+	id, made, err = secure.LoadOrMake(c.file(c.Key))
 	if err != nil {
-		return nil, netip.AddrPort{}, err
+		err = fmt.Errorf("the server's key: %w", err)
 	}
-	// (Windows' default holds only some 40 datagrams of a burst.)
-	_ = c.SetReadBuffer(1 << 20)
-	_ = c.SetWriteBuffer(1 << 20)
-	local := c.LocalAddr().(*net.UDPAddr).AddrPort()
-	return c, netip.AddrPortFrom(local.Addr().Unmap(), local.Port()), nil
+	return id, made, err
 }
 
 // OpenStore opens the accounts file of a configuration.
@@ -90,6 +90,14 @@ func Start(cfg Config, log *slog.Logger) (s *Service, err error) {
 			}
 		}
 	}()
+	id, made, err := OpenKey(cfg)
+	if err != nil {
+		return nil, err
+	}
+	s.identity, s.Fingerprint = id, id.Fingerprint
+	if made {
+		log.Info("made a new key for the server", "file", cfg.Key)
+	}
 	if cfg.Lobby != "" {
 		if err := s.startLobby(); err != nil {
 			return nil, err
@@ -97,7 +105,7 @@ func Start(cfg Config, log *slog.Logger) (s *Service, err error) {
 	}
 	if cfg.Relay != "" {
 		l := cfg.Limits
-		s.relay, err = relay.Start(cfg.Relay, relay.Config{Key: cfg.RelayKey, MaxConnections: l.RelayConnections,
+		s.relay, err = relay.Start(cfg.Relay, id, relay.Config{Key: cfg.RelayKey, MaxConnections: l.RelayConnections,
 			MaxPerIP: l.RelayPerIP, MaxSessions: l.RelaySessions, BytesPerSecond: l.RelayBytesPerSecond}, log)
 		if err != nil {
 			return nil, fmt.Errorf("relay: %w", err)
@@ -119,6 +127,7 @@ func Start(cfg Config, log *slog.Logger) (s *Service, err error) {
 		s.wg.Go(func() { s.serve(r) })
 	}
 	log.Info("started", "index", s.IndexAddr, "lobby", s.LobbyAddr, "relay", s.RelayAddr, "status", s.StatusAddr)
+	log.Info("players enter this behind the address, as in HOST:PORT#FINGERPRINT", "fingerprint", s.Fingerprint.String())
 	return s, nil
 }
 
@@ -133,11 +142,15 @@ func (s *Service) startLobby() error {
 	if err != nil {
 		return fmt.Errorf("ban list: %w", err)
 	}
-	conn, addr, err := listenUDP(cfg.Lobby)
+	peers := cfg.Limits.Players + 100
+	conn, addr, err := listen(cfg.Lobby, s.identity, peers, cfg.Limits.ConnectionsPerIP)
 	if err != nil {
 		return fmt.Errorf("lobby: %w", err)
 	}
-	s.closers = append(s.closers, func() { conn.Close() })
+	if cfg.unused != 0 {
+		conn.unused = cfg.unused
+	}
+	s.closers = append(s.closers, conn.stop)
 	s.LobbyAddr = addr
 	ip, err := cfg.publicIP(addr)
 	if err != nil {
@@ -145,12 +158,12 @@ func (s *Service) startLobby() error {
 	}
 	public := netip.AddrPortFrom(ip, addr.Port())
 	lb := lobby.New(lobby.Config{Name: cfg.Name, Zones: cfg.Zones, Motd: cfg.Motd, MotdDE: cfg.MotdDE, Admins: cfg.Admins,
-		Address: public, DirectChat: cfg.Chat == "direct", Registration: lobby.Registration(cfg.Registration),
+		Address: public, Registration: lobby.Registration(cfg.Registration),
 		MaxPlayers: cfg.Limits.Players, ChannelPlayers: cfg.Limits.PlayersPerChannel, MaxChatGroups: cfg.Limits.ChatGroups,
 		MaxGames: cfg.Limits.Games, FailedLogons: cfg.Limits.FailedLogons, NewAccounts: cfg.Limits.NewAccounts,
 		HashWorkers: cfg.Limits.PasswordChecks}, store, bans, s.log)
 	s.closers = append(s.closers, lb.Close)
-	r := s.addRole("lobby", conn, lb, cfg.Limits.Players+100)
+	r := s.addRole("lobby", conn, lb, peers)
 	lb.Attach(r.ep)
 	r.setup, r.poll = lb.SetTime, lb.Poll
 	r.count = func(m map[string]any) {
@@ -170,31 +183,29 @@ func (s *Service) startLobby() error {
 	if cfg.Index == "" {
 		return nil
 	}
-	conn, s.IndexAddr, err = listenUDP(cfg.Index)
+	indexConn, indexAddr, err := listen(cfg.Index, s.identity, peers, cfg.Limits.ConnectionsPerIP)
 	if err != nil {
 		return fmt.Errorf("index: %w", err)
 	}
-	s.closers = append(s.closers, func() { conn.Close() })
+	s.IndexAddr = indexAddr
+	s.closers = append(s.closers, indexConn.stop)
 	host := cfg.PublicAddress // (a host name stays one: the game looks it up)
 	if host == "" {
 		host = ip.String()
 	}
 	ix := &lobby.Index{Servers: []messages.ServerEntry{{Address: fmt.Sprintf("%s:%d", host, addr.Port()), Name: accounts.ToGame(cfg.Name)}}}
-	r = s.addRole("index", conn, ix, cfg.Limits.Players+100)
+	r = s.addRole("index", indexConn, ix, peers)
 	r.count = func(m map[string]any) { m["server_lists"] = ix.Asked }
 	return nil
 }
 
-func (s *Service) addRole(name string, conn *net.UDPConn, h protocol.Handler, peers int) *role {
-	r := &role{name: name, conn: conn, do: make(chan func(), 4), stop: make(chan struct{}),
+func (s *Service) addRole(name string, conn *streams, h protocol.Handler, peers int) *role {
+	r := &role{name: name, net: conn, do: make(chan func(), 4), stop: make(chan struct{}),
 		setup: func(time.Time) {}, poll: func(time.Time) {}, shutdown: func(bool) {}}
-	r.ep = protocol.NewEndpoint(h, func(to netip.AddrPort, data []byte) {
-		// A lost datagram is sent again; an unreachable player times out.
-		_, _ = conn.WriteToUDPAddrPort(data, to)
-	}, func(ev protocol.Event) {
+	r.ep = protocol.NewEndpoint(h, conn.transmit, func(ev protocol.Event) {
 		// (Only the kind: the texts can hold what a player sent.)
 		if ev.Kind == protocol.EvError {
-			s.log.Debug("datagram not understood", "role", name)
+			s.log.Debug("block not understood", "role", name)
 		}
 	})
 	l := protocol.DefaultLimits()
@@ -208,36 +219,33 @@ func (s *Service) addRole(name string, conn *net.UDPConn, h protocol.Handler, pe
 
 // serve drives one role until it is stopped and its connections are closed.
 func (s *Service) serve(r *role) {
-	buf := make([]byte, 65536)
+	tick := time.NewTicker(tickInterval)
+	defer tick.Stop()
 	var ticked time.Time
 	stop := r.stop
 	var end time.Time
 	for {
+		if !end.IsZero() && (r.ep.Peers() == 0 || time.Now().After(end)) {
+			return
+		}
+		var now time.Time
 		select {
 		case f := <-r.do:
 			f()
+			continue
 		case <-stop:
 			stop = nil
 			end = time.Now().Add(3 * time.Second)
-		default:
-		}
-		now := time.Now()
-		if !end.IsZero() && (r.ep.Peers() == 0 || now.After(end)) {
-			return
-		}
-		_ = r.conn.SetReadDeadline(now.Add(tickInterval))
-		n, from, err := r.conn.ReadFromUDPAddrPort(buf)
-		now = time.Now()
-		r.setup(now)
-		if err == nil {
-			from = netip.AddrPortFrom(from.Addr().Unmap(), from.Port())
-			r.ep.Receive(from, append([]byte(nil), buf[:n]...), now)
+			continue
+		case p := <-r.net.in:
+			now = time.Now()
+			r.setup(now)
+			r.net.arrived(p, r.ep, now)
 			r.ep.FlushPending(now)
-		} else if errors.Is(err, net.ErrClosed) {
-			return
+		case <-tick.C:
+			now = time.Now()
+			r.setup(now)
 		}
-		// (Other errors: no datagram in time, or Windows reporting that one
-		// we sent before didn't arrive.)
 		if now.Sub(ticked) < tickInterval {
 			continue
 		}
@@ -247,6 +255,7 @@ func (s *Service) serve(r *role) {
 		if now.Sub(r.last) >= time.Second {
 			r.last = now
 			r.ep.Maintain(now)
+			r.net.tidy(r.ep, now)
 			s.publish(r, now)
 		}
 	}
@@ -254,8 +263,8 @@ func (s *Service) serve(r *role) {
 
 func (s *Service) publish(r *role, now time.Time) {
 	st := r.ep.Stats
-	m := map[string]any{"connections": r.ep.Peers(), "datagrams": st.Received, "malformed": st.Malformed,
-		"dropped_rate": st.RateDrops, "dropped_size": st.SizeDrops, "refused_no_room": st.NoRoom, "overloaded": st.Overloaded}
+	m := map[string]any{"connections": r.ep.Peers(), "blocks": st.Received, "malformed": st.Malformed,
+		"dropped_rate": st.RateDrops, "dropped_size": st.SizeDrops, "refused_no_room": st.NoRoom + r.net.refused.Load(), "overloaded": st.Overloaded}
 	if r.count != nil {
 		r.count(m)
 	}

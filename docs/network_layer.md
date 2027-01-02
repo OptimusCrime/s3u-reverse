@@ -10,7 +10,9 @@ between them, over TCP/IP. Until 2027-01-01 it had the shape of Windows' DirectP
 | `src/s3re/host/play_transport.h`, `own_transport.cpp` | what goes over the network, directly or through the relay; one thread per `NetworkSession` |
 | `src/s3re/game/framework/network_error.h` | the errors. Their numbers and names (`DPERR_...`) are the original's: the player sees them, and a host sends one to those it refuses |
 | `src/s3re/game/framework/netsession_layout.h`, `local_player.h` | the game's side: `CGameNetSession` owns a `NetworkSession` and the records of the players |
-| `src/s3re/host/relay_settings.h`, `.cpp` | which relay is used |
+| `src/s3re/host/relay_settings.h`, `.cpp` | which relay and which lobby server are used |
+| `src/platform/connection.h`, `.cpp` | a TCP connection, encrypted or not |
+| `src/s3re/host/secure_lobby.h`, `.cpp` | how the lobby's messages travel: what the game takes for its UDP socket |
 | `src/tests/network_session_tests.cpp` | the unit tests: two or three sides in one process, over 127.0.0.1 |
 
 All players of a game need this layer; it does not talk to Windows' DirectPlay (it could until 2026-12-31:
@@ -38,7 +40,7 @@ run several games here, so that Windows' firewall has nothing to ask about.
   removes the computer's players. When it was the host, the computer with the lowest number
   takes over and its player is told (`Message::Kind::kHost`).
 - What comes over the network is checked: lengths and counts, and a computer speaks only for its own players
-  (the host may also remove others'). Nothing is encrypted.
+  (the host may also remove others'). Direct connections between the players are not encrypted; what goes to a server of ours is (below).
 
 Playing over the internet: every player must be reachable
 on these ports, or all use a relay (below).
@@ -57,6 +59,45 @@ Savegames still hold the original's checksum (chunk 0, read by nobody).
 Checks: `src/tests/simulation_version_tests.cpp`; `check_multiplayer.py --other-version --seconds 90` (the guest gets
 `--simulation-version 999999`).
 
+## Encryption: the relay and the lobby
+
+Since 2027-01-02 every connection to a server of ours (`s3lobby`: index, lobby, relay) is TLS 1.3 over TCP. Somebody on the
+way learns who talks to the server, when and how much, and nothing else. There is no unencrypted way left in `s3lobby`, and no falling
+back: the relay's protocol number is "S3R2", the logon's 15, and older programs and servers are refused.
+
+**The server is known by its key**, not by a name, an authority or a date. `s3lobby` makes the key at its first start and
+prints its fingerprint: the SHA-256 of the public key (the certificate's `SubjectPublicKeyInfo`) as 52 letters and digits (a to z, 2
+to 7; hyphens and capitals don't matter). The player enters it with the address, `HOST:PORT#FINGERPRINT`, for the relay and for the lobby:
+
+- **With a fingerprint** a server with another key gets nothing of ours, and the log says why ("its key is not the one ...").
+- **Without one** the connection is encrypted but the log says `WARNING: ... NOT CHECKED`, and which key the server has shown:
+  that protects from listeners, not from somebody who pretends to be the server.
+- A fingerprint that is none (a letter missing) makes the address invalid. It is never ignored.
+
+The index server names the lobby servers by number only, without keys. So they need the key of one of the index servers the player
+entered; `s3lobby` has one key for all its roles.
+
+**On our side** it is Mbed TLS (`cmake/MbedTls.cmake`; only what TLS 1.3 needs), on the server's Go's standard library. The library
+is built without locks, so one mutex is around each call to it (none waits for the network). The certificate itself is not verified
+(`VERIFY_NONE`): what counts is its key, and the handshake proves that the server holds it. A received piece may wait inside the library, where `select`
+doesn't see it, so whoever reads goes on until nothing is left. A connection that ends without TLS's goodbye was cut off.
+
+**The lobby.** The game still sends datagrams with numbers, acknowledgements and resends (`re/lobby_protocol.md`). Its
+functions of `wsock32.dll` (`src/portable/system/internet_library.cpp`) put each one behind its length (u16, low byte first) into the TCP
+connection to its address, made with the first one; an empty one is not allowed. No port is opened. The logon has the number 15 and an **empty serial number**: our
+server has no use for it. The program's own check of the serial is as it was.
+
+**The player sets the lobby server** like the relay: `s3re --lobby-server HOST[:PORT][#FINGERPRINT]` (3344 without a port), `S3RE_LOBBY_SERVER`, or for good
+`s3re --settings LobbyServer=...`; else the original's list counts (its default is Blue Byte's old server, which would be asked encrypted and unchecked).
+
+**The one exception: the test server** (`tools/lobby_server/server`) speaks the original's UDP protocol, because its runs are compared
+with S3.EXE. Our program does too when `S3RE_LOBBY_CLEARTEXT=1` says so (`--lobby-cleartext` of `tools/portable_launcher.py`; the checks
+pass it, `s3re` has no such option). Then it sends logon 14 with the serial, as the original, writes `WARNING: NOT ENCRYPTED` into the log, sends to 127.x.x.x only,
+and refuses an address with a fingerprint. It never chooses this by itself.
+
+**What this doesn't cover:** the relay's owner can read what goes through it (below), the lobby's owner the chat; direct games
+between players, and the FTP downloads a lobby server may offer (`s3lobby` offers none), go in clear.
+
 ## The relay: playing without open ports
 
 Behind a home router a player can't be reached, so direct connections need port forwarding.
@@ -64,13 +105,13 @@ With a relay (off by default) the network layer opens no port at all: every conn
 to it, a role of our Go server `s3lobby` (`tools/lobby_server/relay`). All players of a
 session must use the same relay, and only our own network layer can.
 
-**How a player sets it** (the game has no dialog for it yet). `HOST[:PORT]` is a name or an IPv4 address; without a port it is
-3346. `KEY` only when the relay's owner gave one. The first of these that is there counts:
+**How a player sets it** (the game has no dialog for it yet). `HOST[:PORT][#FINGERPRINT]` is a name or an IPv4 address; without a port it is
+3346; the fingerprint is the server's ("Encryption" above). `KEY` only when the relay's owner gave one. The first of these that is there counts:
 
-1. for one start: `s3re --network-relay HOST[:PORT]` (and `--network-relay-key KEY`); `--network-relay none`
+1. for one start: `s3re --network-relay HOST[:PORT][#FINGERPRINT]` (and `--network-relay-key KEY`); `--network-relay none`
    plays without the stored one;
 2. the environment variables `S3RE_NETWORK_RELAY` and `S3RE_NETWORK_RELAY_KEY`, which the checks use;
-3. for good: `s3re --settings NetworkRelay=HOST[:PORT]` (and `NetworkRelayKey=KEY`), in the game's folder like all of
+3. for good: `s3re --settings NetworkRelay=HOST[:PORT][#FINGERPRINT]` (and `NetworkRelayKey=KEY`), in the game's folder like all of
    `--settings`; `NetworkRelay=none` takes it away. It is stored with the game's other settings (`s3re_settings.txt`).
 
 There is no default relay: without any of these games connect directly. A stored key is sent only to the stored relay.
@@ -93,7 +134,7 @@ found there alone, and can't open a game while the relay can't be reached (`docs
 the address is the one the game's entry has, not one that was typed. Until 2027-01-01 a typed address was ignored with a relay set, without a word.
 
 Frames as above: `[u32 length][u8 type][body]` (the length counts the type and the body), low byte first, texts and blocks with a u32
-length. Every connection starts with `Hello`: u32 "S3R1", the key (text), u8 purpose:
+length. Everything is inside TLS. Every connection starts with `Hello`: u32 "S3R2", the key (text), u8 purpose:
 
 | Purpose | Then | Answer |
 |---|---|---|
@@ -124,7 +165,7 @@ piles up in the relay: a pipe holds one buffer of 16 KiB each way, a control con
 queue. **Time-outs:** 10 seconds for the Hello and for a ticket, 60 seconds without a byte on a
 connection (the game pings every 2 seconds), 20 seconds for a write the receiver doesn't take.
 
-**Trust:** the relay sees everything in clear, also the session's password (kept in memory, not
+**Trust:** nobody on the way can read anything, but the relay itself sees everything in clear, also the session's password (kept in memory, not
 logged). It is trusted with that, and with handing the right addresses out; the host checks the
 password itself. The key only keeps strangers from using the relay.
 
@@ -151,3 +192,5 @@ computers through both and compared every result and message. The unit tests kee
   `--lobby` through our lobby server, `--players 3`); `--against-original` compares with two originals
   over Windows' DirectPlay.
 - The relay: `src/tests/relay_tests.cpp`, `relay_setting_tests.cpp`; `go test ./relay` in `tools/lobby_server`; `check_multiplayer.py ... --relay` (whole games).
+- Encryption: `src/tests/connection_tests.cpp`, `secure_lobby_tests.cpp`; `go test ./secure ./service`; `check_s3lobby.py` (also `--wrong-key`, `--without-key`) and
+  `check_multiplayer.py --lobby --s3lobby`. In these and with `--relay` everything goes through a tap (`tools/s3lobby.py`), and the check fails when the password can be read in it.

@@ -21,6 +21,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 SWITCHES = {"--trace-determinism": ("S3RE_TRACE", "determinism"), "--fast": ("S3RE_FAST", "1"),
             "--log-commands": ("S3RE_LOG_COMMANDS", "1"), "--lobby-patch": ("S3RE_LOBBY_PATCH", "1"),
+            "--lobby-cleartext": ("S3RE_LOBBY_CLEARTEXT", "1"),
             "--windowed": ("S3RE_WINDOWED", "1"),
             "--stay-active": ("S3RE_STAY_ACTIVE", "1"), "--trace-skip-local-view": ("S3RE_TRACE_LOCAL_VIEW", "skip"),
             **{f"--lan-{name}": (f"S3RE_LAN_{name.upper().replace('-', '_')}", "1")

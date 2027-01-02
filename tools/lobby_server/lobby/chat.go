@@ -15,7 +15,7 @@ const flagWhisper uint32 = 1
 // copyTime is how long the same line again is a copy of the one before.
 const copyTime = 1500 * time.Millisecond
 
-// chat passes a player's line on (relayed chat, Config.DirectChat false).
+// chat passes a player's line on.
 //
 // The client sends a line to the address of every member of the channel
 // (CLobbySession::SendChatMessage 0x5c62b0). All members are listed at our
@@ -32,7 +32,7 @@ func (lb *Lobby) chat(pl *player, m protocol.Message) error {
 		return err
 	}
 	g := lb.groups[c.Group]
-	if lb.cfg.DirectChat || c.Player != pl.id || !pl.in(g) || !g.chat {
+	if c.Player != pl.id || !pl.in(g) || !g.chat {
 		return nil
 	}
 	line := chatLine{c.Group, c.Flags, c.Text, lb.now}

@@ -89,8 +89,8 @@ func (lb *Lobby) throttle(ip netip.Addr) *throttle {
 	return t
 }
 
-// logon takes a Logon (7). The message's serial number ends here: any is
-// accepted, none is looked at, kept or logged.
+// logon takes a Logon (7). Our program sends no serial number in it (the
+// field is empty); one that came all the same would not be looked at, kept or logged.
 func (lb *Lobby) logon(p *protocol.Peer, m protocol.Message) {
 	if p.Data != nil {
 		return // logged on, or being checked (the client accepts one answer)
@@ -108,6 +108,9 @@ func (lb *Lobby) logon(p *protocol.Peer, m protocol.Message) {
 	newPlayer := l.Flags&flagNewPlayer != 0
 	switch {
 	case err != nil:
+		return
+	case l.ProtocolVersion != messages.SecureLogonProtocolVersion:
+		refuse(resultLogonFailed, "another version of the protocol")
 		return
 	case lb.bans.Name(name, lb.now):
 		refuse(resultLogonFailed, "banned")
@@ -197,9 +200,6 @@ func (lb *Lobby) finishLogon(j *job) {
 	pl := &player{id: j.account.ID, name: accounts.ToGame(j.account.Name), peer: p, since: lb.now,
 		admin: lb.admins[accounts.Key(j.account.Name)]}
 	pl.address = messages.SockAddr{Family: 2, Addr: lb.cfg.Address}
-	if lb.cfg.DirectChat {
-		pl.address.Addr = p.Addr
-	}
 	p.Data = pl
 	delete(lb.waiting, p)
 	lb.players[pl.id] = pl

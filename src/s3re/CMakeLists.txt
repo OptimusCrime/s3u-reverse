@@ -15,6 +15,10 @@ set(S3RE_SOURCES
     host/own_transport.cpp
     host/relay_settings.cpp
     host/relay_settings.h
+    host/secure_lobby.cpp
+    host/secure_lobby.h
+    host/server_address.cpp
+    host/server_address.h
     host/components.cpp
     host/components.h
     host/display.cpp
@@ -748,14 +752,15 @@ file(GLOB portable_sources CONFIGURE_DEPENDS ../portable/*.cpp ../portable/syste
 # The system itself (platform/platform.h), the same for every one.
 add_library(s3re_platform STATIC ../platform/platform.h ../platform/platform_sdl.cpp
     ../platform/fonts_freetype.cpp ../platform/sharp_letters.cpp ../platform/sharp_letters.h
-    ../platform/locale_standard.cpp ../platform/sockets.h ../platform/sockets.cpp)
+    ../platform/locale_standard.cpp ../platform/sockets.h ../platform/sockets.cpp
+    ../platform/connection.h ../platform/connection.cpp ../platform/encryption_library.h)
 if(APPLE)
     target_sources(s3re_platform PRIVATE ../platform/application.h ../platform/application_mac.cpp
         ../platform/folder_dialog_sdl.cpp)
 endif()
 target_include_directories(s3re_platform PRIVATE ..)
 target_compile_definitions(s3re_platform PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-target_link_libraries(s3re_platform PUBLIC SDL3::SDL3-static freetype)
+target_link_libraries(s3re_platform PUBLIC SDL3::SDL3-static freetype MbedTLS::mbedtls)
 # The unit tests: the game's object files without its main (portable/program.cpp), and src/tests.
 file(GLOB test_sources CONFIGURE_DEPENDS ../tests/*.cpp)
 add_executable(s3re_tests ${test_sources} "$<FILTER:$<TARGET_OBJECTS:s3re>,EXCLUDE,/portable/program[.]cpp[.]o(bj)?$>")
