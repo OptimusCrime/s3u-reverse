@@ -36,6 +36,17 @@ Project (<https://freetype.org>). All rights reserved.
 - <https://freetype.org>
 - FreeType License (FTL), one of the two licenses it is offered under.
 
+## Mbed TLS
+
+Not included in this repository: `cmake/MbedTls.cmake` downloads release
+4.1.2 at configure time and it is linked into the program (the encrypted
+connections to our lobby server and relay).
+
+- <https://github.com/Mbed-TLS/mbedtls>
+- Copyright The Mbed TLS Contributors.
+- Apache License 2.0 or GNU GPL 2.0 or later, at the user's choice; here
+  under the GPL, version 3, as the rest of the program.
+
 ## libpng 1.0.2, zlib 1.1.3 and PaintLib
 
 `S3.EXE` statically links these libraries. `src/s3re/thirdparty/`

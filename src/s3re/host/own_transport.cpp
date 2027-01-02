@@ -33,6 +33,7 @@
 #include "host/network_bytes.h"
 #include "host/play_transport.h"
 #include "host/relay_settings.h"
+#include "platform/connection.h"
 #include "log.h"
 #include "system/program.h"
 
@@ -73,7 +74,7 @@ enum class Frame : std::uint8_t {
 };
 
 // The relay's frames (tools/lobby_server/relay/relay.go).
-constexpr std::uint32_t kRelayProtocol = 0x31523353;  // "S3R1"
+constexpr std::uint32_t kRelayProtocol = 0x32523353;  // "S3R2"
 constexpr milliseconds kRelayPingInterval{10000};
 constexpr milliseconds kRelayRetry{2000};      // between two attempts to reach it
 constexpr milliseconds kPublishInterval{200};  // between two looks at whether the search answer changed
@@ -138,9 +139,9 @@ std::uint32_t ComputerOf(std::uint32_t player) { return player / kPlayersPerComp
 
 // The connection to another computer of the session.
 struct Computer {
-    std::uint32_t number = 0;  // 0: it has not said who it is yet
-    Socket socket;
-    Address address;  // where it accepts connections
+    std::uint32_t number = 0;         // 0: it has not said who it is yet
+    platform::Connection connection;  // encrypted when it goes through the relay
+    Address address;                  // where it accepts connections
     std::vector<std::uint8_t> received;
     std::vector<std::uint8_t> unsent;
     Clock::time_point last_received = Clock::now();
@@ -164,7 +165,7 @@ struct Computer {
     void Flush() {
         std::size_t done = 0;
         while (done < unsent.size()) {
-            const int sent = socket.Send(unsent.data() + done, unsent.size() - done);
+            const int sent = connection.Send(unsent.data() + done, unsent.size() - done);
             if (sent <= 0) {
                 if (sent < 0) {
                     lost = true;
@@ -180,7 +181,7 @@ struct Computer {
     void Fetch() {
         char buffer[16 * 1024];
         for (;;) {
-            const int got = socket.Receive(buffer, sizeof(buffer));
+            const int got = connection.Receive(buffer, sizeof(buffer));
             if (got > 0) {
                 received.insert(received.end(), buffer, buffer + got);
                 last_received = Clock::now();
@@ -221,13 +222,10 @@ public:
     OwnTransport(PlaySession* play, const NetworkOptions& options)
         : Transport(play), loopback_only_(options.loopback_only), relay_key_(options.relay_key) {
         if (const auto relay = RelayAddressOf(options.relay)) {
-            relay_host_ = relay->host;
-            relay_port_ = relay->port;
+            relay_server_ = *relay;
         } else if (!options.relay.empty()) {
-            S3RE_LOG(
-                "network: ERROR: \"%s\" is no address of a relay (HOST or HOST:PORT, the port from 1 to 65535): "
-                "no relay is used",
-                options.relay.c_str());
+            S3RE_LOG("network: ERROR: \"%s\" is no address of a relay (%s): no relay is used", options.relay.c_str(),
+                     kServerAddressForm);
         }
     }
     ~OwnTransport() override {
@@ -289,11 +287,12 @@ private:
     void Reset();
 
     // The relay. (These two without the mutex: they wait for the network.)
-    bool HasRelay() const { return !relay_host_.empty(); }
+    bool HasRelay() const { return !relay_server_.host.empty(); }
     // With a relay only at the address the player typed: nobody else is asked, in the local network neither.
     bool SearchesDirectly() const { return !HasRelay() || !play_.search_host.empty(); }
     bool ConnectToRelay();
     void ConnectToRelaySoon();
+    platform::SecureResult ReachRelay() const;
     bool ConnectThroughRelay(const Writer& hello, Computer* computer) const;
     Writer RelayHello(RelayPurpose purpose) const;
     void TendRelay();
@@ -311,8 +310,7 @@ private:
     std::vector<Address> search_targets_;
 
     // The relay's side.
-    std::string relay_host_;  // empty: direct connections
-    std::uint16_t relay_port_ = kRelayPort;
+    ServerAddress relay_server_;  // no host: direct connections
     const std::string relay_key_;
     std::mutex relay_connecting_;      // one attempt at a time; taken before the session's
     std::optional<Computer> relay_;    // the control connection
@@ -579,7 +577,8 @@ NetworkError OwnTransport::Join(std::unique_lock<std::mutex>* lock, const Guid& 
     lock->unlock();
     const auto connect = [this, relayed](Computer* computer) {
         if (!relayed) {
-            computer->socket = platform::ConnectTo(computer->address, static_cast<int>(kConnectTime.count()));
+            computer->connection =
+                platform::Connection(platform::ConnectTo(computer->address, static_cast<int>(kConnectTime.count())));
             return;
         }
         Writer hello = RelayHello(RelayPurpose::kConnect);
@@ -589,11 +588,11 @@ NetworkError OwnTransport::Join(std::unique_lock<std::mutex>* lock, const Guid& 
         }
         hello.U32(computer->address.ip);
         if (!ConnectThroughRelay(hello, computer)) {
-            computer->socket.Close();
+            computer->connection.Close();
         }
     };
     connect(&host);
-    if (host.socket.valid()) {
+    if (host.connection.valid()) {
         host.Send(Frame::kJoin, request);
         const auto end = Clock::now() + kConnectTime;
         Frame type{};
@@ -651,7 +650,7 @@ NetworkError OwnTransport::Join(std::unique_lock<std::mutex>* lock, const Guid& 
             computer.number = other.number;
             computer.address = other.address;
             connect(&computer);
-            if (!computer.socket.valid()) {
+            if (!computer.connection.valid()) {
                 S3RE_LOG("network: computer %u of the session can't be reached", other.number);
                 result = NetworkError::kNoConnection;
                 break;
@@ -721,7 +720,7 @@ void OwnTransport::Leave(std::unique_lock<std::mutex>* lock) {
                 std::this_thread::sleep_for(milliseconds(1));
             }
         }
-        computer.socket.EndSending();
+        computer.connection.EndSending();
     }
     for (Computer& computer : leaving) {
         while (!computer.lost && Clock::now() < end) {
@@ -990,17 +989,26 @@ Writer OwnTransport::RelayHello(RelayPurpose purpose) const {
     return hello;
 }
 
+platform::SecureResult OwnTransport::ReachRelay() const {
+    const std::vector<std::uint32_t> addresses = platform::AddressesOf(relay_server_.host);
+    if (addresses.empty()) {
+        platform::SecureResult unknown;
+        unknown.problem = "nobody knows its name";
+        return unknown;
+    }
+    return platform::ConnectSecurely({addresses.front(), relay_server_.port}, static_cast<int>(kConnectTime.count()),
+                                     relay_server_.key);
+}
+
 // A connection to another computer: what follows the relay's kConnected (it
 // may have arrived with it) is the other computer's.
 bool OwnTransport::ConnectThroughRelay(const Writer& hello, Computer* computer) const {
-    const std::vector<std::uint32_t> addresses = platform::AddressesOf(relay_host_);
-    if (addresses.empty()) {
+    platform::SecureResult reached = ReachRelay();
+    if (!reached.connection.valid()) {
+        S3RE_LOG("network: no connection through the relay: %s", reached.problem.c_str());
         return false;
     }
-    computer->socket = platform::ConnectTo({addresses.front(), relay_port_}, static_cast<int>(kConnectTime.count()));
-    if (!computer->socket.valid()) {
-        return false;
-    }
+    computer->connection = std::move(reached.connection);
     computer->Send(RelayFrame::kHello, hello);
     const auto end = Clock::now() + kConnectTime;
     while (!computer->lost && Clock::now() < end) {
@@ -1033,14 +1041,12 @@ bool OwnTransport::ConnectToRelay() {
 
 bool OwnTransport::TryRelay() {
     Computer relay;
-    const std::vector<std::uint32_t> addresses = platform::AddressesOf(relay_host_);
-    if (!addresses.empty()) {
-        relay.socket = platform::ConnectTo({addresses.front(), relay_port_}, static_cast<int>(kConnectTime.count()));
-    }
-    if (!relay.socket.valid()) {
-        S3RE_LOG("network: the relay can't be reached");
+    platform::SecureResult reached = ReachRelay();
+    if (!reached.connection.valid()) {
+        S3RE_LOG("network: no connection to the relay: %s", reached.problem.c_str());
         return false;
     }
+    relay.connection = std::move(reached.connection);
     relay.Send(RelayFrame::kHello, RelayHello(RelayPurpose::kControl));
     const auto end = Clock::now() + kConnectTime;
     while (!relay.lost && Clock::now() < end) {
@@ -1064,7 +1070,14 @@ bool OwnTransport::TryRelay() {
         }
         relay_ = std::move(relay);
         published_.clear();  // (the relay forgot our session with the old connection)
-        S3RE_LOG("network: connected to the relay");
+        if (relay_server_.key) {
+            S3RE_LOG("network: connected to the relay, encrypted; its key is the one in its address");
+        } else {
+            S3RE_LOG(
+                "network: WARNING: connected to the relay, encrypted, but NOT CHECKED whether it is the right one: its "
+                "address came without a fingerprint. The key it has shown: #%s",
+                platform::TextOf(reached.server).c_str());
+        }
         return true;
     }
     S3RE_LOG("network: the relay refused us");
@@ -1200,9 +1213,9 @@ void OwnTransport::Round() {
     {
         const std::lock_guard lock(play_.mutex);
         if (relay_ && !relay_->lost) {
-            readable.push_back(relay_->socket.get());
+            readable.push_back(relay_->connection.get());
             if (!relay_->unsent.empty()) {
-                writable.push_back(relay_->socket.get());
+                writable.push_back(relay_->connection.get());
             }
         }
         for (const Socket* const socket : {&search_socket_, &listener_, &search_listener_}) {
@@ -1211,9 +1224,9 @@ void OwnTransport::Round() {
             }
         }
         for (const Computer& computer : computers_) {
-            readable.push_back(computer.socket.get());
+            readable.push_back(computer.connection.get());
             if (!computer.unsent.empty()) {
-                writable.push_back(computer.socket.get());
+                writable.push_back(computer.connection.get());
             }
         }
     }
@@ -1247,7 +1260,7 @@ void OwnTransport::Round() {
             break;
         }
         Computer computer;
-        computer.socket = std::move(socket);
+        computer.connection = platform::Connection(std::move(socket));
         computer.address = from;
         computers_.push_back(std::move(computer));
     }

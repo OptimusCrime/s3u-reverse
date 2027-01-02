@@ -5,6 +5,7 @@
 // "Encryption").
 
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -49,7 +50,7 @@ public:
 private:
     friend struct SecureResult;
     friend SecureResult ConnectSecurely(const NetAddress& address, int milliseconds,
-                                        const std::optional<KeyFingerprint>& wanted);
+                                        const std::optional<KeyFingerprint>& wanted, const std::atomic<bool>* stop);
     struct Tls;
     Socket socket_;
     std::unique_ptr<Tls> tls_;  // null: not encrypted
@@ -63,6 +64,8 @@ struct SecureResult {
 
 // An encrypted connection to a server whose key has the fingerprint `wanted`; any other server gets not one byte of
 // ours. Without `wanted` every key is taken: that protects from listeners only, and the caller has to say so.
-SecureResult ConnectSecurely(const NetAddress& address, int milliseconds, const std::optional<KeyFingerprint>& wanted);
+// `stop`: gives up soon after it has become true.
+SecureResult ConnectSecurely(const NetAddress& address, int milliseconds, const std::optional<KeyFingerprint>& wanted,
+                             const std::atomic<bool>* stop = nullptr);
 
 }  // namespace s3re::platform

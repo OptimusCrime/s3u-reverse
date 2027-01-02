@@ -13,6 +13,7 @@ struct LaunchOption {
 constexpr LaunchOption kOptions[] = {
     {"--network-relay", "S3RE_NETWORK_RELAY"},
     {"--network-relay-key", "S3RE_NETWORK_RELAY_KEY"},
+    {"--lobby-server", "S3RE_LOBBY_SERVER"},
 };
 
 const LaunchOption* OptionOf(const std::string& name) {

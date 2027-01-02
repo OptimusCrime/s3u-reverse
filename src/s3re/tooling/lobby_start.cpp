@@ -16,7 +16,13 @@
 // game's own vector code (resize(0) 0x40a580, length 0, insertAt 0x4148a0,
 // as ReadSettings fills it). Registry and hosts file stay untouched. The
 // text is parsed by the game like a registry entry (CSocketAddress: host
-// before the ':', atoi of the port; a host name is resolved later).
+// before the ':', atoi of the port; a host name is resolved later), without
+// the key's fingerprint that may stand behind a '#' (host/secure_lobby.h).
+// Without the option the stored address counts (`s3re --settings
+// LobbyServer=...`), else the original's list.
+//
+// --lobby-cleartext (S3RE_LOBBY_CLEARTEXT=1): the original's unencrypted
+// protocol, for the checks against the test server on this computer.
 //
 // --lobby-logon NAME [--lobby-password TEXT] (S3RE_LOBBY_LOGON,
 // S3RE_LOBBY_PASSWORD; default password empty): clicks what a player clicks,
@@ -154,6 +160,9 @@
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
+#include "host/relay_settings.h"
+#include "host/secure_lobby.h"
+#include "host/server_address.h"
 #include "registration.h"
 #include "log.h"
 #include "tooling/tool_time.h"
@@ -201,15 +210,23 @@ void ReplaceIndexServers(containers::Vector<std::string>& servers, const char* s
 
 void GameConfig_ReadSettingsWithTooling(game::GameConfig* self) {
     self->ReadSettings();
-    const std::string server = EnvironmentText("S3RE_LOBBY_SERVER");
-    if (!server.empty()) {
-        auto& servers = self->index_servers;
+    auto& servers = self->index_servers;
+    std::string server = EnvironmentText("S3RE_LOBBY_SERVER");
+    if (server.empty()) {
+        server = host::StoredLobbyServer();
+    }
+    if (!server.empty() && server != host::kNoRelay) {
+        // (A port alone may be missing, and the game would take the host for one.)
+        if (const auto address = host::ServerAddressOf(server, host::kLobbyPort); address && !address->key) {
+            server = address->host + ":" + std::to_string(address->port);
+        }
         S3RE_LOG(
             "lobby-server: index server list (%u entries from the registry or the default) "
             "replaced by %s",
             servers.size(), server.c_str());
         ReplaceIndexServers(servers, server.c_str());
     }
+    host::UseLobbySecurity(host::TakeLobbyKeys(&servers, !EnvironmentText("S3RE_LOBBY_CLEARTEXT").empty()));
 }
 
 namespace {

@@ -15,6 +15,10 @@ set(S3RE_SOURCES
     host/own_transport.cpp
     host/relay_settings.cpp
     host/relay_settings.h
+    host/secure_lobby.cpp
+    host/secure_lobby.h
+    host/server_address.cpp
+    host/server_address.h
     host/components.cpp
     host/components.h
     host/display.cpp
@@ -748,7 +752,8 @@ file(GLOB portable_sources CONFIGURE_DEPENDS ../portable/*.cpp ../portable/syste
 # The system itself (platform/platform.h), the same for every one.
 add_library(s3re_platform STATIC ../platform/platform.h ../platform/platform_sdl.cpp
     ../platform/fonts_freetype.cpp ../platform/sharp_letters.cpp ../platform/sharp_letters.h
-    ../platform/locale_standard.cpp ../platform/sockets.h ../platform/sockets.cpp)
+    ../platform/locale_standard.cpp ../platform/sockets.h ../platform/sockets.cpp
+    ../platform/connection.h ../platform/connection.cpp ../platform/encryption_library.h)
 if(APPLE)
     target_sources(s3re_platform PRIVATE ../platform/application.h ../platform/application_mac.cpp
         ../platform/folder_dialog_sdl.cpp)

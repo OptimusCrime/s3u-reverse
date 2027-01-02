@@ -1,6 +1,7 @@
 // platform/connection.h with Mbed TLS (cmake/MbedTls.cmake).
 
 #include "platform/connection.h"
+#include "platform/encryption_library.h"
 
 #include <mbedtls/ssl.h>
 #include <mbedtls/x509_crt.h>
@@ -21,19 +22,7 @@ using Clock = std::chrono::steady_clock;
 constexpr std::string_view kLetters = "abcdefghijklmnopqrstuvwxyz234567";  // five bits each
 constexpr std::size_t kTextLetters = 52;                                   // without the hyphens
 constexpr std::size_t kGroup = 4;
-
-// The library is built without locks of its own, and its connections share its keys and random numbers: one call at a
-// time. None of them waits for the network.
-std::mutex& Library() {
-    static std::mutex mutex;
-    return mutex;
-}
-
-// (With the library's mutex.)
-bool LibraryStarted() {
-    static const bool started = psa_crypto_init() == PSA_SUCCESS;
-    return started;
-}
+constexpr int kSlice = 100;  // milliseconds: how soon a wait sees that it should stop
 
 std::string Problem(const char* what, int error) {
     char text[120];
@@ -51,6 +40,16 @@ int ReceiveFromSocket(void* socket, unsigned char* bytes, std::size_t size) {
 }
 
 }  // namespace
+
+std::mutex& EncryptionLibrary() {
+    static std::mutex mutex;
+    return mutex;
+}
+
+bool EncryptionLibraryStarted() {
+    static const bool started = psa_crypto_init() == PSA_SUCCESS;
+    return started;
+}
 
 std::string TextOf(const KeyFingerprint& fingerprint) {
     std::string text;
@@ -103,7 +102,7 @@ struct Connection::Tls {
         mbedtls_ssl_config_init(&settings);
     }
     ~Tls() {
-        const std::lock_guard lock(Library());
+        const std::lock_guard lock(EncryptionLibrary());
         mbedtls_ssl_free(&ssl);
         mbedtls_ssl_config_free(&settings);
     }
@@ -146,7 +145,7 @@ int Connection::Send(const void* bytes, std::size_t size) {
     if (size == 0) {
         return 0;
     }
-    const std::lock_guard lock(Library());
+    const std::lock_guard lock(EncryptionLibrary());
     const std::size_t part =
         tls_->sending != 0 ? tls_->sending : (std::min)(size, std::size_t{MBEDTLS_SSL_OUT_CONTENT_LEN});
     const int sent = mbedtls_ssl_write(&tls_->ssl, static_cast<const unsigned char*>(bytes), part);
@@ -162,7 +161,7 @@ int Connection::Receive(void* bytes, std::size_t size) {
     if (!tls_) {
         return socket_.Receive(bytes, size);
     }
-    const std::lock_guard lock(Library());
+    const std::lock_guard lock(EncryptionLibrary());
     while (!tls_->ended) {
         const int got = mbedtls_ssl_read(&tls_->ssl, static_cast<unsigned char*>(bytes), size);
         if (got > 0) {
@@ -182,7 +181,7 @@ int Connection::Receive(void* bytes, std::size_t size) {
 
 void Connection::EndSending() {
     if (tls_) {
-        const std::lock_guard lock(Library());
+        const std::lock_guard lock(EncryptionLibrary());
         mbedtls_ssl_close_notify(&tls_->ssl);
     }
     socket_.EndSending();
@@ -190,10 +189,11 @@ void Connection::EndSending() {
 
 bool Connection::EndedProperly() const { return tls_ && tls_->ended_properly; }
 
-SecureResult ConnectSecurely(const NetAddress& address, int milliseconds, const std::optional<KeyFingerprint>& wanted) {
+SecureResult ConnectSecurely(const NetAddress& address, int milliseconds, const std::optional<KeyFingerprint>& wanted,
+                             const std::atomic<bool>* stop) {
     SecureResult result;
     const auto end = Clock::now() + std::chrono::milliseconds(milliseconds);
-    Socket socket = ConnectTo(address, milliseconds);
+    Socket socket = ConnectTo(address, milliseconds, stop);
     if (!socket.valid()) {
         result.problem = "it can't be reached";
         return result;
@@ -201,8 +201,8 @@ SecureResult ConnectSecurely(const NetAddress& address, int milliseconds, const 
     auto tls = std::make_unique<Connection::Tls>();
     tls->socket = std::move(socket);
     {
-        const std::lock_guard lock(Library());
-        int error = LibraryStarted() ? 0 : MBEDTLS_ERR_SSL_INTERNAL_ERROR;
+        const std::lock_guard lock(EncryptionLibrary());
+        int error = EncryptionLibraryStarted() ? 0 : MBEDTLS_ERR_SSL_INTERNAL_ERROR;
         if (error == 0) {
             error = mbedtls_ssl_config_defaults(&tls->settings, MBEDTLS_SSL_IS_CLIENT, MBEDTLS_SSL_TRANSPORT_STREAM,
                                                 MBEDTLS_SSL_PRESET_DEFAULT);
@@ -222,7 +222,7 @@ SecureResult ConnectSecurely(const NetAddress& address, int milliseconds, const 
     for (;;) {
         int done = 0;
         {
-            const std::lock_guard lock(Library());
+            const std::lock_guard lock(EncryptionLibrary());
             done = mbedtls_ssl_handshake(&tls->ssl);
         }
         if (done == 0) {
@@ -234,22 +234,22 @@ SecureResult ConnectSecurely(const NetAddress& address, int milliseconds, const 
             return result;
         }
         const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(end - Clock::now()).count();
-        if (left <= 0) {
+        if (left <= 0 || (stop != nullptr && *stop)) {
             result.problem = "it doesn't answer";
             return result;
         }
         const std::vector<std::intptr_t> handle{tls->socket.get()};
         const bool reading = done == MBEDTLS_ERR_SSL_WANT_READ;
         WaitForSockets(reading ? handle : std::vector<std::intptr_t>{}, reading ? std::vector<std::intptr_t>{} : handle,
-                       static_cast<int>(left));
+                       static_cast<int>((std::min)(left, decltype(left){kSlice})));
     }
     {
-        const std::lock_guard lock(Library());
+        const std::lock_guard lock(EncryptionLibrary());
         const mbedtls_x509_crt* const certificate = mbedtls_ssl_get_peer_cert(&tls->ssl);
         std::size_t length = 0;
-        if (certificate == nullptr || psa_hash_compute(PSA_ALG_SHA_256, certificate->pk_raw.p, certificate->pk_raw.len,
-                                                       result.server.data(), result.server.size(),
-                                                       &length) != PSA_SUCCESS) {
+        if (certificate == nullptr ||
+            psa_hash_compute(PSA_ALG_SHA_256, certificate->pk_raw.p, certificate->pk_raw.len, result.server.data(),
+                             result.server.size(), &length) != PSA_SUCCESS) {
             result.problem = "it has shown no key";
             return result;
         }

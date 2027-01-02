@@ -38,6 +38,9 @@
 
 // Random numbers: the system's (getrandom, /dev/urandom or arc4random, BCryptGenRandom) through the library's generator.
 #define MBEDTLS_PSA_CRYPTO_C
+// As many keys as there are connections (without it 32 in all, about three for each connection: a relayed game with eight
+// players runs out of them).
+#define MBEDTLS_PSA_KEY_STORE_DYNAMIC
 #define MBEDTLS_PSA_BUILTIN_GET_ENTROPY
 #define MBEDTLS_CTR_DRBG_C
 #define MBEDTLS_PLATFORM_C

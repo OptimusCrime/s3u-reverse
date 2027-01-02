@@ -1,14 +1,20 @@
-// "wsock32.dll" for the lobby (game/net/lobby_winsock.cpp loads it by name): UDP over platform/sockets.h, with
-// Windows' numbers and records, because the game compares and sends them.
+// "wsock32.dll" for the lobby (game/net/lobby_winsock.cpp loads it by name), with Windows' numbers and records, because
+// the game compares and sends them. What the game takes for a UDP socket is a SecureLobby (host/secure_lobby.h); only
+// for the test server it is one (UDP over platform/sockets.h).
 
 #include "system/internet_library.h"
 
+#include "host/secure_lobby.h"
+#include "log.h"
 #include "platform/sockets.h"
 #include "system/compiler.h"
 
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <map>
+#include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <vector>
@@ -95,6 +101,21 @@ private:
     Socket socket_;
 };
 
+// The encrypted lobbies that are open, by the numbers the game has for them. (Cleartext: none.)
+struct OpenLobby {
+    std::unique_ptr<host::SecureLobby> lobby;
+    std::uint16_t port = 0;  // what the game asked for; nobody listens there
+};
+std::mutex g_lobbiesMutex;
+std::map<std::uintptr_t, OpenLobby> g_lobbies;
+
+// (The game closes a socket only when nobody uses it any more.)
+OpenLobby* LobbyOf(std::uintptr_t handle) {
+    const std::lock_guard lock(g_lobbiesMutex);
+    const auto found = g_lobbies.find(handle);
+    return found == g_lobbies.end() ? nullptr : &found->second;
+}
+
 std::uint32_t Start(std::uint32_t version, void* data) {
     static platform::Network network;  // (until the program ends)
     const StartedVersion started{static_cast<std::uint16_t>(version), static_cast<std::uint16_t>(version)};
@@ -110,6 +131,12 @@ std::uintptr_t Open(std::uint32_t family, std::uint32_t kind, std::uint32_t) {
         Fail(kKindNotSupported);
         return kNoSocket;
     }
+    if (!host::LobbySecurityInUse().cleartext) {
+        static std::uintptr_t opened = 0;
+        const std::lock_guard lock(g_lobbiesMutex);
+        g_lobbies[++opened].lobby = std::make_unique<host::SecureLobby>(host::LobbySecurityInUse());
+        return opened;
+    }
     Socket socket = Socket::Udp();
     if (!socket.valid()) {
         Fail(kNoMoreSockets);
@@ -119,15 +146,30 @@ std::uintptr_t Open(std::uint32_t family, std::uint32_t kind, std::uint32_t) {
 }
 
 std::uint32_t Bind(std::uintptr_t handle, const void* address, std::uint32_t) {
+    if (OpenLobby* const open = LobbyOf(handle)) {
+        open->port = FromRecord(address).port;
+        return 0;
+    }
     return Borrowed(handle)->Bind(FromRecord(address)) ? 0 : Fail(kPortInUse);
 }
 
 std::uint32_t OwnAddress(std::uintptr_t handle, void* address, std::uint32_t* length) {
-    ToRecord(Borrowed(handle)->Address(), address, length);
+    const OpenLobby* const open = LobbyOf(handle);
+    ToRecord(open != nullptr ? NetAddress{platform::kAnyComputer, open->port} : Borrowed(handle)->Address(), address,
+             length);
     return 0;
 }
 
 std::uint32_t Close(std::uintptr_t handle) {
+    std::unique_ptr<host::SecureLobby> closing;  // (its end may take a moment: without the mutex)
+    {
+        const std::lock_guard lock(g_lobbiesMutex);
+        if (const auto found = g_lobbies.find(handle); found != g_lobbies.end()) {
+            closing = std::move(found->second.lobby);
+            g_lobbies.erase(found);
+            return 0;
+        }
+    }
     Socket(static_cast<std::intptr_t>(handle)).Close();
     return 0;
 }
@@ -137,14 +179,25 @@ std::uint32_t Shutdown(std::uintptr_t, std::uint32_t) { return 0; }
 
 std::uint32_t SendTo(std::uintptr_t handle, const void* bytes, std::uint32_t size, std::uint32_t, const void* to,
                      std::uint32_t) {
-    return Borrowed(handle)->SendTo(FromRecord(to), bytes, size) ? size : Fail(kNetworkUnreachable);
+    const NetAddress address = FromRecord(to);
+    if (const OpenLobby* const open = LobbyOf(handle)) {
+        open->lobby->SendTo(address, bytes, size);
+        return size;
+    }
+    if (!address.IsThisComputer()) {
+        S3RE_LOG("lobby: ERROR: what is not encrypted goes to this computer only: nothing was sent");
+        return Fail(kNetworkUnreachable);
+    }
+    return Borrowed(handle)->SendTo(address, bytes, size) ? size : Fail(kNetworkUnreachable);
 }
 
 // The game asks only when something has arrived. If it was no packet, an earlier one of ours found nobody.
 std::uint32_t ReceiveFrom(std::uintptr_t handle, void* bytes, std::uint32_t size, std::uint32_t, void* from,
                           std::uint32_t* fromLength) {
     NetAddress sender;
-    const int got = Borrowed(handle)->ReceiveFrom(&sender, bytes, size);
+    const OpenLobby* const open = LobbyOf(handle);
+    const int got = open != nullptr ? open->lobby->ReceiveFrom(&sender, bytes, size)
+                                    : Borrowed(handle)->ReceiveFrom(&sender, bytes, size);
     if (got < 0) {
         return Fail(kConnectionReset);
     }
@@ -164,7 +217,11 @@ std::uint32_t Select(std::uint32_t, void* readable, void* writable, void* failed
         std::memcpy(&wait, time, sizeof(wait));
         milliseconds = wait.seconds * 1000 + (wait.microseconds + 999) / 1000;
     }
-    set->count = Borrowed(set->sockets[0])->HasSomething(milliseconds) ? 1 : 0;
+    const OpenLobby* const open = LobbyOf(set->sockets[0]);
+    set->count = (open != nullptr ? open->lobby->HasSomething(milliseconds)
+                                  : Borrowed(set->sockets[0])->HasSomething(milliseconds))
+                     ? 1
+                     : 0;
     return set->count;
 }
 

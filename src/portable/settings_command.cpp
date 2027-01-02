@@ -58,14 +58,15 @@ std::uint32_t Current(RegistryKeyHandle key, const Setting& setting) {
     return there ? value : setting.standard;
 }
 
-// The relay for network games (host/relay_settings.h); nothing or "none" takes it away. False: no such address.
-bool ChangeRelay(RegistryKeyHandle key, const char* name, std::string value) {
+// The relay for network games and the lobby server (host/relay_settings.h); nothing or "none" takes them away. False: no
+// such address.
+bool ChangeServer(RegistryKeyHandle key, const char* name, std::string value) {
     if (value == host::kNoRelay) {
         value.clear();
     }
-    if (std::strcmp(name, host::kRelaySetting) == 0 && !value.empty() && !host::RelayAddressOf(value)) {
-        std::fprintf(stderr, "s3re: %s can't be \"%s\". HOST or HOST:PORT, the port from 1 to 65535, or none\n", name,
-                     value.c_str());
+    const bool address = std::strcmp(name, host::kRelayKeySetting) != 0;
+    if (address && !value.empty() && !host::RelayAddressOf(value)) {
+        std::fprintf(stderr, "s3re: %s can't be \"%s\". %s. Or none\n", name, value.c_str(), host::kServerAddressForm);
         return false;
     }
     return WriteSetting(key, name, 0, kText, value.c_str(), static_cast<std::uint32_t>(value.size() + 1)) == 0;
@@ -75,9 +76,9 @@ bool ChangeRelay(RegistryKeyHandle key, const char* name, std::string value) {
 bool Change(RegistryKeyHandle key, const std::string& text) {
     const std::size_t equals = text.find('=');
     const std::string name = text.substr(0, equals);
-    for (const char* const relay : {host::kRelaySetting, host::kRelayKeySetting}) {
-        if (name == relay && equals != std::string::npos) {
-            return ChangeRelay(key, relay, text.substr(equals + 1));
+    for (const char* const server : {host::kRelaySetting, host::kRelayKeySetting, host::kLobbyServerSetting}) {
+        if (name == server && equals != std::string::npos) {
+            return ChangeServer(key, server, text.substr(equals + 1));
         }
     }
     for (const Setting& setting : kSettings) {
@@ -121,10 +122,13 @@ bool SettingsCommand(int count, char** arguments, int* code) {
     }
     CloseSettingsKey(key);
     const host::RelayChoice relay = host::StoredRelay();
-    std::printf("%15s=%s  HOST[:PORT] of the relay for network games, or none\n", host::kRelaySetting,
+    std::printf("%15s=%s  HOST[:PORT][#FINGERPRINT] of the relay for network games, or none\n", host::kRelaySetting,
                 relay.address.empty() ? host::kNoRelay : relay.address.c_str());
     std::printf("%15s=%s  the word this relay asks for, if it does\n", host::kRelayKeySetting,
                 relay.key.empty() ? host::kNoRelay : "(set)");
+    const std::string lobby = host::StoredLobbyServer();
+    std::printf("%15s=%s  HOST[:PORT][#FINGERPRINT] of the lobby server for internet games, or none\n",
+                host::kLobbyServerSetting, lobby.empty() ? host::kNoRelay : lobby.c_str());
     *code = good ? 0 : 1;
     return true;
 }
