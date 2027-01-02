@@ -17,9 +17,18 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 a time (`docs/tools/game_lock.md`). In parallel, for the user: a long game on the Mac (`docs/todo/macos.md`) and a copy of `evidence/` outside this PC (one is on `D:` since 2026-12-31).
 After it: network games of our own (`docs/todo/network.md`), and the enhancements (`docs/enhancements_plan.md`: a switch in the one program, off by default) as the very last thing.
 
-**Under way on 2027-01-02** (the PC crashed at 01:25, the Wi-Fi driver; the work was saved as commits on its branches): `cleanup/int-sim` and `cleanup/int-ui` (unsigned numbers become `int`; each begins with an unproven commit "Unfinished"). Then the rest of "Modern C++" in
-`docs/todo/cleanup.md` (the user's goal of 2027-01-02). On Windows at 6434a3e04: seven network checks and `check_lobby.py` pass, 9 of 12 menu scripts are the same; still to run with a window: the
-menu scripts from `leftovers` on, all pictures, `check_s3lobby.py` (broken on `main`: it starts the deleted launcher; rewritten since, passes on Linux).
+**Under way on 2027-01-02, stopped for a reboot in the afternoon:** unsigned numbers become `int` and needless casts go, on two branches with worktrees of their own. Go on there first
+(`git log`; a commit "Unfinished, not checked" says what is missing), then merge both into `main`, simulation first:
+- `cleanup/int-sim` (`../s3re-int`): economy, world, environment, spells are done; buildings, settlers, map, mapgen, pathing, logic, ai were next.
+- `cleanup/int-ui` (`../s3re-intui`): sound, fileformats, tooling, framework, ui are done; graphics was next, then all menus and pictures on Linux.
+- The agents' briefs are in `build/resume/` here, their conversion tools in `build/int-tool` of each worktree (not in git).
+
+**Then** the rest of "Modern C++" in `docs/todo/cleanup.md` (the user's goal), the variables, tables and texts (item 8) before the small things; a run of `tools/tidy.py` with more
+checks (`--checks=-*,readability-redundant-casting,...`, with the `=`) was stopped before it had found anything.
+
+**With a window on Windows, after the merges** (the user wants to be **asked before the screen is used**): `build/resume/windows_checks.py` (copy it to where its folder `win` may lie; names as arguments):
+all network checks, both lobbies (`check_s3lobby.py` is rewritten and has passed on Linux only), menus, pictures. At 6434a3e04, before TLS: seven network checks and `check_lobby.py` passed, 9 of
+12 menu scripts were the same, the rest had not run.
 
 **Decided by the user on 2026-12-31:** no games with S3.EXE or other versions (DirectPlay is gone); one program on Windows (the one with Windows' own
 functions is gone); maps and savegames of the original stay readable for good; GoogleTest; a body always in braces (clang-format puts them in).
