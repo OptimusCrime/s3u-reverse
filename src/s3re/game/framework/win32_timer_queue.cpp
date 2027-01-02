@@ -60,7 +60,7 @@ void framework::CTimer::Create(SecurityAttributes* security, std::uint32_t manua
 
 // Starts the timer to fire every `ms` milliseconds (the first time after `ms`).
 void framework::CTimer::StartPeriodic(std::uint32_t ms) {
-    const auto product = static_cast<std::int32_t>(ms * kHundredNsPerMs);
+    const auto product = static_cast<int>(ms * kHundredNsPerMs);
     const std::int64_t due = product;
     Start(&due, ms, 0);
 }

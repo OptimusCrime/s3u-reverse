@@ -29,17 +29,17 @@ std::uint32_t CGameData::TileSlope(std::uint32_t x, std::uint32_t y) {
         return 0;
     }
     const std::uint32_t at = TileOffset(x, y);
-    auto height = [&](std::uint32_t step) -> std::int32_t { return TileAtOffset(this, at + step).height; };
+    auto height = [&](std::uint32_t step) -> int { return TileAtOffset(this, at + step).height; };
     // The height difference across the tile along one axis (step: the byte
     // offset of the neighbour on one side; the other side is -step).
-    auto across = [&](std::uint32_t step) -> std::int32_t {
-        const std::int32_t difference = height(step) - height(0u - step);
+    auto across = [&](std::uint32_t step) -> int {
+        const int difference = height(step) - height(0u - step);
         return difference < 0 ? -difference : difference;
     };
-    const std::int32_t alongX = across(kTileRowBytes);
-    const std::int32_t alongY = across(kTileBytes);
-    const std::int32_t diagonal = across(kTileRowBytes + kTileBytes);
-    std::int32_t slope = alongX;
+    const int alongX = across(kTileRowBytes);
+    const int alongY = across(kTileBytes);
+    const int diagonal = across(kTileRowBytes + kTileBytes);
+    int slope = alongX;
     if (slope < alongY) {
         slope = alongY;
     }
@@ -56,7 +56,7 @@ namespace {
 // shown after a game (re/globals.csv g_playerTallies).
 PlayerStatistics& Tally(std::uint32_t player) { return g_playerInfo[player].stats; }
 
-std::int32_t CampaignMission() { return g_campaignMission; }
+int CampaignMission() { return g_campaignMission; }
 
 // The building's pile word for an input slot 1..3 (any other value: the third).
 std::uint16_t SlotPile(const layout::Building& b, std::uint32_t slot) {
@@ -72,7 +72,7 @@ bool IsSulfurMine(BuildingType type) { return type == B::SulfurMine || type == B
 constexpr std::uint8_t kFirstChoiceFood = 10;   // the mine's preferred food (first slot tried)
 constexpr std::uint8_t kOtherFood = 2;          // any other food
 constexpr std::uint8_t kComputerExtraFood = 4;  // computer players' miners
-constexpr std::int32_t kComputerPlayer = 2;     // Player::active
+constexpr int kComputerPlayer = 2;              // Player::active
 // He goes digging only while the output pile holds at most 7 units.
 constexpr std::uint8_t kMaxOutputBeforeDigging = 7;
 constexpr std::uint8_t kRequestFlagWork = 0x01;  // Building::request_flags bit 0
@@ -86,7 +86,7 @@ constexpr std::uint32_t kCampaignComputerFailAbove = 22000;  // 0x55f0
 constexpr std::uint8_t kMaxDigsCounted = 32;
 constexpr std::uint8_t kDigsBeforeExhaustedNotice = 16;
 constexpr std::uint16_t kHistoryTopBit = 0x8000;
-constexpr std::int32_t kGemPointsForEgyptians = 4;
+constexpr int kGemPointsForEgyptians = 4;
 
 // MinerJobEnter.
 constexpr std::uint8_t kFoodOnEntering = 10;

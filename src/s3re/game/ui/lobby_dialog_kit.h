@@ -36,7 +36,7 @@ inline std::uint32_t ShowMessage(CLobbyDialog& dialog, const std::string& text, 
     return dialog.menu_thread->ShowMessageBox(text, buttons);
 }
 
-inline std::int32_t PlayerIndex(CLobbyDialog& dialog, std::uint32_t id) {
+inline int PlayerIndex(CLobbyDialog& dialog, std::uint32_t id) {
     return dialog.players.IndexOf(game::lobby::Player(id));
 }
 

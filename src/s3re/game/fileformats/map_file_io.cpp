@@ -43,15 +43,15 @@ constexpr std::uint32_t kChecksumBlock = 256 * 1024;  // 0x40000 bytes per read
 constexpr std::uint32_t kEncodeCounter = 0x628;       // as GetChunk's decoding
 constexpr std::uint32_t kDataEncodeCounter = 0x18a;   // WriteChunkData: counted from the payload
 
-std::int32_t StreamRead(CMapFileStream* stream, void* buffer, std::uint32_t size) { return stream->Read(buffer, size); }
+int StreamRead(CMapFileStream* stream, void* buffer, std::uint32_t size) { return stream->Read(buffer, size); }
 
 void StreamWrite(CMapFileStream* stream, const void* buffer, std::uint32_t size) { stream->Write(buffer, size); }
 
-void StreamSeek(CMapFileStream* stream, std::int32_t offset, std::uint32_t origin) { stream->Seek(offset, origin); }
+void StreamSeek(CMapFileStream* stream, int offset, std::uint32_t origin) { stream->Seek(offset, origin); }
 
 void StreamClose(CMapFileStream* stream) { stream->Close(); }
 
-std::int32_t StreamGetSize(CMapFileStream* stream) { return static_cast<std::int32_t>(stream->GetSize()); }
+int StreamGetSize(CMapFileStream* stream) { return static_cast<int>(stream->GetSize()); }
 
 void SetStreamError(CMapFileStream* stream, std::uint32_t error) { stream->error = error; }
 
@@ -59,16 +59,16 @@ void SetStreamError(CMapFileStream* stream, std::uint32_t error) { stream->error
 // of the file from offset 8, read in blocks of 0x40000 bytes; seeks back
 // to the start afterwards. `buffer` holds kChecksumBlock bytes.
 std::uint32_t ChecksumFile(CMapFileStream* stream, std::uint32_t* buffer) {
-    const std::int32_t size = StreamGetSize(stream);
-    StreamSeek(stream, static_cast<std::int32_t>(kChecksumStart), kSeekFromStart);
+    const int size = StreamGetSize(stream);
+    StreamSeek(stream, static_cast<int>(kChecksumStart), kSeekFromStart);
     std::uint32_t checksum = 0;
-    for (std::int32_t position = kChecksumStart; position < size;) {
+    for (int position = kChecksumStart; position < size;) {
         std::uint32_t block = static_cast<std::uint32_t>(size - position);
         if (block >= kChecksumBlock) {
             block = kChecksumBlock;
         }
         StreamRead(stream, buffer, kChecksumBlock);  // always a whole block
-        position += static_cast<std::int32_t>(block);
+        position += static_cast<int>(block);
         for (std::uint32_t i = 0; i < block / 4; ++i) {
             checksum = fileformats::ChecksumStep(checksum, buffer[i]);
         }

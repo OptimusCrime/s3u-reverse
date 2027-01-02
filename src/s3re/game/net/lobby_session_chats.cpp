@@ -71,7 +71,7 @@ void lobby::LobbySession::LeaveGroup(const lobby::Group* group) {
     const GameLock locked(lock.get());
     lobby::CLMRemovePlayerFromGroup message(group->id, ownPlayer->id);
     connection->SendProtocolMessage(server, &message, 0);
-    for (std::int32_t i = 0; i < static_cast<std::int32_t>(privateChats.size());) {
+    for (int i = 0; i < static_cast<int>(privateChats.size());) {
         if (privateChats[i].group.IsSame(group)) {
             privateChats.RemoveAt(i);
         } else {

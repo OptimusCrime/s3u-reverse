@@ -38,7 +38,7 @@ using namespace menus;  // NOLINT: the menu states
 
 constexpr std::uint32_t kLineActualScreen = 5130;
 constexpr std::uint32_t kTimerPeriod = 500;  // ms
-constexpr std::int32_t kDefaultCursor = 0;
+constexpr int kDefaultCursor = 0;
 
 void VerifyThere(bool there, const GameText& name, std::uint32_t line) {
     if (!there) {

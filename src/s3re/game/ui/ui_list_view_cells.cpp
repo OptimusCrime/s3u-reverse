@@ -16,9 +16,9 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
 
-constexpr std::int32_t kClientInset = 4;
-constexpr std::int32_t kScrollBarWidth = 12;
-constexpr std::int32_t kClientRightWithBar = 16;  // the client's right edge, inset from the right with a scroll bar
+constexpr int kClientInset = 4;
+constexpr int kScrollBarWidth = 12;
+constexpr int kClientRightWithBar = 16;  // the client's right edge, inset from the right with a scroll bar
 
 }  // namespace
 
@@ -29,8 +29,8 @@ void ui::CListView::SetCellUpDown(std::uint32_t line, std::uint32_t column, std:
         return;
     }
     auto* const spinner = CellAs<CUpDown>(this, CellKey(line, column));
-    spinner->SetRange(static_cast<std::int32_t>(minimum), static_cast<std::int32_t>(maximum));
-    spinner->SetValue(static_cast<std::int32_t>(value));
+    spinner->SetRange(static_cast<int>(minimum), static_cast<int>(maximum));
+    spinner->SetValue(static_cast<int>(value));
 }
 
 // Sets the progress shown in a list view cell (e.g. a player's loading progress).
@@ -53,9 +53,9 @@ void ui::CListView::SetColumnTooltip(std::uint32_t column, std::uint32_t textId)
 
 // Shows the list view's scroll bar only when not all lines fit, and sizes the client area to match.
 void ui::CListView::UpdateScrollBar() {
-    scroll_bar.SetRange(top_line, static_cast<std::int32_t>(lines.size()), fully_visible_lines);
+    scroll_bar.SetRange(top_line, static_cast<int>(lines.size()), fully_visible_lines);
     const PixelRect& rect = Element()->rect;
-    const std::int32_t top = rect.top + (headers_shown != 0 ? header_height : 0);
+    const int top = rect.top + (headers_shown != 0 ? header_height : 0);
     const bool allFit = lines.size() <= static_cast<std::uint32_t>(fully_visible_lines) && top_line <= 0;
     client.left = rect.left + kClientInset;
     client.top = top + kClientInset;
@@ -71,16 +71,16 @@ void ui::CListView::UpdateScrollBar() {
 // Places the column headers of a list view left to right.
 void ui::CListView::LayoutColumns() {
     const PixelRect& client = this->client;
-    std::int32_t x = client.left;
+    int x = client.left;
     if (x > client.right) {
         return;
     }
     for (std::uint32_t i = 0; i < columns.size(); ++i) {
-        const std::int32_t start = x;
+        const int start = x;
         x += ColumnAt(this, i).width;
         ListColumn& column = ColumnAt(this, i);
         const auto height = static_cast<std::uint32_t>(header_height);
-        const std::int32_t top = Element()->rect.top;
+        const int top = Element()->rect.top;
         column.SetPosition(static_cast<std::uint32_t>(start), static_cast<std::uint32_t>(top), height);
         if (x > client.right) {
             break;

@@ -40,7 +40,7 @@ void CMapSelectDialog::OnMapSelected(ui::CScreenElement*, std::uint32_t index) {
     if (index == kNoMap) {
         ClearName(this);
     } else {
-        map_name = file_names.At(static_cast<std::int32_t>(index));
+        map_name = file_names.At(static_cast<int>(index));
     }
     const std::uint32_t result = OpenSelectedMap();
     if (result == kOpenUnreadable) {

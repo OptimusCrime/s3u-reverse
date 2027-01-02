@@ -22,7 +22,7 @@ static_assert(kMessageLines == 20);
 
 constexpr std::uint32_t kAreaLimit = 0x1000;  // area numbers below this are checked
 constexpr std::uint8_t kFreeArea = 0xff;      // Area::player of an unused area
-constexpr std::int32_t kNoGroup = -1;         // g_currentSettlerGroup: no group shown
+constexpr int kNoGroup = -1;                  // g_currentSettlerGroup: no group shown
 
 }  // namespace
 
@@ -80,7 +80,7 @@ void CLogicThread::ClearSelection() {
 // them out of the other groups, and shows that group. An empty selection leaves everything alone.
 void CLogicThread::StoreSettlerGroup(std::uint32_t slot) {
     SettlerGroups& groups = GlobalSettlerGroups();
-    const std::int32_t current = g_currentSettlerGroup.get();
+    const int current = g_currentSettlerGroup.get();
     const std::uint16_t count = SettlersInGroup(current);  // (-1 without a selection)
     if (count == 0) {
         return;
@@ -93,7 +93,7 @@ void CLogicThread::StoreSettlerGroup(std::uint32_t slot) {
     for (std::uint32_t i = 0; i < groups.counts[slot]; ++i) {
         RemoveSettlerFromGroups(groups.lists[slot][i], slot);
     }
-    g_currentSettlerGroup = static_cast<std::int32_t>(slot);
+    g_currentSettlerGroup = static_cast<int>(slot);
     UpdateGroupMenu(slot);
 }
 
@@ -124,7 +124,7 @@ S3RE_METHOD(0x00542d40, CLogicThread::GoodsPriorityPosition);
 
 namespace {
 
-constexpr std::int32_t kGroupSelectionMode = 5;  // ui_selection_mode of a selected settler group
+constexpr int kGroupSelectionMode = 5;  // ui_selection_mode of a selected settler group
 
 // What becomes of the UI when a settler group is selected (0x54270f, 0x542ce1).
 void ShowGroup(CLogicThread* thread) {
@@ -147,7 +147,7 @@ void CLogicThread::SelectSettlerGroup(std::uint32_t group) {
         return;
     }
     if (static_cast<std::uint32_t>(g_currentSettlerGroup.get()) != group) {
-        g_currentSettlerGroup = static_cast<std::int32_t>(group);
+        g_currentSettlerGroup = static_cast<int>(group);
         ShowGroup(thread);
         UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
         return;

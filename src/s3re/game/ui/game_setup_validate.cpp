@@ -36,12 +36,12 @@ constexpr std::uint32_t kTextLadderTwo = 0x90153;       // raw-ok
 constexpr std::uint32_t kTextLadderNoEcoWar = 0x90167;  // raw-ok
 constexpr std::uint32_t kTextEconomicWar = 0x9016a;     // raw-ok
 
-constexpr std::int32_t kComputerCountLine = 3764;
+constexpr int kComputerCountLine = 3764;
 constexpr std::uint32_t kLadderTeamCount = 2;
-constexpr std::int32_t kLadderMinimumPerTeam = 2;
+constexpr int kLadderMinimumPerTeam = 2;
 constexpr std::uint32_t kKnownMapKind = 1;  // CheckMapChecksum's kind: the known maps
 
-std::int32_t Sum(const containers::Vector<int>& values) { return std::accumulate(values.begin(), values.end(), 0); }
+int Sum(const containers::Vector<int>& values) { return std::accumulate(values.begin(), values.end(), 0); }
 
 bool HasNoGameName(CGameSetupDialog* self) {
     const std::string& name = self->game_name;
@@ -85,12 +85,12 @@ bool CheckLadder(CGameSetupDialog* self) {
         text = kTextLadderTeams;
     } else {
         std::int32_t* first = &humans.At(0);
-        const std::int32_t second = humans.At(1);
+        const int second = humans.At(1);
         if (*first != second) {
             text = kTextLadderEven;
         } else {
             std::int32_t* firstAi = &computers.At(0);
-            const std::int32_t secondAi = computers.At(1);
+            const int secondAi = computers.At(1);
             if (*firstAi + secondAi != 0) {
                 text = kTextLadderNoAi;
             } else if (self->by_clan != 0 && humans.At(0) < kLadderMinimumPerTeam) {
@@ -114,12 +114,12 @@ bool EconomicWarAllowed(CGameSetupDialog* self) {
         return false;
     }
     std::int32_t* first = &humans.At(0);
-    const std::int32_t second = humans.At(1);
+    const int second = humans.At(1);
     if (*first != second) {
         return false;
     }
     std::int32_t* firstAi = &computers.At(0);
-    const std::int32_t secondAi = computers.At(1);
+    const int secondAi = computers.At(1);
     if (*firstAi + secondAi != 0) {
         return false;
     }
@@ -148,15 +148,15 @@ bool CGameSetupDialog::Validate() {
         draw_thread->ShowText(kTextNoGameName);
         ok = false;
     }
-    const std::int32_t humans = Sum(humans_per_team);
-    if (humans > static_cast<std::int32_t>(max_players)) {
+    const int humans = Sum(humans_per_team);
+    if (humans > static_cast<int>(max_players)) {
         draw_thread->ShowText(kTextTooManyPlayers);
         return false;
     }
     if (!ok) {
         return false;
     }
-    const std::int32_t computers = Sum(computers_per_team);
+    const int computers = Sum(computers_per_team);
     if (single_player != 0 && computers != humans - 1) {
         Win32_ThrowAssertmentFailed(texts::kWrongComputerCount.c_str(), texts::kNetdialogsFile.c_str(),
                                     kComputerCountLine);

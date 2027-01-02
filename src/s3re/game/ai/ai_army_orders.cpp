@@ -42,11 +42,11 @@ constexpr std::uint32_t kOrderBits = 32000;
 constexpr std::uint32_t kGarrisonBits = 4000;  // g_aiGarrisonedBuildings is a std::bitset<4000>
 constexpr std::uint32_t kFirstGroup = 1;
 constexpr std::uint32_t kLastGroup = 9;
-constexpr std::int32_t kFarthest = 0x7fffffff;
-constexpr std::int32_t kMostSoldiers = 5000;  // WeakestFrontierMilitaryBuilding starts below this
-constexpr std::int32_t kBorderStep = 18;      // NearestFreeInteriorMilitaryBuilding's probes
-constexpr std::int32_t kBorderHalfStep = 9;
-constexpr std::int32_t kFrontierMargin = 5;            // added to the territory radius
+constexpr int kFarthest = 0x7fffffff;
+constexpr int kMostSoldiers = 5000;  // WeakestFrontierMilitaryBuilding starts below this
+constexpr int kBorderStep = 18;      // NearestFreeInteriorMilitaryBuilding's probes
+constexpr int kBorderHalfStep = 9;
+constexpr int kFrontierMargin = 5;                     // added to the territory radius
 constexpr std::size_t kSmallTowerRadiusOffset = 3500;  // map offset whose distance is the territory radius
 constexpr std::size_t kLargeTowerRadiusOffset = 4000;
 constexpr std::size_t kCastleRadiusOffset = 5000;
@@ -59,11 +59,11 @@ constexpr std::uint32_t kAttackDistance = 60;
 constexpr std::uint32_t kSafeDistance = 18;  // thieves and geologists go where no enemy is this close
 constexpr int kPointTries = 5;
 constexpr int kThievesPerCall = 6;
-constexpr std::int32_t kGeologistCallInterval = 6;  // SendGeologists works every 7th call
-constexpr std::uint16_t kStayBusyDraw = 1000;       // a busy geologist is freed when a draw is below this
+constexpr int kGeologistCallInterval = 6;      // SendGeologists works every 7th call
+constexpr std::uint16_t kStayBusyDraw = 1000;  // a busy geologist is freed when a draw is below this
 constexpr std::uint16_t kShortSearchDraw = 0x1000;
-constexpr std::int32_t kLongSearch = 5000;  // the first map offset searched
-constexpr std::int32_t kShortSearch = 500;
+constexpr int kLongSearch = 5000;  // the first map offset searched
+constexpr int kShortSearch = 500;
 constexpr std::uint32_t kNearMask = 63;  // RandomPointNearSettler: offsets 0..63
 constexpr std::uint32_t kFarMask = 127;
 
@@ -113,7 +113,7 @@ std::uint32_t FindInteriorMilitaryBuilding(std::uint32_t player, std::uint32_t x
                                            const InteriorSearch& search) {
     // (AI::NearestInteriorMilitaryBuilding doesn't read the point's tile at all)
     const std::uint16_t pointArea = search.samePointArea ? TileAt(g_aiMapWorld, x, y).area : 0;
-    std::int32_t nearest = search.startDistance;
+    int nearest = search.startDistance;
     std::uint32_t result = 0;
     for (std::uint32_t id = 1; id < g_aiMapWorld.get()->building_high_water + 1; ++id) {
         const layout::Building& building = BuildingAt(g_aiMapWorld, id);
@@ -143,7 +143,7 @@ std::uint32_t FindInteriorMilitaryBuilding(std::uint32_t player, std::uint32_t x
         if (OtherAreaAt(x + kBorderHalfStep, by + kBorderStep, area) || border) {
             continue;
         }
-        const std::int32_t distance = TileDistance(x, y, building.x, building.y);
+        const int distance = TileDistance(x, y, building.x, building.y);
         if (distance >= nearest) {
             continue;
         }
@@ -171,7 +171,7 @@ std::uint32_t GarrisonWord(std::uint32_t building) {
 
 // The territory radius of the military building types the frontier search
 // knows, or false for other types.
-bool TerritoryRadius(const CGameData* world, BuildingType type, std::int32_t& radius) {
+bool TerritoryRadius(const CGameData* world, BuildingType type, int& radius) {
     switch (type) {
     case BuildingType::SmallTower: radius = world->offsets[kSmallTowerRadiusOffset].distance; return true;
     case BuildingType::LargeTower: radius = world->offsets[kLargeTowerRadiusOffset].distance; return true;
@@ -182,33 +182,33 @@ bool TerritoryRadius(const CGameData* world, BuildingType type, std::int32_t& ra
 
 // A tile in another area than `area` at (x, y) (only x is checked against
 // the map).
-bool OtherAreaOnMap(std::int32_t x, std::int32_t y, std::uint16_t area) {
+bool OtherAreaOnMap(int x, int y, std::uint16_t area) {
     return TileAt(g_aiMapWorld, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)).area != area;
 }
 
 // 0x594f7b: one random offset of the given size, sign first.
-std::int32_t RandomOffset(std::uint32_t mask) {
+int RandomOffset(std::uint32_t mask) {
     if (Random() & 1) {
-        return -static_cast<std::int32_t>(Random() & 0xffff & mask);
+        return -static_cast<int>(Random() & 0xffff & mask);
     }
-    return static_cast<std::int32_t>(Random() & 0xffff & mask);
+    return static_cast<int>(Random() & 0xffff & mask);
 }
 
-void RandomPointNear(std::uint32_t settler, std::int32_t* x, std::int32_t* y, std::uint32_t mask) {
-    const std::int32_t dx = RandomOffset(mask);
-    const std::int32_t dy = RandomOffset(mask);
+void RandomPointNear(std::uint32_t settler, int* x, int* y, std::uint32_t mask) {
+    const int dx = RandomOffset(mask);
+    const int dy = RandomOffset(mask);
     const layout::Settler& record = SettlerAt(g_aiMapWorld, settler);
     *x = record.x + dx;
     *y = record.y + dy;
     AI_ClampToMap(x, y);
 }
 
-using PointFn = void (*)(std::uint32_t settler, std::int32_t* x, std::int32_t* y);
+using PointFn = void (*)(std::uint32_t settler, int* x, int* y);
 
 // 0x594ec0 / 0x595226..0x59529d: a random point without enemy
 // soldiers near it, and the settler sent there. After the first point up
 // to five more are drawn; one found by the fifth is not used.
-void SendToSafePoint(PointFn point, std::uint32_t player, std::uint32_t settler, std::int32_t& x, std::int32_t& y) {
+void SendToSafePoint(PointFn point, std::uint32_t player, std::uint32_t settler, int& x, int& y) {
     point(settler, &x, &y);
     int tries = kPointTries;
     if (AI_CountEnemySoldiersNear(x, y, kSafeDistance, player) != 0) {
@@ -282,8 +282,8 @@ S3RE_FUNCTION(0x0058ae90, AI_FirstUnassignedMilitaryBuilding);
 // 0x58a7e0: Finds the computer player's weakest guarded military building at the frontier (in a walk region), as the
 // target of an attack by another player (mission 56) or the place to strengthen (AI_StartAttack). "Frontier": a tile a
 // little beyond its territory radius, in one of four directions, lies in another area.
-std::uint32_t AI_WeakestFrontierMilitaryBuilding(std::uint32_t player, std::int32_t region) {
-    std::int32_t fewest = kMostSoldiers;
+std::uint32_t AI_WeakestFrontierMilitaryBuilding(std::uint32_t player, int region) {
+    int fewest = kMostSoldiers;
     std::uint32_t result = 0;
     for (std::uint32_t id = 1; id < g_aiMapWorld.get()->building_high_water + 1; ++id) {
         const CGameData* world = g_aiMapWorld;
@@ -295,13 +295,13 @@ std::uint32_t AI_WeakestFrontierMilitaryBuilding(std::uint32_t player, std::int3
             TileAt(world, building.door_x, building.door_y).walk_region != static_cast<std::uint32_t>(region)) {
             continue;
         }
-        std::int32_t radius = 0;
+        int radius = 0;
         if (!TerritoryRadius(world, building.art, radius)) {
             continue;
         }
-        const std::int32_t reach = radius + kFrontierMargin;
-        const std::int32_t bx = building.x;
-        const std::int32_t by = building.y;
+        const int reach = radius + kFrontierMargin;
+        const int bx = building.x;
+        const int by = building.y;
         const std::uint16_t area = TileAt(world, building.door_x, building.door_y).area;
         // 0x58a8f6: probes left, right, upper left, lower right.
         bool frontier = false;
@@ -320,7 +320,7 @@ std::uint32_t AI_WeakestFrontierMilitaryBuilding(std::uint32_t player, std::int3
         if (!frontier) {
             continue;
         }
-        std::int32_t soldiers = 0;
+        int soldiers = 0;
         for (std::uint32_t soldier = BuildingAt(g_aiMapWorld, id).garrison; soldier != 0;
              soldier = SettlerAt(g_aiMapWorld, soldier).next) {
             ++soldiers;
@@ -339,7 +339,7 @@ S3RE_FUNCTION(0x0058a7e0, AI_WeakestFrontierMilitaryBuilding);
 // frontier building.
 void AI_Mission56FinalAssault() {
     const std::uint32_t region = AI_StartPositionWalkRegion(kAttacker);
-    const std::uint32_t target = AI_WeakestFrontierMilitaryBuilding(kDefender, static_cast<std::int32_t>(region));
+    const std::uint32_t target = AI_WeakestFrontierMilitaryBuilding(kDefender, static_cast<int>(region));
     if (target == 0) {
         return;
     }
@@ -376,7 +376,7 @@ void AI_Army_CheckGroupTargets(std::uint32_t player, float ratio) {
         }
         if ((&g_aiCensus.get().group_defending[0][0])[index] != 0) {
             const layout::Building& building = BuildingAt(g_aiMapWorld, target);
-            const std::int32_t enemies = AI_CountEnemySoldiersNear(building.x, building.y, kDefenceDistance, player);
+            const int enemies = AI_CountEnemySoldiersNear(building.x, building.y, kDefenceDistance, player);
             LogDebugString(texts::kAiDefence, target, group, enemies);
             if (enemies != 0) {
                 continue;
@@ -392,12 +392,12 @@ void AI_Army_CheckGroupTargets(std::uint32_t player, float ratio) {
         }
         g_aiGroupOrders->CountSpareSoldiers(player);  // (unused)
         const layout::Building& building = BuildingAt(g_aiMapWorld, target);
-        const std::int32_t enemies = AI_CountEnemySoldiersNear(building.x, building.y, kAttackDistance, player);
+        const int enemies = AI_CountEnemySoldiersNear(building.x, building.y, kAttackDistance, player);
         if ((&g_aiGroupOrders.get().group_flags[0][0])[index] != 0) {
             // 0x594ba8: a steal attack.
             CGameData* world = g_aiMapWorld;
             const layout::Settler& first = SettlerAt(world, (&world->active_settlers[0][0][0])[index * kGroupSlots]);
-            const std::int32_t defenders = AI_CountEnemySoldiersNear(first.x, first.y, kAttackDistance, player);
+            const int defenders = AI_CountEnemySoldiersNear(first.x, first.y, kAttackDistance, player);
             const std::uint32_t tenth =
                 static_cast<std::uint32_t>((&g_aiMapWorld.get()->active_settler_counts[0][0])[index]) / 10;
             if (tenth < static_cast<std::uint32_t>(enemies) || tenth < static_cast<std::uint32_t>(defenders)) {
@@ -410,7 +410,7 @@ void AI_Army_CheckGroupTargets(std::uint32_t player, float ratio) {
             }
             continue;
         }
-        std::int32_t attackers = 0;
+        int attackers = 0;
         for (std::uint32_t other = kFirstGroup; other <= kLastGroup; ++other) {
             if (GroupTargetBuilding(base + other) != 0) {
                 attackers += (&g_aiMapWorld.get()->active_settler_counts[0][0])[base + other];
@@ -434,17 +434,13 @@ void AI_Army_CheckGroupTargets(std::uint32_t player, float ratio) {
 S3RE_FUNCTION(0x00594a10, AI_Army_CheckGroupTargets);
 
 // 0x594f70: A random point within 63 tiles of a settler (on the map), where the military AI sends a thief.
-void AI_RandomPointNearSettler(std::uint32_t settler, std::int32_t* x, std::int32_t* y) {
-    RandomPointNear(settler, x, y, kNearMask);
-}
+void AI_RandomPointNearSettler(std::uint32_t settler, int* x, int* y) { RandomPointNear(settler, x, y, kNearMask); }
 
 S3RE_FUNCTION(0x00594f70, AI_RandomPointNearSettler);
 
 // 0x5952d0: A random point within 127 tiles of a settler (on the map), where the military AI sends a geologist that
 // found no mountain.
-void AI_RandomPointNearSettlerFar(std::uint32_t settler, std::int32_t* x, std::int32_t* y) {
-    RandomPointNear(settler, x, y, kFarMask);
-}
+void AI_RandomPointNearSettlerFar(std::uint32_t settler, int* x, int* y) { RandomPointNear(settler, x, y, kFarMask); }
 
 S3RE_FUNCTION(0x005952d0, AI_RandomPointNearSettlerFar);
 
@@ -462,11 +458,11 @@ void AI_SendThieves(std::uint32_t player) {
     if (thief == 0) {
         thief = g_aiMapWorld.get()->players[player].settler_lists[Value(SettlerType::Thief)];
     }
-    if (static_cast<std::int32_t>(thief) <= 0) {
+    if (static_cast<int>(thief) <= 0) {
         return;
     }
-    std::int32_t x = 0;
-    std::int32_t y = 0;
+    int x = 0;
+    int y = 0;
     for (int sent = 1;; ++sent) {
         SendToSafePoint(&AI_RandomPointNearSettler, player, thief, x, y);
         thief = SettlerAt(g_aiMapWorld, thief).next;
@@ -486,7 +482,7 @@ S3RE_FUNCTION(0x00594e70, AI_SendThieves);
 // every 7th call.
 void AI_SendGeologists(std::uint32_t player) {
     std::uint32_t& calls = g_aiArmyState.get().geologist_timers[player];
-    const auto count = static_cast<std::int32_t>(calls);
+    const auto count = static_cast<int>(calls);
     calls = static_cast<std::uint32_t>(count + 1);
     if (count <= kGeologistCallInterval) {
         return;
@@ -496,8 +492,8 @@ void AI_SendGeologists(std::uint32_t player) {
     if (geologist == 0) {
         return;
     }
-    std::int32_t x = 0;
-    std::int32_t y = 0;
+    int x = 0;
+    int y = 0;
     do {
         const std::uint32_t bit = 1u << (geologist & 31);
         if (OrderWord(geologist) & bit) {
@@ -508,13 +504,13 @@ void AI_SendGeologists(std::uint32_t player) {
             OrderWord(geologist) &= ~bit;
         }
         const layout::Settler& record = SettlerAt(g_aiMapWorld, geologist);
-        const std::int32_t homeX = record.x;
-        const std::int32_t homeY = record.y;
+        const int homeX = record.x;
+        const int homeY = record.y;
         g_aiEnemySearch = (Random() & 0xffff) > kShortSearchDraw ? kShortSearch : kLongSearch;
         // 0x59516a: the nearest mountain tile by the sparse offsets.
         for (;;) {
-            std::int32_t dx = 0;
-            std::int32_t dy = 0;
+            int dx = 0;
+            int dy = 0;
             AI_NextSparseMapOffset(&g_aiEnemySearch.get(), &dx, &dy);
             if (dx == 0 && dy == 0) {
                 break;  // offsets used up: the last point stays

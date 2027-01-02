@@ -38,8 +38,8 @@ struct CMapFileStream {
     std::uint32_t GetSize();
     bool HasError();
     void Open(const std::string* path, std::uint32_t mode);
-    std::int32_t Read(void* buffer, std::uint32_t size);
-    void Seek(std::int32_t offset, std::uint32_t origin);
+    int Read(void* buffer, std::uint32_t size);
+    void Seek(int offset, std::uint32_t origin);
     void Write(const void* buffer, std::uint32_t size);
 };
 

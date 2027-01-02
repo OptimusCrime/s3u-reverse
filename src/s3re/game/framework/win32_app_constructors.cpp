@@ -19,7 +19,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kLineSecondApplication = 245;
+constexpr int kLineSecondApplication = 245;
 
 using framework::CApplication;
 using framework::CDirectXApplication;

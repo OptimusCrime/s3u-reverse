@@ -43,16 +43,16 @@ enum class MessageId : std::uint8_t {
 constexpr std::uint32_t kHeaderBytes = 4;  // sizeof (MsgHeader)
 
 // The source lines the original's checks report.
-constexpr std::int32_t kLineCheckedAt = 127;
-constexpr std::int32_t kLineCtorMaxSize = 411;
-constexpr std::int32_t kLineSizeHasHeader = 432;
-constexpr std::int32_t kLineSizeHeaderSize = 433;
-constexpr std::int32_t kLineDataHasHeader = 439;
-constexpr std::int32_t kLineRead = 503;
-constexpr std::int32_t kLineReadString = 521;
-constexpr std::int32_t kLineGetHeader = 601;
-constexpr std::int32_t kLineMessageIdSize = 654;
-constexpr std::int32_t kLineDwordPayloadSize = 735;
+constexpr int kLineCheckedAt = 127;
+constexpr int kLineCtorMaxSize = 411;
+constexpr int kLineSizeHasHeader = 432;
+constexpr int kLineSizeHeaderSize = 433;
+constexpr int kLineDataHasHeader = 439;
+constexpr int kLineRead = 503;
+constexpr int kLineReadString = 521;
+constexpr int kLineGetHeader = 601;
+constexpr int kLineMessageIdSize = 654;
+constexpr int kLineDwordPayloadSize = 735;
 
 }  // namespace
 
@@ -60,24 +60,23 @@ constexpr std::int32_t kLineDwordPayloadSize = 735;
 
 namespace protocol {
 
-void CheckFailedThrowing(DataErrorThrower thrower, const GameText& text, std::int32_t line) {
+void CheckFailedThrowing(DataErrorThrower thrower, const GameText& text, int line) {
     const std::string file(texts::kProtocolFile.c_str());
     const std::string message(text.c_str());
     thrower(&message, &file, line);
     S3RE_UNREACHABLE();  // the thrower never returns
 }
 
-void CheckFailed(const GameText& text, std::int32_t line) { CheckFailedThrowing(&Lobby_ThrowDataError, text, line); }
+void CheckFailed(const GameText& text, int line) { CheckFailedThrowing(&Lobby_ThrowDataError, text, line); }
 
-void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameText& format, std::uint32_t a) {
+void CheckFailedFormatted(const GameText& text, int line, const GameText& format, std::uint32_t a) {
     const std::string file(texts::kProtocolFile.c_str());
     const std::string message(text.c_str());
     Lobby_ThrowDataErrorFormatted(&message, &file, line, format.c_str(), a);
     S3RE_UNREACHABLE();
 }
 
-void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameText& format, std::uint32_t a,
-                          std::uint32_t b) {
+void CheckFailedFormatted(const GameText& text, int line, const GameText& format, std::uint32_t a, std::uint32_t b) {
     const std::string file(texts::kProtocolFile.c_str());
     const std::string message(text.c_str());
     Lobby_ThrowDataErrorFormatted(&message, &file, line, format.c_str(), a, b);
@@ -101,7 +100,7 @@ std::uint32_t MessageSize(framework::CLMGeneric* message) { return message->GetS
 
 CMemoryBlock* Data(framework::CLMGeneric* message) { return message->GetData(); }
 
-std::uint32_t ReadPos(const std::int32_t* offset) {
+std::uint32_t ReadPos(const int* offset) {
     return offset != nullptr ? static_cast<std::uint32_t>(*offset) + kHeaderBytes : kHeaderBytes;
 }
 
@@ -193,21 +192,21 @@ S3RE_METHOD(0x00602850, framework::CLMGeneric::Read);
 
 // Reads n bytes of a protocol message's payload at *offset (0 without one) and advances the offset (parsing a received
 // message).
-void framework::CLMGeneric::Read(void* out, std::uint32_t n, std::int32_t* offset) {
+void framework::CLMGeneric::Read(void* out, std::uint32_t n, int* offset) {
     const std::uint32_t pos = ReadPos(offset);
-    if (static_cast<std::int32_t>(MessageSize(this)) < static_cast<std::int32_t>(pos + n)) {
+    if (static_cast<int>(MessageSize(this)) < static_cast<int>(pos + n)) {
         protocol::CheckFailed(texts::kSizeCoversRead, kLineRead);
     }
     std::memcpy(out, CheckedAt(Data(this), pos), n);
     if (offset != nullptr) {
-        *offset += static_cast<std::int32_t>(n);
+        *offset += static_cast<int>(n);
     }
 }
 
 S3RE_METHOD(0x00602e20, framework::CLMGeneric::ReadDword);
 
 // Reads a dword of a protocol message's payload at *offset.
-std::uint32_t framework::CLMGeneric::ReadDword(std::int32_t* offset) {
+std::uint32_t framework::CLMGeneric::ReadDword(int* offset) {
     std::uint32_t value = 0;
     Read(&value, sizeof(value), offset);
     return value;
@@ -216,7 +215,7 @@ std::uint32_t framework::CLMGeneric::ReadDword(std::int32_t* offset) {
 S3RE_METHOD(0x00602af0, framework::CLMGeneric::ReadString);
 
 // Reads a zero-terminated text of a protocol message's payload at *offset into a string.
-std::string framework::CLMGeneric::ReadString(std::int32_t* offset) {
+std::string framework::CLMGeneric::ReadString(int* offset) {
     const std::uint32_t pos = ReadPos(offset);
     const std::string text(MessageAs<char>(CheckedAt(Data(this), pos)));
     const std::uint32_t length = static_cast<std::uint32_t>(text.size());
@@ -224,7 +223,7 @@ std::string framework::CLMGeneric::ReadString(std::int32_t* offset) {
         protocol::CheckFailed(texts::kSizeCoversString, kLineReadString);
     }
     if (offset != nullptr) {
-        *offset += static_cast<std::int32_t>(length + 1);
+        *offset += static_cast<int>(length + 1);
     }
     return text;
 }
@@ -232,9 +231,9 @@ std::string framework::CLMGeneric::ReadString(std::int32_t* offset) {
 S3RE_METHOD(0x00602e40, framework::CLMGeneric::ReadTextList);
 
 // Reads a counted list of texts at *offset (a dword count, then the texts).
-lobby::TextVector framework::CLMGeneric::ReadTextList(std::int32_t* offset) {
+lobby::TextVector framework::CLMGeneric::ReadTextList(int* offset) {
     lobby::TextVector texts;
-    for (auto left = static_cast<std::int32_t>(ReadDword(offset)); left > 0; --left) {
+    for (auto left = static_cast<int>(ReadDword(offset)); left > 0; --left) {
         texts.Append(ReadString(offset));
     }
     return texts;
@@ -253,13 +252,13 @@ void framework::CLMGeneric::WriteBlock(const void* bytes, std::uint32_t size) {
 S3RE_METHOD(0x00601ef0, framework::CLMGeneric::CLMGeneric);
 
 // A protocol message from received bytes (size 0: take the size from their header, which may not exceed maxSize).
-framework::CLMGeneric::CLMGeneric(const void* data, std::uint32_t size, std::int32_t maxSize) {
+framework::CLMGeneric::CLMGeneric(const void* data, std::uint32_t size, int maxSize) {
     if (data != nullptr) {
         if (size == 0) {
             std::uint16_t headerSize;
             std::memcpy(&headerSize, static_cast<const std::uint8_t*>(data) + 2, sizeof(headerSize));
             size = headerSize;
-            if (static_cast<std::int32_t>(size) > maxSize) {
+            if (static_cast<int>(size) > maxSize) {
                 protocol::CheckFailedFormatted(texts::kDatasizeWithinMax, kLineCtorMaxSize,
                                                texts::kInvalidMessageLength, size, static_cast<std::uint32_t>(maxSize));
             }
@@ -286,7 +285,7 @@ lobby::CLMMessageId::CLMMessageId(std::uint32_t id) : CLMGeneric(IdNumber(Messag
 namespace {
 
 // The payload of a message that holds exactly one dword.
-std::uint32_t DwordPayload(framework::CLMGeneric* self, const GameText& check, std::int32_t line) {
+std::uint32_t DwordPayload(framework::CLMGeneric* self, const GameText& check, int line) {
     if (MessageSize(self) - kHeaderBytes != sizeof(std::uint32_t)) {
         protocol::CheckFailed(check, line);
     }

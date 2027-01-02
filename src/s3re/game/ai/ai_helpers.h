@@ -10,9 +10,9 @@ namespace s3re::game {
 
 std::uint16_t AI_AreaGoodsAmount(std::uint8_t goods, std::uint16_t area);
 std::uint16_t AI_BuildingArea(std::uint16_t building);
-bool AI_IsOnMap(std::int32_t v);
-void AI_ClampToMap(std::int32_t* x, std::int32_t* y);
-std::uint32_t AI_FreeTileArea(std::int32_t x, std::int32_t y);
+bool AI_IsOnMap(int v);
+void AI_ClampToMap(int* x, int* y);
+std::uint32_t AI_FreeTileArea(int x, int y);
 void AI_SetCurrentPlayer(ai::ComputerPlayer* player);
 bool AI_WordListInsert(std::uint32_t value, std::uint16_t* list, std::uint32_t count);
 bool AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::uint32_t count);

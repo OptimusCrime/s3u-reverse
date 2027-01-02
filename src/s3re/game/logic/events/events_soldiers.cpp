@@ -39,28 +39,28 @@ namespace s3re::game::events {
 namespace {
 
 // The pages (world ui_special_menu, UpdateGroupMenu 0x542990).
-constexpr std::int32_t kPageGroup = 0;
-constexpr std::int32_t kPageMage = 1;
-constexpr std::int32_t kPageFerries = 2;
-constexpr std::int32_t kPageTradeShips = 3;
-constexpr std::int32_t kPageWarMachines = 4;
-constexpr std::int32_t kPagePioneers = 5;
-constexpr std::int32_t kPageType22 = 6;
-constexpr std::int32_t kPageType23 = 7;
+constexpr int kPageGroup = 0;
+constexpr int kPageMage = 1;
+constexpr int kPageFerries = 2;
+constexpr int kPageTradeShips = 3;
+constexpr int kPageWarMachines = 4;
+constexpr int kPagePioneers = 5;
+constexpr int kPageType22 = 6;
+constexpr int kPageType23 = 7;
 
 constexpr std::uint32_t kFeedbackGroup = 0x39;  // PushUiFeedback for the group buttons (probably a sound)
 constexpr std::uint32_t kFeedbackSpell = 0x31;
 
 // Campaign mission 67 enables the mage page only with this bit of player
 // 0's mission_state (CheckGameEnd sets it).
-constexpr std::int32_t kMageMission = 67;
-constexpr std::int32_t kMissionMageUnlocked = 0x1000;
+constexpr int kMageMission = 67;
+constexpr int kMissionMageUnlocked = 0x1000;
 
-constexpr std::int32_t kSpells = 8;
+constexpr int kSpells = 8;
 // The spell buttons' rows (spell k: kSpellTop[k] .. kSpellBottom[k]; rows
 // 75 and the others where two meet belong to both, as in the original).
-constexpr std::int32_t kSpellTop[kSpells] = {84, 75, 68, 60, 52, 44, 36, 28};
-constexpr std::int32_t kSpellBottom[kSpells] = {91, 83, 75, 67, 59, 51, 43, 35};
+constexpr int kSpellTop[kSpells] = {84, 75, 68, 60, 52, 44, 36, 28};
+constexpr int kSpellBottom[kSpells] = {91, 83, 75, 67, 59, 51, 43, 35};
 // The spell tooltips per race (game texts, group 8).
 constexpr std::uint32_t kSpellTooltips[kRaces][kSpells] = {
     {0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39},
@@ -73,9 +73,9 @@ constexpr std::uint32_t kSpellTooltips[kRaces][kSpells] = {
 // handler for it (re/execute_commands.md), so it does nothing.
 constexpr std::uint8_t kCommandTradeShip = 0x1a;
 
-bool In(std::int32_t value, std::int32_t low, std::int32_t high) { return value >= low && value <= high; }
+bool In(int value, int low, int high) { return value >= low && value <= high; }
 
-std::uint8_t& Command(Run& run, std::int32_t index) { return run.frame->command[index]; }
+std::uint8_t& Command(Run& run, int index) { return run.frame->command[index]; }
 
 void CommandHeader(Run& run, CommandId id, std::uint8_t size) {
     Command(run, 0) = static_cast<std::uint8_t>(NetMessage::CommandRequest);
@@ -93,7 +93,7 @@ bool GroupButton(const Run& run) {
 // player, group, count (big-endian), the settlers (big-endian words)} when
 // the group changed; then it is marked unchanged.
 void SendGroupIfChanged(Run& run) {
-    const std::int32_t group = g_currentSettlerGroup;
+    const int group = g_currentSettlerGroup;
     if (g_settlerGroupChanged[group] == 0) {
         return;
     }
@@ -104,7 +104,7 @@ void SendGroupIfChanged(Run& run) {
     Command(run, 5) = static_cast<std::uint8_t>(group);
     Command(run, 6) = static_cast<std::uint8_t>(count >> 8);
     Command(run, 7) = static_cast<std::uint8_t>(count);
-    for (std::int32_t i = 0; i < count; ++i) {
+    for (int i = 0; i < count; ++i) {
         const std::uint16_t settler = GroupEntry(group, i);
         Command(run, 8 + 2 * i) = static_cast<std::uint8_t>(settler >> 8);
         Command(run, 9 + 2 * i) = static_cast<std::uint8_t>(settler);
@@ -132,12 +132,12 @@ void HoldPositionPage(Run& run) {
 
 // The spell buttons of page 1 (0x52ee79).
 void SpellButtons(Run& run) {
-    const std::int32_t column = run.column;
+    const int column = run.column;
     if (column < 4 || column > 15) {
         return;
     }
-    const std::int32_t row = run.row;
-    for (std::int32_t spell = 0; spell < kSpells; ++spell) {
+    const int row = run.row;
+    for (int spell = 0; spell < kSpells; ++spell) {
         if (!In(row, kSpellTop[spell], kSpellBottom[spell])) {
             continue;
         }
@@ -152,7 +152,7 @@ void SpellButtons(Run& run) {
             RefreshUi(run);
             game::DebugLog(texts::kSpellChosenLog, run.world()->ui_2d29c);
         } else {
-            const std::int32_t race = Value(player.race);
+            const int race = Value(player.race);
             if (race >= 0 && race < kRaces) {
                 run.thread->tooltip = Tooltip(kSpellTooltips[race][spell]);
             }
@@ -195,7 +195,7 @@ void ShipPage(Run& run, SettlerType type, std::uint8_t command) {
     if (!GroupButton(run)) {
         return;
     }
-    for (std::int32_t i = 0; i < GroupCount(g_currentSettlerGroup); ++i) {
+    for (int i = 0; i < GroupCount(g_currentSettlerGroup); ++i) {
         const std::uint16_t number = GroupEntry(g_currentSettlerGroup, i);
         if (run.world()->settlers[number].art != type) {
             continue;
@@ -224,7 +224,7 @@ void LoadAmmunitionPage(Run& run) {
     if (!GroupButton(run)) {
         return;
     }
-    for (std::int32_t i = 0; i < GroupCount(g_currentSettlerGroup); ++i) {
+    for (int i = 0; i < GroupCount(g_currentSettlerGroup); ++i) {
         Feedback(run, kFeedbackGroup);
         const std::uint16_t number = GroupEntry(g_currentSettlerGroup, i);
         if (run.world()->settlers[number].art != SettlerType::Catapult) {
@@ -248,12 +248,12 @@ void MoveToAveragePage(Run& run) {
     }
     SendGroupIfChanged(run);
     Feedback(run, kFeedbackGroup);
-    const std::int32_t group = g_currentSettlerGroup;
+    const int group = g_currentSettlerGroup;
     const std::uint32_t count = GroupCount(group);
     std::uint32_t sumX = 0;
     std::uint32_t sumY = 0;
     for (std::uint32_t i = 0; i < count; ++i) {
-        const auto& settler = run.world()->settlers[GroupEntry(group, static_cast<std::int32_t>(i))];
+        const auto& settler = run.world()->settlers[GroupEntry(group, static_cast<int>(i))];
         sumX += settler.x;
         sumY += settler.y;
     }

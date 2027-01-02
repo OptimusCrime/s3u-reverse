@@ -6,6 +6,6 @@
 
 namespace s3re::game {
 
-s3re::PixelRect ScaledBy4(std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
+s3re::PixelRect ScaledBy4(int left, int top, int right, int bottom);
 
 }  // namespace s3re::game

@@ -70,7 +70,7 @@ constexpr std::uint32_t kPageMarketplace = 4;
 constexpr std::uint32_t kPageWorkshop = 14;
 constexpr std::uint32_t kPageShipyard = 15;
 constexpr std::uint32_t kPageGoodsChoice = 18;  // the storehouse's goods choice
-constexpr std::int32_t kPageGroupSpells = 1;    // ui_special_menu of menu 5
+constexpr int kPageGroupSpells = 1;             // ui_special_menu of menu 5
 
 // PushUiFeedback values.
 constexpr std::uint32_t kFeedbackBuildingPlaced = 0x2e;
@@ -83,19 +83,19 @@ constexpr std::uint32_t kFeedbackManyUnits = 0x3b;
 
 constexpr std::uint32_t kWorkAreaRange = 60;
 constexpr std::uint32_t kDockRange = 25;
-constexpr std::int32_t kWorkAreaSearch = 5;     // MapOffset distances searched for a tile with an area
+constexpr int kWorkAreaSearch = 5;              // MapOffset distances searched for a tile with an area
 constexpr std::uint32_t kSearchOffsets = 3000;  // MapOffsets around a settler (48000 bytes)
 constexpr std::uint8_t kNoOwner = 0xff;
 constexpr std::uint16_t kMaxGroupSettlers = 100;
 constexpr std::uint16_t kHitBuilding = 100;  // HitArea::kind of a building
 constexpr std::uint8_t kCommandSize = 12;
-constexpr std::int32_t kRightClickSteps = 15;
-constexpr std::int32_t kRightClickStepsEdgeScroll = 50;
-constexpr std::int32_t kScrollAtEdges = 1;
+constexpr int kRightClickSteps = 15;
+constexpr int kRightClickStepsEdgeScroll = 50;
+constexpr int kScrollAtEdges = 1;
 constexpr std::uint32_t kTextAlliedTile = Tooltip(0x174);  // text 0x80174 (group 8)
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 
-Building& BuildingAt(CGameData* world, std::int32_t n) { return *(world->buildings + n); }
+Building& BuildingAt(CGameData* world, int n) { return *(world->buildings + n); }
 Settler& SettlerAt(CGameData* world, std::uint32_t n) { return *(world->settlers + n); }
 
 // The command: the message header, then the payload from byte 4 (big-endian words, as the network sends them).
@@ -182,8 +182,8 @@ void SetWorkArea(Run& run) {
             }
         }
     }
-    world->last_search_x = static_cast<std::int32_t>(frame.work_area_x);
-    run.world()->last_search_y = static_cast<std::int32_t>(frame.work_area_y);
+    world->last_search_x = static_cast<int>(frame.work_area_x);
+    run.world()->last_search_y = static_cast<int>(frame.work_area_y);
     if (DistanceToSelectedBuilding(run) >= kWorkAreaRange) {
         Feedback(run, kFeedbackTooFar);
         return;
@@ -210,7 +210,7 @@ void SetWorkArea(Run& run) {
     default: return;
     }
     Feedback(run, kFeedbackWorkArea);
-    run.world()->ui_special_menu = static_cast<std::int32_t>(kPageWorkAreaSet);
+    run.world()->ui_special_menu = static_cast<int>(kPageWorkAreaSet);
     Header(run, CommandId::SetWorkArea);
     Word(run, 4, static_cast<std::uint32_t>(run.world()->last_search_x));
     Word(run, 6, static_cast<std::uint32_t>(run.world()->last_search_y));
@@ -240,7 +240,7 @@ void SetTradeRoutePoint(Run& run) {
     Word(run, 10, static_cast<std::uint32_t>(run.world()->last_search_y));
     PushIfPlaying(run);
     world = run.world();
-    world->ui_special_menu = (world->ui_special_menu & 1) + static_cast<std::int32_t>(kPageMarketplace);
+    world->ui_special_menu = (world->ui_special_menu & 1) + static_cast<int>(kPageMarketplace);
     RefreshUi(run);
 }
 
@@ -253,7 +253,7 @@ void SetDock(Run& run, std::uint8_t type, std::uint32_t page, CommandId id) {
         return;
     }
     Feedback(run, kFeedbackOrder);
-    run.world()->ui_special_menu = static_cast<std::int32_t>(page);
+    run.world()->ui_special_menu = static_cast<int>(page);
     Header(run, id);
     Word(run, 4, static_cast<std::uint32_t>(run.world()->last_search_x));
     Word(run, 6, static_cast<std::uint32_t>(run.world()->last_search_y));
@@ -303,7 +303,7 @@ void CastSpell(Run& run) {
 void MapClick(Run& run) {
     CLogicThread* thread = run.thread;
     CGameData* world = run.world();
-    const std::int32_t menu = world->ui_selection_mode;
+    const int menu = world->ui_selection_mode;
     if (menu == kMenuBuild && world->ui_selection_param1 != 0 && world->ui_selection_param2 != 0) {
         PlaceBuilding(run);
         return;
@@ -394,24 +394,24 @@ struct Selection {
     bool Has(std::uint16_t settler) const {
         bool found = false;
         for (std::uint32_t i = 0; i < count; ++i) {
-            if (GroupEntry(group, static_cast<std::int32_t>(i)) == settler) {
+            if (GroupEntry(group, static_cast<int>(i)) == settler) {
                 found = true;
             }
         }
         return found;
     }
     void Add(Run& run, std::uint16_t settler) {
-        GroupEntry(group, static_cast<std::int32_t>(count)) = settler;
+        GroupEntry(group, static_cast<int>(count)) = settler;
         run.thread->RemoveSettlerFromGroups(settler, group);
         group = g_currentSettlerGroup;
         ++count;
     }
 };
 
-const HitArea& HitAreaAt(std::int32_t k) { return g_hitAreas[Published(g_hitAreaReadHalf) + 2 * k]; }
+const HitArea& HitAreaAt(int k) { return g_hitAreas[Published(g_hitAreaReadHalf) + 2 * k]; }
 
 // 0x533c3d: the first building in the box becomes the selected building.
-void NoteBuilding(std::int32_t k) {
+void NoteBuilding(int k) {
     if (g_selectedBuilding == 0 && HitAreaAt(k).kind == kHitBuilding) {
         g_selectedBuilding = HitAreaAt(k).value1;
     }
@@ -421,7 +421,7 @@ void NoteBuilding(std::int32_t k) {
 // then any 0x28 / 0x32 / 0x33).
 void SelectClicked(Run& run, Selection& selection, const Box& box) {
     bool added = false;
-    for (std::int32_t k = 0; k < Published(g_hitAreaReadCount); ++k) {
+    for (int k = 0; k < Published(g_hitAreaReadCount); ++k) {
         const HitArea& area = HitAreaAt(k);
         if (!box.Contains(area)) {
             continue;
@@ -441,12 +441,12 @@ void SelectClicked(Run& run, Selection& selection, const Box& box) {
 // 0x533c8c: a dragged box: the kind of the highest priority.
 void SelectBoxed(Run& run, Selection& selection, const Box& box) {
     std::uint32_t priority = 0xffff;
-    for (std::int32_t k = 0; k < Published(g_hitAreaReadCount); ++k) {
+    for (int k = 0; k < Published(g_hitAreaReadCount); ++k) {
         if (box.Contains(HitAreaAt(k))) {
             priority = KindPriority(HitAreaAt(k).kind, priority);
         }
     }
-    for (std::int32_t k = 0; k < Published(g_hitAreaReadCount); ++k) {
+    for (int k = 0; k < Published(g_hitAreaReadCount); ++k) {
         const HitArea& area = HitAreaAt(k);
         if (!box.Contains(area)) {
             continue;
@@ -465,7 +465,7 @@ void SelectBoxed(Run& run, Selection& selection, const Box& box) {
 void SelectSameClass(Run& run, Selection& selection, bool ctrl) {
     CGameData* world = run.world();
     const Settler& first = SettlerAt(world, GroupEntry(selection.group, 0));
-    const std::int32_t firstClass = g_settlerTypeClass[Value(first.art)];
+    const int firstClass = g_settlerTypeClass[Value(first.art)];
     std::uint32_t low;
     std::uint32_t high;
     if (ctrl && firstClass <= 9) {
@@ -524,19 +524,19 @@ void SelectBuildingOrNothing(Run& run) {
     using B = BuildingType;
     const BuildingType type = building.art;
     if (type == B::Marketplace && own) {
-        world->ui_special_menu = static_cast<std::int32_t>(kPageMarketplace);
+        world->ui_special_menu = static_cast<int>(kPageMarketplace);
         thread->DrawBuildingRouteOverlay(g_selectedBuilding.get());
     } else if (type == B::Harbour && own) {
-        world->ui_special_menu = static_cast<std::int32_t>(kPageHarbour);
+        world->ui_special_menu = static_cast<int>(kPageHarbour);
         thread->DrawBuildingRouteOverlay(g_selectedBuilding.get());
     } else if ((type == B::CatapultWorkshop || type == B::BallistaWorkshop || type == B::CannonWorkshop ||
                 type == B::LargeGong) &&
                own) {
-        world->ui_special_menu = static_cast<std::int32_t>(kPageWorkshop);
+        world->ui_special_menu = static_cast<int>(kPageWorkshop);
     } else if (type == B::Shipyard && own) {
-        world->ui_special_menu = static_cast<std::int32_t>(kPageShipyard);
+        world->ui_special_menu = static_cast<int>(kPageShipyard);
     } else if (type == B::Storehouse && own) {
-        world->ui_special_menu = static_cast<std::int32_t>(kPageGoodsChoice);
+        world->ui_special_menu = static_cast<int>(kPageGoodsChoice);
     } else {
         world->ui_special_menu = 0;
     }
@@ -562,12 +562,12 @@ void LeftUp(Run& run) {
     }
     const bool click = box.right - box.left < 5 && box.bottom - box.top < 5;
     if (box.right - box.left < 20) {
-        const std::int32_t middle = (box.right + box.left) / 2;
+        const int middle = (box.right + box.left) / 2;
         box.left = middle >= g_sidebarWidth + 10 ? middle - 10 : g_sidebarWidth.get();
         box.right = middle < g_displayWidth + 10 ? middle + 10 : g_displayWidth - 1;
     }
     if (box.bottom - box.top < 37) {
-        const std::int32_t middle = (box.bottom + box.top) / 2;
+        const int middle = (box.bottom + box.top) / 2;
         box.top = middle >= 5 ? middle - 5 : 0;
         box.bottom = middle < g_displayHeight + 32 ? middle + 32 : g_displayHeight - 1;
     }
@@ -614,12 +614,12 @@ namespace {
 void MinimapTarget(Run& run) {
     CLogicThread* thread = run.thread;
     CGameData* world = run.world();
-    const std::int32_t size = static_cast<std::int32_t>(world->map_size);
-    const std::int32_t y = thread->mouse_y - g_minimapTop;
-    const std::int32_t width = g_minimapWidth;
-    std::int32_t tileX = ((y / 2 - width / 2 - g_minimapLeft + thread->mouse_x) * size) / width;
-    std::int32_t tileY = (y * size) / width;
-    const std::int32_t last = size - 1;
+    const int size = static_cast<int>(world->map_size);
+    const int y = thread->mouse_y - g_minimapTop;
+    const int width = g_minimapWidth;
+    int tileX = ((y / 2 - width / 2 - g_minimapLeft + thread->mouse_x) * size) / width;
+    int tileY = (y * size) / width;
+    const int last = size - 1;
     tileX = tileX < 0 ? 0 : tileX;
     tileX = tileX > last ? last : tileX;
     tileY = tileY < 0 ? 0 : tileY;
@@ -630,7 +630,7 @@ void MinimapTarget(Run& run) {
 
 // 0x534539: the changed group goes to the network first (SetSettlerGroup:
 // player, group, count, the settler numbers).
-void SendGroup(Run& run, std::int32_t group) {
+void SendGroup(Run& run, int group) {
     const std::uint16_t count = GroupCount(group);
     std::uint8_t* command = run.frame->command;
     command[0] = static_cast<std::uint8_t>(NetMessage::CommandRequest);
@@ -641,7 +641,7 @@ void SendGroup(Run& run, std::int32_t group) {
     command[6] = static_cast<std::uint8_t>(count >> 8);
     command[7] = static_cast<std::uint8_t>(count);
     for (std::uint32_t i = 0; i < count; ++i) {
-        const std::uint16_t settler = GroupEntry(group, static_cast<std::int32_t>(i));
+        const std::uint16_t settler = GroupEntry(group, static_cast<int>(i));
         command[8 + 2 * i] = static_cast<std::uint8_t>(settler >> 8);
         command[9 + 2 * i] = static_cast<std::uint8_t>(settler);
     }
@@ -653,7 +653,7 @@ void SendGroup(Run& run, std::int32_t group) {
 }
 
 // 0x534819: MoveUnits and its modes: player, group, x, y.
-void SendMove(Run& run, CommandId id, std::int32_t group, std::int32_t outcome) {
+void SendMove(Run& run, CommandId id, int group, int outcome) {
     Header(run, id);
     Byte(run, 4, static_cast<std::uint32_t>(run.world()->local_player));
     Byte(run, 5, static_cast<std::uint32_t>(group));
@@ -676,7 +676,7 @@ void ShowAlliedMessage(Run& run) {
 
 // 0x534613: Alt: the patrol, unless the target tile belongs to an ally
 // and the group has a thief.
-void SendPatrol(Run& run, std::int32_t group) {
+void SendPatrol(Run& run, int group) {
     CGameData* world = run.world();
     const std::uint8_t owner =
         world->tiles[static_cast<std::uint32_t>(world->last_search_x)][static_cast<std::uint32_t>(world->last_search_y)]
@@ -684,8 +684,8 @@ void SendPatrol(Run& run, std::int32_t group) {
     run.frame->target_owner = owner;
     if (owner != kNoOwner && owner != static_cast<std::uint32_t>(world->local_player) && GroupCount(group) != 0) {
         bool restricted = false;
-        const std::int32_t count = GroupCount(group);
-        for (std::int32_t i = 0; i < count && !restricted; ++i) {
+        const int count = GroupCount(group);
+        for (int i = 0; i < count && !restricted; ++i) {
             if (SettlerAt(world, GroupEntry(group, i)).art == SettlerType::Thief) {
                 restricted = true;
             }
@@ -706,7 +706,7 @@ void RightUp(Run& run) {
     thread->group_selection_changed = g_currentSettlerGroup != -1 && GroupCount(g_currentSettlerGroup) != 0 ? 1 : 0;
     // 0x534369: only a short click counts.
     CGameData* world = run.world();
-    const std::int32_t held = world->command_attempts - g_rightDownTime;
+    const int held = world->command_attempts - g_rightDownTime;
     if (held >= kRightClickSteps && (g_scrollMode != kScrollAtEdges || held >= kRightClickStepsEdgeScroll)) {
         return;
     }
@@ -740,7 +740,7 @@ void RightUp(Run& run) {
     if (world->last_search_x == 0 || world->last_search_y == 0) {
         return;
     }
-    std::int32_t group = g_currentSettlerGroup;
+    int group = g_currentSettlerGroup;
     if (g_settlerGroupChanged[group] != 0) {
         SendGroup(run, group);
         group = g_currentSettlerGroup;
@@ -748,7 +748,7 @@ void RightUp(Run& run) {
     // 0x5345eb: the move by the modifiers (g_gameOutcome read once here,
     // except for the patrol, which reads it again).
     const std::uint8_t modifiers = run.event().modifiers;
-    const std::int32_t outcome = g_gameOutcome;
+    const int outcome = g_gameOutcome;
     if ((modifiers & kModShift) != 0) {
         SendMove(run, CommandId::MoveUnitsMode1, group, outcome);
     } else if ((modifiers & kModAlt) != 0) {

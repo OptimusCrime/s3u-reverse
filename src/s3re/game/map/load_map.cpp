@@ -431,12 +431,12 @@ void ClearSearchMarks(CGameData* world) {
 
 // ----- Campaign missions (g_campaignMission, 0x4fe5bb: a switch over 49..70)
 
-constexpr std::int32_t kMissionHalvedResources = 49;
-constexpr std::int32_t kMissionFerries = 50;
-constexpr std::int32_t kMissionMana30 = 53;
-constexpr std::int32_t kMissionBurningTrees = 59;
-constexpr std::int32_t kMissionMana60 = 61;
-constexpr std::int32_t kMissionAmazonTowers = 70;
+constexpr int kMissionHalvedResources = 49;
+constexpr int kMissionFerries = 50;
+constexpr int kMissionMana30 = 53;
+constexpr int kMissionBurningTrees = 59;
+constexpr int kMissionMana60 = 61;
+constexpr int kMissionAmazonTowers = 70;
 
 // 0x4fe5dc, mission 49: every resource amount (the tile's resources, low
 // nibble) is halved; only the first 250 tiles of each column.

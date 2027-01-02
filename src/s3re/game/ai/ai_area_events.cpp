@@ -149,20 +149,20 @@ constexpr FoodKinds kCoalFood = {36, 30, 40};
 constexpr FoodKinds kIronFood = {35, 31, 41};
 constexpr FoodKinds kGoldFood = {37, 32, 39};
 constexpr FoodKinds kGemFood = {38, 33, 42};
-constexpr std::int32_t kPercent = 100;
-constexpr std::int32_t kOptimumSpread = 25;   // all shares within this of each other: the optimum
-constexpr std::int32_t kConditionScale = 16;  // a share of 100 % = condition value 16 (kConditionOn)
+constexpr int kPercent = 100;
+constexpr int kOptimumSpread = 25;   // all shares within this of each other: the optimum
+constexpr int kConditionScale = 16;  // a share of 100 % = condition value 16 (kConditionOn)
 
 // 0x5726e7: 100 minus the ore's share of the stock, for a mine
 // type the area has (else 0). The original's idiv; total is not 0.
-std::int32_t ShareFor(std::uint16_t count, std::uint32_t ore, std::uint32_t total) {
+int ShareFor(std::uint16_t count, std::uint32_t ore, std::uint32_t total) {
     if (count == 0) {
         return 0;
     }
-    return kPercent - static_cast<std::int32_t>(ore * kPercent) / static_cast<std::int32_t>(total);
+    return kPercent - static_cast<int>(ore * kPercent) / static_cast<int>(total);
 }
 
-bool Within(std::int32_t a, std::int32_t b) { return a <= b + kOptimumSpread && a >= b - kOptimumSpread; }
+bool Within(int a, int b) { return a <= b + kOptimumSpread && a >= b - kOptimumSpread; }
 
 }  // namespace
 
@@ -209,17 +209,17 @@ void COMP_FoodForMines(std::uint16_t player, std::uint16_t area) {
     if (total == 0) {
         return;
     }
-    const std::int32_t coalShare = ShareFor(coalMines, coal, total);
-    const std::int32_t ironShare = ShareFor(ironMines, ironOre, total);
-    const std::int32_t goldShare = ShareFor(goldMines, goldOre, total);
-    const std::int32_t sum = goldShare + ironShare + coalShare;
+    const int coalShare = ShareFor(coalMines, coal, total);
+    const int ironShare = ShareFor(ironMines, ironOre, total);
+    const int goldShare = ShareFor(goldMines, goldOre, total);
+    const int sum = goldShare + ironShare + coalShare;
     if (sum == 0) {
         return;
     }
     // 0x572761: normalized to a sum of about 100.
-    const std::int32_t coalPercent = coalShare * kPercent / sum;
-    const std::int32_t ironPercent = ironShare * kPercent / sum;
-    const std::int32_t goldPercent = goldShare * kPercent / sum;
+    const int coalPercent = coalShare * kPercent / sum;
+    const int ironPercent = ironShare * kPercent / sum;
+    const int goldPercent = goldShare * kPercent / sum;
     if (Within(coalPercent, ironPercent) && Within(coalPercent, goldPercent) && Within(ironPercent, goldPercent)) {
         COMP_FoodForMinesOptimum(player, area);
         return;
@@ -238,7 +238,7 @@ void COMP_FoodForMines(std::uint16_t player, std::uint16_t area) {
         if (share.mines == 0) {
             continue;
         }
-        const std::int32_t value = share.percent * kConditionScale / kPercent;
+        const int value = share.percent * kConditionScale / kPercent;
         setAll(share.kinds, static_cast<std::uint8_t>(value));
         LogDebugString(share.log, value);
     }
@@ -281,10 +281,10 @@ void ai::AiLandEvaluation::AddArea(std::uint32_t area, std::uint32_t player) {
 
 namespace {
 
-constexpr std::int32_t kComputerControlled = 2;  // Player::active of a computer player
-constexpr std::uint32_t kPendingEvents = 1000;   // the ring's size
+constexpr int kComputerControlled = 2;          // Player::active of a computer player
+constexpr std::uint32_t kPendingEvents = 1000;  // the ring's size
 constexpr std::uint32_t kNoPlayer = 0xff;
-constexpr std::int32_t kCellTiles = 8;
+constexpr int kCellTiles = 8;
 
 // The ring's event types (who queues them: re/computer_players.md).
 enum class AiEvent : std::int32_t {
@@ -440,9 +440,9 @@ void OnBuildingGone(AiLandEvaluation* self, std::uint32_t type, std::uint32_t pl
     bool another = false;
     std::uint32_t tx = 0;
     std::uint32_t ty = 0;
-    for (std::int32_t i = 0; i < kCellTiles; ++i) {
+    for (int i = 0; i < kCellTiles; ++i) {
         ty = top + i;
-        for (std::int32_t j = 0; j < kCellTiles; ++j) {
+        for (int j = 0; j < kCellTiles; ++j) {
             tx = left + j;
             const layout::Tile& tile = TileAtOffset(world, TileOffset(tx & 0xffff, ty & 0xffff));
             if (tile.object_number != 0 && (tile.flags & layout::kTileHasBuilding) != 0 &&
@@ -506,7 +506,7 @@ bool ai::AiLandEvaluation::ProcessPendingEvents() {
     std::uint32_t goneY = 0;
     for (std::uint32_t index = ring.read; g_aiWorld.get()->pending_event_index.write != index; index = ring.read) {
         const layout::PendingEvent& entry = g_aiWorld.get()->pending_events[index];
-        const std::int32_t type = entry.type;
+        const int type = entry.type;
         const auto a = static_cast<std::uint32_t>(entry.a);
         const auto b = static_cast<std::uint32_t>(entry.b);
         ring.read = index + 1;

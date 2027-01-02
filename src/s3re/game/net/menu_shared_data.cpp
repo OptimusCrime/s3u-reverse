@@ -20,7 +20,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kNoRequest = -1;
+constexpr int kNoRequest = -1;
 constexpr std::uint32_t kStatusTextNetError = 0x90010;  // a text id, not an offset (raw-ok)
 
 }  // namespace
@@ -36,7 +36,7 @@ void MenuSharedData::Unlock() { GetLock()->Leave(); }
 
 // Tells whether the net thread is still busy with an older request than the one the menus asked for last.
 bool MenuSharedData::IsRequestSuperseded() const {
-    const std::int32_t processing = processing_request;
+    const int processing = processing_request;
     return processing != kNoRequest && processing != requested_state;
 }
 
@@ -67,9 +67,9 @@ void MenuSharedData::SetNetError(framework::NetworkError error) {
     const bool superseded = this->IsRequestSuperseded();
     DebugLog(texts::kNetErrorBufferedSelected, processing_request, requested_state);
     status_text = kStatusTextNetError;
-    net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
+    net_state = static_cast<int>(MenuNetState::kIdle);
     if (!superseded) {
-        requested_state = static_cast<std::int32_t>(MenuNetState::kIdle);
+        requested_state = static_cast<int>(MenuNetState::kIdle);
         error_flag = 1;
         last_error = error;
     }
@@ -82,10 +82,10 @@ void MenuSharedData::SetNetError(framework::NetworkError error) {
 void MenuSharedData::RequestLeaveSession() {
     GameLock lock(GetLock());
     if (online != 0) {
-        requested_state = static_cast<std::int32_t>(MenuNetState::kNone);
+        requested_state = static_cast<int>(MenuNetState::kNone);
     } else {
-        requested_state = static_cast<std::int32_t>(session.IsNone() ? MenuNetState::kConnectionOpen
-                                                                     : MenuNetState::kSessionSelected);
+        requested_state =
+            static_cast<int>(session.IsNone() ? MenuNetState::kConnectionOpen : MenuNetState::kSessionSelected);
     }
     DebugLog(texts::kNetBufferedNew, processing_request, requested_state);
 }

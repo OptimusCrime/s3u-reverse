@@ -23,10 +23,10 @@ namespace {
 using menus::CDrawer;
 
 constexpr std::uint32_t kCursorAnimation = 0x20014;  // GFX group 2, animation list 0x14: the cursor images
-constexpr std::int32_t kCursorSize = 32;             // the clip rectangle of the cursor image
+constexpr int kCursorSize = 32;                      // the clip rectangle of the cursor image
 constexpr std::uint32_t kFullBrightness = 255;
 constexpr std::uint32_t kWholeSprite = 0x10000;  // DrawSprite's visible fraction (16.16)
-constexpr std::int32_t kNoCursor = -1;
+constexpr int kNoCursor = -1;
 constexpr std::uint32_t kMessageSetCursor = 0x802;  // to the window: wParam = cursor resource
 
 // The try block: the image drawn at its negated offset.
@@ -42,7 +42,7 @@ void DrawCursorImage(CDrawer* self, gfx::GfxDword* image, const ddraw::SurfaceDe
 }
 
 // Frame `cursor` drawn into the mouse surface.
-void DrawSoftwareCursor(CDrawer* self, std::int32_t cursor) {
+void DrawSoftwareCursor(CDrawer* self, int cursor) {
     gfx::CMouseSurface* const mouse = self->mouse_surface;
     if (self->cursor == kNoCursor) {
         mouse->Show();
@@ -61,7 +61,7 @@ void DrawSoftwareCursor(CDrawer* self, std::int32_t cursor) {
 }
 
 // The Windows cursor, set by the window's thread.
-void PostWindowsCursor(CDrawer* self, std::int32_t cursor) {
+void PostWindowsCursor(CDrawer* self, int cursor) {
     std::uint32_t resource = static_cast<std::uint32_t>(cursor);
     if (cursor != kNoCursor) {
         const CursorResource* const table = g_menuCursorResources.get();
@@ -81,7 +81,7 @@ s3re::game::framework::CSurface* menus::CDrawer::GetBackSurface() const { return
 
 // Changes the mouse cursor in the menus (hidden while a video plays, the pointer, the wait cursor): drawn into the
 // software cursor's surface, or posted to the window as a Windows cursor.
-void menus::CDrawer::SetCursor(std::int32_t cursor) {
+void menus::CDrawer::SetCursor(int cursor) {
     if (mouse_surface == nullptr) {
         PostWindowsCursor(this, cursor);
     } else if (cursor == kNoCursor) {

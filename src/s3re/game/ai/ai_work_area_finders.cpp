@@ -37,17 +37,17 @@ using FieldMap = std::map<std::uint8_t, SitePlace, std::greater<>>;
 
 constexpr unsigned kCellShift = 3;
 constexpr int kSides = 4;
-constexpr std::int32_t kSideDx[kSides] = {-1, 0, 1, 0};
-constexpr std::int32_t kSideDy[kSides] = {0, 1, 0, -1};
+constexpr int kSideDx[kSides] = {-1, 0, 1, 0};
+constexpr int kSideDy[kSides] = {0, 1, 0, -1};
 constexpr int kFieldRings = 3;
 constexpr int kCutterRings = 5;
 constexpr int kFisheryRings = 7;
 constexpr std::uint32_t kPlentyOfGoods = 10;  // more in the area's stock: pick the sparsest cell
-constexpr std::int32_t kFarmDistanceWeight = 8;
-constexpr std::int32_t kFarmBelowPenalty = 2;
-constexpr std::int32_t kFarmStraightBelowPenalty = 4;
+constexpr int kFarmDistanceWeight = 8;
+constexpr int kFarmBelowPenalty = 2;
+constexpr int kFarmStraightBelowPenalty = 4;
 
-bool InGrid(std::int32_t cellX, std::int32_t cellY) {
+bool InGrid(int cellX, int cellY) {
     const std::uint32_t width = g_aiMapSizeX >> kCellShift;
     const std::uint32_t height = g_aiMapSizeY >> kCellShift;
     return cellX >= 0 && static_cast<std::uint32_t>(cellX) < width && cellY >= 0 &&
@@ -57,7 +57,7 @@ bool InGrid(std::int32_t cellX, std::int32_t cellY) {
 // Walks the rings around (cellX, cellY) and calls visit(cellX, cellY, ring)
 // for every cell; visit returns true to stop.
 template <typename Visit>
-bool WalkRings(std::int32_t cellX, std::int32_t cellY, int rings, Visit visit) {
+bool WalkRings(int cellX, int cellY, int rings, Visit visit) {
     for (int ring = 1; ring <= rings; ++ring) {
         ++cellX;
         --cellY;
@@ -91,12 +91,12 @@ using FieldScoreFn = FieldScore (*)(const FieldCell& cell);
 
 FieldScore FarmScore(const FieldCell& cell) {
     const std::uint32_t grain = AI_CountResourceInOwnersLand(cell.x, cell.y, cell.owner, Value(Good::Grain));
-    std::int32_t penalty = 0;
+    int penalty = 0;
     if (cell.centreY >= cell.y) {
         penalty = cell.centreX == cell.x ? kFarmStraightBelowPenalty : kFarmBelowPenalty;
     }
-    const std::int32_t distance = std::abs(cell.centreX - cell.x) + penalty + std::abs(cell.centreY - cell.y);
-    const std::int32_t score = static_cast<std::int32_t>(grain) + kFarmDistanceWeight * (1 - distance - cell.ring);
+    const int distance = std::abs(cell.centreX - cell.x) + penalty + std::abs(cell.centreY - cell.y);
+    const int score = static_cast<int>(grain) + kFarmDistanceWeight * (1 - distance - cell.ring);
     return {score > 0, static_cast<std::uint8_t>(score)};
 }
 
@@ -120,7 +120,7 @@ std::optional<SitePlace> FindFieldWorkArea(const layout::Building& building, Fie
     cell.centreY = building.y >> kCellShift;
     FieldMap map;
     const std::uint32_t skip = AI_BuildingAt(building.x, building.y);
-    WalkRings(cell.centreX, cell.centreY, kFieldRings, [&](std::int32_t cx, std::int32_t cy, int ring) {
+    WalkRings(cell.centreX, cell.centreY, kFieldRings, [&](int cx, int cy, int ring) {
         if (!InGrid(cx, cy)) {
             return false;
         }
@@ -149,23 +149,22 @@ std::optional<SitePlace> FindCutterWorkArea(const layout::Building& building, Go
     const std::uint16_t area = AI_BuildingRecordArea(&building);
     const bool plenty = AI_AreaGoodsAmount(Value(goods), area) > kPlentyOfGoods;
     std::optional<SitePlace> first;
-    WalkRings(building.x >> kCellShift, building.y >> kCellShift, kCutterRings,
-              [&](std::int32_t cx, std::int32_t cy, int /*ring*/) {
-                  if (!InGrid(cx, cy)) {
-                      return false;
-                  }
-                  const std::uint32_t count = AI_CountResourceInOwnersLand(cx, cy, owner, Value(goods));
-                  if (count == 0) {
-                      return false;
-                  }
-                  const SitePlace centre = AI_CellCentre(cx, cy);
-                  if (!plenty) {
-                      first = centre;
-                      return true;
-                  }
-                  tree.emplace(static_cast<std::uint8_t>(count), centre);
-                  return false;
-              });
+    WalkRings(building.x >> kCellShift, building.y >> kCellShift, kCutterRings, [&](int cx, int cy, int /*ring*/) {
+        if (!InGrid(cx, cy)) {
+            return false;
+        }
+        const std::uint32_t count = AI_CountResourceInOwnersLand(cx, cy, owner, Value(goods));
+        if (count == 0) {
+            return false;
+        }
+        const SitePlace centre = AI_CellCentre(cx, cy);
+        if (!plenty) {
+            first = centre;
+            return true;
+        }
+        tree.emplace(static_cast<std::uint8_t>(count), centre);
+        return false;
+    });
     if (first) {
         return first;
     }
@@ -222,7 +221,7 @@ std::optional<SitePlace> AI_FindFisheryWorkArea(const layout::Building& building
     const auto cellX = static_cast<std::uint16_t>(building.x >> kCellShift);
     const auto cellY = static_cast<std::uint16_t>(building.y >> kCellShift);
     std::optional<SitePlace> found;
-    WalkRings(0, 0, kFisheryRings, [&](std::int32_t dx, std::int32_t dy, int /*ring*/) {
+    WalkRings(0, 0, kFisheryRings, [&](int dx, int dy, int /*ring*/) {
         const auto cx = static_cast<std::int16_t>(cellX + dx);
         const auto cy = static_cast<std::int16_t>(cellY + dy);
         if (AI_CellCentreOwner(cx, cy) != owner) {

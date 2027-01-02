@@ -17,8 +17,8 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kNoEntry = -1;
-constexpr std::int32_t kCampaignsPerCD = 24;
+constexpr int kNoEntry = -1;
+constexpr int kCampaignsPerCD = 24;
 constexpr std::uint32_t kFirstCampaignCD = 3;
 constexpr std::uint32_t kSaveGameCD = 7;
 constexpr std::uint32_t kStartCampaign = 3;           // the element command: start the campaign (number)
@@ -27,9 +27,9 @@ constexpr std::uint32_t kCannotOpenText = 0x90157;    // raw-ok: a text id ("The
 constexpr std::uint32_t kWrongVersionText = 0x90158;  // raw-ok: a text id (the second error)
 
 // The CD of a campaign mission (0: none).
-std::uint32_t CampaignCD(std::int32_t mission) {
+std::uint32_t CampaignCD(int mission) {
     for (std::uint32_t i = 0; i < 3; ++i) {
-        if (mission < kCampaignsPerCD * static_cast<std::int32_t>(i + 1)) {
+        if (mission < kCampaignsPerCD * static_cast<int>(i + 1)) {
             return kFirstCampaignCD + i;
         }
     }
@@ -41,12 +41,12 @@ std::uint32_t CampaignCD(std::int32_t mission) {
 S3RE_METHOD(0x0047a860, CLoadGameDialog::OnEntryChosen);
 
 // Starts the chosen campaign mission or loads the chosen saved game, once its CD is there.
-void CLoadGameDialog::OnEntryChosen(ui::CScreenElement*, std::int32_t index) {
+void CLoadGameDialog::OnEntryChosen(ui::CScreenElement*, int index) {
     if (index == kNoEntry || g_gameSettings.FirstSetupHasParty()) {
         return;
     }
     if (campaign_tab != 0) {
-        const std::int32_t mission = indices.At(index);
+        const int mission = indices.At(index);
         const std::uint32_t cd = CampaignCD(mission);
         if (cd != 0 && !draw_thread->PromptForCD(cd, 1).empty()) {
             Element()->PostCommand(kStartCampaign, mission);

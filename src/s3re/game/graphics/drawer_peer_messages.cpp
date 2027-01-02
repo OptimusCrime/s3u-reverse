@@ -38,8 +38,7 @@ bool HasPlayer(std::uint32_t index) { return index < g_gameSettings.SortedPlayer
 
 // The name of the index-th human player.
 std::string HumanPlayerName(std::uint32_t index) {
-    const auto id =
-        static_cast<std::uint32_t>(g_gameSettings.SortedPlayerIdsOfType1().At(static_cast<std::int32_t>(index)));
+    const auto id = static_cast<std::uint32_t>(g_gameSettings.SortedPlayerIdsOfType1().At(static_cast<int>(index)));
     const DirkPlayer* const setup = g_gameSettings.PlayerSetupById(id);
     return setup->Name();
 }

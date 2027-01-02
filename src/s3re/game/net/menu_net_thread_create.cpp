@@ -96,7 +96,7 @@ void HostLobbyGame(menus::CNetThread* thread, std::string* map, const framework:
 void PublishCreated(menus::CNetThread* thread, NetworkError error, std::string* map, const framework::Guid* guid) {
     const GameLock locked(thread->shared->GetLock());
     MenuSharedData* const shared = thread->shared;
-    shared->net_state = static_cast<std::int32_t>(MenuNetState::kCreate);
+    shared->net_state = static_cast<int>(MenuNetState::kCreate);
     shared->ForgetSessions();
     thread->shared->local_player = thread->local_player;
     thread->shared->last_error = error;

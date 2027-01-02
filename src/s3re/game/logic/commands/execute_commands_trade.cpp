@@ -46,7 +46,7 @@ constexpr std::uint32_t kRoutePoints = 4;
 constexpr std::uint32_t kEndPoint = 3;
 constexpr std::uint8_t kFullOrder = 100;
 // MapOffset distance up to which a harbour's end point may move (kind 7).
-constexpr std::int32_t kEndPointRange = 20;
+constexpr int kEndPointRange = 20;
 
 // SetTradeRoute kinds.
 constexpr std::uint32_t kSetMode = 2;
@@ -181,7 +181,7 @@ void SetEndPoint(Run& run, BuildingType type, std::uint32_t number, std::uint32_
 
 // Kinds 8..11 (0x538406..0x538506): the order of a trade menu line.
 void ChangeOrder(Run& run, std::uint32_t kind, std::uint32_t trade) {
-    const std::int32_t good = g_tradeMenuGoods[run.Byte(4)];
+    const int good = g_tradeMenuGoods[run.Byte(4)];
     std::uint8_t& ordered = *(TradeAt(run.world(), trade).ordered + good);
     const std::uint8_t amount = run.Byte(5);
     switch (kind) {

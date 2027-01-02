@@ -25,7 +25,7 @@ constexpr std::uint32_t kRunsBetweenActions = 14;  // past player number + 14 ru
 constexpr std::uint32_t kStageColumns = 5;         // the stock tables' row length (race * 5 + stage)
 constexpr std::uint32_t kShortageStage = 1;        // the column the limits come from
 constexpr std::uint8_t kShortBelow = 8;            // start below entry / 8
-constexpr std::int32_t kEnoughAbove = 6;           // end above entry / 6
+constexpr int kEnoughAbove = 6;                    // end above entry / 6
 
 using EmergencyFn = decltype(&COMP_EmergencyPowersActWood);
 
@@ -45,7 +45,7 @@ void UpdateShortage(EconomyAgent* self, std::uint16_t stock, std::uint8_t entry,
     bool on = false;
     if (stock < static_cast<std::uint8_t>(entry / kShortBelow) && shortFlag() == 0 && !AI_HasBasicEconomy()) {
         on = true;
-    } else if (static_cast<std::int32_t>(stock) <= entry / kEnoughAbove || shortFlag() == 0) {
+    } else if (static_cast<int>(stock) <= entry / kEnoughAbove || shortFlag() == 0) {
         return;
     }
     emergency(g_aiPlayerNumber, self->area, on);
@@ -61,7 +61,7 @@ void EconomyAgent::Run() {
     TakeAreaSnapshot();
     ConsiderBuildings();
     ++run_count;
-    if (static_cast<std::int32_t>(run_count) <= static_cast<std::int32_t>(g_aiPlayerNumber + kRunsBetweenActions)) {
+    if (static_cast<int>(run_count) <= static_cast<int>(g_aiPlayerNumber + kRunsBetweenActions)) {
         return;
     }
     run_count = 0;

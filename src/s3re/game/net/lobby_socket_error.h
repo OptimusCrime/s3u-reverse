@@ -4,6 +4,6 @@
 
 namespace s3re::game {
 
-void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line, std::int32_t code);
+void Lobby_ThrowSocketError(const char* condition, const char* file, int line, int code);
 
 }  // namespace s3re::game

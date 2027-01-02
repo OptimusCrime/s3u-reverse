@@ -31,18 +31,14 @@ enum ColumnType : std::uint32_t {
     kColorIndexedFrameColumn = 8,
 };
 
-inline ListColumn& ColumnAt(CListView* view, std::uint32_t index) {
-    return view->columns.At(static_cast<std::int32_t>(index));
-}
-inline ListLine& LineAt(CListView* view, std::uint32_t index) {
-    return view->lines.At(static_cast<std::int32_t>(index));
-}
+inline ListColumn& ColumnAt(CListView* view, std::uint32_t index) { return view->columns.At(static_cast<int>(index)); }
+inline ListLine& LineAt(CListView* view, std::uint32_t index) { return view->lines.At(static_cast<int>(index)); }
 
 inline std::uint32_t CellKey(std::uint32_t line, std::uint32_t column) { return (line << 16) + column; }
 
 // The cell's place in the dictionary; a missing one is made, without a cell.
 inline std::unique_ptr<CScreenElement>& CellSlot(CListView* view, std::uint32_t key) {
-    return view->cells.ValueOf(static_cast<std::int32_t>(key));
+    return view->cells.ValueOf(static_cast<int>(key));
 }
 
 inline CScreenElement* LookUpCell(CListView* view, std::uint32_t key) { return CellSlot(view, key).get(); }

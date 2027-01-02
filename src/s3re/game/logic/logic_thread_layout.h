@@ -26,7 +26,7 @@ struct MessageQueue : framework::CWin32Waitable {
     // Win32::CTimeout when nothing came.)
     virtual void WaitForMessage(std::uint32_t timeout, bool throwOnTimeout);  // 0x430ca0
     std::uint32_t* Pop();
-    void Push(const void* data, std::int32_t count, bool signal);
+    void Push(const void* data, int count, bool signal);
 
     std::vector<std::uint32_t> buffer;  // the ring of dwords
     std::uint32_t capacity;             // a power of two (indexes wrap with capacity - 1)
@@ -145,15 +145,13 @@ struct CLogicThread : framework::CGameThread {
     void AgeMessages();
     std::uint8_t CheckGameEnd();
     void CheckLobbyConnections();
-    std::int32_t CheckVictoryConditions();
+    int CheckVictoryConditions();
     void ClearMessages();
-    std::uint32_t CountTilesOwnedBy(std::uint32_t player, const std::int32_t* points, std::int32_t count);
-    std::uint32_t CountTilesOwnedByEither(std::uint32_t playerA, std::uint32_t playerB, const std::int32_t* points,
-                                          std::int32_t count);
+    std::uint32_t CountTilesOwnedBy(std::uint32_t player, const int* points, int count);
+    std::uint32_t CountTilesOwnedByEither(std::uint32_t playerA, std::uint32_t playerB, const int* points, int count);
     void DrawOverlayLine(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1, std::uint32_t value);
     std::uint32_t ExecuteCommands();
-    bool IsBuildingNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t type,
-                        std::int32_t player);
+    bool IsBuildingNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t type, int player);
     void LoadSaveGame(fileformats::CMapFile* file);
     void PollLobbyChat();
     void PollLobbyStatus();
@@ -164,12 +162,11 @@ struct CLogicThread : framework::CGameThread {
     void Setup(MessageQueue* a1, MessageQueue* a2, MessageQueue* a3, std::uint32_t a4, DrawDataSlot* a5,
                framework::CEvent* a6, framework::CEvent* a7, std::uint32_t a8, lobby::LobbyClient* a9,
                CLobbyManager* a10);
-    void ShowTutorialText(const std::u16string* text, std::int32_t kind);
-    void StartMusic(std::int32_t playlist);
+    void ShowTutorialText(const std::u16string* text, int kind);
+    void StartMusic(int playlist);
     void StopMusic();
-    void SumGoldPerPlayer(std::int32_t* out);
-    std::uint32_t SumGoodsNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t good,
-                               std::int32_t player);
+    void SumGoldPerPlayer(int* out);
+    std::uint32_t SumGoodsNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t good, int player);
     bool TakeDrawRequest();
     void UpdateLobby();
     void UpdateTutorial();
@@ -180,7 +177,7 @@ struct CLogicThread : framework::CGameThread {
     void ClearPendingUiRefresh();
     void ClearSelection();
     bool CommitMultiplayerSave();
-    void CountMilitaryBuildings(std::int32_t* out);
+    void CountMilitaryBuildings(int* out);
     bool DiscardMultiplayerTempSave();
     void DrawBuildingRouteOverlay(std::uint32_t building);
     void DrawWorkAreaOverlay(std::uint32_t building);
@@ -189,15 +186,15 @@ struct CLogicThread : framework::CGameThread {
     void PlayNextMusicTrack();
     void PrepareDrawData(bool force);
     void PushUiFeedback(std::uint32_t value);
-    bool ReadSaveSlotInfo(std::int32_t slot, std::string* label, std::string* race, std::string* date);
-    bool SaveGameToSlot(std::uint32_t multiplayer, std::int32_t slot);
+    bool ReadSaveSlotInfo(int slot, std::string* label, std::string* race, std::string* date);
+    bool SaveGameToSlot(std::uint32_t multiplayer, int slot);
     void SelectSettlerGroup(std::uint32_t group);
     void SelectSettlersOfType(std::uint32_t type, std::uint32_t mode);
     void StoreSettlerGroup(std::uint32_t slot);
     void UpdateGroupMenu(std::uint32_t group);
 
     void RemoveSettlerFromGroups(std::uint32_t settler, std::uint32_t group);
-    void ShowMessage(std::u16string text, std::int32_t kind);
+    void ShowMessage(std::u16string text, int kind);
 };
 
 }  // namespace s3re::game

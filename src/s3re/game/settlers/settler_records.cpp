@@ -21,7 +21,7 @@ constexpr std::uint32_t kLastSettler = layout::kMaxSettler + 1;  // 0x7cff, neve
 constexpr std::uint8_t kFreeSettler = 0xff;
 
 // The soldier classes as SettlerStartHealth tests them (signed 1..9).
-constexpr std::int32_t kAmazonSoldierHealthMalus = 20;
+constexpr int kAmazonSoldierHealthMalus = 20;
 // A new settler's counter: Random() & 31.
 constexpr std::uint32_t kCounterMask = 0x1f;
 

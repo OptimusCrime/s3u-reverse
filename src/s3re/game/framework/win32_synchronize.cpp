@@ -101,8 +101,7 @@ S3RE_METHOD(0x0053e830, framework::CSemaphore::Release);
 
 // Releases a semaphore `count` times.
 void framework::CSemaphore::Release(std::uint32_t count) {
-    const auto result =
-        static_cast<std::uint32_t>(AddToSemaphore(HandleOf(this), static_cast<std::int32_t>(count), nullptr));
+    const auto result = static_cast<std::uint32_t>(AddToSemaphore(HandleOf(this), static_cast<int>(count), nullptr));
     Verify(result, texts::kVerifyReleaseSemaphore.c_str(), texts::kSynchronizeIpp.c_str(), kLineReleaseSemaphore);
 }
 
@@ -120,8 +119,7 @@ S3RE_METHOD(0x0060c7a0, framework::CSemaphore::Create);
 // Creates the Windows semaphore of a CSemaphore.
 void framework::CSemaphore::Create(SecurityAttributes* security, std::uint32_t initial, std::uint32_t maximum,
                                    const char* name) {
-    void* const handle =
-        NewSemaphore(security, static_cast<std::int32_t>(initial), static_cast<std::int32_t>(maximum), name);
+    void* const handle = NewSemaphore(security, static_cast<int>(initial), static_cast<int>(maximum), name);
     KeepHandle(this, handle, texts::kVerifySemaphore, kLineCreateSemaphore);
 }
 
@@ -155,7 +153,7 @@ S3RE_METHOD(0x0060e9d0, framework::CThread::SetPriority);
 
 // Sets a thread's scheduling priority.
 void framework::CThread::SetPriority(std::uint32_t priority) {
-    const auto result = static_cast<std::uint32_t>(PreferThread(HandleOf(this), static_cast<std::int32_t>(priority)));
+    const auto result = static_cast<std::uint32_t>(PreferThread(HandleOf(this), static_cast<int>(priority)));
     Verify(result, texts::kVerifyResult.c_str(), texts::kClassesFile.c_str(), kLineSetPriority);
 }
 
@@ -184,7 +182,7 @@ namespace {
 
 constexpr std::uint32_t kThreadStackSize = 0x1000;
 constexpr std::uint32_t kCreateSuspended = 4;   // CREATE_SUSPENDED
-constexpr std::int32_t kShowWindow = 5;         // SW_SHOW
+constexpr int kShowWindow = 5;                  // SW_SHOW
 constexpr std::uint32_t kLineThreadStart = 85;  // Win32\Classes.cpp
 
 }  // namespace

@@ -24,8 +24,8 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kLineMainWindow = 193;
-constexpr std::int32_t kLineDrawThread = 197;
+constexpr int kLineMainWindow = 193;
+constexpr int kLineDrawThread = 197;
 constexpr std::uint32_t kStopTimeoutKind = 0;  // GetTimeout(0): 25 s (for ever with -debug)
 constexpr std::uint8_t kThreadRunning = 4;     // of a thread's state
 

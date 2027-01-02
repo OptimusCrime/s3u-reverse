@@ -32,15 +32,15 @@ constexpr std::uint32_t kWmSetCursor = 0x20;
 constexpr std::uint32_t kWmSysCommand = 0x112;
 
 // Window creation values.
-constexpr std::int32_t kUseDefault = static_cast<std::int32_t>(0x80000000);  // CW_USEDEFAULT
-constexpr std::uint32_t kOverlappedWindow = 0xcf0000;        // WS_OVERLAPPEDWINDOW (raw-ok: a style, not an offset)
-constexpr std::uint32_t kFullScreenPopup = 0x90080000;       // WS_POPUP | WS_VISIBLE | WS_SYSMENU
-constexpr std::uint32_t kExTopmost = 8;                      // WS_EX_TOPMOST
-constexpr std::int32_t kScreenWidth = 0;                     // SM_CXSCREEN
-constexpr std::int32_t kScreenHeight = 1;                    // SM_CYSCREEN
-constexpr std::uintptr_t kStandardResource = 0x7f00;         // IDI_APPLICATION / IDC_ARROW
-constexpr std::uintptr_t kWindowBackground = 6;              // COLOR_WINDOW + 1
-constexpr std::int32_t kObjectPointerBytes = sizeof(void*);  // the extra bytes CreateEx adds for the object
+constexpr int kUseDefault = static_cast<int>(0x80000000);  // CW_USEDEFAULT
+constexpr std::uint32_t kOverlappedWindow = 0xcf0000;      // WS_OVERLAPPEDWINDOW (raw-ok: a style, not an offset)
+constexpr std::uint32_t kFullScreenPopup = 0x90080000;     // WS_POPUP | WS_VISIBLE | WS_SYSMENU
+constexpr std::uint32_t kExTopmost = 8;                    // WS_EX_TOPMOST
+constexpr int kScreenWidth = 0;                            // SM_CXSCREEN
+constexpr int kScreenHeight = 1;                           // SM_CYSCREEN
+constexpr std::uintptr_t kStandardResource = 0x7f00;       // IDI_APPLICATION / IDC_ARROW
+constexpr std::uintptr_t kWindowBackground = 6;            // COLOR_WINDOW + 1
+constexpr int kObjectPointerBytes = sizeof(void*);         // the extra bytes CreateEx adds for the object
 
 void CallCreateEx(framework::CWindow* self, const WindowCreation* cs) { self->CreateEx(cs); }
 

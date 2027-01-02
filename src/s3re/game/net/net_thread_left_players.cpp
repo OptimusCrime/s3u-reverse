@@ -50,7 +50,7 @@ void AcknowledgeForLeavingPlayer(net::NetThread* thread, std::uint32_t p) {
     PendingVector& pending = thread->pending;
     for (std::uint32_t i = 0; i < pending.size();) {
         if (pending[i].Acknowledge(p)) {
-            pending.RemoveAt(static_cast<std::int32_t>(i));
+            pending.RemoveAt(static_cast<int>(i));
         } else {
             ++i;
         }

@@ -45,8 +45,8 @@ constexpr std::uint32_t kMessageExitMenus = 0x801;  // to the application's mess
 constexpr std::uint32_t kMessageReleaseSurfaces = 0x803;
 constexpr std::uint32_t kMessageSetDisplayMode = 0x804;
 constexpr std::uint32_t kKeyMenu = 0x12;  // VK_MENU (Alt) does not end a video
-constexpr std::int32_t kMenuWidthFixed = 640;
-constexpr std::int32_t kMenuHeightFixed = 480;
+constexpr int kMenuWidthFixed = 640;
+constexpr int kMenuHeightFixed = 480;
 constexpr std::uint32_t kNoMission = 0xffffffffu;
 constexpr std::uint32_t kVideoErrorText = 0x900da;  // raw-ok: a text id
 
@@ -66,7 +66,7 @@ constexpr std::uint32_t kOriginLobby = 7;
 
 // The first mission of each race's campaign (OnCampaignSelectResult, codes
 // 14..21).
-constexpr std::int32_t kFirstMission[8] = {0, 8, 16, 24, 32, 40, 48, 60};
+constexpr int kFirstMission[8] = {0, 8, 16, 24, 32, 40, 48, 60};
 
 // The main menu (state 0).
 void ShowMainMenu(CDrawThread* self) {
@@ -182,7 +182,7 @@ bool menus::CDrawThread::OnLoadGameResult(std::uint32_t code, std::uint32_t valu
     switch (code) {
     case kResultBack: SetActualScreen(kStateMainMenu, nullptr); return true;
     case kResultLoad:
-        campaign_mission = static_cast<std::int32_t>(value);
+        campaign_mission = static_cast<int>(value);
         SetActualScreen(kStateCampaign, nullptr);
         return true;
     case kResultStartMission: StartGameIfCD(this, g_config.cd_copies[2] & g_config.cd_copies[4]); return true;
@@ -413,8 +413,8 @@ void menus::CDrawThread::SetCursor(std::uint32_t cursor) { MenuDrawer(this)->Set
 CDrawer::CDrawer(const framework::CDirectDraw* other, gfx::CGraphicsData* menuGraphics, sound::CSoundData* menuSound)
     : CGameDrawer(other) {
     const GameConfig* const config = &g_config;
-    width = static_cast<std::int32_t>(g_config.GetDisplayWidth());
-    height = static_cast<std::int32_t>(g_config.GetDisplayHeight());
+    width = static_cast<int>(g_config.GetDisplayWidth());
+    height = static_cast<int>(g_config.GetDisplayHeight());
     depth = config->ColorBits();
     graphics = menuGraphics;
     primary = nullptr;

@@ -86,7 +86,7 @@ static_assert(offsetof(GfxFileHeader, paletteTable) == 0x50);
 void ThrowWin32Error(const char* expression, std::uint32_t line) {
     std::string message;
     const std::uint32_t error = LastSystemError();
-    Win32_ThrowWin32Error(expression, texts::kGraphicsDataFile, static_cast<std::int32_t>(line),
+    Win32_ThrowWin32Error(expression, texts::kGraphicsDataFile, static_cast<int>(line),
                           static_cast<std::uint32_t>(error), &message);
 }
 
@@ -166,7 +166,7 @@ std::string gfx::CGraphicsData::FindDirectoryContainingFile(containers::Vector<s
     std::uint32_t index = 0;
     do {
         RestoreSavedDirectoryGuarded(saved);
-        if (SetWorkingFolder(folders.At(static_cast<std::int32_t>(index)).c_str()) != 0) {
+        if (SetWorkingFolder(folders.At(static_cast<int>(index)).c_str()) != 0) {
             FoundFile data;
             void* const search = FindFirst(file->c_str(), &data);
             if (search != NoFile()) {
@@ -203,8 +203,7 @@ void gfx::CGraphicsData::DetachFromMedium(bool always) {
         if (gfx->views[group] == nullptr) {
             continue;
         }
-        const std::int32_t result =
-            static_cast<std::int32_t>(Win32_DetachMemory(gfx->views[group], gfx->fileSizes[group]));
+        const int result = static_cast<int>(Win32_DetachMemory(gfx->views[group], gfx->fileSizes[group]));
         if (result < 0) {
             std::string message;
             Win32_ThrowHResult(texts::kErrorCheck, texts::kGraphicsDataFile, kLineDetach,
@@ -281,7 +280,7 @@ void gfx::CGraphicsData::Open(const void* format, const std::string& basePath, s
     }
 
     // Map every group.
-    for (std::int32_t group = 0; group < static_cast<std::int32_t>(gfx::kGroups); ++group) {
+    for (int group = 0; group < static_cast<int>(gfx::kGroups); ++group) {
         if (names[group].empty()) {
             continue;
         }

@@ -36,7 +36,7 @@ std::string& GameFile() {
 }
 
 // DirectDrawEnumerateA: the primary display and no other.
-std::int32_t EnumerateDisplays(std::int32_t (*callback)(const void*, char*, char*, void*), void* context) {
+int EnumerateDisplays(int (*callback)(const void*, char*, char*, void*), void* context) {
     char description[] = "Primary Display Driver";
     char name[] = "display";
     callback(nullptr, description, name, context);
@@ -80,8 +80,8 @@ private:
     std::unique_ptr<platform::SoundOutput> output_;  // (last: it ends first)
 };
 
-std::int32_t CreateDirectSound(const void*, void** object, void*) {
-    constexpr std::int32_t kNoDriver = static_cast<std::int32_t>(0x88780078);  // DSERR_NODRIVER
+int CreateDirectSound(const void*, void** object, void*) {
+    constexpr int kNoDriver = static_cast<int>(0x88780078);  // DSERR_NODRIVER
     *object = host::CreateOwnDirectSound(&host::OpenSoundOutput, [](void*) { return platform::IsActive(); });
     return *object != nullptr ? 0 : kNoDriver;
 }
@@ -143,12 +143,12 @@ void* LoadedLibrary(const char* name) {
 std::uint32_t FileOfLibrary(const void*, char* buffer, std::uint32_t size) { return CopyOut(GameFile(), buffer, size); }
 
 // (There is nothing to start; its objects are our own.)
-std::int32_t StartComponents(void*) { return 0; }
+int StartComponents(void*) { return 0; }
 void StopComponents() {}
 
 // Our DirectDraw (host/components.h) is all there is.
-std::int32_t NewComponent(const void* clsid, void*, std::uint32_t, const void*, void** out) {
-    constexpr std::int32_t kNoSuchClass = static_cast<std::int32_t>(0x80040154);  // REGDB_E_CLASSNOTREG
+int NewComponent(const void* clsid, void*, std::uint32_t, const void*, void** out) {
+    constexpr int kNoSuchClass = static_cast<int>(0x80040154);  // REGDB_E_CLASSNOTREG
     if (host::NewOwnObject(clsid, out)) {
         return 0;
     }

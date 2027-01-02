@@ -67,33 +67,33 @@ bool lobby::SocketAddress::IsEqual(const s3re::game::lobby::SocketAddress* a) { 
 
 namespace {
 
-constexpr std::int32_t kFirstField = 4;  // after the message header
-constexpr std::int32_t kSecondField = 8;
-constexpr std::int32_t kThirdField = 12;
+constexpr int kFirstField = 4;  // after the message header
+constexpr int kSecondField = 8;
+constexpr int kThirdField = 12;
 
 }  // namespace
 
 // The first four dword fields of a received lobby message.
 std::uint32_t framework::CLMGeneric::FirstDword() { return ReadDword(nullptr); }
 std::uint32_t framework::CLMGeneric::DwordAt4() {
-    std::int32_t cursor = kFirstField;
+    int cursor = kFirstField;
     return ReadDword(&cursor);
 }
 std::uint32_t framework::CLMGeneric::DwordAt8() {
-    std::int32_t cursor = kSecondField;
+    int cursor = kSecondField;
     return ReadDword(&cursor);
 }
 std::uint32_t framework::CLMGeneric::DwordAt12() {
-    std::int32_t cursor = kThirdField;
+    int cursor = kThirdField;
     return ReadDword(&cursor);
 }
 
 // Orders lobby game-player status records (by the first value, then the second; the sorted vector of statuses).
 bool lobby::GamePlayerStatus::operator<(const GamePlayerStatus& other) const {
     if (player != other.player) {
-        return static_cast<std::int32_t>(player) < static_cast<std::int32_t>(other.player);
+        return static_cast<int>(player) < static_cast<int>(other.player);
     }
-    return static_cast<std::int32_t>(lobbyId) < static_cast<std::int32_t>(other.lobbyId);
+    return static_cast<int>(lobbyId) < static_cast<int>(other.lobbyId);
 }
 
 S3RE_METHOD(0x005ec9f0, lobby::SocketAddress::SocketAddress);

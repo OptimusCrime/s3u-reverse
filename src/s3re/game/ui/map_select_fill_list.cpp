@@ -23,14 +23,14 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kTypeRandom = 0;
-constexpr std::int32_t kTypeSavedMulti = 4;
+constexpr int kTypeRandom = 0;
+constexpr int kTypeSavedMulti = 4;
 constexpr std::uint32_t kBusyCursor = 6;
 constexpr std::uint32_t kNormalCursor = 0;
 constexpr std::uint32_t kOpenMode = 5;
 constexpr std::uint32_t kChunkSaveMapName = 0;  // version +8, save time +0x1c
 constexpr std::uint32_t kChunkSaveGuid = 0x1a;  // the game's GUID at +0xc
-constexpr std::int32_t kMinSaveVersion = 150;
+constexpr int kMinSaveVersion = 150;
 constexpr std::uint32_t kExtensionLength = 4;  // ".map"
 
 // Folder and pattern of the shown tab's files.

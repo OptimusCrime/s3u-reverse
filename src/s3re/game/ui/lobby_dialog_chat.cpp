@@ -49,14 +49,14 @@ void FillPlayers(CLobbyDialog& dialog) {
 void PlacePlayerSelection(CLobbyDialog& dialog, std::uint32_t selected, std::uint32_t firstShown,
                           std::uint32_t shownOffset) {
     CListView& list = dialog.player_list;
-    const std::int32_t line = PlayerIndex(dialog, selected);
-    const auto count = static_cast<std::int32_t>(dialog.players.size());
-    const auto visible = static_cast<std::int32_t>(list.GetFullyVisibleLineCount());
-    std::int32_t top = 0;
+    const int line = PlayerIndex(dialog, selected);
+    const auto count = static_cast<int>(dialog.players.size());
+    const auto visible = static_cast<int>(list.GetFullyVisibleLineCount());
+    int top = 0;
     if (count >= visible) {
         top = PlayerIndex(dialog, firstShown);
         if (top == -1) {
-            top = std::max(line - static_cast<std::int32_t>(shownOffset), 0);
+            top = std::max(line - static_cast<int>(shownOffset), 0);
         }
         top = std::min(top, count - visible);
     }
@@ -69,7 +69,7 @@ void AppendMessage(CLobbyDialog& dialog, const game::lobby::ChatMessage& message
     if (message.player_id == 0) {  // from the server
         line = std::string(texts::kServerPrefix) + message.text;
     } else {
-        const std::int32_t sender = PlayerIndex(dialog, message.player_id);
+        const int sender = PlayerIndex(dialog, message.player_id);
         if (sender < 0) {
             return;
         }
@@ -109,8 +109,7 @@ void CLobbyDialog::OnChatPlayerCell(ui::CScreenElement*, std::uint32_t index) {
     if (index == kNone) {
         return;
     }
-    std::string text =
-        TextOf(chat_edit) + std::string(texts::kSpace) + players.ValueAt(static_cast<std::int32_t>(index)).name;
+    std::string text = TextOf(chat_edit) + std::string(texts::kSpace) + players.ValueAt(static_cast<int>(index)).name;
     if (IsCommandForPlayer(text)) {
         text = text + std::string(texts::kColonSpace);
     }
@@ -124,8 +123,8 @@ void CLobbyDialog::OnChatPlayerSelected(ui::CScreenElement*, std::uint32_t index
     if (index == kNone) {
         return;
     }
-    const std::string text = std::string(texts::kChatWhisper) + players.ValueAt(static_cast<std::int32_t>(index)).name +
-                             std::string(texts::kColon);
+    const std::string text =
+        std::string(texts::kChatWhisper) + players.ValueAt(static_cast<int>(index)).name + std::string(texts::kColon);
     chat_edit.SetText(text);
     player_list.SelectLine(kNone, 1);
     chat_edit.Element()->SetFocus(nullptr);
@@ -140,9 +139,9 @@ void CLobbyDialog::OnChatPlayerSelection(ui::CScreenElement*, std::uint32_t top)
         selected = kNone;
         return;
     }
-    first_shown = players.ValueAt(static_cast<std::int32_t>(top)).id;
+    first_shown = players.ValueAt(static_cast<int>(top)).id;
     if (selected != kNone) {
-        const std::int32_t line = PlayerIndex(*this, selected);
+        const int line = PlayerIndex(*this, selected);
         shown_offset = line == -1 ? 0 : static_cast<std::uint32_t>(line) - top;
     }
 }

@@ -27,7 +27,7 @@ constexpr std::uint32_t kDefaultCursorId = 0x73;
 constexpr std::uint32_t kArrowCursor = 0x7f00;  // IDC_ARROW
 constexpr std::uint32_t kLineWindowClassCursor = 118;
 constexpr std::uint32_t kIconId = 142;
-constexpr std::int32_t kNullBrush = 5;           // NULL_BRUSH
+constexpr int kNullBrush = 5;                    // NULL_BRUSH
 constexpr std::uint32_t kStyleDoubleClicks = 8;  // CS_DBLCLKS
 constexpr std::uint32_t kExStyleTopmost = 8;     // WS_EX_TOPMOST
 

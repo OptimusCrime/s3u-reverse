@@ -25,7 +25,7 @@ constexpr std::uint32_t kPathBytes = 0x104;          // MAX_PATH
 constexpr std::uint8_t kFolderFill = 1;              // the temp folder buffer's bytes at first
 constexpr std::uint32_t kKeyMask = 0xa42198fau;      // the key is passed xor this
 constexpr std::uint32_t kCheckPassed = 0xffcc8c89u;  // the export's answer for a genuine CD
-constexpr std::int32_t kCookieFactor = 253;
+constexpr int kCookieFactor = 253;
 constexpr std::uint32_t kPlatformNt = 2;           // VER_PLATFORM_WIN32_NT
 constexpr std::uint32_t kReadWrite = 0xc0000000u;  // GENERIC_READ | GENERIC_WRITE
 constexpr std::uint32_t kCreateAlways = 2;         // CREATE_ALWAYS
@@ -58,7 +58,7 @@ void DeleteTempFile(const char* name) {
 
 // The CD copy protection: writes the ProtectCD.dll embedded in the executable to a temporary file, loads it and lets
 // its check run; returns the check's cookie when it passed, else 0.
-std::int32_t ProtectCD_RunEmbeddedCheck(const char* marker, std::uint32_t key) {
+int ProtectCD_RunEmbeddedCheck(const char* marker, std::uint32_t key) {
     const std::uint32_t exportOffset = g_protectCdExportOffset.get();
     char folder[kPathBytes];
     char name[kPathBytes];
@@ -76,7 +76,7 @@ std::int32_t ProtectCD_RunEmbeddedCheck(const char* marker, std::uint32_t key) {
     if (g_protectCdCookie.get() < 0) {
         CalendarTime now;
         UniversalTime(&now);
-        g_protectCdCookie.get() = (static_cast<std::int32_t>(now.weekday) + 1) * kCookieFactor;
+        g_protectCdCookie.get() = (static_cast<int>(now.weekday) + 1) * kCookieFactor;
     }
     TemporaryFileName(folder, texts::kProtectCdTempPrefix.c_str(), 0, name);
     void* const file = OpenFileHandle(name, kReadWrite, 0, nullptr, kCreateAlways, kTemporaryFile, nullptr);

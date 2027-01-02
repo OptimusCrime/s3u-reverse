@@ -85,14 +85,14 @@ constexpr std::uint8_t kNoOwner = 0xff;
 constexpr std::uint8_t kCommandBytes = 12;
 constexpr U kSignal = 1;
 
-constexpr std::int32_t kMana = 1000000;
+constexpr int kMana = 1000000;
 constexpr U kFirstCastDelay = 10;  // ticks after the set-up
 constexpr U kCastInterval = 30;    // ticks between a player's casts
 constexpr U kSpellSlots = 8;
 // Priests stand 4..14 tiles from a castle: outside its footprint, well
 // within the spells' range of 25 tiles.
-constexpr std::int32_t kPriestMinDistance = 4;
-constexpr std::int32_t kPriestMaxDistance = 14;
+constexpr int kPriestMinDistance = 4;
+constexpr int kPriestMaxDistance = 14;
 constexpr U kPriestSearchOffsets = 2000;
 constexpr U kTargetSearchOffsets = 300;  // about 10 tiles around the castle
 constexpr std::uint8_t kTileFlagsTaken = 0x0f;
@@ -100,10 +100,10 @@ constexpr std::uint8_t kTileFlagsTaken = 0x0f;
 // tiles from the enemy's defender: SoldierShoot shoots only at targets at
 // least 10 tiles away (Amazons 3), and the attack stops walking within the
 // race's range (S3.EXE 0x659db0: 28, 32, 36, 17 tiles).
-constexpr std::int32_t kDefenderMinDistance = 6;
-constexpr std::int32_t kDefenderMaxDistance = 12;
-constexpr std::int32_t kAttackerMinDistance = 12;
-constexpr std::int32_t kAttackerMaxDistance = 16;
+constexpr int kDefenderMinDistance = 6;
+constexpr int kDefenderMaxDistance = 12;
+constexpr int kAttackerMinDistance = 12;
+constexpr int kAttackerMaxDistance = 16;
 constexpr std::uint8_t kSelectionGroup = 0;
 constexpr U kOrderTimeout = 200;  // ticks after making the catapults: give up on the orders
 // SpellBurnTrees (spells.cpp) sets the trees 0x44..0x51 on fire.
@@ -137,8 +137,8 @@ bool g_catapultsMade = false;
 bool g_ordered[game::layout::kPlayers] = {};
 Caster g_casters[game::layout::kPlayers];
 
-bool OnMap(const game::CGameData* world, std::int32_t x, std::int32_t y) {
-    const auto size = static_cast<std::int32_t>(world->map_size);
+bool OnMap(const game::CGameData* world, int x, int y) {
+    const auto size = static_cast<int>(world->map_size);
     return x >= 0 && y >= 0 && x < size && y < size;
 }
 
@@ -149,8 +149,8 @@ template <typename Test>
 bool FindNear(const game::CGameData* world, U x, U y, U count, Test test, U& foundX, U& foundY) {
     for (U i = 0; i < count; ++i) {
         const game::layout::MapOffset& offset = world->offsets[i];
-        const std::int32_t tx = static_cast<std::int32_t>(x) + offset.dx;
-        const std::int32_t ty = static_cast<std::int32_t>(y) + offset.dy;
+        const int tx = static_cast<int>(x) + offset.dx;
+        const int ty = static_cast<int>(y) + offset.dy;
         if (!OnMap(world, tx, ty) || !test(offset, world->tiles[tx][ty])) {
             continue;
         }
@@ -184,12 +184,12 @@ U MakePriest(game::CGameData* world, U player, U x, U y) {
 
 // The seven tiles of a catapult (CreateSevenTileUnit's parts around the
 // main tile).
-constexpr std::int32_t kSevenTiles[7][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}, {-1, 0}, {-1, -1}, {0, -1}};
+constexpr int kSevenTiles[7][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}, {-1, 0}, {-1, -1}, {0, -1}};
 
-bool SevenTilesFree(const game::CGameData* world, std::int32_t x, std::int32_t y) {
+bool SevenTilesFree(const game::CGameData* world, int x, int y) {
     for (const auto& part : kSevenTiles) {
-        const std::int32_t tx = x + part[0];
-        const std::int32_t ty = y + part[1];
+        const int tx = x + part[0];
+        const int ty = y + part[1];
         if (!OnMap(world, tx, ty) || !IsFreeTile(world->tiles[tx][ty])) {
             return false;
         }
@@ -199,14 +199,12 @@ bool SevenTilesFree(const game::CGameData* world, std::int32_t x, std::int32_t y
 
 // A new catapult of `player` minDistance..maxDistance tiles from (x, y);
 // its record number, 0 if none was made.
-U MakeCatapult(game::CGameData* world, U player, U x, U y, std::int32_t minDistance, std::int32_t maxDistance, U& cx,
-               U& cy) {
+U MakeCatapult(game::CGameData* world, U player, U x, U y, int minDistance, int maxDistance, U& cx, U& cy) {
     const bool found = FindNear(
         world, x, y, kPriestSearchOffsets,
         [&](const game::layout::MapOffset& offset, const game::layout::Tile&) {
             return offset.distance >= minDistance && offset.distance <= maxDistance &&
-                   SevenTilesFree(world, static_cast<std::int32_t>(x) + offset.dx,
-                                  static_cast<std::int32_t>(y) + offset.dy);
+                   SevenTilesFree(world, static_cast<int>(x) + offset.dx, static_cast<int>(y) + offset.dy);
         },
         cx, cy);
     if (!found) {

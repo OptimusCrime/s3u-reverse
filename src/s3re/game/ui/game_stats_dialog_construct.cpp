@@ -26,27 +26,23 @@ constexpr std::uint32_t kFirstStatText = 0x900c4;  // raw-ok: a text id (0x900c4
 constexpr std::uint32_t kCloseResult = 2;
 constexpr std::uint32_t kTitleFont = 0x24;
 constexpr std::uint32_t kListFlags = 4;
-constexpr std::int32_t kStatistics = 9;
-constexpr std::int32_t kPlayers = 20;
-constexpr std::int32_t kMinLineHeight = 20;
-constexpr std::int32_t kLinePadding = 4;
+constexpr int kStatistics = 9;
+constexpr int kPlayers = 20;
+constexpr int kMinLineHeight = 20;
+constexpr int kLinePadding = 4;
 constexpr PixelRect kScreen{0, 0, 800, 600};
 
 using Statistics = std::array<std::uint32_t, kStatistics>;
 
 // The nine statistics shown: +0x20..+0x40 of the player's record.
-std::uint32_t Statistic(PlayerInfo& info, std::int32_t k) {
-    return static_cast<std::uint32_t>(info.stats.words()[2 + k]);
-}
+std::uint32_t Statistic(PlayerInfo& info, int k) { return static_cast<std::uint32_t>(info.stats.words()[2 + k]); }
 
 // The list's line height.
 std::uint32_t LineHeight(ui::CScreenElement* element) {
     return static_cast<std::uint32_t>(std::max(element->GetLineHeight(1) + kLinePadding, kMinLineHeight));
 }
 
-std::uint32_t OutcomeText(std::int32_t outcome) {
-    return outcome == 1 ? kWonText : outcome == 0 ? kLostText : kOtherText;
-}
+std::uint32_t OutcomeText(int outcome) { return outcome == 1 ? kWonText : outcome == 0 ? kLostText : kOtherText; }
 
 void AddColumns(ui::CListView& list) {
     list.AddColumn(0, 16, 0, nullptr);
@@ -64,12 +60,12 @@ void AddColumns(ui::CListView& list) {
 Statistics Maxima() {
     Statistics maxima;
     maxima.fill(1);
-    for (std::int32_t p = 0; p < kPlayers; ++p) {
+    for (int p = 0; p < kPlayers; ++p) {
         PlayerInfo& info = g_playerInfo[p];
         if (info.rank == 0) {
             continue;
         }
-        for (std::int32_t k = 0; k < kStatistics; ++k) {
+        for (int k = 0; k < kStatistics; ++k) {
             maxima[k] = std::max(maxima[k], Statistic(info, k));
         }
     }
@@ -79,9 +75,9 @@ Statistics Maxima() {
 // 0x491dd1: one player's row.
 void AddPlayer(CGameStatsDialog* dialog, PlayerInfo& info, const Statistics& maxima) {
     ui::CListView& list = dialog->list;
-    const std::int32_t rows = info.rank;
-    const std::int32_t row = rows - 1;
-    while (static_cast<std::int32_t>(list.GetLineCount()) < rows) {
+    const int rows = info.rank;
+    const int row = rows - 1;
+    while (static_cast<int>(list.GetLineCount()) < rows) {
         list.AddLine(LineHeight(dialog->Element()), 0);
     }
     char number[1024];
@@ -89,7 +85,7 @@ void AddPlayer(CGameStatsDialog* dialog, PlayerInfo& info, const Statistics& max
     list.SetCellText(row, 0, OrEmpty(number));
     list.SetCellFrame(row, 2, kFrameImage, static_cast<std::uint32_t>(info.stats.team) * 2, 0);
     list.SetCellText(row, 3, info.name);
-    for (std::int32_t k = 0; k < kStatistics; ++k) {
+    for (int k = 0; k < kStatistics; ++k) {
         list.SetCellProgress(row, 4 + k, maxima[k], Statistic(info, k));
     }
 }
@@ -109,7 +105,7 @@ CGameStatsDialog::CGameStatsDialog(gfx::CGraphicsData* graphicsData)
     title.SetTextId(OutcomeText(g_gameOutcome));
     AddColumns(list);
     const Statistics maxima = Maxima();
-    for (std::int32_t p = 0; p < kPlayers; ++p) {
+    for (int p = 0; p < kPlayers; ++p) {
         if (PlayerInfo& info = g_playerInfo[p]; info.rank != 0) {
             AddPlayer(this, info, maxima);
         }

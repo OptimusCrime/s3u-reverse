@@ -32,7 +32,7 @@ namespace {
 constexpr std::uint32_t kTimerPeriodMs = 500;
 constexpr std::uint32_t kStateJoin = 4;  // CMenuSharedData +8 (requested state)
 constexpr std::uint32_t kStateCreate = 5;
-constexpr std::int32_t kPollIntervalMs = 2500;
+constexpr int kPollIntervalMs = 2500;
 
 std::uint32_t Now() { return Milliseconds(); }
 
@@ -67,16 +67,16 @@ void menus::CNetThread::OnStart() {
 // seconds).
 void menus::CNetThread::PollSession() {
     shared->Lock();
-    const std::int32_t state = shared->net_state;
+    const int state = shared->net_state;
     shared->Unlock();
     if (state != kStateJoin && state != kStateCreate) {
         return;
     }
-    if (poll_countdown <= 0 && static_cast<std::int32_t>(Now() - poll_time) < kPollIntervalMs) {
+    if (poll_countdown <= 0 && static_cast<int>(Now() - poll_time) < kPollIntervalMs) {
         return;
     }
     poll_time = Now();
-    const std::int32_t left = poll_countdown - 1;
+    const int left = poll_countdown - 1;
     poll_countdown = left < 0 ? 0 : left;
     session->SendAliveToPlayers();
 }

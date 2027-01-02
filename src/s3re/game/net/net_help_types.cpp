@@ -28,11 +28,11 @@ using net::CExecuteType;
 using net::CRequestType;
 
 constexpr std::uint32_t kPlayerdataMessageId = 0;
-constexpr std::int32_t kOffsetReady = 0;
-constexpr std::int32_t kOffsetRequestStamp = 0x10;
-constexpr std::int32_t kOffsetVersion = 0x14;
-constexpr std::int32_t kOffsetClan = 0x18;
-constexpr std::int32_t kOffsetClanText = 0x1c;
+constexpr int kOffsetReady = 0;
+constexpr int kOffsetRequestStamp = 0x10;
+constexpr int kOffsetVersion = 0x14;
+constexpr int kOffsetClan = 0x18;
+constexpr int kOffsetClanText = 0x1c;
 
 constexpr int kPlayers = 20;  // CAnnounceType's flag and counter arrays
 constexpr std::uint32_t kEventFileMagic = 0x47832443u;
@@ -48,7 +48,7 @@ std::uint32_t PacketStep(const std::uint8_t* packet) {
     return step;
 }
 
-std::uint32_t ReadDwordAt(framework::CLMGeneric* message, std::int32_t offset) { return message->ReadDword(&offset); }
+std::uint32_t ReadDwordAt(framework::CLMGeneric* message, int offset) { return message->ReadDword(&offset); }
 
 }  // namespace
 
@@ -72,7 +72,7 @@ std::uint32_t lobby::CLMPlayerdata::RequestStamp() { return ReadDwordAt(this, kO
 std::uint32_t lobby::CLMPlayerdata::Version() { return ReadDwordAt(this, kOffsetVersion); }
 std::uint32_t lobby::CLMPlayerdata::Clan() { return ReadDwordAt(this, kOffsetClan); }
 std::string lobby::CLMPlayerdata::ClanText() {
-    std::int32_t offset = kOffsetClanText;
+    int offset = kOffsetClanText;
     return ReadString(&offset);
 }
 

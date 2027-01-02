@@ -111,7 +111,7 @@ struct CNationSelectDialog : ui::CDialog {
 // CCampaignDialog: a campaign mission's briefing.
 struct CCampaignDialog : ui::CDialog {
     // 0x478b90
-    CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::int32_t number);
+    CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, int number);
     ~CCampaignDialog() noexcept(false) override;  // 0x4797e0
 
     s3re::game::menus::CDrawThread* draw_thread;         // 0x00c0
@@ -157,7 +157,7 @@ struct CGameStatsDialog : ui::CDialog {
 // CCampaignEndDialog: the picture after the last mission.
 struct CCampaignEndDialog : ui::CDialog {
     CCampaignEndDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
-                       std::int32_t pictureNumber);  // 0x476d60
+                       int pictureNumber);           // 0x476d60
     ~CCampaignEndDialog() noexcept(false) override;  // 0x49a1d0
 
     ui::CStaticImage picture;  // 0x00c0

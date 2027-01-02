@@ -30,7 +30,7 @@ constexpr std::uint32_t kTextBusy = 0x900b3;      // raw-ok
 constexpr std::uint32_t kPasswordBox = 7;         // AskInMessageBox's buttons
 constexpr std::uint32_t kCreateRoom = 2;          // RunModalDialog's result: create
 constexpr std::uint32_t kCommandCreateGame = 12;  // PostCommand
-constexpr std::int32_t kInvalidSenderLine = 1675;
+constexpr int kInvalidSenderLine = 1675;
 
 void ChangeState(CLobbyDialog& dialog, std::uint32_t state) {
     const game::lobby::Group none;
@@ -78,7 +78,7 @@ void CLobbyDialog::OnLeaveButton(ui::CScreenElement*) {
 void CLobbyDialog::OnRoomListCell(ui::CScreenElement*, std::uint32_t index) {
     if (index != kNone) {
         const GameLock locked(shared->GetLock());
-        const game::lobby::Group zone = zones.ValueAt(static_cast<std::int32_t>(index));
+        const game::lobby::Group zone = zones.ValueAt(static_cast<int>(index));
         const std::string noPassword;
         shared->lobby_manager->JoinStateGroup(zone, noPassword);
     }
@@ -88,7 +88,7 @@ void CLobbyDialog::OnRoomListCell(ui::CScreenElement*, std::uint32_t index) {
 void CLobbyDialog::OnGroupListCell(ui::CScreenElement*, std::uint32_t index) {
     if (index != kNone) {
         const GameLock locked(shared->GetLock());
-        const game::lobby::Group subject = groups.ValueAt(static_cast<std::int32_t>(index));
+        const game::lobby::Group subject = groups.ValueAt(static_cast<int>(index));
         const std::string noPassword;
         shared->lobby_manager->JoinStateGroup(subject, noPassword);
     }
@@ -99,7 +99,7 @@ void CLobbyDialog::JoinGroupAt(ui::CScreenElement*, std::uint32_t index) {
     if (index == kNone) {
         return;
     }
-    const game::lobby::Group room = channels.ValueAt(static_cast<std::int32_t>(index));
+    const game::lobby::Group room = channels.ValueAt(static_cast<int>(index));
     if ((room.settings80 & 1) != 0) {
         ShowMessage(*this, TextOf(*this, kTextRoomFull));
         return;
@@ -113,7 +113,7 @@ void CLobbyDialog::JoinGroupAt(ui::CScreenElement*, std::uint32_t index) {
     }
     const GameLock locked(shared->GetLock());
     // (the list may have changed while the password was typed)
-    const game::lobby::Group now = channels.ValueAt(static_cast<std::int32_t>(index));
+    const game::lobby::Group now = channels.ValueAt(static_cast<int>(index));
     shared->lobby_manager->ChangeState(LobbyState::kChat, now, password);
 }
 

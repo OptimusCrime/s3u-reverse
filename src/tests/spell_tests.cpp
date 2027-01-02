@@ -22,9 +22,9 @@ namespace {
 
 constexpr std::uint32_t kX = 30;  // where the spells are cast
 constexpr std::uint32_t kY = 30;
-constexpr std::int32_t kCost = 10;
-constexpr std::int32_t kDearer = 13;  // the next time: a quarter more, rounded up
-constexpr std::int32_t kMana = 100;
+constexpr int kCost = 10;
+constexpr int kDearer = 13;  // the next time: a quarter more, rounded up
+constexpr int kMana = 100;
 constexpr std::uint32_t kMage = 50;
 
 // The caster knows the spell, which reaches the tile itself and the six around it and changes two things at most.
@@ -45,7 +45,7 @@ protected:
         SetTable(g_spellMaxObjects, Value(spell), {2});
         world->players[kPlayer].spell_mana[0] = kCost;
         world->players[kPlayer].mana = mana;
-        world->ExecuteSpell(kPlayer, static_cast<std::int32_t>(x), static_cast<std::int32_t>(y), kMage, Value(spell));
+        world->ExecuteSpell(kPlayer, static_cast<int>(x), static_cast<int>(y), kMage, Value(spell));
     }
     testing::AssertionResult Paid() const {
         const layout::Player& caster = world->players[kPlayer];
@@ -250,7 +250,7 @@ TEST_F(Spells, ASpotIsSeenForAWhileByTheCasterOnly) {
     world->local_player = kPlayer;
     Cast(Spell::RevealSpot);
     EXPECT_EQ(1, world->reveal_points[0].active);
-    EXPECT_EQ(static_cast<std::int32_t>(kX), world->reveal_points[0].x);
+    EXPECT_EQ(static_cast<int>(kX), world->reveal_points[0].x);
     EXPECT_EQ(250, world->reveal_points[0].countdown);
 }
 

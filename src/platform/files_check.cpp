@@ -165,9 +165,9 @@ void ByNumber(int number) {
             Same("write", ours::Write(a, text.data(), size), theirs::Write(b, text.data(), size), number);
         } else {
             const int origin = Upto(2);
-            const std::int32_t offset = origin == SEEK_SET ? Upto(120) : Upto(40) - 30;
+            const int offset = origin == SEEK_SET ? Upto(120) : Upto(40) - 30;
             Same("seek", ours::Seek(a, offset, origin), theirs::Seek(b, offset, origin), number);
-            const std::int32_t place = theirs::Seek(b, 0, SEEK_CUR), end = theirs::Seek(b, 0, SEEK_END);
+            const int place = theirs::Seek(b, 0, SEEK_CUR), end = theirs::Seek(b, 0, SEEK_END);
             theirs::Seek(b, place, SEEK_SET);
             if (writes && place > end) {  // no gaps (see the top)
                 Same("seek back", ours::Seek(a, 0, SEEK_END), theirs::Seek(b, 0, SEEK_END), number);

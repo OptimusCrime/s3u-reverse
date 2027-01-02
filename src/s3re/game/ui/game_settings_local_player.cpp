@@ -23,7 +23,7 @@ constexpr std::uint32_t kHuman = 0;        // Dirk::CPlayer::type
 constexpr std::uint32_t kLocalPlayer = 1;  // set by SetupLocalPlayer, reset by SetType
 constexpr std::uint32_t kType3 = 3;        // unknown; keeps the race and the text +0x18 in SetType
 constexpr std::uint32_t kNoNetId = 0xffffffff;
-constexpr std::int32_t kNoTeam = -1;
+constexpr int kNoTeam = -1;
 
 void CopyRaceAndParty(DirkPlayer* setup) {
     setup->requested_race = setup->race;
@@ -43,8 +43,8 @@ S3RE_METHOD(0x0049f190, DirkPlayer::AttachNetPlayer);
 // marks it as the local player (the net player object, if any, is attached to it).
 void GameSettings::SetupLocalPlayer(framework::CPlayer* netPlayer, std::uint32_t clan) {
     const GameLock locked(&this->lock);
-    const auto count = static_cast<std::int32_t>(player_setups.size());
-    std::int32_t slot = 0;
+    const auto count = static_cast<int>(player_setups.size());
+    int slot = 0;
     if (is_savegame != 0) {
         DebugLog(texts::kSearchingForNetId, local_net_id);
         while (slot < count && static_cast<std::uint32_t>(net_ids.At(slot)) != local_net_id) {

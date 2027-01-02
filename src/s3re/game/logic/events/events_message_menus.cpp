@@ -45,17 +45,17 @@ namespace s3re::game::events {
 namespace {
 
 // Menu 7's pages (world ui_special_menu).
-constexpr std::int32_t kPageMain = 0;
-constexpr std::int32_t kPageQuitConfirm = 1;
-constexpr std::int32_t kPageSlots = 2;
-constexpr std::int32_t kPageSaved = 3;
-constexpr std::int32_t kPageSaveFailed = 4;
-constexpr std::int32_t kPageSaveRequested = 5;
+constexpr int kPageMain = 0;
+constexpr int kPageQuitConfirm = 1;
+constexpr int kPageSlots = 2;
+constexpr int kPageSaved = 3;
+constexpr int kPageSaveFailed = 4;
+constexpr int kPageSaveRequested = 5;
 
-constexpr std::int32_t kSaveSlots = 8;
-constexpr std::int32_t kFirstSlotRow = 28;  // slot k (0..7): rows 28 + 7k .. 33 + 7k
-constexpr std::int32_t kSlotRowStep = 7;
-constexpr std::int32_t kSlotRowHeight = 5;
+constexpr int kSaveSlots = 8;
+constexpr int kFirstSlotRow = 28;  // slot k (0..7): rows 28 + 7k .. 33 + 7k
+constexpr int kSlotRowStep = 7;
+constexpr int kSlotRowHeight = 5;
 // A multiplayer save can't be requested again within this many ticks of
 // the last request (thread save_request_tick; ExecuteCommands 0xfa has the
 // same limit).
@@ -74,11 +74,9 @@ constexpr std::uint32_t kAnyTextVariant = 0xffffffff;              // TextAddres
 constexpr std::uint8_t kSaveAllowedSize = 8;
 constexpr std::uint32_t kSaveAllowedDwords = 2;
 
-bool In(std::int32_t value, std::int32_t low, std::int32_t high) { return value >= low && value <= high; }
+bool In(int value, int low, int high) { return value >= low && value <= high; }
 
-std::string* SlotCaption(CLogicThread* thread, std::int32_t slot, std::int32_t line) {
-    return &thread->save_slot_captions[slot][line];
-}
+std::string* SlotCaption(CLogicThread* thread, int slot, int line) { return &thread->save_slot_captions[slot][line]; }
 
 // 0x52e45a / 0x52e55f: a game text as a message line.
 void ShowTextMessage(Run& run, std::uint32_t textId) {
@@ -94,7 +92,7 @@ void ShowTextMessage(Run& run, std::uint32_t textId) {
 // "  " between them), "-------------" and "" for a slot without a valid save (0x52e2ac).
 void ReadSaveSlotCaptions(Run& run) {
     CLogicThread* thread = run.thread;
-    for (std::int32_t slot = 0; slot < kSaveSlots; ++slot) {
+    for (int slot = 0; slot < kSaveSlots; ++slot) {
         std::string second;
         std::string third;
         std::string label;
@@ -140,8 +138,8 @@ void RequestMultiplayerSave(Run& run) {
 
 // Page 0 (0x52e235).
 void MainPage(Run& run) {
-    const std::int32_t column = run.column;
-    const std::int32_t row = run.row;
+    const int column = run.column;
+    const int row = run.row;
     if (!In(column, 3, 37)) {
         return;
     }
@@ -175,11 +173,11 @@ void SlotsPage(Run& run) {
     if (IsMultiplayer()) {
         return;
     }
-    const std::int32_t column = run.column;
-    const std::int32_t row = run.row;
+    const int column = run.column;
+    const int row = run.row;
     if (In(column, 3, 37)) {
-        for (std::int32_t slot = 0; slot < kSaveSlots; ++slot) {
-            const std::int32_t top = kFirstSlotRow + kSlotRowStep * slot;
+        for (int slot = 0; slot < kSaveSlots; ++slot) {
+            const int top = kFirstSlotRow + kSlotRowStep * slot;
             if (!In(row, top, top + kSlotRowHeight) || !run.Acting()) {
                 continue;
             }
@@ -196,8 +194,8 @@ void SlotsPage(Run& run) {
 
 // Page 1: the quit confirmation (0x52e96f).
 void QuitConfirmPage(Run& run) {
-    const std::int32_t column = run.column;
-    const std::int32_t row = run.row;
+    const int column = run.column;
+    const int row = run.row;
     if (In(column, 3, 16) && In(row, 87, 91) && run.Acting()) {  // yes
         run.thread->FinishGame();
         Feedback(run, kFeedbackQuit);

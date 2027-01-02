@@ -55,7 +55,7 @@ protected:
         g_skipListRandomBits = 0;
         g_skipListRandomBitsLeft = 7;
     }
-    static void ExpectDrawn(std::uint32_t bits, std::int32_t left, std::uint32_t nextRandom) {
+    static void ExpectDrawn(std::uint32_t bits, int left, std::uint32_t nextRandom) {
         EXPECT_EQ(bits, g_skipListRandomBits);
         EXPECT_EQ(left, g_skipListRandomBitsLeft);
         EXPECT_EQ(nextRandom, msvc6::Rand());

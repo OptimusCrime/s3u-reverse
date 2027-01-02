@@ -19,7 +19,7 @@ void* ThisProgram();
 // Lets a thread go on that was started waiting; how often it had been stopped.
 std::uint32_t ResumeThreadOnce(void* thread);
 // How much a thread is preferred (-2 to 2).
-int PreferThread(void* thread, std::int32_t priority);
+int PreferThread(void* thread, int priority);
 // Another handle to the same object.
 int CopyHandle(void* sourceProcess, void* source, void* targetProcess, void** target, std::uint32_t access, int inherit,
                std::uint32_t options);
@@ -36,16 +36,16 @@ int PulseSignal(void* handle);
 // A lock other programs can see too.
 void* NewMutex(void* security, std::uint32_t initialOwner, const char* name);
 // A counter threads wait at while it is 0.
-void* NewSemaphore(void* security, std::int32_t initial, std::int32_t maximum, const char* name);
+void* NewSemaphore(void* security, int initial, int maximum, const char* name);
 // Adds to the counter.
-int AddToSemaphore(void* semaphore, std::int32_t count, std::int32_t* previous);
+int AddToSemaphore(void* semaphore, int count, int* previous);
 // Waits for one object; 0: it came, 0x102: time is over.
 std::uint32_t WaitForObject(void* handle, std::uint32_t milliseconds);
 // Waits for one or all of several objects.
-std::uint32_t WaitForSeveral(std::uint32_t count, const void* handles, std::int32_t waitAll, std::uint32_t timeout);
+std::uint32_t WaitForSeveral(std::uint32_t count, const void* handles, int waitAll, std::uint32_t timeout);
 // The same, or for a message to the thread.
-std::uint32_t WaitForSeveralOrInput(std::uint32_t count, const void* handles, std::int32_t waitAll,
-                                    std::uint32_t timeout, std::uint32_t wakeMask);
+std::uint32_t WaitForSeveralOrInput(std::uint32_t count, const void* handles, int waitAll, std::uint32_t timeout,
+                                    std::uint32_t wakeMask);
 // A lock for the threads of this program, in the place given.
 void MakeLock(void* section);
 // Ends its use.

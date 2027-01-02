@@ -89,8 +89,8 @@ void ai::AiAgentData::CountSettlers() {
     const std::uint32_t slice = (g_aiMapWorld.get()->settler_high_water + 1) >> 3;
     std::uint32_t& step = g_aiCensusStep.get();
     std::uint32_t& cursor = g_aiCensusCursor.get();
-    std::int32_t first = 0;
-    std::int32_t end = 0;
+    int first = 0;
+    int end = 0;
     bool defined = true;
     switch (step) {
     case 0:
@@ -101,21 +101,21 @@ void ai::AiAgentData::CountSettlers() {
         cursor = slice + 1;
         step = 2;
         first = 1;
-        end = static_cast<std::int32_t>(cursor);
+        end = static_cast<int>(cursor);
         break;
     case kLastStep:
         step = 0;
-        first = static_cast<std::int32_t>(cursor + 1);
-        end = static_cast<std::int32_t>(g_aiMapWorld.get()->settler_high_water + 1);
+        first = static_cast<int>(cursor + 1);
+        end = static_cast<int>(g_aiMapWorld.get()->settler_high_water + 1);
         strength_outdated = 1;
         settlers_counted = 1;
         break;
     default:
         if (step < kLastStep) {  // steps 2..7
             ++step;
-            first = static_cast<std::int32_t>(cursor + 1);
+            first = static_cast<int>(cursor + 1);
             cursor = slice + cursor + 1;
-            end = static_cast<std::int32_t>(cursor);
+            end = static_cast<int>(cursor);
         } else {
             defined = false;
         }
@@ -127,14 +127,14 @@ void ai::AiAgentData::CountSettlers() {
         ClearCounts(this);
         first = 1;
         strength_outdated = 1;
-        end = static_cast<std::int32_t>(g_aiMapWorld.get()->settler_high_water + 1);
+        end = static_cast<int>(g_aiMapWorld.get()->settler_high_water + 1);
         settlers_counted = 1;
         defined = true;
     }
     if (!defined) {
         return;
     }
-    for (std::int32_t id = first; id < end; ++id) {
+    for (int id = first; id < end; ++id) {
         CountSettler(this, static_cast<std::uint32_t>(id));
     }
 }

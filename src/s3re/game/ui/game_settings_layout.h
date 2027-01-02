@@ -127,7 +127,7 @@ using PlayerSetupVector = containers::Vector<DirkPlayer>;
 
 // Dirk::CTeam: one team of the game setup (game_teams.cpp).
 struct CTeam {
-    explicit CTeam(std::int32_t teamId = -1) : id(teamId) {}  // 0x4a0200, 0x4a02d0
+    explicit CTeam(int teamId = -1) : id(teamId) {}  // 0x4a0200, 0x4a02d0
 
     std::int32_t id;                           // +0x00 the sort key
     containers::SortedVector<int> player_ids;  // +0x08 the numbers of the team's player setups
@@ -136,12 +136,11 @@ struct CTeam {
     bool operator==(const CTeam& other) const { return id == other.id; }
     bool operator<(const CTeam& other) const { return id < other.id; }
 
-    void AddPlayerId(std::int32_t player);
+    void AddPlayerId(int player);
     void AddWaitingPlayer(const DirkPlayer* player);
     std::uint32_t FirstClan();
-    bool FitsPlayerCounts(std::int32_t minHumans, std::int32_t maxHumans, std::int32_t minComputers,
-                          std::int32_t maxComputers);
-    std::int32_t MissingFreeSlots();
+    bool FitsPlayerCounts(int minHumans, int maxHumans, int minComputers, int maxComputers);
+    int MissingFreeSlots();
     void PlaceWaitingPlayers();
 };
 static_assert(offsetof(CTeam, player_ids) == 0x08);
@@ -246,7 +245,7 @@ struct GameSettings {
     std::uint32_t NextRequestStamp();
     std::uint32_t NgoTimeout() const;
     bool Option2A() const;
-    DirkPlayer* PlayerSetup(std::int32_t index);
+    DirkPlayer* PlayerSetup(int index);
     DirkPlayer* PlayerSetupById(std::uint32_t id);
     RandomMapValues RandomMapParams() const;
     std::uint32_t RandomMapSize() const;
@@ -262,12 +261,12 @@ struct GameSettings {
     void Reset();
     void ResolveTeamRequests();
     void SaveSetup(fileformats::CMapFile* file, std::uint32_t tick, std::uint32_t seed);
-    void SetPlayerType(std::int32_t index, std::uint32_t type);
+    void SetPlayerType(int index, std::uint32_t type);
     void SetNetSession(net::NetSession* value);
     void SetupLocalPlayer(framework::CPlayer* netPlayer, std::uint32_t clan);
-    std::int32_t SetupIndexOf(std::uint32_t id);  // the setup with this network id, -1: none
+    int SetupIndexOf(std::uint32_t id);  // the setup with this network id, -1: none
     containers::SortedVector<int> SortedPlayerIdsOfType1();
-    CTeam* TeamAt(std::int32_t index);
+    CTeam* TeamAt(int index);
     std::uint32_t StartGoods() const;
     std::string* String18();
     std::uint32_t TeamCount();
@@ -280,7 +279,7 @@ struct GameSettings {
     std::uint32_t LoadSaveGame(const std::string& path, std::uint32_t multiplayer);
     void NewGame(std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan,
                  const containers::Vector<int>& playersPerParty, const containers::Vector<int>& computersPerParty,
-                 std::unique_ptr<fileformats::CMapFile> mapFile, const std::string* mapName, std::int32_t setupIndex,
+                 std::unique_ptr<fileformats::CMapFile> mapFile, const std::string* mapName, int setupIndex,
                  std::uint32_t startGoods, std::uint32_t silenceChoice, std::uint32_t randomRaceAmazons,
                  std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
 

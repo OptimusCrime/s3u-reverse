@@ -25,9 +25,9 @@ using framework::CDirectSoundBuffer;
 using framework::CSecondaryBuffer;
 using framework::CSoundEffectBuffer;
 
-constexpr std::int32_t kNotImplemented = static_cast<std::int32_t>(0x80004001);  // E_NOTIMPL
-constexpr std::int32_t kBufferLost = static_cast<std::int32_t>(0x88780096);      // DSERR_BUFFERLOST
-constexpr std::uint32_t kStatusPlaying = 1;                                      // DSBSTATUS_PLAYING
+constexpr int kNotImplemented = static_cast<int>(0x80004001);  // E_NOTIMPL
+constexpr int kBufferLost = static_cast<int>(0x88780096);      // DSERR_BUFFERLOST
+constexpr std::uint32_t kStatusPlaying = 1;                    // DSBSTATUS_PLAYING
 
 constexpr std::uint32_t kPrimaryFlags = 0x81;    // DSBCAPS_PRIMARYBUFFER | DSBCAPS_CTRLVOLUME
 constexpr std::uint32_t kSecondaryFlags = 0xe0;  // DSBCAPS_CTRLFREQUENCY | DSBCAPS_CTRLPAN | DSBCAPS_CTRLVOLUME
@@ -35,7 +35,7 @@ constexpr std::uint32_t kSecondaryFlags = 0xe0;  // DSBCAPS_CTRLFREQUENCY | DSBC
 }  // namespace
 
 // The name of a DirectSound error code, for the error message of a failed sound call.
-const char* DirectX_DSErrorText(std::int32_t hr) {
+const char* DirectX_DSErrorText(int hr) {
     for (const DSErrorName& entry : g_dsErrorNames.get()) {
         if (entry.code == static_cast<std::uint32_t>(hr)) {
             return entry.text;
@@ -48,7 +48,7 @@ S3RE_FUNCTION(0x005c1c10, DirectX_DSErrorText);
 
 // Turns any DirectSound result but DS_OK, success codes included, into a CDirectSoundException with the code and the
 // call's name.
-void DirectX_CheckDSResult(std::int32_t hr, const char* where) {
+void DirectX_CheckDSResult(int hr, const char* where) {
     if (hr != 0) {
         throw framework::CDirectSoundException(hr, where);
     }
@@ -91,13 +91,13 @@ void framework::CDirectSound::Connect(const void* device) {
     if (library == nullptr) {
         DirectX_CheckDSResult(kNotImplemented, texts::kDSConnect1);
     }
-    using CreateFn = std::int32_t (*)(const void* device, void** sound, void* outer);
+    using CreateFn = int (*)(const void* device, void** sound, void* outer);
     const auto create = framework::ProcedureAs<CreateFn>(FunctionInLibrary(library, texts::kDirectSoundCreate));
     if (create == nullptr) {
         DirectX_CheckDSResult(kNotImplemented, texts::kDSConnect2);
     }
     void* sound = this;
-    const std::int32_t hr = create(device, &sound, nullptr);
+    const int hr = create(device, &sound, nullptr);
     DirectX_CheckDSResult(hr, texts::kDSConnect3);
     this->sound = static_cast<framework::DirectSound*>(sound);
 }
@@ -108,7 +108,7 @@ S3RE_METHOD(0x005c1f40, framework::CDirectSound::DSDuplicateSoundBuffer);
 // once).
 void framework::CDirectSound::DSDuplicateSoundBuffer(framework::DirectSoundBuffer* original,
                                                      framework::DirectSoundBuffer** copy) {
-    const std::int32_t hr = sound->DuplicateSoundBuffer(original, copy);
+    const int hr = sound->DuplicateSoundBuffer(original, copy);
     DirectX_CheckDSResult(hr, texts::kDSDuplicateSoundBuffer);
 }
 
@@ -156,7 +156,7 @@ S3RE_METHOD(0x005c2000, framework::CDirectSoundBuffer::CheckResult);
 
 // Checks the result of a call on a sound buffer: a lost buffer restores all sound buffers, other failures become the
 // game's exception.
-void framework::CDirectSoundBuffer::CheckResult(std::int32_t hr, const char* where) {
+void framework::CDirectSoundBuffer::CheckResult(int hr, const char* where) {
     if (hr == kBufferLost) {
         RestoreAll();
         return;
@@ -176,7 +176,7 @@ void framework::CDirectSoundBuffer::DSCreateSoundBuffer(framework::SoundBufferDe
     description->flags |= createFlags;
     CDirectSound* const owner = g_directSound.get();
     framework::DirectSoundBuffer* buffer = nullptr;
-    const std::int32_t hr = owner->sound->CreateSoundBuffer(description, &buffer, nullptr);
+    const int hr = owner->sound->CreateSoundBuffer(description, &buffer, nullptr);
     DirectX_CheckDSResult(hr, texts::kDSCreateSoundBuffer);
     this->buffer = buffer;
 }
@@ -186,7 +186,7 @@ S3RE_METHOD(0x005c20b0, framework::CDirectSoundBuffer::DSGetStatus);
 // Whether the buffer is playing.
 std::uint32_t framework::CDirectSoundBuffer::DSGetStatus() {
     std::uint32_t status = 0;
-    const std::int32_t hr = buffer->GetStatus(&status);
+    const int hr = buffer->GetStatus(&status);
     CheckResult(hr, texts::kDSGetStatus);
     return (status & kStatusPlaying) != 0 ? 1 : 0;
 }
@@ -200,15 +200,15 @@ S3RE_METHOD(0x005c2100, framework::CDirectSoundBuffer::DSRestore);
 
 // Restores the memory of a lost DirectSound buffer.
 void framework::CDirectSoundBuffer::DSRestore() {
-    const std::int32_t hr = buffer->Restore();
+    const int hr = buffer->Restore();
     CheckResult(hr, texts::kDSRestore);
 }
 
 S3RE_METHOD(0x005c2150, framework::CDirectSoundBuffer::DSGetVolume);
 
 // Reads the buffer's volume (the game's master volume when used on the primary buffer).
-void framework::CDirectSoundBuffer::DSGetVolume(std::int32_t* volume) {
-    const std::int32_t hr = buffer->GetVolume(volume);
+void framework::CDirectSoundBuffer::DSGetVolume(int* volume) {
+    const int hr = buffer->GetVolume(volume);
     CheckResult(hr, texts::kDSGetVolume);
 }
 

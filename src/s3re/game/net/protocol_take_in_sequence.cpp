@@ -17,7 +17,7 @@ namespace {
 using lobby_protocol::IdVector;
 
 constexpr std::uint32_t kMaxId = 0xFFFFFFFFu;  // UINT_MAX
-constexpr std::int32_t kLineMsgId = 1430;
+constexpr int kLineMsgId = 1430;
 
 }  // namespace
 

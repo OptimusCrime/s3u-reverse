@@ -16,12 +16,12 @@ class Names {
 public:
     void Append(const char* name) { list_.Append(name); }
     // Takes the element at `index` out and returns it; null: the list is empty.
-    const char* Take(std::int32_t index) {
+    const char* Take(int index) {
         const char* const name = list_.ValueAt(index);
         list_.RemoveAt(index);
         return name;
     }
-    std::int32_t Size() const { return static_cast<std::int32_t>(list_.size()); }
+    int Size() const { return static_cast<int>(list_.size()); }
     void Clear() { list_.Clear(); }
     template <typename Visit>
     void ForEach(Visit visit) {

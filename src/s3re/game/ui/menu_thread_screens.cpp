@@ -194,8 +194,8 @@ bool menus::CDrawThread::OnGameLaunchResult(std::uint32_t code, std::uint32_t) {
 namespace {
 
 constexpr std::uint32_t kAmazonsVideos = 3;  // GetCDVideoDirectory's argument
-constexpr std::int32_t kNoMission = -1;
-constexpr std::int32_t kAmazonsCampaignMission = 98;
+constexpr int kNoMission = -1;
+constexpr int kAmazonsCampaignMission = 98;
 
 // Main menu result codes (message +0xc).
 enum MainMenuResult : std::uint32_t {
@@ -222,7 +222,7 @@ void ShowLogon(CDrawThread* self) {
 }
 
 // Codes 10 / 23: start the game when its CD is present.
-void StartIfCD(CDrawThread* self, std::uint32_t cd, std::int32_t mission) {
+void StartIfCD(CDrawThread* self, std::uint32_t cd, int mission) {
     if (!self->IsCDPresent(cd)) {
         return;
     }

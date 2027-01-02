@@ -59,40 +59,40 @@ namespace s3re::game::events {
 namespace {
 
 // Virtual key codes.
-constexpr std::int32_t kKeyTab = 0x09;
-constexpr std::int32_t kKeyEnter = 0x0d;
-constexpr std::int32_t kKeySpace = 0x20;
-constexpr std::int32_t kKeyHome = 0x24;
-constexpr std::int32_t kKeyLeft = 0x25;
-constexpr std::int32_t kKeyUp = 0x26;
-constexpr std::int32_t kKeyRight = 0x27;
-constexpr std::int32_t kKeyDown = 0x28;
-constexpr std::int32_t kKeyAdd = 0x6b;       // numpad +
-constexpr std::int32_t kKeySubtract = 0x6d;  // numpad -
-constexpr std::int32_t kKeyF1 = 0x70;
-constexpr std::int32_t kKeyF2 = 0x71;
-constexpr std::int32_t kKeyF3 = 0x72;
-constexpr std::int32_t kKeyF5 = 0x74;
-constexpr std::int32_t kKeyF6 = 0x75;
-constexpr std::int32_t kKeyF7 = 0x76;
-constexpr std::int32_t kKeyF8 = 0x77;
-constexpr std::int32_t kKeyF12 = 0x7b;
+constexpr int kKeyTab = 0x09;
+constexpr int kKeyEnter = 0x0d;
+constexpr int kKeySpace = 0x20;
+constexpr int kKeyHome = 0x24;
+constexpr int kKeyLeft = 0x25;
+constexpr int kKeyUp = 0x26;
+constexpr int kKeyRight = 0x27;
+constexpr int kKeyDown = 0x28;
+constexpr int kKeyAdd = 0x6b;       // numpad +
+constexpr int kKeySubtract = 0x6d;  // numpad -
+constexpr int kKeyF1 = 0x70;
+constexpr int kKeyF2 = 0x71;
+constexpr int kKeyF3 = 0x72;
+constexpr int kKeyF5 = 0x74;
+constexpr int kKeyF6 = 0x75;
+constexpr int kKeyF7 = 0x76;
+constexpr int kKeyF8 = 0x77;
+constexpr int kKeyF12 = 0x7b;
 
-constexpr std::int32_t kMinVolume = -10000;
-constexpr std::int32_t kVolumeStep = 20;
+constexpr int kMinVolume = -10000;
+constexpr int kVolumeStep = 20;
 constexpr std::uint32_t kFastForwardSteps = 882;
-constexpr std::int32_t kCheatOn = 9;  // g_cheatMode after the sequence
+constexpr int kCheatOn = 9;  // g_cheatMode after the sequence
 constexpr std::uint32_t kLastCampaignMission = 72;
 constexpr std::uint8_t kChatMessageType = 6;          // NetMessage::InGameChat
 constexpr std::uint32_t kLineReleaseSemaphore = 299;  // Win32\synchronize.ipp
 
 }  // namespace
 
-std::uint16_t GroupCount(std::int32_t group) { return SettlersInGroup(group); }
+std::uint16_t GroupCount(int group) { return SettlersInGroup(group); }
 
-std::uint16_t& GroupEntry(std::int32_t group, std::int32_t index) {
+std::uint16_t& GroupEntry(int group, int index) {
     // An index past the group's list is in the next group's, as in the original.
-    return *(&GlobalSettlerGroups().lists[0][0] + group * static_cast<std::int32_t>(SettlerGroups::kWords) + index);
+    return *(&GlobalSettlerGroups().lists[0][0] + group * static_cast<int>(SettlerGroups::kWords) + index);
 }
 
 void ShowWideMessage(Run& run, const std::u16string& text) {
@@ -108,17 +108,17 @@ void DropHealthySettlers(Run& run) {
     if (GroupCount(g_currentSettlerGroup) == 0) {
         return;
     }
-    for (std::int32_t i = 0; i < GroupCount(g_currentSettlerGroup); ++i) {
+    for (int i = 0; i < GroupCount(g_currentSettlerGroup); ++i) {
         const std::uint16_t settler = GroupEntry(g_currentSettlerGroup, i);
         const auto health = static_cast<std::uint16_t>(run.world()->SettlerStartHealth(settler));
-        const std::int32_t group = g_currentSettlerGroup;
+        const int group = g_currentSettlerGroup;
         if (run.world()->settlers[settler].health != health) {
             continue;
         }
         g_settlerGroupChanged[group] = 1;
-        const std::int32_t last = GroupCount(group) - 1;
-        std::int32_t cleared = i;
-        for (std::int32_t k = i; k < last; ++k) {
+        const int last = GroupCount(group) - 1;
+        int cleared = i;
+        for (int k = i; k < last; ++k) {
             GroupEntry(group, k) = GroupEntry(group, k + 1);
             cleared = last;
         }
@@ -174,7 +174,7 @@ void ChatEnter(Run& run) {
 }
 
 // F1..F3: switch the display mode (the draw thread waits on the semaphore g_graphicsDataLock) (0x525a77).
-void SwitchDisplayMode(std::int32_t mode) {
+void SwitchDisplayMode(int mode) {
     if (g_logicStartState != 0 || g_displayMode == mode) {
         return;
     }
@@ -189,7 +189,7 @@ void SwitchDisplayMode(std::int32_t mode) {
     g_logicStartState = static_cast<std::uint32_t>(mode);
 }
 
-void ScrollBy(Run& run, std::int32_t dx, std::int32_t dy) {
+void ScrollBy(Run& run, int dx, int dy) {
     CGameData* world = run.world();
     world->camera_x += dx;
     world->camera_y += dy;
@@ -197,7 +197,7 @@ void ScrollBy(Run& run, std::int32_t dx, std::int32_t dy) {
     run.world()->redraw = 0;
 }
 
-void OpenPage(Run& run, std::int32_t menu, std::int32_t* page, std::int32_t value) {
+void OpenPage(Run& run, int menu, int* page, int value) {
     run.world()->ui_selection_mode = menu;
     *page = value;
     RefreshUi(run);
@@ -205,7 +205,7 @@ void OpenPage(Run& run, std::int32_t menu, std::int32_t* page, std::int32_t valu
 
 // 0x525fe2: Space: the first list with a notification.
 void JumpToNotification(Run& run) {
-    for (std::int32_t list = 0; list < 4; ++list) {
+    for (int list = 0; list < 4; ++list) {
         if (run.world()->notifications[list][0].type == 0) {
             continue;
         }
@@ -239,7 +239,7 @@ void ChatToTeam(Run& run) {
 
 // The campaign chosen by the cheat (0x5265e8 / 0x526745): the
 // announcement on the screen and in the debug log.
-void AnnounceCampaign(Run& run, const char* format, const char* logFormat, std::int32_t first) {
+void AnnounceCampaign(Run& run, const char* format, const char* logFormat, int first) {
     char* buffer = run.frame->text;
     msvc6::Sprintf(buffer, format, g_campaignMission - first, g_campaignMission.get());
     const std::string text = buffer;
@@ -261,12 +261,12 @@ void CheatCampaignFromMapName(Run& run) {
     }
     matches = matches && at(8) >= '0' && at(8) <= '9' && at(9) >= '0' && at(9) <= '9';
     if (matches) {
-        auto oneDigit = [&](std::int32_t base) {
+        auto oneDigit = [&](int base) {
             g_campaignMission = base;
             const char digit = at(8);
             g_campaignMission = g_campaignMission + digit - '0';
         };
-        auto twoDigits = [&](std::int32_t base) {
+        auto twoDigits = [&](int base) {
             g_campaignMission = base;
             const char ones = at(9);
             const char tens = at(8);
@@ -297,7 +297,7 @@ void CheatCampaignFromMapName(Run& run) {
 }
 
 // 0x5262a7: the cheat input.
-void CheatKey(Run& run, std::int32_t key) {
+void CheatKey(Run& run, int key) {
     if (key == kKeyF7) {
         g_cheatMode = 0;
         return;
@@ -334,13 +334,13 @@ void TogglePause(Run& run) {
 
 void KeyDown(Run& run) {
     CLogicThread* thread = run.thread;
-    const std::int32_t key = run.event().key;
+    const int key = run.event().key;
     if (g_cheatMode != 0) {
         CheatKey(run, key);
         return;
     }
     CGameData* world = run.world();
-    const std::int32_t step = g_scrollSpeed * 2;
+    const int step = g_scrollSpeed * 2;
     switch (key) {
     case kKeyEnter:
         if (IsMultiplayer()) {
@@ -355,12 +355,12 @@ void KeyDown(Run& run) {
     case kKeyRight: ScrollBy(run, step, 0); break;
     case kKeyHome: world->CenterCameraOnLocalPlayer(); break;
     case kKeyAdd: {
-        const std::int32_t volume = thread->volume + kVolumeStep;
+        const int volume = thread->volume + kVolumeStep;
         thread->volume = volume >= 0 ? 0 : volume;
         break;
     }
     case kKeySubtract: {
-        const std::int32_t volume = thread->volume - kVolumeStep;
+        const int volume = thread->volume - kVolumeStep;
         thread->volume = volume > kMinVolume ? volume : kMinVolume;
         break;
     }

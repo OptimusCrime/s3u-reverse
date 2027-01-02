@@ -70,7 +70,7 @@ constexpr GeologistSigns kSigns[] = {
 
 // How many signs of a kind (`poor` or the next one) are around a tile, within distance 4.
 std::uint32_t CountSignsNear(CGameData* world, std::uint32_t x, std::uint32_t y, std::uint32_t poor) {
-    constexpr std::int32_t kSignDistance = 4;
+    constexpr int kSignDistance = 4;
     std::uint32_t count = 0;
     for (std::uint32_t k = 1; world->offsets[k].distance <= kSignDistance; ++k) {
         const auto [nearX, nearY] = TileAround(world, x, y, k);
@@ -305,7 +305,7 @@ bool IsVineTerrain(std::uint8_t terrain) {
 // 0x4f466b / 0x4f4aee: one of three rows of vine
 // plots around the tile is free of objects and buildings / piles.
 bool VineRowFree(CGameData* world, std::uint32_t offset) {
-    auto empty = [&](std::int32_t dx, std::int32_t dy) {
+    auto empty = [&](int dx, int dy) {
         const Tile& t = TileNear(world, offset, dx, dy);
         return t.object == 0 && t.object_number == 0;
     };

@@ -17,15 +17,15 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kCyclePlaylists = -1;  // music_fixed_playlist: no fixed list
-constexpr std::int32_t kNoPlaylist = -1;
-constexpr std::int32_t kNoTrack = -1;
-constexpr std::int32_t kPlaylists = 4;
+constexpr int kCyclePlaylists = -1;  // music_fixed_playlist: no fixed list
+constexpr int kNoPlaylist = -1;
+constexpr int kNoTrack = -1;
+constexpr int kPlaylists = 4;
 
 // Values of GameConfig::cd_copies.
-constexpr std::int32_t kMissionCd = 3;
-constexpr std::int32_t kGoldCd1 = 4;
-constexpr std::int32_t kGoldCd2 = 5;
+constexpr int kMissionCd = 3;
+constexpr int kGoldCd1 = 4;
+constexpr int kGoldCd2 = 5;
 
 // One CD version's music: its track table, tracks per playlist, row of
 // g_musicListLengths and log text.
@@ -36,7 +36,7 @@ struct MusicCd {
     GameText log_text;
 };
 
-MusicCd MusicCdFor(std::int32_t installed) {
+MusicCd MusicCdFor(int installed) {
     switch (installed) {
     case kGoldCd2: return {&g_musicTracksGold2.get(), 3, 3, texts::kPlayGold2Track};
     case kGoldCd1: return {&g_musicTracksGold1.get(), 3, 2, texts::kPlayGold1Track};
@@ -47,7 +47,7 @@ MusicCd MusicCdFor(std::int32_t installed) {
 
 bool MusicEnabled() { return (g_config.PlaysCdAudio() & 0xff) != 0; }
 
-void CdPlay(std::int32_t from, std::int32_t to) { g_cdAudio.Play(from, to); }
+void CdPlay(int from, int to) { g_cdAudio.Play(from, to); }
 
 void CdStop() { g_cdAudio.Stop(); }
 
@@ -65,11 +65,11 @@ void CLogicThread::PlayNextMusicTrack() {
     if (music_playlist == kNoPlaylist) {
         music_playlist = 0;
     }
-    const std::int32_t track = music_track;
+    const int track = music_track;
     // (length - 1 in 32-bit arithmetic, compared signed)
-    const std::int32_t last = static_cast<std::int32_t>(
+    const int last = static_cast<int>(
         static_cast<std::uint32_t>(
-            (&g_musicListLengths.get())[static_cast<std::int32_t>(cd.lengths_row * kPlaylists) + music_playlist]) -
+            (&g_musicListLengths.get())[static_cast<int>(cd.lengths_row * kPlaylists) + music_playlist]) -
         1);
     if (track >= 0 && track < last) {
         music_track = track + 1;
@@ -82,15 +82,15 @@ void CLogicThread::PlayNextMusicTrack() {
             }
         }
     }
-    const std::int32_t number = cd.tracks[static_cast<std::int32_t>(
-        static_cast<std::uint32_t>(music_playlist) * cd.stride + static_cast<std::uint32_t>(music_track))];
+    const int number = cd.tracks[static_cast<int>(static_cast<std::uint32_t>(music_playlist) * cd.stride +
+                                                  static_cast<std::uint32_t>(music_track))];
     DebugLog(cd.log_text, number);
     CdPlay(number, number);
 }
 
 // Starts the CD music when a game begins, with the playlist of the local player's race (or all playlists in turn for
 // -1).
-void CLogicThread::StartMusic(std::int32_t playlist) {
+void CLogicThread::StartMusic(int playlist) {
     if (!MusicEnabled()) {
         return;
     }

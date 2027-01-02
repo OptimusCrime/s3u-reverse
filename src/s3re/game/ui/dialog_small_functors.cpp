@@ -29,9 +29,9 @@ constexpr std::uint32_t kExpandedImage = 0x2001b;  // the create-group dialog's 
 constexpr std::uint32_t kNoSelection = 0xFFFFFFFFu;
 constexpr std::uint32_t kNoPlayer = 0xFFFFFFFFu;
 constexpr std::uint32_t kNoPartner = 0xFFFFFFFFu;  // a private chat slot without a partner
-constexpr std::int32_t kInvalidSenderLine = 1645;  // LobbyDialogs.cpp
-constexpr std::int32_t kSharedStateHosting = 4;    // CMenuSharedData +8 states that allow the ready toggle (probably
-constexpr std::int32_t kSharedStateInGame = 5;     // the session's open / joined states)
+constexpr int kInvalidSenderLine = 1645;           // LobbyDialogs.cpp
+constexpr int kSharedStateHosting = 4;             // CMenuSharedData +8 states that allow the ready toggle (probably
+constexpr int kSharedStateInGame = 5;              // the session's open / joined states)
 
 void PostResult(const ui::CDialog* self, std::uint32_t result) { self->Element()->PostCommand(result, 0); }
 
@@ -145,7 +145,7 @@ void CGameLaunchDialog::OnReadyCell(ui::CScreenElement*, std::uint32_t row, std:
     MenuSharedData* const shared = this->shared;
     framework::CLock lock{};  // the local Win32::CLock (one pointer)
     lock.Lock(shared->GetLock());
-    const std::int32_t state = shared->net_state;
+    const int state = shared->net_state;
     lock.Unlock();
     if (state != kSharedStateHosting && state != kSharedStateInGame) {
         return;

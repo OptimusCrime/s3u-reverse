@@ -12,7 +12,7 @@ namespace {
 
 constexpr std::uint32_t kProbeKind = 2;
 constexpr std::uint32_t kProbeIndex = 4;
-constexpr std::int32_t kTwoTeams = 2;
+constexpr int kTwoTeams = 2;
 
 }  // namespace
 

@@ -249,7 +249,7 @@ JobResult SteerShip(SettlerContext& ctx) {
     // Per direction (MapOffset::sector, 0..5 in the game's table; not range-checked): ships seen and, for a ferry on water,
     // land next to it.
     std::uint8_t counts[kDirections] = {};
-    auto count = [&](std::int32_t sector) {
+    auto count = [&](int sector) {
         if (static_cast<std::uint32_t>(sector) < kDirections) {
             ++counts[sector];
         }

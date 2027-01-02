@@ -54,8 +54,8 @@ struct BitmapHeader {
 #pragma pack(pop)
 static_assert(sizeof(BitmapHeader) == 54);
 
-void WriteBmp(const char* path, const std::uint8_t* pixels, std::int32_t pitch, std::uint32_t width,
-              std::uint32_t height, std::uint32_t bits) {
+void WriteBmp(const char* path, const std::uint8_t* pixels, int pitch, std::uint32_t width, std::uint32_t height,
+              std::uint32_t bits) {
     std::FILE* const file = system_c::OpenFile(path, "wb");
     if (file == nullptr) {
         return;

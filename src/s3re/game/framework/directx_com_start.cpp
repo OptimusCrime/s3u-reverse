@@ -25,7 +25,7 @@ namespace {
 constexpr std::uint32_t kLineGamebase = 369;  // DirectX\Gamebase.cpp
 constexpr std::uint32_t kLineDxbase = 75;     // DirectX\Dxbase.cpp
 
-using CoInitializeExFn = std::int32_t (*)(void* reserved, std::uint32_t flags);
+using CoInitializeExFn = int (*)(void* reserved, std::uint32_t flags);
 
 // Starts COM for this thread, with the newer function where ole32 has it.
 void InitializeCom(const char* file, std::uint32_t line) {

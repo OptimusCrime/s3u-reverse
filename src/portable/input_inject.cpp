@@ -33,11 +33,11 @@ bool InjectMessage(unsigned message, std::uintptr_t wParam, std::intptr_t lParam
 bool InjectMouse(unsigned message, std::uint32_t keys, int x, int y) {
     g_pointX = x;
     g_pointY = y;
-    return InjectMessage(message, keys, static_cast<std::int32_t>((y & 0xffff) << 16 | (x & 0xffff)));
+    return InjectMessage(message, keys, static_cast<int>((y & 0xffff) << 16 | (x & 0xffff)));
 }
 
 bool InjectKey(unsigned vk, bool down) {
-    return InjectMessage(down ? kKeyDownMessage : kKeyUpMessage, vk, static_cast<std::int32_t>(down ? 1 : 0xc0000001));
+    return InjectMessage(down ? kKeyDownMessage : kKeyUpMessage, vk, static_cast<int>(down ? 1 : 0xc0000001));
 }
 
 }  // namespace s3re::tooling

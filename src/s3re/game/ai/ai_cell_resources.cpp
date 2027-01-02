@@ -36,15 +36,15 @@ namespace {
 constexpr std::uint16_t kGoodsStone = 2;
 constexpr std::uint16_t kGoodsLog = 3;
 constexpr std::uint16_t kGoodsWater = 26;
-constexpr std::int32_t kCellTiles = 8;
+constexpr int kCellTiles = 8;
 constexpr unsigned kCellShift = 3;  // tile -> cell: / 8
 
-bool OwnedBy(std::int32_t x, std::int32_t y, std::uint16_t player) {
+bool OwnedBy(int x, int y, std::uint16_t player) {
     return AI_TileOwner(static_cast<std::uint16_t>(x), static_cast<std::uint16_t>(y)) == player;
 }
 
 // The resource test of one owned tile.
-bool TileHasResource(std::int32_t x, std::int32_t y, std::uint16_t player, std::uint16_t goods) {
+bool TileHasResource(int x, int y, std::uint16_t player, std::uint16_t goods) {
     const auto tileX = static_cast<std::uint16_t>(x), tileY = static_cast<std::uint16_t>(y);
     switch (goods) {
     case kGoodsStone:
@@ -64,12 +64,12 @@ bool TileHasResource(std::int32_t x, std::int32_t y, std::uint16_t player, std::
 // 0x599df0: Whether a computer player's land in a grid cell holds stone, trees or water, so that a stonecutter,
 // woodcutter or well placed there would have work.
 bool AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods) {
-    const std::int32_t left = static_cast<std::int32_t>(cellX & 0xffff) * kCellTiles;
-    const std::int32_t top = static_cast<std::int32_t>(cellY & 0xffff) * kCellTiles;
+    const int left = static_cast<int>(cellX & 0xffff) * kCellTiles;
+    const int top = static_cast<int>(cellY & 0xffff) * kCellTiles;
     const auto owner = static_cast<std::uint16_t>(player);
     const auto kind = static_cast<std::uint16_t>(goods);
-    for (std::int32_t y = top; y < top + kCellTiles; ++y) {
-        for (std::int32_t x = left; x < left + kCellTiles; ++x) {
+    for (int y = top; y < top + kCellTiles; ++y) {
+        for (int x = left; x < left + kCellTiles; ++x) {
             if (OwnedBy(x, y, owner) && TileHasResource(x, y, owner, kind)) {
                 return true;
             }
@@ -153,7 +153,7 @@ std::uint32_t ResourceOfKind(std::uint16_t x, std::uint16_t y, std::uint8_t kind
 
 // Field land: a grass-class tile (or swampy grass 0x15 for rice) without tile flags 0x01 / 0x08 whose slope is at most 7
 // (grain, rice) or at least 7 (wine).
-bool IsFieldLand(std::int32_t x, std::int32_t y, bool swampyGrass, bool steep) {
+bool IsFieldLand(int x, int y, bool swampyGrass, bool steep) {
     const CGameData* world = g_aiWorld;
     const layout::Tile& tile = (&world->tiles[0][0])[x * kMapRowTiles + y];
     const bool ground =
@@ -166,7 +166,7 @@ bool IsFieldLand(std::int32_t x, std::int32_t y, bool swampyGrass, bool steep) {
 }
 
 // What one tile owned by the player adds.
-std::uint32_t TileResource(std::int32_t x, std::int32_t y, std::uint16_t player, std::uint16_t goods) {
+std::uint32_t TileResource(int x, int y, std::uint16_t player, std::uint16_t goods) {
     const auto tileX = static_cast<std::uint16_t>(x), tileY = static_cast<std::uint16_t>(y);
     switch (goods) {
     case Value(Good::Stone): {
@@ -198,13 +198,13 @@ std::uint32_t TileResource(std::int32_t x, std::int32_t y, std::uint16_t player,
 // holds, to rate places for the buildings that use it.
 std::uint16_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
                                            std::uint32_t goods) {
-    const std::int32_t left = static_cast<std::int32_t>(cellX & 0xffff) * kCellTiles;
-    const std::int32_t top = static_cast<std::int32_t>(cellY & 0xffff) * kCellTiles;
+    const int left = static_cast<int>(cellX & 0xffff) * kCellTiles;
+    const int top = static_cast<int>(cellY & 0xffff) * kCellTiles;
     const auto owner = static_cast<std::uint16_t>(player);
     const auto kind = static_cast<std::uint16_t>(goods);
     std::uint32_t sum = 0;
-    for (std::int32_t y = top; y < top + kCellTiles; ++y) {
-        for (std::int32_t x = left; x < left + kCellTiles; ++x) {
+    for (int y = top; y < top + kCellTiles; ++y) {
+        for (int x = left; x < left + kCellTiles; ++x) {
             if (OwnedBy(x, y, owner)) {
                 sum += TileResource(x, y, owner, kind);
             }

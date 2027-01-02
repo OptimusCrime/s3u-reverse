@@ -43,7 +43,7 @@ void ReadPlayers(CGameSetupDialog* self) {
     if (players == nullptr) {
         return;
     }
-    for (std::int32_t i = 0; i < static_cast<std::int32_t>(self->max_players); ++i) {
+    for (int i = 0; i < static_cast<int>(self->max_players); ++i) {
         if (players->slots[i].race == kRaceAmazons) {
             self->map_needs_s3 = 1;
         }
@@ -60,7 +60,7 @@ void ReadTeamSetups(CGameSetupDialog* self) {
         if (chunk == nullptr) {
             break;
         }
-        self->team_setups.ValueOf(static_cast<std::int32_t>(index)) = chunk->name;
+        self->team_setups.ValueOf(static_cast<int>(index)) = chunk->name;
         self->map_file->ReleaseChunk(kChunkTeamSetup, index);
     }
 }

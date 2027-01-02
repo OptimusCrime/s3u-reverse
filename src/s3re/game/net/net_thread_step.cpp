@@ -32,7 +32,7 @@ constexpr std::uint32_t kPacketBufferBytes = 0x9c40;  // 40,000
 constexpr std::uint32_t kPacketHeaderBytes = 4;       // the CRC
 constexpr std::uint32_t kLogicMessageDwords = 100;    // ProcessLogicMessages' buffer
 constexpr std::uint32_t kAssertLine = 499;            // Net.cpp line of the invalid-message assertion
-constexpr std::int32_t kBadPacketIntervalMs = 30000;
+constexpr int kBadPacketIntervalMs = 30000;
 constexpr std::uint32_t kPingInfoBytes = 0x58;
 
 // Logic -> net message types (ProcessLogicMessages).
@@ -101,7 +101,7 @@ void StepBody(NetThread* thread) {
     thread->PlayEventsFromFile();
     thread->ReportSilentPlayers();
     thread->UpdatePlayerPresence();
-    const std::int32_t sinceTransfer = static_cast<std::int32_t>(thread->now - thread->last_transfer);
+    const int sinceTransfer = static_cast<int>(thread->now - thread->last_transfer);
     if (sinceTransfer >= thread->transfer_interval) {
         thread->step_changed = 1;
     }
@@ -206,7 +206,7 @@ void net::NetThread::ReceivePackets() {
 // Tells the logic thread (at most every 30 seconds per player) that a player's packet arrived damaged.
 void net::NetThread::ReportBadPacket(std::uint32_t index) {
     const std::uint8_t message[8] = {kMessageBadPacket, 0, 8, 1, static_cast<std::uint8_t>(index), 0, 0, 0};
-    if (static_cast<std::int32_t>(now - bad_packet_times[index]) < kBadPacketIntervalMs) {
+    if (static_cast<int>(now - bad_packet_times[index]) < kBadPacketIntervalMs) {
         return;
     }
     bad_packet_times[index] = now;

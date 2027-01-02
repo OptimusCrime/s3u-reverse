@@ -16,7 +16,7 @@
 #include <vector>
 
 constexpr std::uint32_t kPage = 1252;
-constexpr std::int32_t kMoreData = 234;  // an answer: the room was too small
+constexpr int kMoreData = 234;  // an answer: the room was too small
 #if S3RE_CHECK_WINDOWS
 #define RUN_TEXTS WindowsTexts
 #define RUN_SETTINGS WindowsSettings
@@ -120,7 +120,7 @@ Lines RUN_SETTINGS(unsigned seed, void* rootKey) {
         const RegistryKeyHandle key = open[static_cast<std::size_t>(upto(static_cast<int>(open.size()) - 1))];
         const std::string text = path();
         std::string line = std::to_string(k) + " ";
-        std::int32_t result = 0;
+        int result = 0;
         switch (upto(8)) {
         case 0:
         case 1: {
@@ -317,7 +317,7 @@ Lines RUN_FILES(unsigned seed) {
                 line += " write: " + answer(good) + " " + std::to_string(done);
             } else if (action == 3) {
                 const auto from = static_cast<std::uint32_t>(upto(2));
-                const std::int32_t offset = upto(60) - (from == 0 ? 5 : 40);
+                const int offset = upto(60) - (from == 0 ? 5 : 40);
                 line += " move " + std::to_string(offset) + " " + std::to_string(from) + ": " +
                         std::to_string(MoveInFile(file, offset, nullptr, from));
                 const std::uint32_t size = SizeOfFile(file, nullptr);

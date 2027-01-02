@@ -23,34 +23,34 @@ struct SoundBufferDescription {
 
 // IDirectSoundBuffer.
 struct DirectSoundBuffer : IUnknownVirtuals {
-    virtual std::int32_t GetCaps() = 0;
-    virtual std::int32_t GetCurrentPosition() = 0;
-    virtual std::int32_t GetFormat() = 0;
-    virtual std::int32_t GetVolume(std::int32_t* volume) = 0;
-    virtual std::int32_t GetPan() = 0;
-    virtual std::int32_t GetFrequency() = 0;
-    virtual std::int32_t GetStatus(std::uint32_t* status) = 0;
-    virtual std::int32_t Initialize() = 0;
-    virtual std::int32_t Lock(std::uint32_t offset, std::uint32_t bytes, void** first, std::uint32_t* firstBytes,
-                              void** second, std::uint32_t* secondBytes, std::uint32_t flags) = 0;
-    virtual std::int32_t Play(std::uint32_t reserved, std::uint32_t priority, std::uint32_t flags) = 0;
-    virtual std::int32_t SetCurrentPosition() = 0;
-    virtual std::int32_t SetFormat(const void* format) = 0;
-    virtual std::int32_t SetVolume(std::int32_t volume) = 0;
-    virtual std::int32_t SetPan(std::int32_t pan) = 0;
-    virtual std::int32_t SetFrequency() = 0;
-    virtual std::int32_t Stop() = 0;
-    virtual std::int32_t Unlock(void* first, std::uint32_t firstBytes, void* second, std::uint32_t secondBytes) = 0;
-    virtual std::int32_t Restore() = 0;
+    virtual int GetCaps() = 0;
+    virtual int GetCurrentPosition() = 0;
+    virtual int GetFormat() = 0;
+    virtual int GetVolume(int* volume) = 0;
+    virtual int GetPan() = 0;
+    virtual int GetFrequency() = 0;
+    virtual int GetStatus(std::uint32_t* status) = 0;
+    virtual int Initialize() = 0;
+    virtual int Lock(std::uint32_t offset, std::uint32_t bytes, void** first, std::uint32_t* firstBytes, void** second,
+                     std::uint32_t* secondBytes, std::uint32_t flags) = 0;
+    virtual int Play(std::uint32_t reserved, std::uint32_t priority, std::uint32_t flags) = 0;
+    virtual int SetCurrentPosition() = 0;
+    virtual int SetFormat(const void* format) = 0;
+    virtual int SetVolume(int volume) = 0;
+    virtual int SetPan(int pan) = 0;
+    virtual int SetFrequency() = 0;
+    virtual int Stop() = 0;
+    virtual int Unlock(void* first, std::uint32_t firstBytes, void* second, std::uint32_t secondBytes) = 0;
+    virtual int Restore() = 0;
 };
 
 // IDirectSound.
 struct DirectSound : IUnknownVirtuals {
-    virtual std::int32_t CreateSoundBuffer(const SoundBufferDescription* description, DirectSoundBuffer** buffer,
-                                           void* outer) = 0;
-    virtual std::int32_t GetCaps() = 0;
-    virtual std::int32_t DuplicateSoundBuffer(DirectSoundBuffer* original, DirectSoundBuffer** copy) = 0;
-    virtual std::int32_t SetCooperativeLevel(SystemWindow* window, std::uint32_t level) = 0;
+    virtual int CreateSoundBuffer(const SoundBufferDescription* description, DirectSoundBuffer** buffer,
+                                  void* outer) = 0;
+    virtual int GetCaps() = 0;
+    virtual int DuplicateSoundBuffer(DirectSoundBuffer* original, DirectSoundBuffer** copy) = 0;
+    virtual int SetCooperativeLevel(SystemWindow* window, std::uint32_t level) = 0;
 };
 
 }  // namespace s3re::game::framework

@@ -17,8 +17,8 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kStateSetup = 4;  // the shared data's states in which teams can change
-constexpr std::int32_t kStateSetupToo = 5;
+constexpr int kStateSetup = 4;  // the shared data's states in which teams can change
+constexpr int kStateSetupToo = 5;
 constexpr std::uint32_t kTextHost = 0x900b1;      // raw-ok: a text id
 constexpr std::uint32_t kTextSavegame = 0x9012a;  // raw-ok: a text id
 constexpr std::uint32_t kTextOption2A = 0x90144;  // raw-ok: a text id
@@ -49,7 +49,7 @@ void CGameLaunchDialog::OnTeamCell(ui::CScreenElement* /*column*/, std::uint32_t
     }
     framework::CLock lock{};  // a Win32::CLock (one pointer)
     lock.Lock(shared->GetLock());
-    const std::int32_t state = shared->net_state;
+    const int state = shared->net_state;
     lock.Unlock();
     if (state != kStateSetup && state != kStateSetupToo) {
         return;

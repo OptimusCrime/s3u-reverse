@@ -68,7 +68,7 @@ void WriteVersionFile(const std::string* fileName) {
     file.Open(fileName->c_str(), framework::GameFile::Mode::kWrite, true);
     file << texts::kVersionInfosTitle;
     file.EndLine();
-    const std::int32_t version = g_versionNumber;
+    const int version = g_versionNumber;
     file << texts::kVersionLabel << std::to_string(version / 100).c_str() << texts::kFullStop
          << std::to_string(version % 100).c_str();
     file.EndLine();

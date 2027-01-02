@@ -130,15 +130,15 @@ S3RE_METHOD(0x00435590, GameSettings::HasPlayerId);
 S3RE_METHOD(0x00435390, GameSettings::PlayerSetupById);
 
 // One player's setup by its number (outside the list the nearest).
-DirkPlayer* GameSettings::PlayerSetup(std::int32_t index) {
+DirkPlayer* GameSettings::PlayerSetup(int index) {
     const GameLock locked(&this->lock);
     return &player_setups.At(index);
 }
 
-std::int32_t GameSettings::SetupIndexOf(std::uint32_t id) {
+int GameSettings::SetupIndexOf(std::uint32_t id) {
     for (std::uint32_t i = 0; i < player_setups.size(); ++i) {
         if (player_setups[i].player_id == id) {
-            return static_cast<std::int32_t>(i);
+            return static_cast<int>(i);
         }
     }
     return -1;

@@ -26,8 +26,8 @@ constexpr std::uint16_t kSoldier = 1;
 constexpr std::uint16_t kCarrier = 11;
 constexpr std::uint16_t kBuilding = 100;
 
-constexpr std::int32_t kMenuBuildingInfo = 4;
-constexpr std::int32_t kMenuGroups = 5;
+constexpr int kMenuBuildingInfo = 4;
+constexpr int kMenuGroups = 5;
 
 using Mouse = PlayerInput;
 using Ids = std::vector<CommandId>;
@@ -175,8 +175,8 @@ TEST_F(Mouse, WhoHasLostCommandsNobody) {
 TEST_F(Mouse, ThePlaceUnderTheMouseFollowsTheGrid) {
     // a tile is 16 pixels wide; two rows are 18 pixels high and one tile to the right
     world->TileAtScreenPoint(kX, kY);
-    const std::int32_t x = world->last_search_x;
-    const std::int32_t y = world->last_search_y;
+    const int x = world->last_search_x;
+    const int y = world->last_search_y;
     world->TileAtScreenPoint(kX + 16 * 3, kY);
     EXPECT_EQ(x + 3, world->last_search_x);
     EXPECT_EQ(y, world->last_search_y);
@@ -249,12 +249,12 @@ TEST_F(Mouse, AGroupsSecondCallMovesTheCameraToIt) {
     groups.lists[3][0] = 1;  // at 20, 24 and the enemy's at 28, which doesn't count
     groups.lists[3][1] = 3;
     groups.lists[3][2] = 5;
-    const std::int32_t before = world->camera_x;
+    const int before = world->camera_x;
     thread.SelectSettlerGroup(3);
     EXPECT_EQ(3, g_currentSettlerGroup);
     EXPECT_EQ(before, world->camera_x);
     thread.SelectSettlerGroup(3);
-    const std::int32_t after = world->camera_x;
+    const int after = world->camera_x;
     EXPECT_NE(before, after);
     world->CenterCameraOnTile(22, 20);
     EXPECT_EQ(world->camera_x, after);

@@ -28,7 +28,7 @@ namespace {
 constexpr std::uint32_t kWmQuit = 0x12;
 constexpr std::uint32_t kFrameBytes = 0x10000;
 constexpr std::uint32_t kWaitMilliseconds = 500;
-constexpr std::int32_t kSlowWaitMilliseconds = 2000;
+constexpr int kSlowWaitMilliseconds = 2000;
 
 lobby_protocol::LobbyProtocol* Pointer(lobby_protocol::LobbyProtocol* value) { return value; }
 
@@ -49,7 +49,7 @@ void WaitForSession(CHelperThread* thread) {
     Milliseconds();
     const std::uint32_t start = Milliseconds();
     thread->session->Wait(kWaitMilliseconds, false);
-    if (static_cast<std::int32_t>(Milliseconds() - start) >= kSlowWaitMilliseconds) {
+    if (static_cast<int>(Milliseconds() - start) >= kSlowWaitMilliseconds) {
         DebugLog(texts::kLobVeryLongWait, Milliseconds() - start);
     }
 }

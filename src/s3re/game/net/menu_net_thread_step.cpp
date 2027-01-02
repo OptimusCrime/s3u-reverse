@@ -76,7 +76,7 @@ void ReceiveSetupMessages(menus::CNetThread& thread) {
         case kSetupConnected: {
             framework::CLock lock{};  // Win32::CLock (one dword)
             lock.Lock(thread.shared->GetLock());
-            thread.shared->net_state = static_cast<std::int32_t>(MenuNetState::kConnected);
+            thread.shared->net_state = static_cast<int>(MenuNetState::kConnected);
             lock.Unlock();
             continue;
         }
@@ -110,7 +110,7 @@ Snapshot TakeSnapshot(menus::CNetThread& thread, Locals& l) {
     l.game_name = shared.game_name;
     l.player_name = shared.player_name;
     l.password = shared.password;
-    if (s.state == static_cast<std::int32_t>(MenuNetState::kConnected)) {
+    if (s.state == static_cast<int>(MenuNetState::kConnected)) {
         shared.status_text = kStatusConnected;
     }
     return s;
@@ -123,10 +123,10 @@ void OpenSession(menus::CNetThread& thread, Locals& l, bool lobby) {
 // One step up toward the request (0x45f729).
 void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
     switch (s.requested) {
-    case static_cast<std::int32_t>(MenuNetState::kIdle): thread.RefreshConnections(); break;
-    case static_cast<std::int32_t>(MenuNetState::kConnectionOpen): thread.OpenConnection(l.address); break;
-    case static_cast<std::int32_t>(MenuNetState::kSessionSelected): thread.SelectSession(l.session); break;
-    case static_cast<std::int32_t>(MenuNetState::kJoin):
+    case static_cast<int>(MenuNetState::kIdle): thread.RefreshConnections(); break;
+    case static_cast<int>(MenuNetState::kConnectionOpen): thread.OpenConnection(l.address); break;
+    case static_cast<int>(MenuNetState::kSessionSelected): thread.SelectSession(l.session); break;
+    case static_cast<int>(MenuNetState::kJoin):
         if (s.online == 0) {
             OpenSession(thread, l, false);
         } else {
@@ -134,9 +134,9 @@ void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
             OpenSession(thread, l, true);
         }
         break;
-    case static_cast<std::int32_t>(MenuNetState::kCreate):
+    case static_cast<int>(MenuNetState::kCreate):
         if (s.online == 0) {
-            if (s.state < static_cast<std::int32_t>(MenuNetState::kConnectionOpen)) {
+            if (s.state < static_cast<int>(MenuNetState::kConnectionOpen)) {
                 thread.OpenConnection(l.address);
             }
         } else {
@@ -144,7 +144,7 @@ void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
         }
         thread.CreateSession(&l.player_name, &l.game_name, &l.password);
         break;
-    case static_cast<std::int32_t>(MenuNetState::kConnected): thread.LeaveSessionState(); break;
+    case static_cast<int>(MenuNetState::kConnected): thread.LeaveSessionState(); break;
     default: Assert(texts::kInvalidNetstate, kLineInvalidNetstate); break;
     }
 }
@@ -178,7 +178,7 @@ void UpdateSession(menus::CNetThread& thread) {
     }
     thread.PollSession();
     thread.SendTypedKeys();
-    if (thread.shared->net_state == static_cast<std::int32_t>(MenuNetState::kCreate)) {
+    if (thread.shared->net_state == static_cast<int>(MenuNetState::kCreate)) {
         const std::uint32_t humans = g_gameSettings.HumanPlayerCount();
         thread.session->SetMaxPlayers(humans);
     }
@@ -192,7 +192,7 @@ void menus::CNetThread::Step() {
     thread.waits.WaitFor(kWaitMs, false);
     ReceiveSetupMessages(thread);
     const Snapshot s = TakeSnapshot(thread, l);
-    if (s.error_flag == 0 && s.state != static_cast<std::int32_t>(MenuNetState::kConnected)) {
+    if (s.error_flag == 0 && s.state != static_cast<int>(MenuNetState::kConnected)) {
         if (s.requested != s.state) {
             if (s.requested > s.state) {
                 StepUp(thread, l, s);

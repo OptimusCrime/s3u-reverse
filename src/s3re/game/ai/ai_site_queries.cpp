@@ -131,7 +131,7 @@ std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uin
             return id;
         }
         ++id;
-        if (static_cast<std::int32_t>(id) >= static_cast<std::int32_t>(last) + 1) {
+        if (static_cast<int>(id) >= static_cast<int>(last) + 1) {
             id = 0;
         }
         if (id == start) {

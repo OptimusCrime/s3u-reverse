@@ -24,7 +24,7 @@ static_assert(offsetof(SettlerGroups, lists) == 0x14);
 inline SettlerGroups& GlobalSettlerGroups() { return g_settlerGroups; }
 
 // The number of settlers in a group; -1 is "no group" and has none.
-inline std::uint16_t SettlersInGroup(std::int32_t group) {
+inline std::uint16_t SettlersInGroup(int group) {
     return group < 0 ? std::uint16_t{0} : GlobalSettlerGroups().counts[group];
 }
 

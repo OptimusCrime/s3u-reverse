@@ -81,7 +81,7 @@ protected:
         g_hitAreaReadHalf = 0;
     }
     static void Drawn(std::uint16_t kind, std::int16_t x, std::int16_t y, std::uint16_t number) {
-        const std::int32_t entry = g_hitAreaReadCount;
+        const int entry = g_hitAreaReadCount;
         g_hitAreas.get()[2 * entry] = {kind, x, y, number, 0};  // (every second entry: two halves in turn)
         g_hitAreaReadCount = entry + 1;
     }
@@ -115,7 +115,7 @@ protected:
         Event(UiEventType::LeftUp, modifiers);
     }
     void Click(std::uint8_t modifiers = 0) { Drag(kX, kY, kX, kY, modifiers); }
-    void RightClick(std::uint8_t modifiers = 0, std::int32_t steps = 0) {
+    void RightClick(std::uint8_t modifiers = 0, int steps = 0) {
         Event(UiEventType::RightDown, modifiers);
         world->command_attempts += steps;
         Event(UiEventType::RightUp, modifiers, kX, kY);

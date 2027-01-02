@@ -83,7 +83,7 @@ void framework::CGameNetSession::Connect(const std::string& host) {
 }
 
 // The place of a player's entry in the index: false when the session has no such player.
-bool framework::CGameNetSession::FindIndex(std::uint32_t id, std::int32_t* at) {
+bool framework::CGameNetSession::FindIndex(std::uint32_t id, int* at) {
     const PlayerIndex key{id, nullptr};
     *at = std::max(playerIndex.IndexOf(key), 0);
     return playerIndex.Contains(key);
@@ -129,7 +129,7 @@ void framework::CGameNetSession::OnCreatePlayer(const host::Player& created) {
 
 // A player left: its record deleted and its index entry removed.
 void framework::CGameNetSession::OnDestroyPlayer(std::uint32_t id) {
-    std::int32_t at = 0;
+    int at = 0;
     if (FindIndex(id, &at)) {
         delete playerIndex[at].player;
         // (deleting the local player takes its entry out itself)
@@ -153,7 +153,7 @@ void framework::CGameNetSession::OnHost() {
 // Hands what the session told its local player to the handler for it.
 void framework::CGameNetSession::OnSystemMessage(const host::Message& message) {
     using Kind = host::Message::Kind;
-    std::int32_t at = 0;
+    int at = 0;
     switch (message.kind) {
     case Kind::kSessionLost:
         DebugLog(texts::kDPSysSessionLost);
@@ -183,7 +183,7 @@ void framework::CGameNetSession::OnSystemMessage(const host::Message& message) {
 
 // The player record of an id (of an unknown one: the first player's, as the original's checked index gives it).
 CPlayer* framework::CGameNetSession::GetPlayer(std::uint32_t id) {
-    std::int32_t at = 0;
+    int at = 0;
     return playerIndex.ValueAt(FindIndex(id, &at) ? at : 0).player;
 }
 
@@ -275,7 +275,7 @@ framework::CGameLocalPlayer::~CGameLocalPlayer() noexcept(false) {
 
 // Removes the local player from the session (and its index).
 void framework::CGameLocalPlayer::Clear() {
-    std::int32_t at = 0;
+    int at = 0;
     if (session->FindIndex(id, &at)) {
         session->playerIndex.RemoveAt(at);
     }
@@ -349,7 +349,7 @@ CPlayer* framework::CGameLocalPlayer::ReceiveFrom(std::span<std::uint8_t> room, 
     }
     *size = static_cast<std::uint32_t>(message->data.size());
     std::memcpy(room.data(), message->data.data(), message->data.size());
-    std::int32_t at = 0;
+    int at = 0;
     if (!session->FindIndex(message->from, &at)) {
         DebugLog(texts::kNetUnknownSender, message->from);
         return nullptr;

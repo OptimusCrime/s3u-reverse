@@ -85,7 +85,7 @@ void CSiedlerMainWindow::SetGameCursor(SystemWindow*, std::uint32_t id) {
         game_cursor = id;
         return;
     }
-    const auto key = static_cast<std::int32_t>(id);
+    const auto key = static_cast<int>(id);
     if (!cursor_cache.Contains(key)) {
         // Load the cursor and cache it.
         void* const instance = g_app.get()->instance;

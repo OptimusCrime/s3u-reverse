@@ -91,7 +91,7 @@ std::uint16_t AI_WalkRegionAlongRow(std::uint16_t x, std::uint16_t y) {
     for (std::uint32_t steps = 0; AiTile(x, y).walk_region == 0 && steps < kWalkSearchSteps; ++steps) {
         const auto next = static_cast<std::uint16_t>(x + 1);
         x = next;
-        if (static_cast<std::int32_t>(next) >= static_cast<std::int32_t>(sizeX) - 1) {
+        if (static_cast<int>(next) >= static_cast<int>(sizeX) - 1) {
             break;
         }
     }
@@ -239,7 +239,7 @@ S3RE_FUNCTION(0x0059dc70, AI_CountAreaSettlersOfType);
 // the computer players.
 bool AI_TeamHasActivePlayer(std::uint32_t player) {
     const CGameData* world = g_aiMapWorld;
-    const std::int32_t team = world->players[player].team;
+    const int team = world->players[player].team;
     for (const layout::Player& player : world->players) {
         if (player.active == 1 && player.team == team) {
             return true;

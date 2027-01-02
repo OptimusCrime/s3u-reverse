@@ -50,8 +50,8 @@ constexpr std::uint32_t kExitStart = 1;  // ExitMenus codes
 constexpr std::uint32_t kExitCancel = 2;
 
 constexpr std::uint32_t kSpecialChunk = 0x40;  // a map with this chunk starts as mission 0x61
-constexpr std::int32_t kSpecialMission = 0x61;
-constexpr std::int32_t kNoMission = -1;
+constexpr int kSpecialMission = 0x61;
+constexpr int kNoMission = -1;
 constexpr std::uint32_t kStartMapCD = 14;             // PromptForCD's CD for the startup map
 constexpr std::uint32_t kIntroCD = 1;                 // and for the intro video
 constexpr std::uint32_t kAnyCd = 0xffffffffu;         // in GameConfig::cd_copies
@@ -92,7 +92,7 @@ void StartStartupMap(CDrawThread* self) {
     // Every player is a computer but the human in party 0.
     computers.At(0) = players.At(0) - 1;
     for (std::uint32_t party = 1; party < players.size(); ++party) {
-        computers.At(static_cast<std::int32_t>(party)) = players[party];
+        computers.At(static_cast<int>(party)) = players[party];
     }
 
     const std::string* const mapName = &g_config.StartMap();

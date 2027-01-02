@@ -27,7 +27,7 @@ using fileformats::CMapFile;
 
 constexpr std::uint32_t kGuidErrorLine = 171;  // 0xab
 constexpr std::uint32_t kDefaultStartPositions = 20;
-constexpr std::int32_t kNoSetup = -1;
+constexpr int kNoSetup = -1;
 constexpr std::uint32_t kUnset = 0xffffffff;
 constexpr std::uint32_t kRandomRace = 0xff;
 constexpr std::uint32_t kHuman = 0;
@@ -71,9 +71,9 @@ struct NewGameState {
 };
 
 // The type of party p's player i from the two vectors.
-std::uint32_t TypeFromCounts(NewGameState& s, std::int32_t party, std::int32_t player) {
-    const std::int32_t players = s.players.ValueAt(party);
-    const std::int32_t computers = s.computers.ValueAt(party);
+std::uint32_t TypeFromCounts(NewGameState& s, int party, int player) {
+    const int players = s.players.ValueAt(party);
+    const int computers = s.computers.ValueAt(party);
     return player >= players - computers ? kComputer : kHuman;
 }
 
@@ -81,14 +81,14 @@ std::uint32_t TypeFromCounts(NewGameState& s, std::int32_t party, std::int32_t p
 std::uint32_t TakeRandomStartPosition(NewGameState& s) {
     int position = 0;
     do {
-        position = msvc6::Rand() % static_cast<std::int32_t>(s.startPositions);
+        position = msvc6::Rand() % static_cast<int>(s.startPositions);
     } while (s.taken.Contains(position));
     s.taken.Insert(position);
     return static_cast<std::uint32_t>(position);
 }
 
 // The next chunk-3 slot of `party` from `search` on.
-std::int32_t FindSetupSlot(const NewGameState& s, std::int32_t search, std::int32_t party) {
+int FindSetupSlot(const NewGameState& s, int search, int party) {
     while (search < s.total && s.setups->slots[search].party != party) {
         ++search;
     }
@@ -96,7 +96,7 @@ std::int32_t FindSetupSlot(const NewGameState& s, std::int32_t search, std::int3
 }
 
 // One player of a party.
-void AddPlayer(NewGameState& s, CTeam& team, std::int32_t party, std::int32_t player, std::int32_t& search) {
+void AddPlayer(NewGameState& s, CTeam& team, int party, int player, int& search) {
     GameSettings* self = s.self;
     DirkPlayer setup;
     std::uint32_t type = kUnset;
@@ -122,7 +122,7 @@ void AddPlayer(NewGameState& s, CTeam& team, std::int32_t party, std::int32_t pl
     setup.Set(type, 0, static_cast<std::uint32_t>(party), values.race, values.race != kRandomRace ? 1 : 0, values.slot,
               values.valueC, values.value10, values.colour);
     self->player_setups.Append(setup);
-    team.AddPlayerId(static_cast<std::int32_t>(self->player_setups.size() - 1));
+    team.AddPlayerId(static_cast<int>(self->player_setups.size() - 1));
 }
 
 // The game's settings.
@@ -138,7 +138,7 @@ void StoreOptions(GameSettings* self, std::uint32_t multiplayer, std::uint32_t o
     self->by_clan = static_cast<std::uint8_t>(byClan);
     self->start_goods = startGoods;
     self->silence_choice = silenceChoice;
-    const std::int32_t seed = msvc6::Rand();
+    const int seed = msvc6::Rand();
     std::memcpy(&self->seed, &seed, sizeof(seed));  // the seed and the two bytes after it, as the original
     CreateGameGuid(self, kGuidErrorLine);
     self->randomRaceAmazons = static_cast<std::uint8_t>(randomRaceAmazons);
@@ -153,7 +153,7 @@ void StoreOptions(GameSettings* self, std::uint32_t multiplayer, std::uint32_t o
 void GameSettings::NewGame(std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan,
                            const containers::Vector<int>& playersPerParty,
                            const containers::Vector<int>& computersPerParty, std::unique_ptr<CMapFile> mapFile,
-                           const std::string* mapName, std::int32_t setupIndex, std::uint32_t startGoods,
+                           const std::string* mapName, int setupIndex, std::uint32_t startGoods,
                            std::uint32_t silenceChoice, std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective,
                            std::uint32_t ngoTimeout) {
     GameLock lock(&this->lock);
@@ -180,10 +180,10 @@ void GameSettings::NewGame(std::uint32_t multiplayer, std::uint32_t option2a, st
     }
 
     for (std::uint32_t p = 0; p < playersPerParty.size(); ++p) {
-        const auto party = static_cast<std::int32_t>(p);
+        const auto party = static_cast<int>(p);
         CTeam team(party);
-        std::int32_t search = 0;
-        for (std::int32_t i = 0; i < playersPerParty[p]; ++i) {
+        int search = 0;
+        for (int i = 0; i < playersPerParty[p]; ++i) {
             AddPlayer(s, team, party, i, search);
         }
         teams.Insert(team);

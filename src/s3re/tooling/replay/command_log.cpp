@@ -104,7 +104,7 @@ recording::Header CurrentGame() {
     recording::Header header;
     header.version = 4;
     header.hasSetup = true;
-    const std::int32_t seed = game::LastSeed();
+    const int seed = game::LastSeed();
     header.seed = seed < 0 ? 0xFFFFFFFFu : static_cast<std::uint32_t>(seed);
     header.settings = game::g_gameSettings.randomRaceAmazons != 0 ? recording::kSettingAmazons : 0;
     header.map = MapArgument();

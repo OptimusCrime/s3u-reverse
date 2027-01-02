@@ -47,9 +47,9 @@ using layout::Player;
 using layout::Settler;
 using layout::Tile;
 
-constexpr std::int32_t kPageTransport = 4;
-constexpr std::int32_t kPageShares = 2;
-constexpr std::int32_t kPageTools = 3;
+constexpr int kPageTransport = 4;
+constexpr int kPageShares = 2;
+constexpr int kPageTools = 3;
 
 constexpr std::uint32_t kGoodsTypes = static_cast<std::uint32_t>(layout::kGoodsTypes);
 
@@ -170,7 +170,7 @@ void ChangeTransportOrder(Run& run) {
 
 void ChangeToolSettings(Run& run) {
     constexpr std::uint32_t kShareStep = 5;
-    constexpr std::int32_t kSharesBeforeRaise = 95;  // a share may grow while the three sum to at most 95
+    constexpr int kSharesBeforeRaise = 95;  // a share may grow while the three sum to at most 95
     constexpr std::uint32_t kPercentMax = 100;
     const std::uint32_t kind = run.Byte(0);
     const std::uint8_t value = run.Byte(1);
@@ -189,7 +189,7 @@ void ChangeToolSettings(Run& run) {
             }
             share = static_cast<std::uint8_t>(share - kShareStep);
         } else {
-            const std::int32_t sum = area.settings_extra[0] + area.settings_extra[1] + area.settings_extra[2];
+            const int sum = area.settings_extra[0] + area.settings_extra[1] + area.settings_extra[2];
             if (sum > kSharesBeforeRaise) {
                 return;
             }

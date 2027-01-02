@@ -47,7 +47,7 @@ void Announce(NetThread* self, const std::uint8_t* message) {
         const std::uint32_t lastPlusOne = self->last_step + 1;
         DebugLog(texts::kNetAnnounce, AheadStep(self), lastPlusOne);
     }
-    const std::int32_t payload = static_cast<std::int32_t>(bytes[2]) - static_cast<std::int32_t>(kAnnounceHeader);
+    const int payload = static_cast<int>(bytes[2]) - static_cast<int>(kAnnounceHeader);
     std::memcpy(bytes + kAnnounceHeader, message + kRequestPayload, static_cast<std::size_t>(payload));
     self->pending.Insert(net::CAnnounceType(std::move(packet), self->now, self->player_active));
     OnNetAnnounceWithTooling(self, bytes);

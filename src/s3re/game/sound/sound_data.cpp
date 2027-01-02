@@ -43,7 +43,7 @@ using sound::CSoundData;
 using sound::SndFileHeader;
 
 constexpr std::uint32_t kPathBuffer = 0x400;
-constexpr std::int32_t kNoValue = -1;
+constexpr int kNoValue = -1;
 
 // Source lines (Dirk\SoundData.cpp).
 constexpr std::uint32_t kLineSaveDirectory = 86;
@@ -59,10 +59,10 @@ constexpr std::uint32_t kDetachIfRemovable = 3;
 constexpr std::uint32_t kFileFlags = kFileNormal | kFileSequentialRead;
 
 // DirectSound values.
-constexpr std::int32_t kDSErrAllocated = static_cast<std::int32_t>(0x8878000a);
-constexpr std::int32_t kDSErrNoDriver = static_cast<std::int32_t>(0x88780078);
-constexpr std::int32_t kEFail = static_cast<std::int32_t>(0x80004005);
-constexpr std::int32_t kDSErrBadFormat = static_cast<std::int32_t>(0x88780064);
+constexpr int kDSErrAllocated = static_cast<int>(0x8878000a);
+constexpr int kDSErrNoDriver = static_cast<int>(0x88780078);
+constexpr int kEFail = static_cast<int>(0x80004005);
+constexpr int kDSErrBadFormat = static_cast<int>(0x88780064);
 constexpr std::uint32_t kCoopNormal = 1;    // DSSCL_NORMAL
 constexpr std::uint32_t kCoopPriority = 2;  // DSSCL_PRIORITY
 constexpr std::uint32_t kPlayLooping = 1;   // DSBPLAY_LOOPING
@@ -82,9 +82,7 @@ void ThrowWin32Error(const char* expression, std::uint32_t line) {
     Win32_ThrowWin32Error(expression, texts::kSoundDataFile, line, error, &message);
 }
 
-std::int32_t ExceptionCode(const framework::CException& exception) {
-    return static_cast<std::int32_t>(exception.GetCode());
-}
+int ExceptionCode(const framework::CException& exception) { return static_cast<int>(exception.GetCode()); }
 
 // ---- Open's DirectSound part (three try blocks; no C++ objects in these frames) ----
 
@@ -94,7 +92,7 @@ bool TryConnect(CSoundData* sound) {
         sound->Connect(nullptr);
         return true;
     } catch (const framework::CDirectSoundException& exception) {
-        const std::int32_t code = ExceptionCode(exception);
+        const int code = ExceptionCode(exception);
         if (code != kDSErrAllocated && code != kDSErrNoDriver && code != kEFail) {
             throw;
         }
@@ -104,7 +102,7 @@ bool TryConnect(CSoundData* sound) {
 }
 
 void SetCooperativeLevel(CSoundData* sound, WindowHandle window, std::uint32_t level) {
-    const std::int32_t hr = sound->sound->SetCooperativeLevel(window, level);
+    const int hr = sound->sound->SetCooperativeLevel(window, level);
     DirectX_CheckDSResult(hr, texts::kDSSetCooperativeLevel);
 }
 
@@ -115,7 +113,7 @@ bool TryPriorityLevel(CSoundData* sound, WindowHandle window) {
         SetCooperativeLevel(sound, window, kCoopPriority);
         return true;
     } catch (const framework::CDirectSoundException& exception) {
-        const std::int32_t code = ExceptionCode(exception);
+        const int code = ExceptionCode(exception);
         if (code != kDSErrAllocated) {
             throw;
         }
@@ -133,7 +131,7 @@ void SetPrimaryFormat(CSoundData* sound) {
     case 4: format = g_primaryFormats[2]; break;
     default: Win32_ThrowAssertmentFailed(texts::kInvalidSoundFormat, texts::kSoundDataFile, kLineInvalidFormat); return;
     }
-    const std::int32_t hr = PrimaryInterface(sound)->SetFormat(format);
+    const int hr = PrimaryInterface(sound)->SetFormat(format);
     sound->primary->CheckResult(hr, texts::kDSSetFormat);
 }
 
@@ -143,7 +141,7 @@ void TrySetPrimaryFormat(CSoundData* sound) {
         SetPrimaryFormat(sound);
         return;
     } catch (const framework::CDirectSoundException& exception) {
-        const std::int32_t code = ExceptionCode(exception);
+        const int code = ExceptionCode(exception);
         if (code != kDSErrBadFormat) {
             throw;
         }
@@ -161,7 +159,7 @@ void OpenDirectSound(CSoundData* sound, WindowHandle window) {
     if (setFormat) {
         TrySetPrimaryFormat(sound);
     }
-    const std::int32_t hr = PrimaryInterface(sound)->Play(0, 0, kPlayLooping);
+    const int hr = PrimaryInterface(sound)->Play(0, 0, kPlayLooping);
     sound->primary->CheckResult(hr, texts::kDSPlay);
     sound->enabled = 1;
 }
@@ -258,21 +256,21 @@ std::uint32_t sound::CSoundData::Restore() {
 S3RE_METHOD(0x005ff9f0, sound::CSoundData::SetVolume);
 
 // Sets the master volume of the sound effects (the primary buffer's volume).
-void sound::CSoundData::SetVolume(std::int32_t volume) {
+void sound::CSoundData::SetVolume(int volume) {
     CSoundData* const sound = this;
     if (sound->enabled == 0 || sound->primary == nullptr) {
         return;
     }
-    const std::int32_t hr = PrimaryInterface(sound)->SetVolume(volume);
+    const int hr = PrimaryInterface(sound)->SetVolume(volume);
     sound->primary->CheckResult(hr, texts::kDSSetVolume);
 }
 
 S3RE_METHOD(0x005ffa30, sound::CSoundData::GetVolume);
 
 // The master volume of the sound effects (0 when the sound is off).
-std::int32_t sound::CSoundData::GetVolume() {
+int sound::CSoundData::GetVolume() {
     CSoundData* const sound = this;
-    std::int32_t volume = 0;
+    int volume = 0;
     if (sound->enabled != 0 && sound->primary != nullptr) {
         sound->primary->DSGetVolume(&volume);
     }
@@ -306,8 +304,7 @@ void sound::CSoundData::DetachFromMedium(bool always) {
         if (sound->views[file] == nullptr) {
             continue;
         }
-        const std::int32_t result =
-            static_cast<std::int32_t>(Win32_DetachMemory(sound->views[file], sound->fileSizes[file]));
+        const int result = static_cast<int>(Win32_DetachMemory(sound->views[file], sound->fileSizes[file]));
         if (result < 0) {
             std::string message;
             Win32_ThrowHResult(texts::kErrorCheck, texts::kSoundDataFile, kLineDetach,

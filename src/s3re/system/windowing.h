@@ -84,12 +84,12 @@ constexpr std::uint32_t kWindowCreated = 1;
 constexpr std::uint32_t kWindowDestroyed = 2;
 
 // the system chooses a window's place or size
-constexpr std::int32_t kAnyPlace = static_cast<std::int32_t>(0x80000000);
+constexpr int kAnyPlace = static_cast<int>(0x80000000);
 constexpr std::uint32_t kLeaveInQueue = 0;  // look at a message without taking it
 
 // What the system is asked to measure.
-constexpr std::int32_t kScreenWidthMetric = 0;
-constexpr std::int32_t kScreenHeightMetric = 1;
+constexpr int kScreenWidthMetric = 0;
+constexpr int kScreenHeightMetric = 1;
 
 // The kinds of message boxes.
 constexpr std::uint32_t kBoxOk = 0;
@@ -108,23 +108,22 @@ std::uint16_t AddWindowClass(const void* windowClass);
 // The same, with a SizedWindowClass.
 std::uint16_t AddSizedWindowClass(const void* windowClass);
 // Opens a window.
-void* NewWindow(std::uint32_t exStyle, const char* className, const char* title, std::uint32_t style, std::int32_t x,
-                std::int32_t y, std::int32_t width, std::int32_t height, void* parent, void* menu, void* instance,
-                void* param);
+void* NewWindow(std::uint32_t exStyle, const char* className, const char* title, std::uint32_t style, int x, int y,
+                int width, int height, void* parent, void* menu, void* instance, void* param);
 // Closes it.
 int DropWindow(void* handle);
 // Shows, hides, shrinks it.
-int ChangeWindowShow(void* window, std::int32_t show);
+int ChangeWindowShow(void* window, int show);
 // One of the values a window keeps, by number.
-std::intptr_t WindowValue(void* window, std::int32_t index);
+std::intptr_t WindowValue(void* window, int index);
 // Changes it.
-std::intptr_t SetWindowValue(void* window, std::int32_t index, std::intptr_t value);
+std::intptr_t SetWindowValue(void* window, int index, std::intptr_t value);
 // The object of ours kept in a window's extra bytes at `index`; null: none yet.
-void* WindowObject(void* window, std::int32_t index);
+void* WindowObject(void* window, int index);
 // Puts it there.
-void SetWindowObject(void* window, std::int32_t index, void* object);
+void SetWindowObject(void* window, int index, void* object);
 // A point inside it, as a point on the screen.
-std::int32_t PointOnScreen(void* window, void* point);
+int PointOnScreen(void* window, void* point);
 // Starts repainting it.
 void* StartPainting(void* window, void* paint);
 // Ends that.
@@ -134,24 +133,24 @@ int NextMessage(void* message, void* window, std::uint32_t first, std::uint32_t 
 // The same without waiting.
 int LookForMessage(void* msg, void* window, std::uint32_t first, std::uint32_t last, std::uint32_t remove);
 // Adds the character messages of a key.
-std::int32_t MakeCharacters(const void* message);
+int MakeCharacters(const void* message);
 // Gives a message to its window's procedure.
-std::int32_t DeliverMessage(const void* message);
+int DeliverMessage(const void* message);
 // What every window does with a message.
 std::uintptr_t AnswerAsUsual(void* window, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
 // Puts a message into a window's queue.
 int PostToWindow(void* window, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
 // Calls a window's procedure and waits for the answer.
-std::int32_t SendToWindow(void* window, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
+int SendToWindow(void* window, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
 // The same, but not longer than this.
 std::uint32_t SendToWindowWithin(void* window, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam,
                                  std::uint32_t flags, std::uint32_t timeout, std::uintptr_t* result);
 // Puts a message into a thread's queue.
 int PostToThread(std::uint32_t thread, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
 // Tells the thread's message loop to end.
-void PostQuit(std::int32_t exitCode);
+void PostQuit(int exitCode);
 // A measure of the screen, by number.
-std::int32_t SystemMeasure(std::int32_t index);
+int SystemMeasure(int index);
 // A message the user has to answer.
 int AskUser(void* window, const char* text, const char* caption, std::uint32_t type);
 // An icon of the program.
@@ -161,12 +160,12 @@ void* LoadPointerPicture(void* instance, const char* name);
 // The mouse pointer's picture; returns the one before.
 void* SetPointerPicture(void* cursor);
 // Shows (1) or hides (0) the pointer; both are counted.
-std::int32_t CountPointerShown(std::int32_t show);
+int CountPointerShown(int show);
 // Where it is on the screen.
-std::int32_t PointerPlace(void* point);
+int PointerPlace(void* point);
 // Where it was at the last message.
 std::uint32_t PointerPlaceOfMessage();
 // Keeps it in a rectangle; null: lets it go.
-std::int32_t KeepPointerInside(const void* rect);
+int KeepPointerInside(const void* rect);
 
 }  // namespace s3re

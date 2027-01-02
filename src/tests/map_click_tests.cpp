@@ -19,17 +19,17 @@
 namespace s3re::game {
 namespace {
 
-constexpr std::int32_t kMenuBuilding = 4;
-constexpr std::int32_t kMenuGroup = 5;
+constexpr int kMenuBuilding = 4;
+constexpr int kMenuGroup = 5;
 // The building menu's pages (re/process_events.md).
-constexpr std::int32_t kWorkArea = 2;
-constexpr std::int32_t kWorkAreaSet = 3;
-constexpr std::int32_t kMarketplace = 4;
-constexpr std::int32_t kHarbour = 5;
-constexpr std::int32_t kSecondRoutePoint = 8;
-constexpr std::int32_t kSlipway = 15;
-constexpr std::int32_t kChooseSlipway = 16;
-constexpr std::int32_t kChooseDock = 17;
+constexpr int kWorkArea = 2;
+constexpr int kWorkAreaSet = 3;
+constexpr int kMarketplace = 4;
+constexpr int kHarbour = 5;
+constexpr int kSecondRoutePoint = 8;
+constexpr int kSlipway = 15;
+constexpr int kChooseSlipway = 16;
+constexpr int kChooseDock = 17;
 
 constexpr std::uint8_t kNumber = 2;  // the building's
 
@@ -47,7 +47,7 @@ protected:
         y_ = static_cast<std::uint8_t>(world->last_search_y);
     }
     // A building as far from that tile as `away` says, its menu open on a page that waits for a click.
-    layout::Building& Select(BuildingType type, std::int32_t page, std::int32_t away = 3) {
+    layout::Building& Select(BuildingType type, int page, int away = 3) {
         FindPlace();
         layout::Building& building = world->buildings[kNumber];
         building = {};
@@ -129,7 +129,7 @@ TEST_F(MapClicks, ADockIsNearAndOfTheRightBuilding) {
 TEST_F(MapClicks, ASpellNeedsAMageItsManaAndToBeNear) {
     FindPlace();
     constexpr std::uint8_t kMage = 6;
-    constexpr std::int32_t kChosen = 3;  // the spell's number and one
+    constexpr int kChosen = 3;           // the spell's number and one
     constexpr std::uint32_t kSpell = 9;  // which one it is for the race
     SetTable(g_raceSpells, 2, {kSpell});
     SetTable(g_spellCastRange, kSpell, {10});
@@ -228,8 +228,8 @@ TEST_F(MapClicks, TheEdgesScrollWithTheTime) {
     g_scrollSpeed = 10;
     thread.previous_step_time = 1000;
     thread.step_time = 1040;
-    const std::int32_t x = world->camera_x;
-    const std::int32_t y = world->camera_y;
+    const int x = world->camera_x;
+    const int y = world->camera_y;
     g_scrollMode = 0;
     Event(UiEventType::MouseMove, 0, 639, 479);
     EXPECT_EQ(x, world->camera_x);

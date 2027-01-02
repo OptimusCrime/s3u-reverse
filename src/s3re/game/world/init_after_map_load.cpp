@@ -14,7 +14,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kCameraNotDrawn = 10000000;
+constexpr int kCameraNotDrawn = 10000000;
 constexpr std::uint32_t kMinimapCycleStart = 63;
 constexpr std::uint32_t kSpellsPerRace = 8;
 
@@ -46,7 +46,7 @@ void CGameData::InitAfterMapLoad() {
             // (The race is not range-checked.)
             const std::uint32_t spell =
                 (&g_raceSpells[0][0])[static_cast<std::uint32_t>(player.race) * kSpellsPerRace + i];
-            player.spell_mana[i] = static_cast<std::int32_t>((&g_spellInitialMana[0])[spell]);
+            player.spell_mana[i] = static_cast<int>((&g_spellInitialMana[0])[spell]);
         }
     }
 }

@@ -53,8 +53,8 @@ T Read(const std::uint8_t* p, std::uint32_t offset) {
 }
 
 // DetachMemory, with a negative result reported as ThrowHResult.
-std::int32_t Detach(std::uint8_t* start, std::uint32_t size, std::uint32_t line) {
-    const std::int32_t result = static_cast<std::int32_t>(Win32_DetachMemory(start, size));
+int Detach(std::uint8_t* start, std::uint32_t size, std::uint32_t line) {
+    const int result = static_cast<int>(Win32_DetachMemory(start, size));
     if (result < 0) {
         const std::string location;
         Win32_ThrowHResult(texts::kErrorCheck.c_str(), texts::kDetachFile.c_str(), line,
@@ -94,7 +94,7 @@ std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags) {
     }
     auto* const base = static_cast<std::uint8_t*>(module);
     const std::uint8_t* nt = base + Read<std::int32_t>(base, kLfanew);
-    std::int32_t result = 0;
+    int result = 0;
     if ((flags & kDetachHeader) != 0) {
         result = Detach(base, Read<std::uint32_t>(nt, kSizeOfHeaders), kLineHeader);
     } else {

@@ -15,7 +15,7 @@ namespace s3re::game {
 namespace {
 
 void Push(MessageQueue* queue, std::initializer_list<std::uint32_t> words) {
-    queue->Push(std::data(words), static_cast<std::int32_t>(words.size()), false);
+    queue->Push(std::data(words), static_cast<int>(words.size()), false);
 }
 
 TEST(MessageQueue, FirstInFirstOutAcrossTheEnd) {

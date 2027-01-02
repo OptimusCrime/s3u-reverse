@@ -60,7 +60,7 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uint32_t kStartStateReady = 250;        // g_logicStartState: the first step of a built game
-constexpr std::int32_t kCameraNotDrawn = 10000000;     // camera_drawn_x/y: forces the draw thread to redraw
+constexpr int kCameraNotDrawn = 10000000;              // camera_drawn_x/y: forces the draw thread to redraw
 constexpr std::uint32_t kStartFinishInitialising = 1;  // start_state
 constexpr std::uint32_t kStartWaiting = 2;
 constexpr std::uint32_t kStartWaited = 3;
@@ -69,22 +69,22 @@ constexpr std::uint32_t kPauseOneTick = 2;
 constexpr std::uint32_t kWaitGraphicsLock = 7;  // App::WaitTime kinds
 constexpr std::uint32_t kWaitLogicTimer = 4;
 constexpr bool kThrowOnTimeout = true;
-constexpr std::int32_t kUiModeObjectivesTimeout = 11;  // ui_selection_mode while the world updates are off
-constexpr std::int32_t kUiModeMissionWon = 12;
-constexpr std::int32_t kUiModeGameOver = 10;
-constexpr std::int32_t kMissionAmazonsA = 68;  // g_campaignMission (0x44 / 0x45)
-constexpr std::int32_t kMissionAmazonsB = 69;
-constexpr std::int32_t kMissionTutorial = 99;
-constexpr std::int32_t kOutcomeLost = 0;  // g_gameOutcome
-constexpr std::int32_t kOutcomeWon = 1;
-constexpr std::int32_t kOutcomeOpen = -1;
-constexpr std::int32_t kCommandAttemptStep = 4;
+constexpr int kUiModeObjectivesTimeout = 11;  // ui_selection_mode while the world updates are off
+constexpr int kUiModeMissionWon = 12;
+constexpr int kUiModeGameOver = 10;
+constexpr int kMissionAmazonsA = 68;  // g_campaignMission (0x44 / 0x45)
+constexpr int kMissionAmazonsB = 69;
+constexpr int kMissionTutorial = 99;
+constexpr int kOutcomeLost = 0;  // g_gameOutcome
+constexpr int kOutcomeWon = 1;
+constexpr int kOutcomeOpen = -1;
+constexpr int kCommandAttemptStep = 4;
 constexpr std::uint32_t kCommandsDone = 1;  // ExecuteCommands: the step's commands were all there
 constexpr std::uint32_t kSyncTickMask = 0xff;
 constexpr std::uint32_t kSyncSlots = 32;
 constexpr std::uint16_t kPileClaims = 128;
 constexpr std::uint32_t kSaveReminderTicks = 28125;  // 30 min of 64 ms ticks
-constexpr std::int32_t kSaveReminderMinutes = 30;
+constexpr int kSaveReminderMinutes = 30;
 constexpr std::uint32_t kTextSaveReminder = 0x80153;  // raw-ok: text id of the graphics data
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 constexpr std::uint8_t kTileDrawAllFog = 0x3f;
@@ -126,7 +126,7 @@ void PrepareDrawDataUnlessFastForward(CLogicThread* self) {
 }
 
 // A message of `dwords` dwords to the network thread (signalled).
-void PushToNet(CLogicThread* self, const std::uint8_t* bytes, std::int32_t dwords) {
+void PushToNet(CLogicThread* self, const std::uint8_t* bytes, int dwords) {
     replay::Hooked_MessageQueue_Push(self->toNet, bytes, dwords, kSignal);
 }
 
@@ -182,7 +182,7 @@ void WaitForTick(CLogicThread* self) {
 void ShowWorldStopped(CLogicThread* self) {
     self->pause_state = kPausePaused;
     CGameData* world = self->world.get();
-    std::int32_t mode = kUiModeGameOver;
+    int mode = kUiModeGameOver;
     if (world->objectives_enabled != 0 && world->counters_disabled != 0) {
         mode = kUiModeObjectivesTimeout;
     } else if ((g_campaignMission == kMissionAmazonsA || g_campaignMission == kMissionAmazonsB) &&
@@ -230,7 +230,7 @@ void RemindToSave(CLogicThread* self) {
         return;
     }
     g_global7deb50 = g_global7deb50 + 1;
-    const std::int32_t minutes = g_global7deb50 * kSaveReminderMinutes;
+    const int minutes = g_global7deb50 * kSaveReminderMinutes;
     const char* format = g_gfxData.get()->TextAddress(kTextSaveReminder, kCurrentLanguage);
     char text[kTextBytes];
     msvc6::Sprintf(text, format, minutes);
@@ -311,7 +311,7 @@ void CheckGameEnd(CLogicThread* self) {
     if (g_gameOutcome != kOutcomeOpen || g_worldUpdateDisabled != 0) {
         return;
     }
-    const std::int32_t outcome = static_cast<std::int8_t>(self->CheckGameEnd());
+    const int outcome = static_cast<std::int8_t>(self->CheckGameEnd());
     g_gameOutcome = outcome;
     if (outcome == kOutcomeLost) {
         PushPlayerMessage(self, kCommandLost);

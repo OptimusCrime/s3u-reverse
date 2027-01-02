@@ -25,7 +25,7 @@ constexpr std::uint32_t kButtonStyle = 0x20001;
 constexpr std::uint32_t kFont = 0x24;
 constexpr std::uint32_t kListFlags = 5;
 constexpr std::uint32_t kNoFrame = 0xffffffffu;
-constexpr std::int32_t kMinLineHeight = 16;
+constexpr int kMinLineHeight = 16;
 constexpr PixelRect kScreen{0, 0, 800, 600};
 
 // The player list's line height.
@@ -34,7 +34,7 @@ std::uint32_t LineHeight(ui::CScreenElement* element) {
 }
 
 // The place of a race's button.
-constexpr PixelRect RacePlace(std::int32_t race) { return Scaled(5 + 15 * race, 5, 17 + 15 * race, 17); }
+constexpr PixelRect RacePlace(int race) { return Scaled(5 + 15 * race, 5, 17 + 15 * race, 17); }
 
 // 0x48c0d9: the player list's columns.
 void AddColumns(CGameLaunchDialog* dialog) {

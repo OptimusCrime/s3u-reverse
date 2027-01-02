@@ -16,8 +16,8 @@ namespace {
 
 constexpr std::size_t kLongestJoined = 159;  // (the original joins them in a buffer of 160 bytes)
 constexpr std::size_t kLongestNumber = 77;   // <LEFT=n>
-constexpr std::int32_t kStartY = 480;
-constexpr std::int32_t kStartFrameTime = 25;
+constexpr int kStartY = 480;
+constexpr int kStartFrameTime = 25;
 constexpr double kSpeed = -1.0;  // pixels per tick (up)
 
 // The source lines of the original's reports.
@@ -149,7 +149,7 @@ void TextLayout::AlignBaseline() {
     }
 }
 
-void TextLayout::EndCentering(std::int32_t width) {
+void TextLayout::EndCentering(int width) {
     for (std::size_t k = lineStart_; k < pieces_.size(); ++k) {
         pieces_[k].x += (width - x_) / 2;
     }
@@ -158,7 +158,7 @@ void TextLayout::EndCentering(std::int32_t width) {
 }
 
 // The tags that change the style or the position; false: none of them.
-bool TextLayout::ApplyTag(std::string_view tag, std::int32_t width) {
+bool TextLayout::ApplyTag(std::string_view tag, int width) {
     const auto is = [tag](const GameText& text) { return Is(tag, text); };
     if (is(texts::kTagBr)) {
         NewLine();
@@ -268,7 +268,7 @@ void TextLayout::AddText(std::string text, const Measure& measure) {
 
 // Interprets one token of the credits text: a word becomes a measured piece at the pen, a tag changes the style or the
 // position. Nothing before <BODY> counts.
-void TextLayout::AddToken(std::string_view token, std::int32_t width, const Measure& measure) {
+void TextLayout::AddToken(std::string_view token, int width, const Measure& measure) {
     const std::string_view left = texts::kTagLeft.c_str();
     if (Is(token, texts::kTagBody)) {
         inBody_ = true;
@@ -290,11 +290,11 @@ void TextLayout::AddToken(std::string_view token, std::int32_t width, const Meas
 }
 
 // The credits' scrolling, from the start of the text.
-Scroller::Scroller(std::unique_ptr<const TextLayout> layout, std::int32_t now)
+Scroller::Scroller(std::unique_ptr<const TextLayout> layout, int now)
     : layout_(std::move(layout)), next_(now + layout_->FrameTime()) {}
 
 // Lets the scroller tick when its time has come: once, missed ticks are skipped.
-void Scroller::Update(std::int32_t now) {
+void Scroller::Update(int now) {
     if (next_ > now) {
         return;
     }
@@ -305,7 +305,7 @@ void Scroller::Update(std::int32_t now) {
 // One step of the credits' scrolling: up by the speed until the whole text has passed, then back to the start.
 void Scroller::Tick() {
     const std::vector<TextPiece>& pieces = layout_->Pieces();
-    const std::int32_t bottom = pieces.empty() ? 0 : pieces.back().height + pieces.back().y;
+    const int bottom = pieces.empty() ? 0 : pieces.back().height + pieces.back().y;
     if (-offset_ > static_cast<double>(bottom)) {
         offset_ = 0.0;
     } else {

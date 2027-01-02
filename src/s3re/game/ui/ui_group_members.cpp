@@ -22,10 +22,10 @@ namespace {
 
 using Message = ui::Message;
 
-constexpr std::int32_t kNoHoverImage = -1;
-constexpr std::int32_t kTextInset = 4;        // the list box's text rectangle inside its frame
-constexpr std::int32_t kScrollBarSpace = 16;  // right inset with the scroll bar shown
-constexpr std::int32_t kResizedMargin = 2;    // OnResized's vertical margin
+constexpr int kNoHoverImage = -1;
+constexpr int kTextInset = 4;        // the list box's text rectangle inside its frame
+constexpr int kScrollBarSpace = 16;  // right inset with the scroll bar shown
+constexpr int kResizedMargin = 2;    // OnResized's vertical margin
 
 }  // namespace
 
@@ -92,9 +92,9 @@ void ui::CListBox::Clear() {
 void ui::CListBox::OnResized(const PixelRect& rect) {
     text_rect.top = rect.top + kResizedMargin;
     text_rect.bottom = rect.bottom - kResizedMargin;
-    const auto height = static_cast<std::int32_t>(static_cast<std::uint32_t>(text_rect.bottom) -
-                                                  static_cast<std::uint32_t>(text_rect.top) - 1);
-    visible = height / static_cast<std::int32_t>(line_height);
+    const auto height =
+        static_cast<int>(static_cast<std::uint32_t>(text_rect.bottom) - static_cast<std::uint32_t>(text_rect.top) - 1);
+    visible = height / static_cast<int>(line_height);
     UpdateLayout();
 }
 
@@ -102,7 +102,7 @@ namespace {
 
 // The image buttons' hover redraw: unless there is no hover image.
 void InvalidateIfHoverImage(CImageButton* button) {
-    if (static_cast<std::int32_t>(button->hover) != kNoHoverImage) {
+    if (static_cast<int>(button->hover) != kNoHoverImage) {
         button->Element()->Invalidate();
     }
 }

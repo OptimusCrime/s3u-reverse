@@ -43,7 +43,7 @@ constexpr std::uint32_t kPlentyInStock = 10;
 constexpr std::uint8_t kLogs = 3;  // goods (AI::AreaGoodsAmount)
 constexpr std::uint8_t kStones = 2;
 constexpr std::uint32_t kForesterDistance = 30;
-constexpr std::int32_t kWorstMinePercent = 6;  // a mine at 1..6 % is torn down
+constexpr int kWorstMinePercent = 6;  // a mine at 1..6 % is torn down
 
 void Reevaluate(const SitePlace& at) { g_aiLandEvaluation->ReevaluateAroundTile(at.x, at.y); }
 
@@ -147,7 +147,7 @@ void CentrumCheckAgent::Run() {
         case B::IronMine:
         case B::SulfurMine:
         case B::GemMine: {
-            const auto percent = static_cast<std::int32_t>(AI_MineSuccessPercent(id));
+            const auto percent = static_cast<int>(AI_MineSuccessPercent(id));
             if (percent > 0 && percent <= kWorstMinePercent) {
                 Destroy(id);
             }

@@ -43,13 +43,13 @@ lobby::CReparseError::CReparseError(const std::string& text) : CRunTimeError(tex
 namespace {
 
 // text + ", file " + file + ", line " + line.
-std::string PlaceMessage(const std::string& text, const std::string& file, std::int32_t line) {
+std::string PlaceMessage(const std::string& text, const std::string& file, int line) {
     return text + texts::kCommaFile.c_str() + file + texts::kCommaLine.c_str() + std::to_string(line);
 }
 
 // Both throwers: a new Exception with the place in its message.
 template <class Exception>
-[[noreturn]] void ThrowWithLocation(const std::string* text, const std::string* file, std::int32_t line) {
+[[noreturn]] void ThrowWithLocation(const std::string* text, const std::string* file, int line) {
     throw Exception(PlaceMessage(*text, *file, line));
 }
 
@@ -57,7 +57,7 @@ template <class Exception>
 
 // Throws the lobby's data error with a message naming the source file and line (an assertion for malformed data or
 // messages).
-void Lobby_ThrowDataError(const std::string* text, const std::string* file, std::int32_t line) {
+void Lobby_ThrowDataError(const std::string* text, const std::string* file, int line) {
     ThrowWithLocation<lobby::CDataError>(text, file, line);
 }
 
@@ -65,7 +65,7 @@ S3RE_FUNCTION(0x005ffcc0, Lobby_ThrowDataError);
 
 // Throws the lobby's sync error with a message naming the source file and line (lobby data that is invalid or out of
 // sync).
-void Lobby_ThrowSyncError(const std::string* text, const std::string* file, std::int32_t line) {
+void Lobby_ThrowSyncError(const std::string* text, const std::string* file, int line) {
     ThrowWithLocation<lobby::CSyncError>(text, file, line);
 }
 
@@ -73,8 +73,8 @@ S3RE_FUNCTION(0x00600170, Lobby_ThrowSyncError);
 
 // Throws the lobby's data error after logging a printf-style description (the lobby message parser's checks of message
 // fields).
-void Lobby_ThrowDataErrorFormatted(const std::string* text, const std::string* file, std::int32_t line,
-                                   const char* format, ...) {
+void Lobby_ThrowDataErrorFormatted(const std::string* text, const std::string* file, int line, const char* format,
+                                   ...) {
     char buffer[kFormatBufferBytes];
     va_list arguments;
     va_start(arguments, format);

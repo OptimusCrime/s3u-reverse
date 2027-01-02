@@ -24,7 +24,7 @@ public:
     std::uint16_t Of(std::uint16_t pixel) const;
 
     // Draws `count` pixels, two bytes each.
-    void Draw(std::uint16_t* to, const std::uint8_t* from, std::int32_t count) const;
+    void Draw(std::uint16_t* to, const std::uint8_t* from, int count) const;
 
 private:
     bool copy_;
@@ -41,6 +41,6 @@ Shading DissolvingShadingOf(std::uint32_t brightness);
 void SetDitheredShadows(bool dithered);
 
 // Draws a run of a shadow; a checkerboard starts with black when `phase` is odd.
-void DrawShadowSpan(std::uint16_t* pixels, std::int32_t count, std::int32_t phase);
+void DrawShadowSpan(std::uint16_t* pixels, int count, int phase);
 
 }  // namespace s3re::game

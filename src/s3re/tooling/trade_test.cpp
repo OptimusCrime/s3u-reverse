@@ -61,14 +61,14 @@ using game::Value;
 using U = std::uint32_t;
 
 constexpr U kSearchOffsets = 3000;
-constexpr std::int32_t kSiteMinDistance = 6;
-constexpr std::int32_t kSiteMaxDistance = 18;
+constexpr int kSiteMinDistance = 6;
+constexpr int kSiteMaxDistance = 18;
 constexpr U kSiteWait = 10;  // ticks for a placed site to appear
 constexpr U kMaxAttempts = 20;
 // The route: end point and two route points, in tiles from the home.
-constexpr std::int32_t kEndMin = 20, kEndMax = 30;
-constexpr std::int32_t kPoint1Min = 8, kPoint1Max = 12;
-constexpr std::int32_t kPoint2Min = 14, kPoint2Max = 18;
+constexpr int kEndMin = 20, kEndMax = 30;
+constexpr int kPoint1Min = 8, kPoint1Max = 12;
+constexpr int kPoint2Min = 14, kPoint2Max = 18;
 constexpr U kOrderedLines = 8;
 
 // SetTradeRoute kinds (execute_commands_trade.cpp).
@@ -78,8 +78,8 @@ constexpr U kSetEndPoint = 7;
 constexpr U kOrderFull = 8;
 constexpr U kModeOwn = 1;
 constexpr U kDestroyDelay = 2000;  // ticks from the route to the destroy command
-constexpr std::int32_t kHarbourMaxDistance = 30;
-constexpr std::int32_t kHarbourEndMin = 25, kHarbourEndMax = 45;
+constexpr int kHarbourMaxDistance = 30;
+constexpr int kHarbourEndMin = 25, kHarbourEndMax = 45;
 constexpr U kCoastOffsets = 61;  // ring offsets up to distance 4
 constexpr U kLogDelay = 10;      // ticks after the route commands: the trade record
 
@@ -138,8 +138,7 @@ void PushTradeRoute(game::CLogicThread* self, U player, U kind, U building, U a,
 // The next tile from the trader's search position where its building may go
 // now; pushes PlaceBuilding for it. False when there is none.
 bool PlaceSite(game::CLogicThread* self, U player, Trader& trader) {
-    const std::int32_t maxDistance =
-        trader.type == game::BuildingType::Harbour ? kHarbourMaxDistance : kSiteMaxDistance;
+    const int maxDistance = trader.type == game::BuildingType::Harbour ? kHarbourMaxDistance : kSiteMaxDistance;
     if (!FindSite(self->world.get(), player, trader.type, trader.homeX, trader.homeY, kSiteMinDistance, maxDistance,
                   trader.nextOffset, trader.siteX, trader.siteY)) {
         return false;
@@ -155,15 +154,15 @@ bool PlaceSite(game::CLogicThread* self, U player, Trader& trader) {
 
 // The first land tile minDistance..maxDistance from the home in walk region
 // `region`; false if none.
-bool FindRouteTile(const game::CGameData* world, const Trader& trader, std::uint8_t region, std::int32_t minDistance,
-                   std::int32_t maxDistance, U& foundX, U& foundY) {
+bool FindRouteTile(const game::CGameData* world, const Trader& trader, std::uint8_t region, int minDistance,
+                   int maxDistance, U& foundX, U& foundY) {
     for (U i = 0; i < kSearchOffsets; ++i) {
         const game::layout::MapOffset& offset = world->offsets[i];
         if (offset.distance < minDistance || offset.distance > maxDistance) {
             continue;
         }
-        const std::int32_t x = static_cast<std::int32_t>(trader.homeX) + offset.dx;
-        const std::int32_t y = static_cast<std::int32_t>(trader.homeY) + offset.dy;
+        const int x = static_cast<int>(trader.homeX) + offset.dx;
+        const int y = static_cast<int>(trader.homeY) + offset.dy;
         if (!OnMap(world, x, y)) {
             continue;
         }
@@ -190,14 +189,14 @@ bool FindCoastTile(const game::CGameData* world, U x0, U y0, U& foundX, U& found
         if (offset.distance < kHarbourEndMin || offset.distance > kHarbourEndMax) {
             continue;
         }
-        const std::int32_t x = static_cast<std::int32_t>(x0) + offset.dx;
-        const std::int32_t y = static_cast<std::int32_t>(y0) + offset.dy;
+        const int x = static_cast<int>(x0) + offset.dx;
+        const int y = static_cast<int>(y0) + offset.dy;
         if (!OnMap(world, x, y) || world->tiles[x][y].walk_region == 0 || IsWater(world->tiles[x][y])) {
             continue;
         }
         for (U k = 0; k < kCoastOffsets; ++k) {
-            const std::int32_t cx = x + world->offsets[k].dx;
-            const std::int32_t cy = y + world->offsets[k].dy;
+            const int cx = x + world->offsets[k].dx;
+            const int cy = y + world->offsets[k].dy;
             if (OnMap(world, cx, cy) && IsWater(world->tiles[cx][cy])) {
                 foundX = static_cast<U>(x);
                 foundY = static_cast<U>(y);

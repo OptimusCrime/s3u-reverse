@@ -31,11 +31,11 @@ constexpr std::uint8_t kGongOrdered = kOrderWarMachine + Value(Race::Amazon);
 
 Trade& TradeAt(CGameData* world, std::uint32_t n) { return *(world->trades + n); }
 // The tile `rows` x-steps from (x, y) (one row = 0x300 tiles).
-Tile& TileRows(CGameData* world, std::uint32_t x, std::uint32_t y, std::int32_t rows) {
+Tile& TileRows(CGameData* world, std::uint32_t x, std::uint32_t y, int rows) {
     return TileAtOffset(world, TileOffset(x, y) + static_cast<std::uint32_t>(rows) * kTileRowBytes);
 }
 // The tile `steps` y-steps from (x, y).
-Tile& TileSteps(CGameData* world, std::uint32_t x, std::uint32_t y, std::int32_t steps) {
+Tile& TileSteps(CGameData* world, std::uint32_t x, std::uint32_t y, int steps) {
     return TileAtOffset(world, TileOffset(x, y) + static_cast<std::uint32_t>(steps) * kTileBytes);
 }
 // ---------------------------------------------------------------- trade routes
@@ -218,7 +218,7 @@ JobResult ShipLoadAtHarbour(SettlerContext& ctx) {
     std::uint32_t lastPile = ctx.lastPile;
     std::uint32_t loads = 0;
     for (;; ++loads) {
-        const std::int32_t race = Value(PlayerAt(world, s.owner).race);
+        const int race = Value(PlayerAt(world, s.owner).race);
         if (loads == static_cast<std::uint32_t>(g_tradeShipPlaces[race])) {
             break;
         }
@@ -385,7 +385,7 @@ JobResult ShipyardBuild(SettlerContext& ctx) {
 // Whether the settler is a wounded fighter (classes 1..39) of the player's team.
 bool CanBeHealed(CGameData* world, std::uint32_t number, std::uint32_t player) {
     const Settler& s = SettlerAt(world, number);
-    const std::int32_t typeClass = Value(ClassOf(s));
+    const int typeClass = Value(ClassOf(s));
     return OnSameTeam(world, s.owner, player) && typeClass >= 1 && typeClass <= 39 &&
            world->SettlerStartHealth(number) != s.health;
 }
@@ -476,7 +476,7 @@ JobResult ShootReload(SettlerContext& ctx) {
     Settler& s = ctx.settler;
     if (PlayerAt(world, s.owner).race == Race::Amazon && s.ammunition >= 4) {
         --s.ammunition;
-        const std::int32_t race = Value(PlayerAt(world, s.owner).race);
+        const int race = Value(PlayerAt(world, s.owner).race);
         s.counter = static_cast<std::uint16_t>((&g_raceShotTime[0])[race] - 1);
         return JobResult::Next;
     }
@@ -735,11 +735,11 @@ JobResult BeekeeperStore(SettlerContext& ctx) {
 // ---------------------------------------------------------------- alchemist (type 47, laboratory)
 
 // The piles beside the door: one row before (iron) and after (gold).
-Pile& DoorPile(SettlerContext& ctx, std::int32_t side) {
+Pile& DoorPile(SettlerContext& ctx, int side) {
     const Building& b = ctx.Workplace();
     return PileAt(ctx.world, TileRows(ctx.world, b.door_x, b.door_y, side).object_number);
 }
-std::uint32_t DoorPileNumber(SettlerContext& ctx, std::int32_t side) {
+std::uint32_t DoorPileNumber(SettlerContext& ctx, int side) {
     const Building& b = ctx.Workplace();
     return TileRows(ctx.world, b.door_x, b.door_y, side).object_number;
 }
@@ -789,12 +789,12 @@ JobResult AlchemistRoll(SettlerContext& ctx) {
     const std::uint32_t roll2 = world->Random() & 0xffff;
     std::uint32_t iron = RollYield(roll1);
     const std::uint8_t ironRoom = DoorPile(ctx, -1).amount;
-    if (static_cast<std::int32_t>(ironRoom + (iron & 0xffff)) > 8) {
+    if (static_cast<int>(ironRoom + (iron & 0xffff)) > 8) {
         iron = 8u - ironRoom;
     }
     std::uint32_t gold = RollYield(roll2);
     const std::uint8_t goldRoom = DoorPile(ctx, 1).amount;
-    if (static_cast<std::int32_t>(goldRoom + (gold & 0xffff)) > 8) {
+    if (static_cast<int>(goldRoom + (gold & 0xffff)) > 8) {
         gold = 8u - goldRoom;
     }
     s.iron_yield = static_cast<std::uint8_t>(iron);
@@ -830,7 +830,7 @@ JobResult AlchemistStore(SettlerContext& ctx) {
     }
     world->AddPlayerCounter(s.owner, Value(G::Gold), s.gold_yield);
     world->AddStatistic(s.owner, Value(G::Gold), s.gold_yield);
-    g_playerInfo[s.owner].stats.points += 2 * static_cast<std::int32_t>(s.gold_yield);
+    g_playerInfo[s.owner].stats.points += 2 * static_cast<int>(s.gold_yield);
     for (std::uint32_t unit = 0; unit < s.iron_yield; ++unit) {
         world->PileIncAmountComing(DoorPileNumber(ctx, -1));
         world->AddGoodsToPile(DoorPileNumber(ctx, -1));

@@ -26,16 +26,16 @@ enum class GridDirection : std::uint16_t {
 
 // One coordinate of WrapCoords.
 std::uint32_t WrapCoordinate(std::int16_t& value, std::uint16_t size) {
-    const std::int32_t v = value;
-    const std::int32_t limit = size;
+    const int v = value;
+    const int limit = size;
     if (v >= limit) {
         value = static_cast<std::int16_t>(v % limit);
         return static_cast<std::uint32_t>(v / limit);
     }
     if (value < 0) {
         value = static_cast<std::int16_t>(size - (-v) % limit);
-        const auto wrapped = static_cast<std::uint32_t>(static_cast<std::int32_t>(value));
-        if (static_cast<std::int32_t>(value) == limit) {
+        const auto wrapped = static_cast<std::uint32_t>(static_cast<int>(value));
+        if (static_cast<int>(value) == limit) {
             value = 0;
         }
         return wrapped;
@@ -46,7 +46,7 @@ std::uint32_t WrapCoordinate(std::int16_t& value, std::uint16_t size) {
 // Advances a coordinate by one and wraps it to 0 at the size (equality only).
 void StepUp(std::int16_t& value, std::uint16_t size) {
     ++value;
-    if (static_cast<std::int32_t>(value) == static_cast<std::int32_t>(size)) {
+    if (static_cast<int>(value) == static_cast<int>(size)) {
         value = 0;
     }
 }
@@ -60,7 +60,7 @@ void StepDown(std::int16_t& value, std::uint16_t size) {
 
 // |delta| of one axis, folded at half the size.
 std::uint32_t FoldedDelta(std::int16_t delta, std::uint16_t size) {
-    const auto magnitude = static_cast<std::uint32_t>(delta < 0 ? -static_cast<std::int32_t>(delta) : delta);
+    const auto magnitude = static_cast<std::uint32_t>(delta < 0 ? -static_cast<int>(delta) : delta);
     const auto half = static_cast<std::uint16_t>(size >> 1);
     if (static_cast<std::int16_t>(magnitude) > static_cast<std::int16_t>(half)) {
         return size - magnitude;
@@ -142,7 +142,7 @@ std::uint32_t ai::WrappedPos::Advance(std::uint32_t direction, std::uint32_t cou
     const auto add = [count](std::int16_t& value) { value = static_cast<std::int16_t>(value + count); };
     const auto subtract = [count](std::int16_t& value) { value = static_cast<std::int16_t>(value - count); };
     const auto below = [](std::int16_t value, std::uint16_t size) {
-        return static_cast<std::int32_t>(value) < static_cast<std::int32_t>(size);
+        return static_cast<int>(value) < static_cast<int>(size);
     };
     switch (static_cast<GridDirection>(static_cast<std::uint16_t>(direction))) {
     case GridDirection::Right: add(x); return below(x, width) ? 1 : 0;

@@ -26,12 +26,12 @@ constexpr std::uint32_t kSocketAddressBytes = 16;
 constexpr std::uint32_t kPlayerFields = kTwoFields + kSocketAddressBytes;
 
 // The ASSERTs about a message's size: it is exactly this long, or longer.
-void AssertSizeIs(CLMGeneric* message, std::uint32_t size, const GameText& condition, std::int32_t line) {
+void AssertSizeIs(CLMGeneric* message, std::uint32_t size, const GameText& condition, int line) {
     if (message->GetSize() != size) {
         LobbyAssertFailed(condition, line);
     }
 }
-void AssertLongerThan(CLMGeneric* message, std::uint32_t size, const GameText& condition, std::int32_t line) {
+void AssertLongerThan(CLMGeneric* message, std::uint32_t size, const GameText& condition, int line) {
     if (message->GetSize() <= size) {
         LobbyAssertFailed(condition, line);
     }
@@ -46,10 +46,10 @@ std::string TextAt(CLMGeneric* message, std::uint32_t offset) {
     return MessageAs<char>(message->GetData()->CheckedAt(offset));
 }
 
-std::string ReadText(CLMGeneric* message, std::int32_t cursor) { return message->ReadString(&cursor); }
-std::uint32_t ReadDword(CLMGeneric* message, std::int32_t cursor) { return message->ReadDword(&cursor); }
+std::string ReadText(CLMGeneric* message, int cursor) { return message->ReadString(&cursor); }
+std::uint32_t ReadDword(CLMGeneric* message, int cursor) { return message->ReadDword(&cursor); }
 
-SocketAddress ReadAddress(CLMGeneric* message, std::int32_t* cursor) {
+SocketAddress ReadAddress(CLMGeneric* message, int* cursor) {
     std::uint8_t sockaddr[kSocketAddressBytes];
     message->Read(sockaddr, sizeof(sockaddr), cursor);
     return SocketAddress(sockaddr);
@@ -61,7 +61,7 @@ public:
     Reader(CLMGeneric* message, std::uint32_t offset) : message_(message), offset_(offset) {}
 
     // (signed: the offset may pass the end)
-    bool AtEnd() const { return static_cast<std::int32_t>(offset_) >= static_cast<std::int32_t>(message_->GetSize()); }
+    bool AtEnd() const { return static_cast<int>(offset_) >= static_cast<int>(message_->GetSize()); }
     std::string Text() {
         std::string text = TextAt(message_, offset_);
         offset_ += static_cast<std::uint32_t>(text.size()) + 1;
@@ -73,7 +73,7 @@ public:
         return value;
     }
     void Skip(std::uint32_t bytes) { offset_ += bytes; }
-    void AssertInside(const GameText& condition, std::int32_t line) const {
+    void AssertInside(const GameText& condition, int line) const {
         if (AtEnd()) {
             LobbyAssertFailed(condition, line);
         }
@@ -131,13 +131,13 @@ std::string ChatLine2::Text() const { return ReadText(message_, 12); }
 
 std::uint32_t ChatResponse::GroupId() const { return message_->FirstDword(); }
 TextVector ChatResponse::Texts() const {
-    std::int32_t cursor = 8;
+    int cursor = 8;
     return message_->ReadTextList(&cursor);
 }
 
 // --- Players in groups
 
-void AddedPlayer::AssertSize(std::int32_t line) const {
+void AddedPlayer::AssertSize(int line) const {
     AssertLongerThan(message_, kPlayerFields, texts::kSizeAboveHeaderTwoUintsSpace, line);
 }
 std::uint32_t AddedPlayer::GroupId() const {
@@ -150,31 +150,29 @@ std::uint32_t AddedPlayer::PlayerId() const {
 }
 SocketAddress AddedPlayer::Address() const {
     AssertSize(line_ + 16);
-    std::int32_t cursor = 8;
+    int cursor = 8;
     return ReadAddress(message_, &cursor);
 }
 std::string AddedPlayer::Name() const {
     AssertSize(line_ + 23);
     return TextAt(message_, kPlayerFields);
 }
-std::int32_t AddedPlayer::BehindName() const {
-    return static_cast<std::int32_t>(kPlayerFields - kHeader + Name().size() + 1);
-}
+int AddedPlayer::BehindName() const { return static_cast<int>(kPlayerFields - kHeader + Name().size() + 1); }
 
 // Behind the name: a text nobody reads, the clan, the clan's text, flags.
 std::uint32_t AddedPlayer2::Clan() const {
-    std::int32_t cursor = BehindName();
+    int cursor = BehindName();
     message_->ReadString(&cursor);
     return message_->ReadDword(&cursor);
 }
 std::string AddedPlayer2::ClanText() const {
-    std::int32_t cursor = BehindName();
+    int cursor = BehindName();
     message_->ReadString(&cursor);
     message_->ReadDword(&cursor);
     return message_->ReadString(&cursor);
 }
 std::uint32_t AddedPlayer3::Flags() const {
-    std::int32_t cursor = BehindName();
+    int cursor = BehindName();
     message_->ReadString(&cursor);
     message_->ReadDword(&cursor);
     message_->ReadString(&cursor);
@@ -198,22 +196,22 @@ namespace {
 constexpr std::uint32_t kHasRecord = 0x400;
 constexpr std::uint32_t kHasData = 0x40000;  // raw-ok: a flag
 
-constexpr std::int32_t kGroupTexts = 16;        // behind four numbers
-constexpr std::int32_t kShortRecordBytes = 44;  // address, GUID, three numbers
-constexpr std::int32_t kLongRecordBytes = 52;   // and two more
-constexpr std::uint32_t kBehindDataSize = 8;    // the size's four bytes, and the header a cursor doesn't count
+constexpr int kGroupTexts = 16;               // behind four numbers
+constexpr int kShortRecordBytes = 44;         // address, GUID, three numbers
+constexpr int kLongRecordBytes = 52;          // and two more
+constexpr std::uint32_t kBehindDataSize = 8;  // the size's four bytes, and the header a cursor doesn't count
 
 }  // namespace
 
 std::string GroupMessage::TextNumber(int index) const {
-    std::int32_t cursor = kGroupTexts;
+    int cursor = kGroupTexts;
     for (int k = 0; k < index; ++k) {
         message_->ReadString(&cursor);
     }
     return message_->ReadString(&cursor);
 }
-std::int32_t GroupMessage::BehindTexts() const {
-    std::int32_t cursor = kGroupTexts;
+int GroupMessage::BehindTexts() const {
+    int cursor = kGroupTexts;
     for (int k = 0; k < 3; ++k) {
         message_->ReadString(&cursor);
     }
@@ -222,8 +220,8 @@ std::int32_t GroupMessage::BehindTexts() const {
 bool GroupMessage::Has(std::uint32_t flag) const {
     return parts_ == Parts::kAlways || (message_->DwordAt8() & flag) != 0;
 }
-std::int32_t GroupMessage::BehindRecord() const {
-    const std::int32_t cursor = BehindTexts();
+int GroupMessage::BehindRecord() const {
+    const int cursor = BehindTexts();
     if (!Has(kHasRecord)) {
         return cursor;
     }
@@ -232,7 +230,7 @@ std::int32_t GroupMessage::BehindRecord() const {
 
 GroupRecord GroupMessage::Record() const {
     GroupRecord record;
-    std::int32_t cursor = BehindTexts();
+    int cursor = BehindTexts();
     if (Has(kHasRecord)) {
         record.address = ReadAddress(message_, &cursor);
         message_->Read(record.guid, sizeof(record.guid), &cursor);
@@ -247,7 +245,7 @@ GroupRecord GroupMessage::Record() const {
     return record;
 }
 std::uint32_t GroupMessage::DataSize() const {
-    const std::int32_t cursor = BehindRecord();
+    const int cursor = BehindRecord();
     return Has(kHasData) ? ReadDword(message_, cursor) : 0;
 }
 
@@ -266,7 +264,7 @@ std::uint32_t UpdatedGroup::MaxPlayers() const { return message_->DwordAt12(); }
 const std::uint8_t* UpdatedGroup::Data() const {
     const auto offset = static_cast<std::uint32_t>(BehindRecord()) + kBehindDataSize;
     const std::uint32_t size = DataSize();
-    if (static_cast<std::int32_t>(message_->GetSize()) < static_cast<std::int32_t>(offset + size)) {
+    if (static_cast<int>(message_->GetSize()) < static_cast<int>(offset + size)) {
         LobbyAssertFailed(texts::kUserDescriptionFits, line_);
     }
     return size != 0 ? message_->GetData()->CheckedAt(offset) : nullptr;
@@ -299,7 +297,7 @@ namespace {
 constexpr std::uint32_t kPatchServers = 8;
 
 // The number of files, with the reader at the first one. The ASSERTs' lines: of a server, of the count.
-std::uint32_t SkipToFiles(Reader& reader, std::int32_t serverLine, std::int32_t countLine) {
+std::uint32_t SkipToFiles(Reader& reader, int serverLine, int countLine) {
     for (std::uint32_t count = reader.Dword(); count != 0; --count) {
         reader.AssertInside(texts::kPosBelowSize, serverLine);
         reader.Text();
@@ -361,7 +359,7 @@ containers::SortedVector<std::uint32_t> GroupTextIds::Ids() const {
         LobbyAssertFailed(texts::kIdListSizeMatches, 1340);
     }
     containers::SortedVector<std::uint32_t> ids;
-    for (auto left = static_cast<std::int32_t>(count); left > 0; --left) {
+    for (auto left = static_cast<int>(count); left > 0; --left) {
         ids.Insert(reader.Dword());
     }
     return ids;
@@ -370,7 +368,7 @@ containers::SortedVector<std::uint32_t> GroupTextIds::Ids() const {
 std::uint32_t TextMessage::Id() const { return message_->FirstDword(); }
 std::string TextMessage::Text() const { return ReadText(message_, 4); }
 TextVector TextMessage::Arguments() const {
-    std::int32_t cursor = 4;
+    int cursor = 4;
     message_->ReadString(&cursor);
     return message_->ReadTextList(&cursor);
 }
@@ -384,8 +382,8 @@ std::array<std::uint32_t, 6> ServerNumbers::Numbers() const {
 std::uint32_t GroupImages::GroupId() const { return message_->FirstDword(); }
 ImageVector GroupImages::Images() const {
     ImageVector images;
-    std::int32_t cursor = 4;
-    for (auto left = static_cast<std::int32_t>(message_->ReadDword(&cursor)); left > 0; --left) {
+    int cursor = 4;
+    for (auto left = static_cast<int>(message_->ReadDword(&cursor)); left > 0; --left) {
         ImageDescription image;
         image.id = message_->ReadDword(&cursor);
         image.second = message_->ReadDword(&cursor);

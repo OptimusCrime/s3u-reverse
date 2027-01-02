@@ -19,8 +19,8 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kSurfaceLost = static_cast<std::int32_t>(0x887601c2);
-constexpr std::int32_t kWasStillDrawing = static_cast<std::int32_t>(0x8876021c);
+constexpr int kSurfaceLost = static_cast<int>(0x887601c2);
+constexpr int kWasStillDrawing = static_cast<int>(0x8876021c);
 constexpr std::uint32_t kDDBltWaitAsync = 0x01000200;  // raw-ok: DDBLT flag bits, not an offset
 constexpr std::uint32_t kDDBltFastWait = 0x10;
 
@@ -28,7 +28,7 @@ constexpr std::uint32_t kDDBltFastWait = 0x10;
 
 // Turns a failed DirectDraw call into the game's C++ exception (CDirectDrawException with the error code and the name
 // of the call); the framework catches it and reports the error.
-std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where) {
+std::uint32_t DirectX_ThrowIfDDFailed(int hr, const char* where) {
     if (hr < 0) {
         throw framework::CDirectDrawException(hr, where);
     }
@@ -41,7 +41,7 @@ S3RE_METHOD(0x005bf2e0, framework::CSimpleSurface::CheckResult);
 
 // Checks the result of a DirectDraw call on a surface: a lost surface is restored through its owner, other failures
 // become the game's DirectDraw exception.
-std::int32_t framework::CSimpleSurface::CheckResult(std::int32_t hr, const char* where) {
+int framework::CSimpleSurface::CheckResult(int hr, const char* where) {
     if (hr == kSurfaceLost) {
         owner->RestoreLostSurfaces();
         return hr;
@@ -56,7 +56,7 @@ S3RE_METHOD(0x005bf0c0, framework::CSimpleSurface::DDBlt);
 // waiting while the card is busy and restoring lost surfaces.
 std::uint32_t framework::CSimpleSurface::DDBlt(const PixelRect* dst, s3re::game::framework::CSimpleSurface* src,
                                                const PixelRect* srcRect, std::uint32_t flags, void* fx) {
-    std::int32_t hr;
+    int hr;
     do {
         ddraw::Surface* source = src != nullptr ? src->surface : nullptr;
         hr = surface->Blt(dst, source, srcRect, flags | kDDBltWaitAsync, fx);
@@ -84,7 +84,7 @@ S3RE_METHOD(0x005bf130, framework::CSimpleSurface::DDBltFast);
 std::uint32_t framework::CSimpleSurface::DDBltFast(std::uint32_t x, std::uint32_t y,
                                                    s3re::game::framework::CSimpleSurface* src, const PixelRect* srcRect,
                                                    std::uint32_t flags) {
-    std::int32_t hr;
+    int hr;
     do {
         hr = surface->BltFast(x, y, src->surface, srcRect, flags | kDDBltFastWait);
         if (hr != 0 && hr != kWasStillDrawing) {

@@ -22,8 +22,8 @@ using framework::CLMGeneric;
 
 constexpr std::uint32_t kHeaderBytes = 4;      // sizeof (MsgHeader)
 constexpr std::uint8_t kMessageIdMessage = 2;  // CLMMessageId (not collected)
-constexpr std::int32_t kLineRoomForHeader = 311;
-constexpr std::int32_t kLineWithinBlock = 323;
+constexpr int kLineRoomForHeader = 311;
+constexpr int kLineWithinBlock = 323;
 
 using lobby_protocol::MessageVector;
 

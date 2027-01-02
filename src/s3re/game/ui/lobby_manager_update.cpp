@@ -15,7 +15,7 @@ using ui::LobbyState;
 namespace {
 
 constexpr std::uint32_t kWelcomeTextId = 0x91;  // the next one for all languages but German
-constexpr std::int32_t kLanguages = 7;
+constexpr int kLanguages = 7;
 
 // What a status message is about.
 constexpr std::uint32_t kGroupAnswered = 1;  // (value 0: refused)
@@ -38,7 +38,7 @@ S3RE_METHOD(0x004532f0, CLobbyManager::Update);
 
 // Brings one of the manager's groups up to date from the lobby client's list.
 void CLobbyManager::RefreshGroupFromVector(lobby::Groups& groups, lobby::Group& group) {
-    if (const std::int32_t index = group.IsValid() ? groups.IndexOf(group) : -1; index >= 0) {
+    if (const int index = group.IsValid() ? groups.IndexOf(group) : -1; index >= 0) {
         group = groups[static_cast<std::uint32_t>(index)];
     }
 }
@@ -66,7 +66,7 @@ void CLobbyManager::UpdateLobbyTexts() {
         if (entries.empty()) {
             return;
         }
-        const std::int32_t wanted = FindEntry(kWelcomeTextId + (language != 0 ? 1 : 0));
+        const int wanted = FindEntry(kWelcomeTextId + (language != 0 ? 1 : 0));
         selected_index = wanted == -1 ? 0 : wanted;
         selection_changed = 1;
     }
@@ -86,7 +86,7 @@ void CLobbyManager::UpdateMessageThemes(lobby::Groups& groups) {
     RefreshGroupFromVector(groups, group824);
     RefreshGroupFromVector(groups, group940);
     if (group824.IsValid() && !group940.IsValid() && !group824.groups.empty()) {
-        const auto wanted = static_cast<std::int32_t>(language);
+        const auto wanted = static_cast<int>(language);
         lobby::Group english;
         for (const lobby::Group& theme : group824.groups) {
             if (wanted >= 0 && wanted < kLanguages && theme.name == themes[wanted]) {
@@ -106,7 +106,7 @@ void CLobbyManager::UpdateMessageThemes(lobby::Groups& groups) {
     if (selected_index != -1) {
         selected_index = FindEntry(key);
     } else if (!entries.empty()) {
-        selected_index = static_cast<std::int32_t>(entries.size() - 1);
+        selected_index = static_cast<int>(entries.size() - 1);
         key = entries[selected_index];
         selection_changed = 1;
     }

@@ -36,7 +36,7 @@ std::uint8_t* History(CGameData* world, std::uint32_t player, std::uint32_t cate
 // 0x4ff4c0: Fills in the small table of weights used to smooth the curves in the statistics screen. Done once when the
 // world is set up.
 void CGameData::InitStatisticsKernel() {
-    static constexpr std::int32_t kKernel[13] = {3, 6, 8, 9, 9, 10, 10, 10, 9, 9, 8, 6, 3};
+    static constexpr int kKernel[13] = {3, 6, 8, 9, 9, 10, 10, 10, 9, 9, 8, 6, 3};
     static_assert(sizeof(kKernel) == sizeof(statistics_kernel));
     std::memcpy(statistics_kernel, kKernel, sizeof(kKernel));
 }
@@ -75,21 +75,19 @@ S3RE_METHOD(0x004ff510, CGameData::AddStatistic);
 
 namespace {
 
-constexpr std::int32_t kKernelTaps = 13;
-constexpr std::int32_t kKernelCentre = 6;    // the kernel covers samples i - 6 .. i + 6
+constexpr int kKernelTaps = 13;
+constexpr int kKernelCentre = 6;             // the kernel covers samples i - 6 .. i + 6
 constexpr std::uint32_t kKernelTotal = 100;  // the weights sum to 100
 constexpr std::size_t kAxisScales = 14;
 constexpr std::size_t kAxisValues = 5;
 
 // A 16.16 axis value times 100, in whole units (signed shift).
-std::int16_t AxisUnits(std::int32_t value) {
-    return static_cast<std::int16_t>(static_cast<std::int32_t>(static_cast<std::uint32_t>(value) * 100u) >> 16);
+std::int16_t AxisUnits(int value) {
+    return static_cast<std::int16_t>(static_cast<int>(static_cast<std::uint32_t>(value) * 100u) >> 16);
 }
 
 // The largest maximum a scale's top fits: (value * 100 - 100) >> 16, + 1.
-std::int32_t AxisLimit(std::int32_t top) {
-    return (static_cast<std::int32_t>(static_cast<std::uint32_t>(top) * 100u - 100u) >> 16) + 1;
-}
+int AxisLimit(int top) { return (static_cast<int>(static_cast<std::uint32_t>(top) * 100u - 100u) >> 16) + 1; }
 
 }  // namespace
 
@@ -102,7 +100,7 @@ void CGameData::BuildStatisticsChart(std::uint32_t player, std::uint32_t categor
         if (samples[i] == 0) {
             continue;
         }
-        for (std::int32_t k = 0; k < kKernelTaps; ++k) {
+        for (int k = 0; k < kKernelTaps; ++k) {
             const std::uint32_t target = i + static_cast<std::uint32_t>(k - kKernelCentre);
             if (target < kStatisticsSamples) {
                 // 16-bit multiply of the sample by the weight's low word.
@@ -112,9 +110,9 @@ void CGameData::BuildStatisticsChart(std::uint32_t player, std::uint32_t categor
         }
     }
     // 0x4ff5ce: the newest entries lost the weights of samples before 0.
-    for (std::int32_t j = 0; j < kKernelCentre; ++j) {
+    for (int j = 0; j < kKernelCentre; ++j) {
         std::uint32_t weights = kKernelTotal;
-        for (std::int32_t k = 0; k < kKernelCentre - j; ++k) {
+        for (int k = 0; k < kKernelCentre - j; ++k) {
             weights -= static_cast<std::uint32_t>(statistics_kernel[k]);
         }
         chart[j] = static_cast<std::uint16_t>(chart[j] * 100u / weights);

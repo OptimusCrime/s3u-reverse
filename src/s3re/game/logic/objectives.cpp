@@ -78,12 +78,12 @@ std::uint32_t CGameData::DecideNgoOutcome() {
 
 // Finds the player who plays a given colour (maps use colours to name players in their victory conditions); 0 if no
 // active player has it. Quirk kept: a match at the last player gives 0 too.
-std::int32_t CGameData::PlayerOfColour(std::uint32_t colour) {
-    std::int32_t found = -1;
+int CGameData::PlayerOfColour(std::uint32_t colour) {
+    int found = -1;
     std::uint32_t player = 0;
     while (player != layout::kPlayers) {
         if (players[player].active != 0 && g_playerColourIndex[player] == colour) {
-            found = static_cast<std::int32_t>(player);
+            found = static_cast<int>(player);
         }
         ++player;
         if (found != -1) {
@@ -96,7 +96,7 @@ std::int32_t CGameData::PlayerOfColour(std::uint32_t colour) {
 namespace {
 
 constexpr std::uint32_t kNgoObjectiveIds = 34;  // ids 1..34 are drawn
-constexpr std::int32_t kEndWarningMinutes = 10;
+constexpr int kEndWarningMinutes = 10;
 // Drawn ids that are never used as objectives (drawn are 1..34).
 constexpr std::uint8_t kExcludedObjectives[] = {21, 25, 27, 28, 29, 30, 31, 33, 34, 35};
 
@@ -118,7 +118,7 @@ void CGameData::ChooseNewGameObjectives() {
         return;
     }
     const std::uint32_t timeout = g_gameSettings.NgoTimeout();
-    objective_timeout = static_cast<std::int32_t>(timeout);
+    objective_timeout = static_cast<int>(timeout);
     DebugLog(texts::kNgoTimeoutNew, timeout);
     end_warning_minutes = kEndWarningMinutes;
     for (std::uint32_t k = 0; k < kNgoObjectiveCount;) {

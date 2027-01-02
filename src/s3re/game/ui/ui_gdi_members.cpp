@@ -29,8 +29,8 @@ namespace {
 constexpr std::uint32_t kTooltipFont = 12;        // Dialog::Font index for measuring
 constexpr std::uint32_t kTooltipTextFont = 0x20;  // the CStaticText's font argument
 constexpr std::uint32_t kTooltipStyle = 0xc;
-constexpr std::int32_t kTooltipPadding = 5;      // added to the text width
-constexpr std::int32_t kTooltipBelowMouse = 30;  // the box starts this far below the mouse
+constexpr int kTooltipPadding = 5;      // added to the text width
+constexpr int kTooltipBelowMouse = 30;  // the box starts this far below the mouse
 
 // RGB565 (the masks of a 16-bit 5-6-5 screen); anything else is packed
 // as RGB555.
@@ -100,10 +100,10 @@ void ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRect& clip,
     box.top += 1;
     box.right -= 1;
     box.bottom -= 1;
-    const std::int32_t maximum = static_cast<std::int32_t>(this->maximum);
+    const int maximum = static_cast<int>(this->maximum);
     if (maximum != 0) {
         // (the product wraps around at 32 bits)
-        const auto scaled = static_cast<std::int32_t>(static_cast<std::uint32_t>(box.right - box.left) * value);
+        const auto scaled = static_cast<int>(static_cast<std::uint32_t>(box.right - box.left) * value);
         box.right = box.left + scaled / maximum;
     }
     Intersect(&box, box, clip);
@@ -132,21 +132,21 @@ void ui::CControl::ShowTooltip() {
     UseForDrawing(dc, Dialog_Font(kTooltipFont));
     const char* text = tooltip_text.c_str();
     PixelSize size;
-    MeasureText(dc, text, static_cast<std::int32_t>(tooltip_text.size()), &size);
+    MeasureText(dc, text, static_cast<int>(tooltip_text.size()), &size);
     ddraw::ReleaseDCChecked(Dialog_Surface(), dc);
 
     // The box below the mouse, kept inside the screen.
-    const auto mouseX = static_cast<std::int32_t>(mouse_x);
-    const auto mouseY = static_cast<std::int32_t>(mouse_y);
+    const auto mouseX = static_cast<int>(mouse_x);
+    const auto mouseY = static_cast<int>(mouse_y);
     tooltip_x = mouse_x;
     tooltip_y = mouse_y;
-    const std::int32_t width = size.width + kTooltipPadding;
-    std::int32_t x = screenRect.right - width < mouseX ? screenRect.right - width : mouseX;
+    const int width = size.width + kTooltipPadding;
+    int x = screenRect.right - width < mouseX ? screenRect.right - width : mouseX;
     if (x <= 0) {
         x = 0;
     }
-    std::int32_t y = screenRect.bottom - size.height < mouseY + kTooltipBelowMouse ? screenRect.bottom - size.height
-                                                                                   : mouseY + kTooltipBelowMouse;
+    int y = screenRect.bottom - size.height < mouseY + kTooltipBelowMouse ? screenRect.bottom - size.height
+                                                                          : mouseY + kTooltipBelowMouse;
     if (y <= 0) {
         y = 0;
     }

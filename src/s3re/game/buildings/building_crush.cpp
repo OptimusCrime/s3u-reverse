@@ -268,7 +268,7 @@ constexpr std::uint32_t kInputPiles = 3;   // Building::piles
 constexpr std::uint32_t kStorePiles = 6;   // around a harbour or marketplace
 
 // The pile number on the tile `dx`/`dy` from (x, y) (32-bit tile arithmetic).
-std::uint32_t PileOn(CGameData* world, std::uint32_t x, std::uint32_t y, std::int32_t dx, std::int32_t dy) {
+std::uint32_t PileOn(CGameData* world, std::uint32_t x, std::uint32_t y, int dx, int dy) {
     return TileAt(world, x + static_cast<std::uint32_t>(dx), y + static_cast<std::uint32_t>(dy)).object_number;
 }
 
@@ -317,13 +317,13 @@ void DropFinishedBuildingPiles(CGameData* world, const Building& b) {
     }
     // The smiths' and the laboratory's piles around the door (BuildingDone).
     if (type == B::Toolsmith) {
-        static constexpr std::int32_t kTools[7][2] = {{0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, 1}};
+        static constexpr int kTools[7][2] = {{0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, 1}};
         for (const auto& d : kTools) {
             world->DropOutputPile(PileOn(world, b.door_x, b.door_y, d[0], d[1]));
         }
     }
     if (type == B::Weaponsmith) {
-        static constexpr std::int32_t kWeapons[3][2] = {{0, 0}, {-1, 0}, {1, 0}};
+        static constexpr int kWeapons[3][2] = {{0, 0}, {-1, 0}, {1, 0}};
         for (const auto& d : kWeapons) {
             world->DropOutputPile(PileOn(world, b.door_x, b.door_y, d[0], d[1]));
         }
@@ -333,7 +333,7 @@ void DropFinishedBuildingPiles(CGameData* world, const Building& b) {
         world->DropOutputPile(PileOn(world, b.door_x, b.door_y, -1, 0));
     }
     if (type == B::Storehouse) {
-        static constexpr std::int32_t kStores[kStorePiles][2] = {{2, 0}, {-2, 0}, {0, 2}, {0, -2}, {2, 2}, {-2, -2}};
+        static constexpr int kStores[kStorePiles][2] = {{2, 0}, {-2, 0}, {0, 2}, {0, -2}, {2, 2}, {-2, -2}};
         for (const auto& d : kStores) {
             world->DropStoragePile(PileOn(world, b.x, b.y, d[0], d[1]));
         }
@@ -421,9 +421,9 @@ constexpr std::uint32_t kPendingEventCrushedType = 6;  // QueuePendingEvent(6, t
 constexpr std::uint32_t kEventBuildingCrushed = 2;     // QueueEvent(2, building, type, owner)
 
 // A garrisoned military building can't be crushed with an enemy soldier this close (offset table distance).
-constexpr std::int32_t kEnemyProtectionDistance = 15;
+constexpr int kEnemyProtectionDistance = 15;
 
-constexpr std::int32_t kProtectedMission = 70;  // g_campaignMission
+constexpr int kProtectedMission = 70;           // g_campaignMission
 constexpr std::uint32_t kSearchWarning = 9900;  // DestroyBuildingAt logs past this many offsets (0x26ac)
 
 // Positions of mission 70 whose buildings must not be crushed.

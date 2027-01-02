@@ -19,9 +19,9 @@ namespace {
 constexpr int kPoints = 5000;
 constexpr int kTakenPoints = 3333;
 constexpr int kRotations = 6;
-constexpr std::int32_t kTaken = 0x7FFFFFFF;      // a taken point's distance (and the search's start)
-constexpr std::int32_t kXSpacingSquared = 2500;  // 50^2
-constexpr std::int32_t kYSpacingSquared = 7569;  // 87^2
+constexpr int kTaken = 0x7FFFFFFF;      // a taken point's distance (and the search's start)
+constexpr int kXSpacingSquared = 2500;  // 50^2
+constexpr int kYSpacingSquared = 7569;  // 87^2
 
 struct HexPoint {
     std::int32_t distance;
@@ -37,10 +37,10 @@ S3RE_METHOD(0x00516530, CGameData::BuildOffsetTable);
 // ("the nearest X around here").
 void CGameData::BuildOffsetTable() {
     HexPoint points[kPoints];
-    std::int32_t ring = 1;
-    std::int32_t step = 0;
+    int ring = 1;
+    int step = 0;
     for (HexPoint& point : points) {
-        const std::int32_t x = 2 * ring - step;
+        const int x = 2 * ring - step;
         point = {kXSpacingSquared * x * x + kYSpacingSquared * step * step, ring, step};
         if (++step == ring) {
             step = 0;
@@ -54,9 +54,9 @@ void CGameData::BuildOffsetTable() {
     centre.distance = 0;
 
     layout::MapOffset* out = &offsets[1];
-    std::int32_t ringCounter = 1;
+    int ringCounter = 1;
     for (int n = 0; n < kTakenPoints; ++n) {
-        std::int32_t best = kTaken;
+        int best = kTaken;
         int nearest = 0;
         for (int k = 0; k < kPoints; ++k) {
             if (points[k].distance < best) {
@@ -65,11 +65,10 @@ void CGameData::BuildOffsetTable() {
             }
         }
         points[nearest].distance = kTaken;
-        const std::int32_t r = points[nearest].ring;
-        const std::int32_t a = points[nearest].step;
-        const std::int32_t rotations[kRotations][2] = {{r, a},   {r - a, r},  {-a, r - a},
-                                                       {-r, -a}, {a - r, -r}, {a, a - r}};
-        const std::int32_t firstSector = 2 * a > r ? 1 : 0;
+        const int r = points[nearest].ring;
+        const int a = points[nearest].step;
+        const int rotations[kRotations][2] = {{r, a}, {r - a, r}, {-a, r - a}, {-r, -a}, {a - r, -r}, {a, a - r}};
+        const int firstSector = 2 * a > r ? 1 : 0;
         for (int k = 0; k < kRotations; ++k) {
             out[k].dx = rotations[k][0];
             out[k].dy = rotations[k][1];

@@ -26,12 +26,11 @@ struct CMouseSurface : framework::COverlaySurface {
     ddraw::OverlayFx overlay_fx;         // +0x8c
 
     void Clear();
-    void Create(framework::CPrimarySurface* target, std::uint32_t width, std::uint32_t height, std::int32_t hotX,
-                std::int32_t hotY);
+    void Create(framework::CPrimarySurface* target, std::uint32_t width, std::uint32_t height, int hotX, int hotY);
     void Hide();
     bool IsOverlaySupported();
-    void SetHotspot(std::int32_t x, std::int32_t y);
-    void SetPosition(std::int32_t x, std::int32_t y);
+    void SetHotspot(int x, int y);
+    void SetPosition(int x, int y);
     void Show();
 };
 

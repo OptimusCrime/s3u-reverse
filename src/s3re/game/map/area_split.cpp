@@ -499,7 +499,7 @@ const std::int32_t* ExtraTilesOffset(BuildingType type) {
 }
 
 // The seven extra tiles around the centre (cx, cy), in order.
-constexpr std::int32_t kExtraTiles[7][2] = {{-1, -1}, {0, -1}, {-1, 0}, {0, 0}, {1, 0}, {0, 1}, {1, 1}};
+constexpr int kExtraTiles[7][2] = {{-1, -1}, {0, -1}, {-1, 0}, {0, 0}, {1, 0}, {0, 1}, {1, 1}};
 
 // The shipyard's ship tile: two steps from the ship position (Building::work_x/work_y) in
 // direction (Building::dock_direction + 3) % 6.
@@ -520,7 +520,7 @@ void CGameData::TakeBuildingExtraTiles(std::uint32_t building) {
         return;
     }
     const BuildingType type = record.art;
-    if (const std::int32_t* offset = ExtraTilesOffset(type)) {
+    if (const int* offset = ExtraTilesOffset(type)) {
         if ((record.workshop.state & kOrderKindMask) == kOrderAmmunition) {
             if (record.ammunition <= kMaxAmmunition) {
                 record.workshop.units_left = kExtraDone;
@@ -581,7 +581,7 @@ void CGameData::TakeBuildingExtraTiles(std::uint32_t building) {
 void CGameData::ReleaseBuildingExtraTiles(std::uint32_t building) {
     const Building& record = buildings[building];
     const BuildingType type = record.art;
-    if (const std::int32_t* offset = ExtraTilesOffset(type)) {
+    if (const int* offset = ExtraTilesOffset(type)) {
         // (The original also compares the state's high nibble with 0x14, which never matches.)
         const std::uint32_t cx = record.x + static_cast<std::uint32_t>(offset[0]);
         const std::uint32_t cy = record.y + static_cast<std::uint32_t>(offset[1]);

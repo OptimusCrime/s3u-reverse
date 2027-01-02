@@ -79,7 +79,7 @@ TEST(Numbers, ReadFromTexts) {
     EXPECT_EQ(0, NumberOf("x1"));
     EXPECT_EQ(0, NumberOf("- 1"));
     EXPECT_EQ(1, NumberOf("4294967297"));  // wraps
-    std::int32_t number = 5;
+    int number = 5;
     EXPECT_FALSE(ReadNumber("=3", &number));
     EXPECT_EQ(5, number);
     EXPECT_TRUE(ReadNumber("30>", &number));

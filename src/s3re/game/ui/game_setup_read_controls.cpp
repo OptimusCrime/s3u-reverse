@@ -19,7 +19,7 @@ using namespace ui::dialog;
 constexpr std::uint32_t kColumnA = 1;
 constexpr std::uint32_t kColumnB = 2;
 
-std::uint32_t CellValue(CGameSetupDialog* self, std::int32_t team, std::uint32_t column) {
+std::uint32_t CellValue(CGameSetupDialog* self, int team, std::uint32_t column) {
     const std::uint32_t row = self->TeamRow(team);
     auto* cell = self->team_list.GetCellUpDown(row, column);
     return static_cast<std::uint32_t>(cell->GetValue());
@@ -47,7 +47,7 @@ void CGameSetupDialog::ReadControls() {
     // The per-team values (0x488c0c).
     humans_per_team.Clear();
     computers_per_team.Clear();
-    for (std::int32_t team = 0; team < shown_team_count; ++team) {
+    for (int team = 0; team < shown_team_count; ++team) {
         humans_per_team.Append(static_cast<int>(CellValue(this, team, kColumnA)));
         computers_per_team.Append(static_cast<int>(CellValue(this, team, kColumnB)));
     }

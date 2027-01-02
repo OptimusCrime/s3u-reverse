@@ -26,7 +26,7 @@ S3RE_METHOD(0x004a67c0, fileformats::CMapFile::ReadPartySetup);
 void fileformats::CMapFile::ReadPartySetup(std::uint32_t subIndex, containers::Vector<int>& parties,
                                            containers::Vector<int>& computers, std::uint8_t* hasComputer) {
     const auto* const header = static_cast<const fileformats::MapInfoChunk*>(this->GetChunk(kHeaderChunk, 0));
-    const auto slotCount = static_cast<std::int32_t>(header->slot_count);
+    const auto slotCount = static_cast<int>(header->slot_count);
     this->ReleaseChunk(kHeaderChunk, 0);
     const auto* const setup =
         static_cast<const fileformats::MapTeamSetupChunk*>(this->GetChunk(kPartySetupChunk, subIndex));
@@ -34,13 +34,13 @@ void fileformats::CMapFile::ReadPartySetup(std::uint32_t subIndex, containers::V
     // One zero per slot in both vectors.
     parties.Clear();
     computers.Clear();
-    for (std::int32_t k = 0; k < slotCount; ++k) {
+    for (int k = 0; k < slotCount; ++k) {
         parties.Append(0);
         computers.Append(0);
     }
 
     // Count the slots of each party (0xff: none).
-    for (std::int32_t k = 0; k < slotCount; ++k) {
+    for (int k = 0; k < slotCount; ++k) {
         const std::uint8_t party = setup->slots[k].party;
         const std::uint8_t type = setup->slots[k].type;
         if (party == kNoParty) {

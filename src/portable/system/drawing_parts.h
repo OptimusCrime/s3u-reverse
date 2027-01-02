@@ -13,9 +13,9 @@
 
 namespace s3re::portable::drawing {
 
-constexpr int kPaperDrawn = 2;                 // SetPaperMode: with the colour behind the letters
-constexpr std::uint32_t kWhite = 0xffffff;     // raw-ok: a colour
-constexpr std::int32_t kFarAway = 0x3fffffff;  // raw-ok: a coordinate no bitmap has
+constexpr int kPaperDrawn = 2;              // SetPaperMode: with the colour behind the letters
+constexpr std::uint32_t kWhite = 0xffffff;  // raw-ok: a colour
+constexpr int kFarAway = 0x3fffffff;        // raw-ok: a coordinate no bitmap has
 
 struct Drawable {
     Drawable();
@@ -60,7 +60,7 @@ inline Context* ContextOf(void* dc) { return static_cast<Context*>(dc); }
 // The part of the picture that may be drawn on.
 PixelRect Bounds(const Context& context);
 // Puts `coverage` of 255 parts of a colour on a pixel inside the bounds.
-void Put(Bitmap* bitmap, std::int32_t x, std::int32_t y, std::uint32_t colour, int coverage);
+void Put(Bitmap* bitmap, int x, int y, std::uint32_t colour, int coverage);
 void FillArea(Context* context, PixelRect area, std::uint32_t colour);
 
 }  // namespace s3re::portable::drawing

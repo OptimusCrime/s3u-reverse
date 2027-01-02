@@ -46,8 +46,8 @@ void CGameData::PayForSpell(std::uint32_t player, std::uint32_t spell) {
     }
     std::int32_t& cost = slot < kSpellSlots ? record.spell_mana[slot] : record.promotion_cost;
     const auto needed = static_cast<std::uint32_t>(cost);
-    record.mana = static_cast<std::int32_t>(static_cast<std::uint32_t>(record.mana) - needed);
-    cost = static_cast<std::int32_t>(((needed - 1) >> 2) + 1 + needed);
+    record.mana = static_cast<int>(static_cast<std::uint32_t>(record.mana) - needed);
+    cost = static_cast<int>(((needed - 1) >> 2) + 1 + needed);
 }
 
 S3RE_METHOD(0x0054b2b0, CGameData::PayForSpell);

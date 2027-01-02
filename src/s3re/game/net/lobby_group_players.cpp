@@ -16,8 +16,7 @@ using namespace lobby_handlers;
 using namespace lobby::received;
 
 // The group a player came into. `line`: of the first ASSERT; the second at +3.
-lobby::Group* GroupOf(LobbySession* session, const lobby::SocketAddress* sender, const AddedPlayer& added,
-                      std::int32_t line) {
+lobby::Group* GroupOf(LobbySession* session, const lobby::SocketAddress* sender, const AddedPlayer& added, int line) {
     AssertFromServer(session, sender, line);
     return FindGroup(session, added.GroupId(), line + 3);
 }

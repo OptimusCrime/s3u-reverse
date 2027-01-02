@@ -50,7 +50,7 @@ constexpr std::uint32_t kDtBottom = 0x08;
 constexpr std::uint32_t kDtWordBreak = 0x10;
 constexpr std::uint32_t kDtSingleLine = 0x20;
 
-constexpr std::int32_t kOpaque = 2;                // SetBkMode's OPAQUE
+constexpr int kOpaque = 2;                         // SetBkMode's OPAQUE
 constexpr std::uint32_t kBlack = 0x000000;         // RGB(0, 0, 0)
 constexpr std::uint32_t kWhite = 0xffffff;         // RGB(255, 255, 255) (a colour, raw-ok)
 constexpr std::uint32_t kClrInvalid = 0xffffffff;  // CLR_INVALID
@@ -61,7 +61,7 @@ constexpr std::uint32_t kLineDefaultFont = 0x73;
 constexpr std::uint32_t kLineGetDc = 0x4c;
 constexpr std::uint32_t kLineCreateBitmap = 0x4f;
 constexpr std::uint32_t kDibRgbColours = 0;  // DIB_RGB_COLORS
-constexpr std::int32_t kBitsPerDword = 32;
+constexpr int kBitsPerDword = 32;
 
 struct OneBitInfo {      // BITMAPINFO with a two-colour table
     std::uint32_t size;  // +0x00 sizeof(BITMAPINFOHEADER) = 40
@@ -78,8 +78,8 @@ struct OneBitInfo {      // BITMAPINFO with a two-colour table
     std::uint8_t colours[2][4];  // +0x28 RGBQUAD black, white
 };
 static_assert(sizeof(OneBitInfo) == 48);
-constexpr std::int32_t kDefaultGuiFont = 17;     // GetStockObject's DEFAULT_GUI_FONT
-constexpr std::int32_t kBoldWeight = 700;        // FW_BOLD
+constexpr int kDefaultGuiFont = 17;              // GetStockObject's DEFAULT_GUI_FONT
+constexpr int kBoldWeight = 700;                 // FW_BOLD
 constexpr std::uint8_t kShiftJisCharset = 0x80;  // SHIFTJIS_CHARSET
 constexpr std::uint8_t kDefaultCharset = 1;      // DEFAULT_CHARSET
 constexpr std::uint32_t kJapanese = 7;           // GameConfig::Language for the Japanese version (probably)
@@ -129,7 +129,7 @@ std::uint32_t DrawTextFormat(std::uint32_t flags) {
 }
 
 // vFonts[font].
-void* FontHandle(CTextSurface* surface, std::int32_t font) { return surface->fonts.ValueOf(font); }
+void* FontHandle(CTextSurface* surface, int font) { return surface->fonts.ValueOf(font); }
 
 }  // namespace
 
@@ -168,15 +168,14 @@ void CTextSurface::DestroyBitmapAndFonts() {
 S3RE_METHOD(0x004a8a20, CTextSurface::DrawWideText);
 
 // DrawText for a wide (16-bit) string, e.g. a chat message.
-void CTextSurface::DrawWideText(std::int32_t font, const TextRect& rect, std::uint32_t flags,
-                                const std::u16string& text) {
+void CTextSurface::DrawWideText(int font, const TextRect& rect, std::uint32_t flags, const std::u16string& text) {
     DrawText(font, rect, flags, WideToNarrowString(text));
 }
 
 S3RE_METHOD(0x004a78f0, CTextSurface::Create);
 
 // Creates the surface's bitmap for the screen size (called when the drawer creates its surfaces).
-void CTextSurface::Create(std::int32_t width, std::int32_t height) {
+void CTextSurface::Create(int width, int height) {
     CTextSurface* const surface = this;
     OneBitInfo info{};
     info.size = 40;
@@ -198,7 +197,7 @@ void CTextSurface::Create(std::int32_t width, std::int32_t height) {
         ThrowVerify(texts::kBitmapNotNull, kLineCreateBitmap);
     }
     ReleaseScreenDeviceContext(nullptr, dc);
-    std::int32_t dwords = width / kBitsPerDword;
+    int dwords = width / kBitsPerDword;
     if (width % kBitsPerDword != 0) {
         ++dwords;
     }
@@ -209,8 +208,7 @@ S3RE_METHOD(0x004a7df0, CTextSurface::AddFont);
 
 // Creates one of the surface's fonts (face, height, bold, italic) and files it under its id; the drawer sets up its
 // panel fonts with it.
-void CTextSurface::AddFont(std::int32_t font, const std::string* face, std::int32_t height, std::uint32_t bold,
-                           std::uint32_t italic) {
+void CTextSurface::AddFont(int font, const std::string* face, int height, std::uint32_t bold, std::uint32_t italic) {
     void* const defaultFont = SystemDrawingObject(kDefaultGuiFont);
     if (defaultFont == nullptr) {
         ThrowVerify(texts::kDefaultFontNotNull, kLineDefaultFont);
@@ -256,7 +254,7 @@ void CTextSurface::Unlock() { busy = 0; }
 S3RE_METHOD(0x004a8090, CTextSurface::DrawText);
 
 // Renders a text with one of the surface's fonts into a rectangle of the 1-bit surface (white on black).
-void CTextSurface::DrawText(std::int32_t font, const TextRect& rect, std::uint32_t flags, const std::string& text) {
+void CTextSurface::DrawText(int font, const TextRect& rect, std::uint32_t flags, const std::string& text) {
     TextRect area = rect;
     busy = 1;
     const std::uint32_t format = DrawTextFormat(flags);
@@ -281,7 +279,7 @@ void CTextSurface::DrawText(std::int32_t font, const TextRect& rect, std::uint32
     if (UseForDrawing(dc, fontHandle) == nullptr) {
         ThrowVerify(texts::kSelectFont, kLineSelectFont);
     }
-    DrawTextInside(dc, text.c_str(), static_cast<std::int32_t>(text.size()), &area, format);
+    DrawTextInside(dc, text.c_str(), static_cast<int>(text.size()), &area, format);
     if (DropDeviceContext(dc) == 0) {
         ThrowVerify(texts::kDeleteDc, kLineDeleteDc);
     }
@@ -291,7 +289,7 @@ void CTextSurface::DrawText(std::int32_t font, const TextRect& rect, std::uint32
 S3RE_METHOD(0x004a87d0, CTextSurface::DrawTextF);
 
 // DrawText with a printf-style text (the panels pass their texts as the format, with or without arguments).
-void CTextSurface::DrawTextF(std::int32_t font, const TextRect& rect, std::uint32_t flags, const char* format, ...) {
+void CTextSurface::DrawTextF(int font, const TextRect& rect, std::uint32_t flags, const char* format, ...) {
     char buffer[kFormatBuffer];
     va_list args;
     va_start(args, format);

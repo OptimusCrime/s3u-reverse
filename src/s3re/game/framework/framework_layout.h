@@ -187,15 +187,15 @@ struct CSimpleSurface : CObject {
     CDirectDraw* owner;                // restores lost surfaces and creates this one (DDCreateSurface)
     std::uint32_t version;             // interface version (1 or 3, DDCreateSurface); masks the DDLOCK flags
 
-    std::int32_t CheckResult(std::int32_t hr, const char* where);
+    int CheckResult(int hr, const char* where);
     std::uint32_t DDBlt(const PixelRect* dst, CSimpleSurface* src, const PixelRect* srcRect, std::uint32_t flags,
                         void* fx);
     // Fills an area (null: all of it) with a colour, a pixel's value.
     void Fill(const PixelRect* area, std::uint32_t colour);
     std::uint32_t DDBltFast(std::uint32_t x, std::uint32_t y, CSimpleSurface* src, const PixelRect* srcRect,
                             std::uint32_t flags);
-    std::int32_t DDGetBltStatus(std::uint32_t flags);
-    std::int32_t DDLock(void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags, void* event);
+    int DDGetBltStatus(std::uint32_t flags);
+    int DDLock(void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags, void* event);
     ddraw::Surface* GetInterface();
     void Lock(void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags);
     void SetDirectDraw(CDirectDraw* owner);
@@ -213,7 +213,7 @@ struct CSurface : CSimpleSurface {
     std::uint32_t pixelFormat[8];  // DDPIXELFORMAT (SetPixelFormat 0x5bf3e0); dwSize ([0]) 0 = none
     std::int32_t rect[4];          // RECT 0, 0, width, height (DDGetSurfaceDesc 0x5bf310)
 
-    std::int32_t DDGetDC(ddraw::DeviceContext* dcOut);
+    int DDGetDC(ddraw::DeviceContext* dcOut);
     std::uint32_t DDGetSurfaceDesc();
     void DDRestore();
     void ReleaseDC(ddraw::DeviceContext dc);
@@ -252,8 +252,8 @@ struct CFlipSurface : virtual CSurface {
     explicit CFlipSurface(std::uint32_t backBuffers);  // 0x5bf5c0
     ~CFlipSurface() noexcept(false) override;          // 0x5bf640
     CSimpleSurface* GetBackBuffer();
-    std::int32_t DDFlip(s3re::game::ddraw::Surface* target, std::uint32_t flags);
-    std::int32_t Flip(s3re::game::ddraw::Surface* target);
+    int DDFlip(s3re::game::ddraw::Surface* target, std::uint32_t flags);
+    int Flip(s3re::game::ddraw::Surface* target);
 
     std::uint32_t backBufferCount;               // 1 or 2 (CPrimaryFlipSurface::Create)
     std::unique_ptr<CSimpleSurface> backBuffer;  // made by GetBackBuffer 0x5bf670
@@ -357,8 +357,7 @@ struct CLandscapeSurface : COffscreenSurface {
     std::vector<std::uint8_t> texels;           // the textures as colour slots, each after a type byte
     std::vector<std::uint16_t> colours;         // colour slots 0..256 (ColourSlot)
     std::vector<std::uint16_t> shades;          // per colour slot 128 shades of it (pixels)
-    void Create(std::int32_t width, std::int32_t height, CSimpleSurface* target, std::int32_t left, std::int32_t top,
-                std::int32_t right, std::int32_t bottom);
+    void Create(int width, int height, CSimpleSurface* target, int left, int top, int right, int bottom);
     void SetBlitFunction(SurfaceCopyFn fn);
     void BlitVisibleArea();
     void RenderTerrain(const DrawDataView* data);
@@ -398,9 +397,9 @@ struct CDirectSoundBuffer {
     DirectSoundBuffer* buffer;  // (null until created)
     std::uint32_t createFlags;  // DSBCAPS flags or'ed into the buffer description
 
-    void CheckResult(std::int32_t hr, const char* where);
+    void CheckResult(int hr, const char* where);
     std::uint32_t DSGetStatus();
-    void DSGetVolume(std::int32_t* volume);
+    void DSGetVolume(int* volume);
     void SetCreateFlags(std::uint32_t flags);
     void DSCreateSoundBuffer(framework::SoundBufferDescription* description);
 };
@@ -500,20 +499,20 @@ struct CMemoryBlock {
 // Lobby::CLMGeneric: a protocol message (its bytes, the first dword is the header). The message classes derive from it
 // (game/net/lobby_message_classes.h).
 struct CLMGeneric {
-    CLMGeneric();                                                            // 0x601e40
-    explicit CLMGeneric(std::uint32_t id);                                   // 0x601e80
-    CLMGeneric(const void* data, std::uint32_t size, std::int32_t maxSize);  // 0x601ef0
-    CLMGeneric(const CLMGeneric& other);                                     // 0x6045a0
+    CLMGeneric();                                                   // 0x601e40
+    explicit CLMGeneric(std::uint32_t id);                          // 0x601e80
+    CLMGeneric(const void* data, std::uint32_t size, int maxSize);  // 0x601ef0
+    CLMGeneric(const CLMGeneric& other);                            // 0x6045a0
     CLMGeneric& operator=(const CLMGeneric& other) = default;
     virtual ~CLMGeneric() noexcept(false);  // 0x602190
     CMemoryBlock block;
 
     std::uint32_t GetDwordPayload();
     std::uint32_t GetMessageId();
-    std::uint32_t ReadDword(std::int32_t* offset);
+    std::uint32_t ReadDword(int* offset);
     containers::SortedVector<std::uint32_t> ReadDwordList();
-    std::string ReadString(std::int32_t* offset);
-    containers::Vector<std::string> ReadTextList(std::int32_t* offset);
+    std::string ReadString(int* offset);
+    containers::Vector<std::string> ReadTextList(int* offset);
     void SetHeader(std::uint32_t header);
     void WriteDword(std::uint32_t value);
     void WriteString(const std::string* s);
@@ -523,7 +522,7 @@ struct CLMGeneric {
     std::uint32_t* GetHeader(std::uint32_t* out);
     std::uint32_t GetId();
     std::uint32_t GetSize();
-    void Read(void* out, std::uint32_t n, std::int32_t* offset);
+    void Read(void* out, std::uint32_t n, int* offset);
     void Write(const void* p, std::uint32_t n);
     void WriteBlock(const void* bytes, std::uint32_t size);
     std::uint32_t FirstDword();

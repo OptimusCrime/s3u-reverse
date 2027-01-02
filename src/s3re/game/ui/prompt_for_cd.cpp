@@ -22,18 +22,18 @@ namespace {
 constexpr std::uint32_t kAssertLine = 6254;
 constexpr std::uint32_t kMessageButtons = 3;
 constexpr std::uint32_t kMessageOk = 1;
-constexpr std::int32_t kAmazonsCD = 3;
+constexpr int kAmazonsCD = 3;
 constexpr std::uint32_t kProtectCookie = 0x95;
 constexpr std::uint32_t kEmbeddedCheckFailedText = 0x9015f;  // raw-ok: a text id
 
 // The CD indices of GameConfig::PathIndexForFileKind (negative: any of a
 // set).
-constexpr std::int32_t kAnyMainCD = -1;  // CD 1, 2 or the mission CD
-constexpr std::int32_t kAnyCDOrAmazons = -2;
-constexpr std::int32_t kAnyGoldCD = -3;  // Gold Edition CD 1 or 2
+constexpr int kAnyMainCD = -1;  // CD 1, 2 or the mission CD
+constexpr int kAnyCDOrAmazons = -2;
+constexpr int kAnyGoldCD = -3;  // Gold Edition CD 1 or 2
 
 // The original's local strings (frame offsets after the prologue).
-std::uint32_t InsertCDText(std::int32_t which) {
+std::uint32_t InsertCDText(int which) {
     switch (which) {
     case 0:
     case 4: return 0x900b9;
@@ -52,7 +52,7 @@ std::uint32_t InsertCDText(std::int32_t which) {
     }
 }
 
-bool FindCD(std::int32_t index) { return static_cast<std::uint8_t>(g_config.FindCDByValue(index)) != 0; }
+bool FindCD(int index) { return static_cast<std::uint8_t>(g_config.FindCDByValue(index)) != 0; }
 
 // A message with OK and Cancel; true: cancelled.
 bool Cancelled(menus::CDrawThread* self, std::uint32_t textId) {
@@ -60,8 +60,8 @@ bool Cancelled(menus::CDrawThread* self, std::uint32_t textId) {
 }
 
 // The first of these CDs that is there.
-bool FindAnyCD(std::initializer_list<std::int32_t> cds, std::int32_t& which) {
-    for (const std::int32_t cd : cds) {
+bool FindAnyCD(std::initializer_list<std::int32_t> cds, int& which) {
+    for (const int cd : cds) {
         if (FindCD(cd)) {
             which = cd;
             return true;
@@ -72,7 +72,7 @@ bool FindAnyCD(std::initializer_list<std::int32_t> cds, std::int32_t& which) {
 
 // Looks for the CD on all drives; for "any of ..." the
 // one found is put into `which`.
-bool LookForCD(std::int32_t& which) {
+bool LookForCD(int& which) {
     const GameConfig& config = g_config;
     switch (which) {
     case kAnyMainCD:
@@ -114,7 +114,7 @@ S3RE_METHOD(0x00497040, menus::CDrawThread::PromptForCD);
 // the player cancels, runs the embedded copy protection check for the Amazons CD, and returns the CD's path (empty when
 // cancelled).
 std::string menus::CDrawThread::PromptForCD(std::uint32_t fileKind, std::uint32_t embeddedCheck) {
-    std::int32_t which = static_cast<std::int32_t>(g_config.PathIndexForFileKind(fileKind));
+    int which = static_cast<int>(g_config.PathIndexForFileKind(fileKind));
     const std::uint32_t insertText = InsertCDText(which);
     bool found = false;
     bool cancelled = false;

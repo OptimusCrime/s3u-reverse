@@ -31,7 +31,7 @@ constexpr std::uintptr_t kKeyControl = 0x11;
 constexpr std::uintptr_t kKeyAlt = 0x12;
 constexpr std::uint32_t kStyleDoubleClicks = 8;  // WindowClass::style
 constexpr std::uint32_t kDoubleClickTime = 500;
-constexpr std::int32_t kDoubleClickDistance = 2;
+constexpr int kDoubleClickDistance = 2;
 constexpr std::uint32_t kTakeFromQueue = 1;     // LookForMessage
 constexpr std::uint32_t kPumpEvery = 4;         // ms: how often a waiting window thread looks for events
 constexpr std::uint32_t kWaitTimedOut = 0x102;  // WaitForSeveral
@@ -160,8 +160,8 @@ void OnButton(void* window, const platform::Event& event) {
             const Window* const found = Find(window);
             doubles = found != nullptr && (found->kind.style & kStyleDoubleClicks) != 0;
         }
-        const std::int32_t dx = event.x - g_buttons.lastPoint.x;
-        const std::int32_t dy = event.y - g_buttons.lastPoint.y;
+        const int dx = event.x - g_buttons.lastPoint.x;
+        const int dy = event.y - g_buttons.lastPoint.y;
         if (doubles && event.code == g_buttons.lastButton && now - g_buttons.lastTime <= kDoubleClickTime &&
             dx >= -kDoubleClickDistance && dx <= kDoubleClickDistance && dy >= -kDoubleClickDistance &&
             dy <= kDoubleClickDistance) {
@@ -201,7 +201,7 @@ void OnKey(void* window, const platform::Event& event) {
     }
     const std::uint32_t message =
         withAlt ? (event.down ? kKeyPressedWithAlt : kKeyReleasedWithAlt) : (event.down ? kKeyPressed : kKeyReleased);
-    Post(ThisThreadNumber(), MessageAt(window, message, event.code, static_cast<std::int32_t>(bits)));
+    Post(ThisThreadNumber(), MessageAt(window, message, event.code, static_cast<int>(bits)));
 }
 
 void OnCharacter(void* window, const platform::Event& event) {
@@ -327,8 +327,7 @@ void OnWindowThread(const std::function<void()>& work) {
     SendTo(thread, sent, kForever);
 }
 
-std::uint32_t WaitWithMessages(std::uint32_t count, void* const* handles, std::int32_t all,
-                               std::uint32_t milliseconds) {
+std::uint32_t WaitWithMessages(std::uint32_t count, void* const* handles, int all, std::uint32_t milliseconds) {
     const bool pumps = g_shownThread == ThisThreadNumber();
     const std::uint32_t start = MillisecondsSinceStart();
     for (;;) {
@@ -386,11 +385,11 @@ int LookForMessage(void* msg, void* window, std::uint32_t first, std::uint32_t l
     return Next(static_cast<QueuedMessage*>(msg), window, first, last, (remove & kTakeFromQueue) != 0) ? 1 : 0;
 }
 
-std::int32_t MakeCharacters(const void*) { return 1; }  // (the platform tells the characters itself)
+int MakeCharacters(const void*) { return 1; }  // (the platform tells the characters itself)
 
-std::int32_t DeliverMessage(const void* message) {
+int DeliverMessage(const void* message) {
     const auto& given = *static_cast<const QueuedMessage*>(message);
-    return given.window == nullptr ? 0 : static_cast<std::int32_t>(Call(given.window, given.message, given.w, given.l));
+    return given.window == nullptr ? 0 : static_cast<int>(Call(given.window, given.message, given.w, given.l));
 }
 
 int PostToWindow(void* window, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
@@ -412,7 +411,7 @@ int PostToThread(std::uint32_t thread, std::uint32_t message, std::uintptr_t wPa
     return 1;
 }
 
-void PostQuit(std::int32_t exitCode) {
+void PostQuit(int exitCode) {
     {
         const std::lock_guard lock(Lock());
         Queue& queue = Queues()[ThisThreadNumber()];
@@ -422,10 +421,10 @@ void PostQuit(std::int32_t exitCode) {
     Changed().notify_all();
 }
 
-std::int32_t SendToWindow(void* window, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
+int SendToWindow(void* window, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
     std::uintptr_t result = 0;
     SendToWindowWithin(window, message, wParam, lParam, 0, kForever, &result);
-    return static_cast<std::int32_t>(result);
+    return static_cast<int>(result);
 }
 
 std::uint32_t SendToWindowWithin(void* window, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam,

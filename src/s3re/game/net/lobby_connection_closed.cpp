@@ -48,7 +48,7 @@ void lobby::LobbySession::OnConnectionClosed(lobby::SocketAddress* address, bool
     }
     AppendStatus(this, kChatClosed, reason == 0 ? 0 : 2, partner.id);
     if (const lobby::PrivateChat* const found = FindSame(privateChats, chat); found != nullptr) {
-        privateChats.RemoveAt(static_cast<std::int32_t>(found - privateChats.data()));
+        privateChats.RemoveAt(static_cast<int>(found - privateChats.data()));
     }
 }
 

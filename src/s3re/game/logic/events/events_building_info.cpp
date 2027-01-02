@@ -57,33 +57,33 @@ using layout::MapOffset;
 // The menus (world ui_selection_mode).
 
 // The pages of menu 4 (world ui_special_menu).
-constexpr std::int32_t kPageBuilding = 0;
-constexpr std::int32_t kPageDestroy = 1;
-constexpr std::int32_t kPageWorkArea = 2;
-constexpr std::int32_t kPageBuildingToo = 3;  // drawn like page 0
-constexpr std::int32_t kPageTrade = 4;
-constexpr std::int32_t kPageTradeToo = 5;
-constexpr std::int32_t kPageWorkshop = 14;
-constexpr std::int32_t kPageShipyard = 15;
-constexpr std::int32_t kPageSlipway = 16;
-constexpr std::int32_t kPageHarbourRoute = 17;  // the harbour's first route button
-constexpr std::int32_t kPageGoodsChoice = 18;
+constexpr int kPageBuilding = 0;
+constexpr int kPageDestroy = 1;
+constexpr int kPageWorkArea = 2;
+constexpr int kPageBuildingToo = 3;  // drawn like page 0
+constexpr int kPageTrade = 4;
+constexpr int kPageTradeToo = 5;
+constexpr int kPageWorkshop = 14;
+constexpr int kPageShipyard = 15;
+constexpr int kPageSlipway = 16;
+constexpr int kPageHarbourRoute = 17;  // the harbour's first route button
+constexpr int kPageGoodsChoice = 18;
 // The route pages of the marketplace (6, 8, 10, 12) and the harbour (7, 9,
 // 11, 13): the texts 286..289 of DrawPanel.
-constexpr std::int32_t kPageRoute1 = 6;
+constexpr int kPageRoute1 = 6;
 
 // The pages of the other menus these buttons open.
-constexpr std::int32_t kStatisticsPageGoods = 3;    // menu 2 ui_2d290[0]: the goods statistics
-constexpr std::int32_t kStatisticsPageTools = 2;    // menu 2 ui_2d290[0] (the smiths' button)
-constexpr std::int32_t kSettlerPageSoldiers = 3;    // menu 3 ui_2d2a0 (the barracks' button)
-constexpr std::int32_t kSettlerPagePopulation = 1;  // menu 3 ui_2d2a0 (the residences' button)
+constexpr int kStatisticsPageGoods = 3;    // menu 2 ui_2d290[0]: the goods statistics
+constexpr int kStatisticsPageTools = 2;    // menu 2 ui_2d290[0] (the smiths' button)
+constexpr int kSettlerPageSoldiers = 3;    // menu 3 ui_2d2a0 (the barracks' button)
+constexpr int kSettlerPagePopulation = 1;  // menu 3 ui_2d2a0 (the residences' button)
 
 // world ui_2d2a4[]: [1] the chosen line of the trade grid, [2] the goods
 // statistics' number (1..9), [3..8] its six entries.
-constexpr std::int32_t kTradeLineField = 1;
-constexpr std::int32_t kStatisticsNumberField = 2;
-constexpr std::int32_t kStatisticsEntriesField = 3;
-constexpr std::int32_t kStatisticsEntries = 6;
+constexpr int kTradeLineField = 1;
+constexpr int kStatisticsNumberField = 2;
+constexpr int kStatisticsEntriesField = 3;
+constexpr int kStatisticsEntries = 6;
 
 // PushUiFeedback values (probably sounds) besides kFeedbackClick.
 constexpr std::uint32_t kFeedbackGarrisonSpread = 0x31;  // ChangeGarrison op 1
@@ -111,7 +111,7 @@ constexpr std::uint8_t kTradeKindOrderNone = 9;
 constexpr std::uint8_t kTradeKindOrderMore = 10;
 constexpr std::uint8_t kTradeKindOrderLess = 11;
 constexpr std::uint8_t kTradeModes = 3;  // Trade::mode cycles 0..2
-constexpr std::int32_t kNoAmount = -1;
+constexpr int kNoAmount = -1;
 // SetWorkshopProduction values: 0 stops, race + these start a product.
 constexpr std::uint8_t kProductionStop = 0;
 constexpr std::uint8_t kProductionFirst = 0x10;   // workshop: the first machine
@@ -125,13 +125,13 @@ constexpr std::uint8_t kBuildupOne = 1;           // compared by the "no" button
 constexpr std::uint16_t kMaxRequests = 10;        // Player request counter (+0x24) limit of a priority
 constexpr std::uint8_t kRequestWorking = 0x01;    // Building::request_flags
 constexpr std::uint8_t kRequestPriority = 0x1e;   // the four request bits of a prioritized site
-constexpr std::int32_t kNearestAreaDistance = 5;  // MapOffset::distance of the area search
-constexpr std::int32_t kRequestCounterTotal = 2;  // Player::settler_lists[2] (+0x24)
+constexpr int kNearestAreaDistance = 5;           // MapOffset::distance of the area search
+constexpr int kRequestCounterTotal = 2;           // Player::settler_lists[2] (+0x24)
 
-constexpr std::int32_t kOwnerValues = 256;  // Building::owner
-constexpr std::int32_t kRaces = 4;
+constexpr int kOwnerValues = 256;  // Building::owner
+constexpr int kRaces = 4;
 
-bool In(std::int32_t value, std::int32_t low, std::int32_t high) { return value >= low && value <= high; }
+bool In(int value, int low, int high) { return value >= low && value <= high; }
 
 bool IsOneOf(BuildingType value, std::initializer_list<BuildingType> types) {
     for (BuildingType type : types) {
@@ -142,12 +142,12 @@ bool IsOneOf(BuildingType value, std::initializer_list<BuildingType> types) {
     return false;
 }
 
-Building& BuildingAt(CGameData* world, std::int32_t number) { return *(world->buildings + number); }
+Building& BuildingAt(CGameData* world, int number) { return *(world->buildings + number); }
 
-std::int32_t Selected() { return g_selectedBuilding; }
+int Selected() { return g_selectedBuilding; }
 
-bool OwnedByLocal(CGameData* world, std::int32_t number) {
-    return static_cast<std::int32_t>(BuildingAt(world, number).owner) == world->local_player;
+bool OwnedByLocal(CGameData* world, int number) {
+    return static_cast<int>(BuildingAt(world, number).owner) == world->local_player;
 }
 
 std::uint8_t LocalByte(CGameData* world) { return static_cast<std::uint8_t>(world->local_player); }
@@ -156,18 +156,18 @@ layout::Player& LocalPlayer(CGameData* world) { return *(world->players + world-
 
 std::uint8_t LocalRaceByte(CGameData* world) { return static_cast<std::uint8_t>(LocalPlayer(world).race); }
 
-std::uint8_t High(std::int32_t value) { return static_cast<std::uint8_t>(static_cast<std::uint32_t>(value) >> 8); }
+std::uint8_t High(int value) { return static_cast<std::uint8_t>(static_cast<std::uint32_t>(value) >> 8); }
 
-std::uint8_t Low(std::int32_t value) { return static_cast<std::uint8_t>(value); }
+std::uint8_t Low(int value) { return static_cast<std::uint8_t>(value); }
 
-void SetPage(Run& run, std::int32_t page) {
+void SetPage(Run& run, int page) {
     run.world()->ui_special_menu = page;
     RefreshUi(run);
 }
 
 // The destroy button (top right of most pages): columns 34.., rows 23..28,
 // for a building of the local player.
-bool OnDestroyButton(Run& run, std::int32_t building) {
+bool OnDestroyButton(Run& run, int building) {
     return run.column >= 34 && In(run.row, 23, 28) && building != 0 && OwnedByLocal(run.world(), building);
 }
 
@@ -176,11 +176,11 @@ bool OnDestroyButton(Run& run, std::int32_t building) {
 // The destroy confirmation (0x52fe9c).
 void DestroyConfirmPage(Run& run) {
     CGameData* world = run.world();
-    const std::int32_t column = run.column;
-    const std::int32_t row = run.row;
+    const int column = run.column;
+    const int row = run.row;
     if (In(column, 3, 16) && In(row, 87, 91) && run.Acting()) {  // 0x52fed3: yes
         Feedback(run, kFeedbackDestroy);
-        const std::int32_t building = Selected();
+        const int building = Selected();
         if (building != 0) {
             std::uint8_t* command = BeginCommand(run, CommandId::DestroyBuilding, kSizeTwoDwords);
             command[4] = High(building);
@@ -210,7 +210,7 @@ void SendProduction(Run& run, std::uint8_t value) {
     std::uint8_t* command = BeginCommand(run, CommandId::SetWorkshopProduction, kSizeTwoDwords);
     command[4] = LocalByte(run.world());
     command[5] = value;
-    const std::int32_t building = Selected();
+    const int building = Selected();
     command[6] = High(building);
     command[7] = Low(building);
     SendCommand(run, 2);
@@ -220,7 +220,7 @@ void SendProduction(Run& run, std::uint8_t value) {
 // The stop button (columns 1..6, rows 23..28) and the destroy button of
 // pages 14 and 15 (0x53007c..0x53019c, 0x5303b9..0x5304e4).
 void StopAndDestroyButtons(Run& run) {
-    std::int32_t building = Selected();
+    int building = Selected();
     if (In(run.column, 1, 6) && In(run.row, 23, 28)) {
         if (Press(run, Tooltip(0xa1))) {
             SendProduction(run, kProductionStop);
@@ -235,7 +235,7 @@ void StopAndDestroyButtons(Run& run) {
 // A war machine workshop (0x530034).
 void WorkshopPage(Run& run) {
     CGameData* world = run.world();
-    const std::int32_t number = Selected();
+    const int number = Selected();
     if (number == 0) {
         return;
     }
@@ -246,8 +246,8 @@ void WorkshopPage(Run& run) {
         return;
     }
     StopAndDestroyButtons(run);
-    const std::int32_t column = run.column;
-    const std::int32_t row = run.row;
+    const int column = run.column;
+    const int row = run.row;
     if (!In(column, 1, 12)) {
         return;
     }
@@ -274,7 +274,7 @@ void WorkshopPage(Run& run) {
 // The shipyard (0x530382).
 void ShipyardPage(Run& run) {
     CGameData* world = run.world();
-    const std::int32_t number = Selected();
+    const int number = Selected();
     if (number == 0) {
         return;
     }
@@ -283,8 +283,8 @@ void ShipyardPage(Run& run) {
         return;
     }
     StopAndDestroyButtons(run);
-    const std::int32_t column = run.column;
-    const std::int32_t row = run.row;
+    const int column = run.column;
+    const int row = run.row;
     if (In(column, 1, 12)) {
         // 0x5304fa / 0x5305cb: the two ship kinds, only with a slipway.
         struct ShipButton {
@@ -322,8 +322,8 @@ void ShipyardPage(Run& run) {
 // The good of a cell of the goods choice grid (6 x 6 cells of 6 x 6 panel
 // cells; a column 6 reads the next row's first entry, a row 6 past the
 // table: quirks of the original).
-std::int32_t GoodsChoiceAt(std::int32_t column, std::int32_t row) {
-    const std::int32_t index = (column - 2) / 6 + (row - 58) / 6 * 6;
+int GoodsChoiceAt(int column, int row) {
+    const int index = (column - 2) / 6 + (row - 58) / 6 * 6;
     return g_goodsChoiceGrid[index];
 }
 
@@ -336,7 +336,7 @@ struct SearchTile {
 // The area of the nearest tile around the building (world offsets up to distance 5) that belongs to one; without one,
 // the last tile searched. With offsets[0].distance > 5 (never in a real game: offsets[0] is the centre) the tile of the
 // previous search (0x530984).
-std::uint16_t NearestArea(Run& run, CGameData* world, std::int32_t number) {
+std::uint16_t NearestArea(Run& run, CGameData* world, int number) {
     SearchTile tile{run.frame->area_search_x, run.frame->area_search_y};
     const MapOffset* offset = world->offsets;
     if (offset->distance <= kNearestAreaDistance) {
@@ -358,7 +358,7 @@ std::uint16_t NearestArea(Run& run, CGameData* world, std::int32_t number) {
         }
     }
     // (wraps for a tile off the map)
-    const auto index = static_cast<std::int32_t>(tile.x * static_cast<std::uint32_t>(layout::kMapRowTiles) + tile.y);
+    const auto index = static_cast<int>(tile.x * static_cast<std::uint32_t>(layout::kMapRowTiles) + tile.y);
     return (&world->tiles[0][0] + index)->area;
 }
 
@@ -366,9 +366,9 @@ std::uint16_t NearestArea(Run& run, CGameData* world, std::int32_t number) {
 void GoodsChoicePage(Run& run) {
     CGameData* world = run.world();
     CLogicThread* thread = run.thread;
-    const std::int32_t column = run.column;
-    const std::int32_t row = run.row;
-    const std::int32_t number = Selected();
+    const int column = run.column;
+    const int row = run.row;
+    const int number = Selected();
     if (OnDestroyButton(run, number)) {  // 0x530750
         if (run.Acting()) {
             Feedback(run, kFeedbackDestroy);
@@ -379,7 +379,7 @@ void GoodsChoicePage(Run& run) {
     }
     // 0x5307c8: no good.
     if (In(column, 1, 6) && In(row, 23, 28) && Press(run, Tooltip(0x173), kFeedbackStorehouseGood)) {
-        const std::int32_t building = Selected();
+        const int building = Selected();
         std::uint8_t* command = BeginCommand(run, CommandId::SetStorehouseGoods, kSizeTwoDwords);
         command[4] = High(building);
         command[5] = Low(building);
@@ -393,7 +393,7 @@ void GoodsChoicePage(Run& run) {
     if (!run.Acting() || !In(column, 2, 38) || !In(row, 58, 94)) {
         return;
     }
-    const std::int32_t good = GoodsChoiceAt(column, row);
+    const int good = GoodsChoiceAt(column, row);
     if (good == 0) {
         return;
     }
@@ -401,7 +401,7 @@ void GoodsChoicePage(Run& run) {
         return;
     }
     Feedback(run, kFeedbackStorehouseGood);
-    const std::int32_t building = Selected();
+    const int building = Selected();
     std::uint8_t* command = BeginCommand(run, CommandId::SetStorehouseGoods, kSizeTwoDwords);
     command[4] = High(building);
     command[5] = Low(building);
@@ -426,12 +426,12 @@ void GoodsChoicePage(Run& run) {
 
 // SetTradeRoute(player, kind, building, line, amount) of the selected
 // building; the amount is written only when given.
-void SendTradeOrder(Run& run, std::uint8_t kind, std::int32_t amount) {
+void SendTradeOrder(Run& run, std::uint8_t kind, int amount) {
     CGameData* world = run.world();
     std::uint8_t* command = BeginCommand(run, CommandId::SetTradeRoute, kSizeThreeDwords);
     command[4] = LocalByte(world);
     command[5] = kind;
-    const std::int32_t building = Selected();
+    const int building = Selected();
     command[6] = High(building);
     command[7] = Low(building);
     command[8] = static_cast<std::uint8_t>(world->ui_2d2a4[kTradeLineField]);
@@ -445,7 +445,7 @@ void SendTradeOrder(Run& run, std::uint8_t kind, std::int32_t amount) {
 // The trade page of a harbour or marketplace (0x530ace).
 void TradePage(Run& run) {
     CGameData* world = run.world();
-    std::int32_t number = Selected();
+    int number = Selected();
     if (number == 0) {
         return;
     }
@@ -455,13 +455,13 @@ void TradePage(Run& run) {
             return;
         }
     }
-    const std::int32_t column = run.column;
-    const std::int32_t row = run.row;
+    const int column = run.column;
+    const int row = run.row;
     if (column <= 5 && In(row, 22, 27)) {  // 0x530b14: the trade mode
         if (Press(run, Tooltip(0x94))) {
             std::uint8_t* command = BeginCommand(run, CommandId::SetTradeRoute, kSizeThreeDwords);
             command[4] = LocalByte(world);
-            const std::int32_t building = Selected();
+            const int building = Selected();
             command[5] = kTradeKindMode;
             command[6] = High(building);
             command[7] = Low(building);
@@ -499,7 +499,7 @@ void TradePage(Run& run) {
     };
     const BuildingType art = BuildingAt(world, number).art;
     const RouteButton* buttons = nullptr;
-    std::int32_t buttonCount = 0;
+    int buttonCount = 0;
     if (art == BuildingType::Marketplace) {
         buttons = kMarketplaceButtons;
         buttonCount = 4;
@@ -507,18 +507,18 @@ void TradePage(Run& run) {
         buttons = kHarbourButtons;
         buttonCount = 5;
     }
-    for (std::int32_t i = 0; i < buttonCount; ++i) {
+    for (int i = 0; i < buttonCount; ++i) {
         const RouteButton& button = buttons[i];
         if (In(column, button.left, button.right) && In(row, 29, 32) && Press(run, button.tooltip)) {
             SetPage(run, button.page);
         }
     }
     // 0x530f33: the goods grid, 6 x 6 lines of g_tradeMenuGoods.
-    for (std::int32_t gridRow = 0; gridRow < 6; ++gridRow) {
-        const std::int32_t bottom = 39 + 9 * gridRow;
-        for (std::int32_t gridColumn = 0; gridColumn < 6; ++gridColumn) {
-            const std::int32_t right = 7 + 6 * gridColumn;
-            const std::int32_t line = gridRow * 6 + gridColumn;
+    for (int gridRow = 0; gridRow < 6; ++gridRow) {
+        const int bottom = 39 + 9 * gridRow;
+        for (int gridColumn = 0; gridColumn < 6; ++gridColumn) {
+            const int right = 7 + 6 * gridColumn;
+            const int line = gridRow * 6 + gridColumn;
             if (In(column, right - 5, right) && In(row, bottom - 5, bottom) && g_tradeMenuGoods[line] != -1 &&
                 Press(run, Tooltip(0xa0))) {
                 world->ui_2d2a4[kTradeLineField] = line;
@@ -560,8 +560,8 @@ void ShowLastMilitaryBuildingText(Run& run) {
 // A finished tower or castle: the garrison buttons (ChangeGarrison ops 1..8) and the destroy button (0x531466).
 void GarrisonButtons(Run& run) {
     CGameData* world = run.world();
-    const std::int32_t column = run.column;
-    const std::int32_t row = run.row;
+    const int column = run.column;
+    const int row = run.row;
     struct GarrisonButton {
         std::int32_t left, top;
         std::uint32_t feedback;
@@ -574,7 +574,7 @@ void GarrisonButtons(Run& run) {
         {2, 86, kFeedbackFirstClass, 5, Tooltip(0x72)},     {12, 86, kFeedbackLess, 6, Tooltip(0x74)},
         {22, 86, kFeedbackLess, 7, Tooltip(0x76)},          {32, 86, kFeedbackLess, 8, Tooltip(0x78)},
     };
-    constexpr std::int32_t kButtonSize = 5;  // 6 x 6 cells
+    constexpr int kButtonSize = 5;  // 6 x 6 cells
     for (const GarrisonButton& button : kButtons) {
         if (!In(column, button.left, button.left + kButtonSize) || !In(row, button.top, button.top + kButtonSize)) {
             continue;
@@ -586,7 +586,7 @@ void GarrisonButtons(Run& run) {
             continue;
         }
         Feedback(run, button.feedback);
-        const std::int32_t building = Selected();
+        const int building = Selected();
         std::uint8_t* command = BeginCommand(run, CommandId::ChangeGarrison, kSizeTwoDwords);
         command[4] = High(building);
         command[5] = Low(building);
@@ -603,7 +603,7 @@ void GarrisonButtons(Run& run) {
         return;
     }
     // Per player, room for every owner byte.
-    std::int32_t counts[kOwnerValues];
+    int counts[kOwnerValues];
     run.thread->CountMilitaryBuildings(counts);
     if (counts[world->local_player] == 1) {
         ShowLastMilitaryBuildingText(run);
@@ -646,11 +646,11 @@ bool HasWorkArea(BuildingType art) {
 // (0x531c04).
 void WorkingButtons(Run& run) {
     CGameData* world = run.world();
-    const std::int32_t column = run.column;
-    const std::int32_t row = run.row;
+    const int column = run.column;
+    const int row = run.row;
     const bool onToggle = In(column, 1, 6) && In(row, 23, 28);
     const bool onPriority = In(column, 8, 13) && In(row, 23, 28);
-    const std::int32_t number = Selected();
+    const int number = Selected();
     const Building& selected = BuildingAt(world, number);
     const std::uint8_t buildup = selected.buildup;
     if (!(onToggle || onPriority) || number == 0 || !OwnedByLocal(world, number)) {
@@ -662,7 +662,7 @@ void WorkingButtons(Run& run) {
     if (onToggle) {  // 0x531d20: working on / off
         if (run.Acting()) {
             Feedback(run, (selected.request_flags & kRequestWorking) != 0 ? kFeedbackWorkingOff : kFeedbackWorkingOn);
-            const std::int32_t building = Selected();
+            const int building = Selected();
             std::uint8_t* command = BeginCommand(run, CommandId::SetBuildingWorking, kSizeTwoDwords);
             command[4] = High(building);
             command[5] = Low(building);
@@ -703,7 +703,7 @@ void WorkingButtons(Run& run) {
             Feedback(run, kFeedbackLess);
             id = CommandId::UnprioritizeSite;
         }
-        const std::int32_t site = Selected();
+        const int site = Selected();
         std::uint8_t* command = BeginCommand(run, id, kSizeTwoDwords);
         command[4] = High(site);
         command[5] = Low(site);
@@ -719,7 +719,7 @@ void SpecialButtons(Run& run) {
     if (!In(run.column, 17, 22) || !In(run.row, 23, 28)) {
         return;
     }
-    const std::int32_t number = Selected();
+    const int number = Selected();
     if (number != 0 && OwnedByLocal(world, number) && HasWorkArea(BuildingAt(world, number).art) &&
         Press(run, Tooltip(0x59), kFeedbackWorkArea)) {
         run.thread->DrawWorkAreaOverlay(Selected());
@@ -785,9 +785,9 @@ void OpenGoodsStatistics(Run& run, const GoodsStatistics& statistics) {
     world->ui_2d290[0] = kStatisticsPageGoods;
     world->ui_2d2a4[kStatisticsNumberField] = statistics.number;
     Feedback(run);
-    const std::int32_t race = Value(LocalPlayer(world).race);
+    const int race = Value(LocalPlayer(world).race);
     if (race >= 0 && race < kRaces) {
-        for (std::int32_t i = 0; i < kStatisticsEntries; ++i) {
+        for (int i = 0; i < kStatisticsEntries; ++i) {
             world->ui_2d2a4[kStatisticsEntriesField + i] = statistics.entries[race][i];
         }
     }
@@ -800,13 +800,13 @@ void OpenGoodsStatistics(Run& run, const GoodsStatistics& statistics) {
 void InputGoods(Run& run) {
     CGameData* world = run.world();
     const auto column = static_cast<std::uint32_t>(run.column);
-    std::int32_t clicked = 0;
-    for (std::int32_t i = 0; i < 4; ++i) {
-        const std::int32_t good = g_panelInputGoods[i];
+    int clicked = 0;
+    for (int i = 0; i < 4; ++i) {
+        const int good = g_panelInputGoods[i];
         if (good == 0) {
             continue;
         }
-        const std::int32_t center = g_panelInputColumns[i];
+        const int center = g_panelInputColumns[i];
         // (compared unsigned)
         if (column >= static_cast<std::uint32_t>(center - 3) && column <= static_cast<std::uint32_t>(center + 2) &&
             In(run.row, 82, 87) && Selected() != 0 && run.Acting()) {
@@ -816,24 +816,24 @@ void InputGoods(Run& run) {
     if (clicked == 0) {
         return;
     }
-    const std::int32_t race = Value(LocalPlayer(world).race);
-    if (clicked == static_cast<std::int32_t>(Good::Coal)) {
+    const int race = Value(LocalPlayer(world).race);
+    if (clicked == static_cast<int>(Good::Coal)) {
         OpenGoodsStatistics(run, kCoalStatistics);
-    } else if (clicked == static_cast<std::int32_t>(Good::Iron)) {
+    } else if (clicked == static_cast<int>(Good::Iron)) {
         OpenGoodsStatistics(run, kIronStatistics);
-    } else if (clicked == static_cast<std::int32_t>(Good::Board)) {
+    } else if (clicked == static_cast<int>(Good::Board)) {
         OpenGoodsStatistics(run, kBoardStatistics);
-    } else if (race >= 0 && race < kRaces && clicked == static_cast<std::int32_t>(kRaceMaterial[race])) {
+    } else if (race >= 0 && race < kRaces && clicked == static_cast<int>(kRaceMaterial[race])) {
         OpenGoodsStatistics(run, kMaterialStatistics);
-    } else if (clicked == static_cast<std::int32_t>(Good::Grain)) {
+    } else if (clicked == static_cast<int>(Good::Grain)) {
         OpenGoodsStatistics(run, kGrainStatistics);
-    } else if (clicked == static_cast<std::int32_t>(Good::Water)) {
+    } else if (clicked == static_cast<int>(Good::Water)) {
         OpenGoodsStatistics(run, kWaterStatistics);
-    } else if (clicked == static_cast<std::int32_t>(Good::Bread)) {
+    } else if (clicked == static_cast<int>(Good::Bread)) {
         OpenGoodsStatistics(run, kBreadStatistics);
-    } else if (clicked == static_cast<std::int32_t>(Good::Meat)) {
+    } else if (clicked == static_cast<int>(Good::Meat)) {
         OpenGoodsStatistics(run, kMeatStatistics);
-    } else if (clicked == static_cast<std::int32_t>(Good::Fish)) {
+    } else if (clicked == static_cast<int>(Good::Fish)) {
         OpenGoodsStatistics(run, kFishStatistics);
     }
 }
@@ -849,7 +849,7 @@ void BuildingPage(Run& run) {
     }
     WorkingButtons(run);
     // 0x531fca: the destroy button.
-    const std::int32_t number = Selected();
+    const int number = Selected();
     if (OnDestroyButton(run, number)) {
         if (run.Acting()) {
             Feedback(run, kFeedbackDestroy);

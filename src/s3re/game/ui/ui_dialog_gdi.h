@@ -15,7 +15,7 @@
 #include <string>
 
 namespace s3re::game {
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+void Win32_ThrowWin32Error(const char* text, const char* file, int line, std::uint32_t error,
                            const std::string* location);
 // ui/ui_dialog_fonts.cpp
 std::uint32_t Dialog_Color(std::uint32_t index);
@@ -24,8 +24,8 @@ std::uint32_t Dialog_Color(std::uint32_t index);
 namespace s3re::game::ui::gdi {
 
 constexpr std::uint32_t kClrInvalid = 0xffffffff;  // CLR_INVALID
-constexpr std::int32_t kTransparent = 1;           // SetBkMode's TRANSPARENT
-constexpr std::int32_t kRegionError = 0;           // SelectClipRgn's ERROR
+constexpr int kTransparent = 1;                    // SetBkMode's TRANSPARENT
+constexpr int kRegionError = 0;                    // SelectClipRgn's ERROR
 
 using ddraw::kSurfaceLost;
 using ddraw::kWasStillDrawing;

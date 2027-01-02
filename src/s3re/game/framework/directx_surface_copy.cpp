@@ -52,8 +52,8 @@ constexpr std::uint32_t kBltFlags = 0x20200;        // DDBLT_ROP | DDBLT_DDFX
 constexpr std::uint32_t kBltFxNoTearing = 8;        // DDBLTFX_NOTEARING
 constexpr std::uint32_t kRopSourceCopy = 0xcc0020;  // SRCCOPY (a raster operation code, raw-ok)
 constexpr std::uint32_t kBltFastWait = 0x10;        // DDBLTFAST_WAIT
-constexpr std::int32_t kShortRow = 46;              // rows below this many bytes: without blocks
-constexpr std::int32_t kAlignment = 16;
+constexpr int kShortRow = 46;                       // rows below this many bytes: without blocks
+constexpr int kAlignment = 16;
 constexpr std::uint32_t kFpuBlock = 16;
 constexpr std::uint32_t kMmxBlock = 8;
 constexpr std::uint32_t kRoutineCount = 5;
@@ -61,7 +61,7 @@ constexpr double kMeasureSeconds = 0.2;
 constexpr std::uint32_t kMaxMeasureCalls = 50;
 constexpr double kSecondsPerTick = 0.001;
 
-std::uint8_t* ByteAt(std::uint8_t* base, std::int32_t offset) { return base + offset; }
+std::uint8_t* ByteAt(std::uint8_t* base, int offset) { return base + offset; }
 
 std::uint32_t UnlockChecked(framework::CSimpleSurface* surface, void* bits) {
     return static_cast<std::uint32_t>(ddraw::UnlockChecked(surface, bits));
@@ -116,8 +116,8 @@ struct RectCopy {
     std::uint32_t rows;
 };
 
-RectCopy StartOf(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8_t* dstBits, std::int32_t dstPitch,
-                 std::int32_t bytesPerPixel, const PixelRect& srcRect, const PixelRect& dstRect) {
+RectCopy StartOf(std::uint8_t* srcBits, int srcPitch, std::uint8_t* dstBits, int dstPitch, int bytesPerPixel,
+                 const PixelRect& srcRect, const PixelRect& dstRect) {
     RectCopy copy;
     copy.src = ByteAt(srcBits, srcRect.top * srcPitch + srcRect.left * bytesPerPixel);
     copy.dst = ByteAt(dstBits, dstRect.top * dstPitch + dstRect.left * bytesPerPixel);
@@ -126,7 +126,7 @@ RectCopy StartOf(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8_t* dst
     return copy;
 }
 
-void CopyRowsMovs(const RectCopy& copy, std::int32_t srcPitch, std::int32_t dstPitch) {
+void CopyRowsMovs(const RectCopy& copy, int srcPitch, int dstPitch) {
     const std::uint8_t* srcRow = copy.src;
     std::uint8_t* dstRow = copy.dst;
     std::uint32_t rows = copy.rows;
@@ -141,17 +141,17 @@ void CopyRowsMovs(const RectCopy& copy, std::int32_t srcPitch, std::int32_t dstP
 
 // The rows of one pair as head, blocks of `block` bytes and tail. A quirk of the original, kept: its loops look at the
 // low 16 bits of the count only, so a multiple of 65536 blocks copies none.
-void CopyRowsBlocks(const RectCopy& copy, std::int32_t srcPitch, std::int32_t dstPitch, std::uint32_t block) {
-    const auto rowBytes = static_cast<std::int32_t>(copy.rowBytes);
-    const std::int32_t misalignment = static_cast<std::int32_t>(msvc6::AddressNumber(copy.dst)) % kAlignment;
-    std::int32_t head = (kAlignment - misalignment) % kAlignment;
+void CopyRowsBlocks(const RectCopy& copy, int srcPitch, int dstPitch, std::uint32_t block) {
+    const auto rowBytes = static_cast<int>(copy.rowBytes);
+    const int misalignment = static_cast<int>(msvc6::AddressNumber(copy.dst)) % kAlignment;
+    int head = (kAlignment - misalignment) % kAlignment;
     if (head > rowBytes) {
         head = rowBytes;
     }
-    const std::int32_t rest = rowBytes - head;
-    const std::int32_t blocks = rest / static_cast<std::int32_t>(block);
-    const std::int32_t tail = rest - blocks * static_cast<std::int32_t>(block);
-    const auto runs = [](std::int32_t count) { return (count & 0xffff) != 0; };
+    const int rest = rowBytes - head;
+    const int blocks = rest / static_cast<int>(block);
+    const int tail = rest - blocks * static_cast<int>(block);
+    const auto runs = [](int count) { return (count & 0xffff) != 0; };
     const std::uint8_t* srcRow = copy.src;
     std::uint8_t* dstRow = copy.dst;
     std::uint32_t rows = copy.rows;
@@ -174,9 +174,9 @@ void CopyRowsBlocks(const RectCopy& copy, std::int32_t srcPitch, std::int32_t ds
 
 // Every rectangle pair: the source rectangle's rows go to the destination rectangle's top left corner (its right and
 // bottom are not read). Block 0: without blocks.
-std::uint32_t CopyRects(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8_t* dstBits, std::int32_t dstPitch,
-                        std::int32_t bytesPerPixel, std::uint32_t count, const PixelRect* srcRects,
-                        const PixelRect* dstRects, std::uint32_t block) {
+std::uint32_t CopyRects(std::uint8_t* srcBits, int srcPitch, std::uint8_t* dstBits, int dstPitch, int bytesPerPixel,
+                        std::uint32_t count, const PixelRect* srcRects, const PixelRect* dstRects,
+                        std::uint32_t block) {
     if (count == 0) {
         return 0xffffffffu;
     }
@@ -185,7 +185,7 @@ std::uint32_t CopyRects(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8
         if (copy.rows == 0) {
             continue;
         }
-        if (block == 0 || static_cast<std::int32_t>(copy.rowBytes) < kShortRow) {
+        if (block == 0 || static_cast<int>(copy.rowBytes) < kShortRow) {
             CopyRowsMovs(copy, srcPitch, dstPitch);
         } else {
             CopyRowsBlocks(copy, srcPitch, dstPitch, block);
@@ -194,9 +194,9 @@ std::uint32_t CopyRects(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8
     return 0;
 }
 
-using CopyRectsFn = std::uint32_t (*)(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8_t* dstBits,
-                                      std::int32_t dstPitch, std::int32_t bytesPerPixel, std::uint32_t count,
-                                      const PixelRect* srcRects, const PixelRect* dstRects);
+using CopyRectsFn = std::uint32_t (*)(std::uint8_t* srcBits, int srcPitch, std::uint8_t* dstBits, int dstPitch,
+                                      int bytesPerPixel, std::uint32_t count, const PixelRect* srcRects,
+                                      const PixelRect* dstRects);
 void CopyWithSourceLocked(framework::CSimpleSurface* src, const ddraw::SurfaceDesc& dstDesc, std::uint32_t count,
                           const PixelRect* srcRects, const PixelRect* dstRects, CopyRectsFn rowCopy) {
     ddraw::SurfaceDesc srcDesc;
@@ -204,7 +204,7 @@ void CopyWithSourceLocked(framework::CSimpleSurface* src, const ddraw::SurfaceDe
     auto* const srcBits = static_cast<std::uint8_t*>(srcDesc.surface);
     try {
         rowCopy(srcBits, srcDesc.pitch, static_cast<std::uint8_t*>(dstDesc.surface), dstDesc.pitch,
-                static_cast<std::int32_t>(dstDesc.pixel_format.bit_count >> 3), count, srcRects, dstRects);
+                static_cast<int>(dstDesc.pixel_format.bit_count >> 3), count, srcRects, dstRects);
     } catch (...) {
         UnlockChecked(src, srcBits);
         throw;
@@ -315,27 +315,27 @@ void Cpu_Detect() {
 S3RE_FUNCTION(0x005c3810, Cpu_Detect);
 
 // Row by row (one of the benchmarked copies).
-std::uint32_t SurfaceCopy_CopyRectsMovs(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8_t* dstBits,
-                                        std::int32_t dstPitch, std::int32_t bytesPerPixel, std::uint32_t count,
-                                        const PixelRect* srcRects, const PixelRect* dstRects) {
+std::uint32_t SurfaceCopy_CopyRectsMovs(std::uint8_t* srcBits, int srcPitch, std::uint8_t* dstBits, int dstPitch,
+                                        int bytesPerPixel, std::uint32_t count, const PixelRect* srcRects,
+                                        const PixelRect* dstRects) {
     return CopyRects(srcBits, srcPitch, dstBits, dstPitch, bytesPerPixel, count, srcRects, dstRects, 0);
 }
 
 S3RE_FUNCTION(0x005c3a60, SurfaceCopy_CopyRectsMovs);
 
 // With 16-byte blocks (the original moved them through the FPU, a fast copy on Pentium-era CPUs).
-std::uint32_t SurfaceCopy_CopyRectsFpu(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8_t* dstBits,
-                                       std::int32_t dstPitch, std::int32_t bytesPerPixel, std::uint32_t count,
-                                       const PixelRect* srcRects, const PixelRect* dstRects) {
+std::uint32_t SurfaceCopy_CopyRectsFpu(std::uint8_t* srcBits, int srcPitch, std::uint8_t* dstBits, int dstPitch,
+                                       int bytesPerPixel, std::uint32_t count, const PixelRect* srcRects,
+                                       const PixelRect* dstRects) {
     return CopyRects(srcBits, srcPitch, dstBits, dstPitch, bytesPerPixel, count, srcRects, dstRects, kFpuBlock);
 }
 
 S3RE_FUNCTION(0x005c3d60, SurfaceCopy_CopyRectsFpu);
 
 // With 8-byte blocks (the original's MMX moves).
-std::uint32_t SurfaceCopy_CopyRectsMmx(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8_t* dstBits,
-                                       std::int32_t dstPitch, std::int32_t bytesPerPixel, std::uint32_t count,
-                                       const PixelRect* srcRects, const PixelRect* dstRects) {
+std::uint32_t SurfaceCopy_CopyRectsMmx(std::uint8_t* srcBits, int srcPitch, std::uint8_t* dstBits, int dstPitch,
+                                       int bytesPerPixel, std::uint32_t count, const PixelRect* srcRects,
+                                       const PixelRect* dstRects) {
     const std::uint32_t result =
         CopyRects(srcBits, srcPitch, dstBits, dstPitch, bytesPerPixel, count, srcRects, dstRects, kMmxBlock);
     return result;
@@ -419,8 +419,8 @@ void SurfaceCopy_MeasureTime(framework::SurfaceCopyFn routine, framework::CSimpl
     WaitUntilIdle(src);
     WaitUntilIdle(dst);
     PixelRect rect{0, 0, 0, 0};
-    rect.bottom = static_cast<std::int32_t>(srcDesc.height < dstDesc.height ? srcDesc.height : dstDesc.height);
-    rect.right = static_cast<std::int32_t>(srcDesc.width < dstDesc.width ? srcDesc.width : dstDesc.width);
+    rect.bottom = static_cast<int>(srcDesc.height < dstDesc.height ? srcDesc.height : dstDesc.height);
+    rect.right = static_cast<int>(srcDesc.width < dstDesc.width ? srcDesc.width : dstDesc.width);
     double seconds = 0.0;
     std::uint32_t calls = 0;
     std::int64_t frequency = 0;
@@ -443,7 +443,7 @@ void SurfaceCopy_MeasureTime(framework::SurfaceCopyFn routine, framework::CSimpl
             seconds = static_cast<double>(after - before) * kSecondsPerTick + seconds;
         } while (!(seconds >= kMeasureSeconds) && calls < kMaxMeasureCalls);
     }
-    *out = seconds / static_cast<double>(static_cast<std::int32_t>(calls));
+    *out = seconds / static_cast<double>(static_cast<int>(calls));
 }
 
 S3RE_FUNCTION(0x005c4140, SurfaceCopy_MeasureTime);

@@ -28,15 +28,15 @@ constexpr std::uint32_t kTabNoPreview2 = 4;
 
 constexpr std::uint32_t kPreviewChunk = 4;
 constexpr std::uint32_t kPreviewWidth = 256;  // 0x100
-constexpr std::int32_t kBriefingSize = 160;   // the briefing's scaled preview (0xa0)
+constexpr int kBriefingSize = 160;            // the briefing's scaled preview (0xa0)
 
 constexpr std::uint32_t kRed565 = 0xf800;  // a 16-bit RGB565 surface's red mask
 
 // The rectangles in units of 4 pixels.
-constexpr std::int32_t kMapSelectRect[4] = {70, 35, 166, 99};
-constexpr std::int32_t kBriefingRect[4] = {20, 87, 80, 127};
+constexpr int kMapSelectRect[4] = {70, 35, 166, 99};
+constexpr int kBriefingRect[4] = {20, 87, 80, 127};
 
-PixelRect ScaledRect(const std::int32_t (&r)[4]) { return ScaledBy4(r[0], r[1], r[2], r[3]); }
+PixelRect ScaledRect(const int (&r)[4]) { return ScaledBy4(r[0], r[1], r[2], r[3]); }
 
 // RGB555 -> RGB565 on a 0xf800 surface.
 std::uint16_t Convert(std::uint32_t pixel, const ddraw::SurfaceDesc& desc) {
@@ -48,8 +48,8 @@ std::uint16_t Convert(std::uint32_t pixel, const ddraw::SurfaceDesc& desc) {
 
 // The pixel (x, y) of a diamond of `height` rows: lPitch * y / 2 words per
 // row (signed, truncated), shifted by (height - 1 - y) / 2.
-std::uint16_t* DiamondPixel(const ddraw::SurfaceDesc& desc, std::int32_t x, std::int32_t y, std::int32_t height) {
-    const std::int32_t index = x + desc.pitch * y / 2 + (height - 1 - y) / 2;
+std::uint16_t* DiamondPixel(const ddraw::SurfaceDesc& desc, int x, int y, int height) {
+    const int index = x + desc.pitch * y / 2 + (height - 1 - y) / 2;
     return static_cast<std::uint16_t*>(desc.surface) + index;
 }
 
@@ -71,9 +71,9 @@ void CMapSelectDialog::Draw(framework::CSurface* surface, const PixelRect& a, co
         ddraw::SurfaceDesc desc;
         surface->Lock(&rect, &desc, 0);
         const auto* pixels = chunk->pixels;
-        const std::int32_t size = static_cast<std::int32_t>(kPreviewWidth);
-        for (std::int32_t x = 0; x < size; ++x) {
-            for (std::int32_t y = 0; y < size; ++y) {
+        const int size = static_cast<int>(kPreviewWidth);
+        for (int x = 0; x < size; ++x) {
+            for (int y = 0; y < size; ++y) {
                 *DiamondPixel(desc, x, y, size) = Convert(pixels[y * size + x], desc);
             }
         }
@@ -92,17 +92,17 @@ void CBriefingDialog::Draw(framework::CSurface* surface, const PixelRect& a, con
     surface->Lock(&rect, &desc, 0);
     if (chunk != nullptr && chunk->width == kPreviewWidth) {
         const auto* pixels = chunk->pixels;
-        const std::int32_t source = static_cast<std::int32_t>(kPreviewWidth);
-        for (std::int32_t y = 0; y < kBriefingSize; ++y) {
-            const std::int32_t row = y * source / kBriefingSize;
-            for (std::int32_t x = 0; x < kBriefingSize; ++x) {
-                const std::int32_t column = x * source / kBriefingSize;
+        const int source = static_cast<int>(kPreviewWidth);
+        for (int y = 0; y < kBriefingSize; ++y) {
+            const int row = y * source / kBriefingSize;
+            for (int x = 0; x < kBriefingSize; ++x) {
+                const int column = x * source / kBriefingSize;
                 *DiamondPixel(desc, x, y, kBriefingSize) = Convert(pixels[row * source + column], desc);
             }
         }
     } else {
-        for (std::int32_t x = 0; x < kBriefingSize; ++x) {
-            for (std::int32_t y = 0; y < kBriefingSize; ++y) {
+        for (int x = 0; x < kBriefingSize; ++x) {
+            for (int y = 0; y < kBriefingSize; ++y) {
                 *DiamondPixel(desc, x, y, kBriefingSize) = 0;
             }
         }

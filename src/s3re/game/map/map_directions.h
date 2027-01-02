@@ -6,6 +6,6 @@
 
 namespace s3re::game {
 
-std::uint32_t DirectionFromDelta(std::int32_t dx, std::int32_t dy);
+std::uint32_t DirectionFromDelta(int dx, int dy);
 
 }  // namespace s3re::game

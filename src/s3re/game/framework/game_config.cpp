@@ -18,14 +18,14 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kFirstMissionCDMission = 24;   // missions 0..23: CD 3
-constexpr std::int32_t kSecondMissionCDMission = 48;  // 24..47: CD 4, then 5
+constexpr int kFirstMissionCDMission = 24;   // missions 0..23: CD 3
+constexpr int kSecondMissionCDMission = 48;  // 24..47: CD 4, then 5
 
 // The path slots for the file kinds 1..16, without and with the Gold edition's graphics.
-constexpr std::int32_t kPathSlotDefault[16] = {0, -1, 1, 2, 3, -1, -1, -1, 3, -1, -2, 3, 3, -1, -2, 3};
-constexpr std::int32_t kPathSlotGroup61[16] = {4, 4, 5, 5, 4, 4, -3, -3, 4, -3, -3, 4, 4, -3, 4, 4};
-constexpr std::int32_t kAssertLineDefault = 0x652;
-constexpr std::int32_t kAssertLineGroup61 = 0x67a;
+constexpr int kPathSlotDefault[16] = {0, -1, 1, 2, 3, -1, -1, -1, 3, -1, -2, 3, 3, -1, -2, 3};
+constexpr int kPathSlotGroup61[16] = {4, 4, 5, 5, 4, 4, -3, -3, 4, -3, -3, 4, 4, -3, 4, 4};
+constexpr int kAssertLineDefault = 0x652;
+constexpr int kAssertLineGroup61 = 0x67a;
 
 }  // namespace
 
@@ -57,7 +57,7 @@ std::uint32_t GameConfig::HasAmazons() const { return has_amazons; }
 std::uint32_t GameConfig::GfxGroup61() const { return gfx_group61; }
 
 // The CD the game asks for before a campaign mission.
-std::uint32_t GameConfig::CampaignMissionCD(std::int32_t mission) {
+std::uint32_t GameConfig::CampaignMissionCD(int mission) {
     if (mission < kFirstMissionCDMission) {
         return 3;
     }
@@ -72,7 +72,7 @@ void GameConfig::ClearStartMap() { start_map.clear(); }
 
 // Which of the configured data paths holds the files of a kind (maps, savegames, ...); negative values are special
 // slots.
-std::int32_t GameConfig::PathIndexForFileKind(std::int32_t kind) const {
+int GameConfig::PathIndexForFileKind(int kind) const {
     const bool group61 = static_cast<std::uint8_t>(g_config.GfxGroup61()) != 0;
     const std::uint32_t index = static_cast<std::uint32_t>(kind - 1);
     if (index < 16) {
@@ -95,25 +95,25 @@ namespace {
 
 // A dword of one of the serial tables at `index` (any index: the original
 // reads past the tables).
-std::int32_t SerialTable(const std::int32_t& table, std::int32_t index) { return (&table)[index]; }
+int SerialTable(const int& table, int index) { return (&table)[index]; }
 
-constexpr std::int32_t kSerialPositions = 12;
-constexpr std::int32_t kSerialRow = 10;
+constexpr int kSerialPositions = 12;
+constexpr int kSerialRow = 10;
 
 }  // namespace
 
 // The check digit of a part of a serial number: a Verhoeff-like checksum over the digits; a non-digit starts a second
 // sum, the second non-digit ends the text. Returns the digit as a character.
 std::uint32_t GameConfig::SerialCheckDigit(const char* text) {
-    std::int32_t first = 0;    // the sum before the separator
-    std::int32_t second = -1;  // the sum after it (-1: no separator yet)
-    std::int32_t separator = -1;
-    for (std::int32_t i = 0; text[i] != 0; ++i) {
+    int first = 0;    // the sum before the separator
+    int second = -1;  // the sum after it (-1: no separator yet)
+    int separator = -1;
+    for (int i = 0; text[i] != 0; ++i) {
         const int c = static_cast<signed char>(text[i]);
         if (c >= '0' && c <= '9' && i != separator) {
             // The character code, not the digit, indexes the row (reads
             // past the position table; reproduced).
-            const std::int32_t permuted = SerialTable(g_serialPermute.get(), (i % kSerialPositions) * kSerialRow + c);
+            const int permuted = SerialTable(g_serialPermute.get(), (i % kSerialPositions) * kSerialRow + c);
             if (second >= 0) {
                 second = SerialTable(g_serialMultiply.get(), second * kSerialRow + permuted);
             } else {
@@ -127,9 +127,9 @@ std::uint32_t GameConfig::SerialCheckDigit(const char* text) {
         separator = i;
         second = 0;
     }
-    const std::int32_t combined =
+    const int combined =
         SerialTable(g_serialInverse.get(), first) * kSerialRow + SerialTable(g_serialInverse.get(), second);
-    const std::int32_t value = SerialTable(g_serialMultiply.get(), combined);
+    const int value = SerialTable(g_serialMultiply.get(), combined);
     return static_cast<std::uint32_t>(
         SerialTable(g_serialFinal.get(), (separator % kSerialPositions) * kSerialRow + value) + '0');
 }

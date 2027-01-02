@@ -20,17 +20,17 @@ namespace s3re::game::events {
 
 namespace {
 
-constexpr std::int32_t kPlayers = 20;
-constexpr std::int32_t kFirstRowBottom = 36;
-constexpr std::int32_t kRowHeight = 2;  // a player's rows: bottom - 2 .. bottom
+constexpr int kPlayers = 20;
+constexpr int kFirstRowBottom = 36;
+constexpr int kRowHeight = 2;  // a player's rows: bottom - 2 .. bottom
 constexpr std::uint32_t kTooltipTeam = Tooltip(0x91);
 constexpr std::uint32_t kTooltipPlayer = Tooltip(0x92);
 
-bool In(std::int32_t value, std::int32_t low, std::int32_t high) { return value >= low && value <= high; }
+bool In(int value, int low, int high) { return value >= low && value <= high; }
 
 // 0x52ea16: the rows per player line by g_activePlayerCount (the lines get
 // closer when there are more players).
-std::int32_t RowStep(std::uint32_t playerCount) {
+int RowStep(std::uint32_t playerCount) {
     if (playerCount <= 12) {
         return 5;
     }
@@ -39,7 +39,7 @@ std::int32_t RowStep(std::uint32_t playerCount) {
 
 // Whether line `line` can be clicked (0x52eb71). Quirk kept: with g_activePlayerCount <= 12 the lines 12..14 can be
 // clicked too (the second test is reached when the first one fails).
-bool LineClickable(std::uint32_t divisor, std::int32_t line) {
+bool LineClickable(std::uint32_t divisor, int line) {
     if (divisor <= 12 && line < 12) {
         return true;
     }
@@ -55,7 +55,7 @@ void TeamButton(Run& run) {
     // Whether the recipients are exactly the team.
     std::uint32_t onlyTeam = 1;
     run.frame->targets_were_team = onlyTeam;
-    const std::int32_t team = world->players[world->local_player].team;
+    const int team = world->players[world->local_player].team;
     for (const auto& player : world->players) {
         if (player.active == 0) {
             continue;
@@ -67,14 +67,14 @@ void TeamButton(Run& run) {
     }
     run.frame->targets_were_team = onlyTeam;
     if (onlyTeam != 0) {
-        for (std::int32_t i = 0; i < kPlayers; ++i) {
+        for (int i = 0; i < kPlayers; ++i) {
             auto& player = run.world()->players[i];
             if (player.active != 0) {
                 player.chat_recipient = 1;
             }
         }
     } else {
-        for (std::int32_t i = 0; i < kPlayers; ++i) {
+        for (int i = 0; i < kPlayers; ++i) {
             CGameData* current = run.world();
             auto& player = current->players[i];
             player.chat_recipient =
@@ -85,10 +85,10 @@ void TeamButton(Run& run) {
 }
 
 // The player of line `line`: the (line + 1)-th active player, -1 if there are fewer (0x52ebc4).
-std::int32_t PlayerOfLine(const CGameData* world, std::int32_t line) {
-    std::int32_t found = -1;
-    std::int32_t left = line + 1;
-    for (std::int32_t i = 0; i < kPlayers; ++i) {
+int PlayerOfLine(const CGameData* world, int line) {
+    int found = -1;
+    int left = line + 1;
+    for (int i = 0; i < kPlayers; ++i) {
         if (world->players[i].active != 0 && left != 0) {
             if (--left == 0) {
                 found = i;
@@ -104,8 +104,8 @@ void PlayersClick(Run& run) {
     if (run.world()->ui_selection_mode != kMenuPlayers) {
         return;
     }
-    const std::int32_t step = RowStep(g_activePlayerCount);
-    const std::int32_t column = run.column;
+    const int step = RowStep(g_activePlayerCount);
+    const int column = run.column;
     const auto row = static_cast<std::uint32_t>(run.row);
     if (In(column, 5, 34) && In(run.row, 29, 32)) {
         if (run.Acting()) {
@@ -115,8 +115,8 @@ void PlayersClick(Run& run) {
         }
     }
     // 0x52eb67: the player lines.
-    std::int32_t bottom = kFirstRowBottom;
-    for (std::int32_t line = 0; line < kPlayers; ++line, bottom += step) {
+    int bottom = kFirstRowBottom;
+    for (int line = 0; line < kPlayers; ++line, bottom += step) {
         if (!LineClickable(g_activePlayerCount, line) || !In(column, 12, 38)) {
             continue;
         }
@@ -124,7 +124,7 @@ void PlayersClick(Run& run) {
             continue;
         }
         CGameData* world = run.world();
-        const std::int32_t player = PlayerOfLine(world, line);
+        const int player = PlayerOfLine(world, line);
         if (player == -1) {
             continue;
         }

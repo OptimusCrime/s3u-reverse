@@ -38,15 +38,15 @@ namespace {
 constexpr std::uint32_t kOrderBits = 32000;  // the settler bitset's size
 constexpr std::uint32_t kFirstGroup = 1;     // group 0 is the senders' scratch group
 constexpr std::uint32_t kLastGroup = 9;
-constexpr std::int32_t kGroupSizeStep = 5;      // AssignSoldier grows, MoveLastGroupInto shrinks by this
-constexpr std::int32_t kSmallestGroupSize = 7;  // MoveLastGroupInto doesn't shrink below this
-constexpr std::int32_t kLargestGroupSize = 100;
-constexpr std::int32_t kMageLimit = 100;         // AssignMage: groups with fewer mages than this
-constexpr std::uint32_t kMageGroupLength = 98;   // AssignMage: groups below this many members
-constexpr std::int32_t kComputerControlled = 2;  // Player::active of a computer player
-constexpr std::uint32_t kBowmenDistance = 30;    // ReturnGroupHome: enemy bowmen this close keep the group
-constexpr std::int32_t kNoArea = -1;
-constexpr std::int32_t kFarthest = 0x7fffffff;
+constexpr int kGroupSizeStep = 5;      // AssignSoldier grows, MoveLastGroupInto shrinks by this
+constexpr int kSmallestGroupSize = 7;  // MoveLastGroupInto doesn't shrink below this
+constexpr int kLargestGroupSize = 100;
+constexpr int kMageLimit = 100;                 // AssignMage: groups with fewer mages than this
+constexpr std::uint32_t kMageGroupLength = 98;  // AssignMage: groups below this many members
+constexpr int kComputerControlled = 2;          // Player::active of a computer player
+constexpr std::uint32_t kBowmenDistance = 30;   // ReturnGroupHome: enemy bowmen this close keep the group
+constexpr int kNoArea = -1;
+constexpr int kFarthest = 0x7fffffff;
 constexpr std::size_t kCenterTextBytes = 256;
 
 // A unit group's list length and members in the world (flat index player *
@@ -84,7 +84,7 @@ void FindSpareGroups(const AiGroupOrders* self, std::uint32_t player, bool (&spa
     const std::uint16_t* homeAreas = &self->home_areas[0][0] + base;
     bool changed = false;
     do {
-        std::int32_t area = kNoArea;
+        int area = kNoArea;
         bool markNext = true;
         changed = false;
         for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
@@ -152,7 +152,7 @@ std::uint32_t ai::AiGroupOrders::CountSpareGroups(std::uint32_t player) {
     CGameData* world = g_aiMapWorld;
     bool spare[kUnitGroups];
     FindSpareGroups(this, player, spare);
-    const std::int32_t half = group_size[player] / 2;
+    const int half = group_size[player] / 2;
     std::uint32_t count = 0;
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
         const std::uint32_t index = player * kUnitGroups + group;
@@ -182,8 +182,7 @@ std::uint32_t ai::AiGroupOrders::CountSpareSoldiers(std::uint32_t player) {
 // 0x592240: Fills the slot of a dissolved unit group with the computer player's highest group, so that the groups in
 // use stay numbered 1..n, and lets new groups be a little smaller. The home area, gather position and mage count stay.
 void ai::AiGroupOrders::MoveLastGroupInto(std::uint32_t player, std::uint32_t group) {
-    const std::int32_t smaller =
-        static_cast<std::int32_t>(static_cast<std::uint32_t>(group_size[player]) - kGroupSizeStep);
+    const int smaller = static_cast<int>(static_cast<std::uint32_t>(group_size[player]) - kGroupSizeStep);
     if (smaller >= kSmallestGroupSize) {
         group_size[player] = smaller;
     }
@@ -233,7 +232,7 @@ bool ai::AiGroupOrders::AssignMage(std::uint32_t player, std::uint32_t mage) {
     CGameData* world = g_aiMapWorld;
     const std::uint32_t base = player * kUnitGroups;
     const std::int32_t* mages = &group_mages[0][0] + base;
-    std::int32_t fewest = kMageLimit;
+    int fewest = kMageLimit;
     std::uint32_t chosen = 0;
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
         const auto length = static_cast<std::uint32_t>(ListLength(base + group));
@@ -271,7 +270,7 @@ bool ai::AiGroupOrders::AssignSoldier(std::uint32_t player, std::uint32_t soldie
             ++group;
             continue;
         }
-        const std::int32_t grown = static_cast<std::int32_t>(static_cast<std::uint32_t>(size) + kGroupSizeStep);
+        const int grown = static_cast<int>(static_cast<std::uint32_t>(size) + kGroupSizeStep);
         group = kFirstGroup;
         size = grown;
         if (grown > kLargestGroupSize) {
@@ -284,15 +283,15 @@ bool ai::AiGroupOrders::AssignSoldier(std::uint32_t player, std::uint32_t soldie
     world = g_aiMapWorld;
     if (ListLength(index) == 0) {
         // The group's first member: gather near the nearest building of the player.
-        std::int32_t nearestArea = kNoArea;
-        std::int32_t nearest = kFarthest;
+        int nearestArea = kNoArea;
+        int nearest = kFarthest;
         std::uint16_t buildingX = 0;
         std::uint16_t buildingY = 0;
         for (std::uint32_t area = 1; area < world->area_high_water + 1; ++area) {
             if ((&world->areas[0])[area].player != player) {
                 continue;
             }
-            std::int32_t building = AI_FirstMilitaryBuildingInArea(player, area);
+            int building = AI_FirstMilitaryBuildingInArea(player, area);
             if (building < 1) {
                 building = AI_FirstBuildingInArea(player, area);
             }
@@ -302,11 +301,11 @@ bool ai::AiGroupOrders::AssignSoldier(std::uint32_t player, std::uint32_t soldie
             }
             const layout::Building& record = world->buildings[building];
             const layout::Settler& settler = (&world->settlers[0])[soldier];
-            const std::int32_t distance = TileDistance(settler.x, settler.y, record.x, record.y);
+            const int distance = TileDistance(settler.x, settler.y, record.x, record.y);
             world = g_aiMapWorld;
             if (distance < nearest) {
                 nearest = distance;
-                nearestArea = static_cast<std::int32_t>(area);
+                nearestArea = static_cast<int>(area);
                 buildingX = world->buildings[building].x;
                 buildingY = world->buildings[building].y;
             }
@@ -325,8 +324,8 @@ bool ai::AiGroupOrders::AssignSoldier(std::uint32_t player, std::uint32_t soldie
     }
     world = g_aiMapWorld;
     ListLength(index) += 1;
-    if (static_cast<std::int32_t>(group) > highest_group[player]) {
-        highest_group[player] = static_cast<std::int32_t>(group);
+    if (static_cast<int>(group) > highest_group[player]) {
+        highest_group[player] = static_cast<int>(group);
     }
     OrderWord(bits, soldier) |= mask;
     return true;
@@ -342,7 +341,7 @@ void ai::AiGroupOrders::DisbandWeakGroups() {
         for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
             const std::uint32_t index = player * kUnitGroups + group;
             const auto length = static_cast<std::uint32_t>(ListLength(index));
-            const std::int32_t quarter = group_size[player] / 4;
+            const int quarter = group_size[player] / 4;
             if (length <= static_cast<std::uint32_t>(quarter) && length != 0 && GroupTargetBuilding(index) == 0) {
                 DisbandGroup(player, group);
             }
@@ -370,7 +369,7 @@ void ai::AiGroupOrders::ReturnGroupHome(std::uint32_t player, std::uint32_t grou
         return;  // a leftover of the index arithmetic
     }
     const layout::Settler& first = world->settlers[ListMembers(world, index)[0]];
-    const std::int32_t bowmen = AI_CountEnemyBowmenOnTerritoryNear(first.x, first.y, kBowmenDistance, player);
+    const int bowmen = AI_CountEnemyBowmenOnTerritoryNear(first.x, first.y, kBowmenDistance, player);
     if (bowmen != 0) {
         return;
     }
@@ -384,13 +383,13 @@ void ai::AiGroupOrders::ReturnGroupHome(std::uint32_t player, std::uint32_t grou
 // 0x5923e0: Picks a computer player's spare unit group for an attack: the one nearest to the target building, or
 // (without a building) the first one ready to go; -1 if there is none. Original quirk, kept: the distance is measured
 // to the point (building x, building x).
-std::int32_t ai::AiGroupOrders::FindSpareGroup(std::uint32_t player, std::uint32_t building, std::uint8_t anyDelay) {
+int ai::AiGroupOrders::FindSpareGroup(std::uint32_t player, std::uint32_t building, std::uint8_t anyDelay) {
     bool spare[kUnitGroups];
     FindSpareGroups(this, player, spare);
     const std::uint32_t* delays = &g_aiArmyState.get().attack_delays[0][0];
-    const std::int32_t base = static_cast<std::int32_t>(player * kUnitGroups);
-    std::int32_t nearest = kFarthest;
-    std::int32_t result = -1;
+    const int base = static_cast<int>(player * kUnitGroups);
+    int nearest = kFarthest;
+    int result = -1;
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
         const std::uint32_t index = player * kUnitGroups + group;
         CGameData* world = g_aiMapWorld;
@@ -398,15 +397,15 @@ std::int32_t ai::AiGroupOrders::FindSpareGroup(std::uint32_t player, std::uint32
             continue;
         }
         if (building == 0 && delays[index] == 0) {
-            return static_cast<std::int32_t>(group);
+            return static_cast<int>(group);
         }
         const layout::Settler& first = world->settlers[ListMembers(world, index)[0]];
         const std::uint16_t bx = (&world->buildings[0])[building].x;
         // original quirk: the building's x twice
-        const std::int32_t distance = TileDistance(bx, bx, first.x, first.y);
+        const int distance = TileDistance(bx, bx, first.x, first.y);
         if (distance < nearest) {
             nearest = distance;
-            result = static_cast<std::int32_t>(group);
+            result = static_cast<int>(group);
         }
     }
     if (delays[base + result] != 0 && anyDelay == 0) {  // (index base - 1 for -1, reproduced)

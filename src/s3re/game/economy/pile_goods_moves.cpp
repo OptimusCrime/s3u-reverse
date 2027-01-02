@@ -215,7 +215,7 @@ bool CGameData::StealGoodFromPile(std::uint32_t pile) {
     if (p.amount == 0) {
         return false;
     }
-    const std::int32_t free = static_cast<std::int32_t>(p.amount) - static_cast<std::int32_t>(p.leaving);
+    const int free = static_cast<int>(p.amount) - static_cast<int>(p.leaving);
     const PileKind kind = p.art;
     if (Value(p.art) <= kLastStoragePileKind || kind == PileKind::Output) {
         if (free <= 0) {
@@ -226,7 +226,7 @@ bool CGameData::StealGoodFromPile(std::uint32_t pile) {
         }
     } else if (kind == PileKind::TradeRing) {
         const std::uint32_t leaving = p.leaving & kTradeRingLeavingMask;
-        if (static_cast<std::int32_t>(p.amount) - static_cast<std::int32_t>(leaving) <= 0) {
+        if (static_cast<int>(p.amount) - static_cast<int>(leaving) <= 0) {
             if (leaving == 0) {
                 return false;
             }

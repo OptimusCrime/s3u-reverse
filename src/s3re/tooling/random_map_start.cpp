@@ -211,8 +211,8 @@ std::atomic<bool> g_appliedReady{false};
 void GameSettings_NewGameWithTooling(game::GameSettings* self, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3,
                                      containers::Vector<int>& playersPerParty,
                                      containers::Vector<int>& computersPerParty, std::unique_ptr<CMapFile> mapFile,
-                                     const std::string* a7, std::int32_t a8, std::uint32_t startGoods,
-                                     std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, std::uint32_t a13) {
+                                     const std::string* a7, int a8, std::uint32_t startGoods, std::uint32_t a10,
+                                     std::uint32_t a11, std::uint32_t a12, std::uint32_t a13) {
     bool applied = false;
     recording::GameSetup params;
     if (!g_handled && game::IsStartupMapNewGameCall()) {

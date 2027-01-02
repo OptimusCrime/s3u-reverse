@@ -130,8 +130,8 @@ TEST_F(EditField, AnAsciiFieldRefusesOtherLetters) {
 
 class List : public FixedFontTest {
 protected:
-    static constexpr std::int32_t kTop = 100;
-    static constexpr std::int32_t kInset = 4;
+    static constexpr int kTop = 100;
+    static constexpr int kInset = 4;
 
     ~List() noexcept override = default;
 

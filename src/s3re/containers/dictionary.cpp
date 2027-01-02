@@ -15,7 +15,7 @@ using game::g_skipListRandomBitsLeft;
 void DrawEntryLevel() {
     constexpr std::uint32_t kStepMask = 3;
     constexpr std::uint32_t kStepBits = 2;
-    constexpr std::int32_t kStepsPerNumber = 7;
+    constexpr int kStepsPerNumber = 7;
     std::uint32_t step = 0;
     do {
         step = g_skipListRandomBits & kStepMask;

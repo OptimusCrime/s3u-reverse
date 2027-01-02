@@ -59,7 +59,7 @@ CWin32Waitable* WaitableAt(CWaitableBag* bag, std::uint32_t r, const char* file 
     if (r >= bag->size()) {
         CheckLastError(file);
     }
-    return bag->ValueAt(static_cast<std::int32_t>(r));
+    return bag->ValueAt(static_cast<int>(r));
 }
 
 std::uint32_t WaitForAny(CWaitableBag* bag, const Win32Handle* handles, std::uint32_t timeout, std::uint32_t wakeMask) {
@@ -75,7 +75,7 @@ CWin32Waitable* CWaitableBag::WaitForDispatchingMessages(framework::CMessageQueu
     const std::vector<Win32Handle> handles = CollectHandles(this);
     CWin32Waitable* result = nullptr;
     bool quit = false;
-    std::int32_t exitCode = 0;  // (only read after a WM_QUIT)
+    int exitCode = 0;  // (only read after a WM_QUIT)
     while (result == nullptr) {
         const std::uint32_t r = WaitForAny(this, handles.data(), timeout, wakeMask);
         if (r == size()) {
@@ -83,7 +83,7 @@ CWin32Waitable* CWaitableBag::WaitForDispatchingMessages(framework::CMessageQueu
             std::uint32_t code = 0;
             if (queue->ProcessMessage(&code) == kProcessMessageQuit) {
                 quit = true;
-                exitCode = static_cast<std::int32_t>(code);
+                exitCode = static_cast<int>(code);
             }
             continue;
         }

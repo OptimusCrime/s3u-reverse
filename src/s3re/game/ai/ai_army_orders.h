@@ -6,7 +6,7 @@
 
 namespace s3re::game {
 
-std::uint32_t AI_WeakestFrontierMilitaryBuilding(std::uint32_t player, std::int32_t region);
+std::uint32_t AI_WeakestFrontierMilitaryBuilding(std::uint32_t player, int region);
 std::uint32_t AI_NearestInteriorMilitaryBuilding(std::uint32_t player, std::uint32_t x, std::uint32_t y);
 void AI_Mission56FinalAssault();
 void AI_Army_CheckGroupTargets(std::uint32_t player, float ratio);

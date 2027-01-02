@@ -15,7 +15,7 @@ namespace s3re::game {
 inline constexpr std::string kNoCaption{};
 
 // The dialogs' layout is in units of 4 pixels.
-constexpr PixelRect Scaled(std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom) {
+constexpr PixelRect Scaled(int left, int top, int right, int bottom) {
     return PixelRect{left * 4, top * 4, right * 4, bottom * 4};
 }
 

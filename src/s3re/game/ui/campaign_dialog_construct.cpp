@@ -24,16 +24,14 @@ constexpr std::uint32_t kBackText = 0x900d2;   // raw-ok: a text id
 constexpr std::uint32_t kBackResult = 1;
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kNoPicture = 0xffffffffu;
-constexpr std::int32_t kGroupSize = 24;             // missions per campaign group (0..23, 24..47, 48..71)
+constexpr int kGroupSize = 24;                      // missions per campaign group (0..23, 24..47, 48..71)
 constexpr std::uint32_t kFramePictureA = 0x3c0001;  // raw-ok: a picture id
 constexpr std::uint32_t kFramePictureB = 0x300003;  // raw-ok: a picture id
 constexpr std::uint32_t kFramePictureOther = 0x2002d;
 constexpr PixelRect kScreen{0, 0, 800, 600};
 
 // Whether the mission belongs to the `group`-th 24 missions.
-bool InGroup(std::int32_t mission, std::int32_t group) {
-    return mission >= group * kGroupSize && mission < (group + 1) * kGroupSize;
-}
+bool InGroup(int mission, int group) { return mission >= group * kGroupSize && mission < (group + 1) * kGroupSize; }
 
 // One text view's text, scrolled to the top, transparent. The missions
 // 24..47 have the text in the configured variant.
@@ -45,7 +43,7 @@ void FillView(CCampaignDialog* dialog, ui::CTextView& view, std::uint32_t textId
 }
 
 // 0x4792c3: the campaign's picture.
-void SetPicture(ui::CStaticFrame& frame, std::int32_t mission) {
+void SetPicture(ui::CStaticFrame& frame, int mission) {
     if (InGroup(mission, 1)) {
         frame.SetFrame(kFramePictureA, static_cast<std::uint32_t>(mission - kGroupSize));
     } else if (InGroup(mission, 2)) {
@@ -66,7 +64,7 @@ void PlayBriefing(CCampaignDialog* dialog) {
         return;
     }
     GameConfig& config = g_config;
-    const auto kind = static_cast<std::int32_t>(config.CampaignMissionCD(dialog->mission));
+    const auto kind = static_cast<int>(config.CampaignMissionCD(dialog->mission));
     const auto index = static_cast<std::uint32_t>(config.PathIndexForFileKind(kind));
     const std::string file = config.PathString(index) + g_missionBriefingAudio.get()[dialog->mission];
     Menus_PlayBriefingAudio(file);
@@ -77,11 +75,11 @@ void PlayBriefing(CCampaignDialog* dialog) {
 void AddCampaignMissions(const CCampaignDialog* dialog) {
     GameConfig& config = g_config;
     if (dialog->mission < 2 * kGroupSize) {
-        for (std::int32_t i = 0; i <= dialog->mission % 8; ++i) {
+        for (int i = 0; i <= dialog->mission % 8; ++i) {
             config.SetCampaignId(dialog->mission / 8 * 8 + i, true);
         }
     } else {
-        for (std::int32_t i = 0; i <= dialog->mission % 12; ++i) {
+        for (int i = 0; i <= dialog->mission % 12; ++i) {
             config.SetCampaignId(12 * ((dialog->mission - 48) / 12 + 4) + i, true);
         }
     }
@@ -92,7 +90,7 @@ void AddCampaignMissions(const CCampaignDialog* dialog) {
 // Builds the screen before a campaign mission: its briefing and a second text, a picture of the campaign, start and
 // back buttons; asks for the mission's CD and plays the spoken briefing, and marks the missions of the group up to this
 // one as available (probably).
-CCampaignDialog::CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::int32_t number)
+CCampaignDialog::CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, int number)
     : CDialog(kScreen, graphicsData->GuiImagePointer(kBackgroundImage)),
       draw_thread(drawThread),
       graphics(graphicsData),

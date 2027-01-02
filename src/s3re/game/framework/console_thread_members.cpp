@@ -28,7 +28,7 @@ namespace {
 
 constexpr std::uint32_t kStateMenus = 0;
 constexpr std::uint32_t kStateGame = 1;
-constexpr std::int32_t kInvalidGameStateLine = 0x19f;
+constexpr int kInvalidGameStateLine = 0x19f;
 constexpr std::uint32_t kDdsclNormal = 8;
 constexpr std::uint32_t kBitsPerPixel = 16;
 
@@ -94,7 +94,7 @@ void CConsoleThread::ReleaseDirectDraw() {
         window = main_window->GetHandle();
     }
     RestoreDisplayMode(direct_draw.get());
-    const std::int32_t hr = direct_draw->directDraw->SetCooperativeLevel(window, kDdsclNormal);
+    const int hr = direct_draw->directDraw->SetCooperativeLevel(window, kDdsclNormal);
     if (hr < 0) {
         DirectX_ThrowIfDDFailed(hr, texts::kDDSetCooperativeLevel.c_str());
     }
@@ -106,8 +106,8 @@ bool CConsoleThread::SetDisplayMode(std::uint32_t mode) {
     if (mode >= sizeof(kDisplayModes) / sizeof(kDisplayModes[0])) {
         return true;
     }
-    const std::int32_t hr = direct_draw->directDraw->SetDisplayMode(kDisplayModes[mode].width,
-                                                                    kDisplayModes[mode].height, kBitsPerPixel, 0, 0);
+    const int hr = direct_draw->directDraw->SetDisplayMode(kDisplayModes[mode].width, kDisplayModes[mode].height,
+                                                           kBitsPerPixel, 0, 0);
     DirectX_ThrowIfDDFailed(hr, texts::kDDSetDisplayMode.c_str());
     return true;
 }

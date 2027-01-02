@@ -56,7 +56,7 @@ constexpr std::uint8_t kFlagBuilding = layout::kTileHasBuilding;
 constexpr std::uint8_t kNobody = 0xff;  // Tile::owner of unowned land, Building::owner of a free record
 
 // The shipyard and the harbour need kTerrainHarbourWater within this distance.
-constexpr std::int32_t kWaterDistance = 20;
+constexpr int kWaterDistance = 20;
 
 // The pending event a new site queues (QueuePendingEvent(2, building, 0)).
 constexpr std::uint32_t kEventSitePlaced = 2;
@@ -67,8 +67,8 @@ constexpr std::uint32_t kMapMargin = 15;
 
 // The levelling window: two 31 x 31 byte grids in CGameData::digger_footprints
 // (heights at world+0x1222ed4, states at world+0x1223295).
-constexpr std::int32_t kGrid = 31;
-constexpr std::int32_t kGridCentre = 15;
+constexpr int kGrid = 31;
+constexpr int kGridCentre = 15;
 
 constexpr std::uint32_t kBuildingLimit = 3999;  // 0xf9f: records 1..3998
 
@@ -117,10 +117,10 @@ bool IsMine(std::uint32_t type) {
 
 // The levelling window: cell [i][j] (index i * 31 + j) is tile (x - 15 + i, y - 15 + j). The index may lie outside 0..960 for
 // odd layouts.
-std::uint8_t& HeightCell(CGameData* world, std::int32_t cell) { return world->digger_footprints[0][cell]; }
-std::uint8_t& StateCell(CGameData* world, std::int32_t cell) { return world->digger_footprints[1][cell]; }
-std::uint8_t& HeightCell(CGameData* world, std::int32_t i, std::int32_t j) { return HeightCell(world, i * kGrid + j); }
-std::uint8_t& StateCell(CGameData* world, std::int32_t i, std::int32_t j) { return StateCell(world, i * kGrid + j); }
+std::uint8_t& HeightCell(CGameData* world, int cell) { return world->digger_footprints[0][cell]; }
+std::uint8_t& StateCell(CGameData* world, int cell) { return world->digger_footprints[1][cell]; }
+std::uint8_t& HeightCell(CGameData* world, int i, int j) { return HeightCell(world, i * kGrid + j); }
+std::uint8_t& StateCell(CGameData* world, int i, int j) { return StateCell(world, i * kGrid + j); }
 
 constexpr std::uint8_t kCellFree = 0;
 constexpr std::uint8_t kCellPending = 1;
@@ -128,17 +128,16 @@ constexpr std::uint8_t kCellChanged = 2;
 constexpr std::uint8_t kCellFixed = 100;
 
 // Height limits between neighbouring cells of the plan.
-constexpr std::int32_t kSteep = 5;
-constexpr std::int32_t kGentle = 7;
+constexpr int kSteep = 5;
+constexpr int kGentle = 7;
 
 // One neighbour of a cell at height `h` must lie within [h - maxBelow,
 // h + maxAbove]. A free neighbour is moved to the limit and propagates in
 // the next round; a pending, changed or fixed one fails the plan.
-void PullNeighbour(CGameData* world, std::int32_t i, std::int32_t j, std::int32_t h, std::int32_t maxBelow,
-                   std::int32_t maxAbove, bool& changed, bool& failed) {
+void PullNeighbour(CGameData* world, int i, int j, int h, int maxBelow, int maxAbove, bool& changed, bool& failed) {
     std::uint8_t& height = HeightCell(world, i, j);
     std::uint8_t& state = StateCell(world, i, j);
-    auto pull = [&](std::int32_t target) {
+    auto pull = [&](int target) {
         if (state == kCellFree) {
             state = kCellChanged;
             height = static_cast<std::uint8_t>(target);
@@ -168,8 +167,8 @@ std::uint32_t CGameData::PlanSiteLevelling(std::uint32_t x, std::uint32_t y, std
                                            std::uint32_t height) {
     std::memset(&StateCell(this, 0, 0), kCellFree, kGrid * kGrid);
     const std::uint32_t mapSize = map_size;
-    for (std::int32_t j = 0; j < kGrid; ++j) {
-        for (std::int32_t i = 0; i < kGrid; ++i) {
+    for (int j = 0; j < kGrid; ++j) {
+        for (int i = 0; i < kGrid; ++i) {
             const std::uint32_t tx = x - kGridCentre + i;
             const std::uint32_t ty = y - kGridCentre + j;
             const Tile& tile = TileAt(this, tx, ty);
@@ -194,7 +193,7 @@ std::uint32_t CGameData::PlanSiteLevelling(std::uint32_t x, std::uint32_t y, std
 
     // The footprint is levelled to `height`.
     BuildingLayout(PlayerRace(this, player), type).ForFootprint([&](std::uint32_t dx, std::uint32_t dy) {
-        const std::int32_t cell = static_cast<std::int32_t>(dx * kGrid + dy) + kGridCentre * kGrid + kGridCentre;
+        const int cell = static_cast<int>(dx * kGrid + dy) + kGridCentre * kGrid + kGridCentre;
         HeightCell(this, cell) = static_cast<std::uint8_t>(height);
         StateCell(this, cell) = kCellPending;
     });
@@ -203,13 +202,13 @@ std::uint32_t CGameData::PlanSiteLevelling(std::uint32_t x, std::uint32_t y, std
     bool failed = false;
     for (;;) {
         bool changed = false;
-        for (std::int32_t j = 1; j < kGrid - 1; ++j) {
-            for (std::int32_t i = 1; i < kGrid - 1; ++i) {
+        for (int j = 1; j < kGrid - 1; ++j) {
+            for (int i = 1; i < kGrid - 1; ++i) {
                 if (StateCell(this, i, j) != kCellPending) {
                     continue;
                 }
                 StateCell(this, i, j) = kCellFixed;
-                const std::int32_t h = HeightCell(this, i, j);
+                const int h = HeightCell(this, i, j);
                 // The slope may fall by kSteep or rise by kGentle towards (i-1, j-1) and (i, j-1), and the
                 // other way round towards (i+1, j+1) and (i, j+1).
                 PullNeighbour(this, i - 1, j - 1, h, kSteep, kGentle, changed, failed);
@@ -218,8 +217,8 @@ std::uint32_t CGameData::PlanSiteLevelling(std::uint32_t x, std::uint32_t y, std
                 PullNeighbour(this, i, j + 1, h, kGentle, kSteep, changed, failed);
             }
         }
-        for (std::int32_t j = 1; j < kGrid - 1; ++j) {
-            for (std::int32_t i = 1; i < kGrid - 1; ++i) {
+        for (int j = 1; j < kGrid - 1; ++j) {
+            for (int i = 1; i < kGrid - 1; ++i) {
                 if (StateCell(this, i, j) == kCellChanged) {
                     StateCell(this, i, j) = kCellPending;
                 }
@@ -234,10 +233,10 @@ std::uint32_t CGameData::PlanSiteLevelling(std::uint32_t x, std::uint32_t y, std
     }
 
     std::uint32_t earth = 0;
-    for (std::int32_t j = 1; j < kGrid - 1; ++j) {
-        for (std::int32_t i = 1; i < kGrid - 1; ++i) {
-            const std::int32_t planned = HeightCell(this, i, j);
-            const std::int32_t current = TileAt(this, x - kGridCentre + i, y - kGridCentre + j).height;
+    for (int j = 1; j < kGrid - 1; ++j) {
+        for (int i = 1; i < kGrid - 1; ++i) {
+            const int planned = HeightCell(this, i, j);
+            const int current = TileAt(this, x - kGridCentre + i, y - kGridCentre + j).height;
             earth += static_cast<std::uint32_t>(planned > current ? planned - current : current - planned);
         }
     }
@@ -303,7 +302,7 @@ std::uint32_t CGameData::AddBuildingSite(std::uint32_t x, std::uint32_t y, std::
     if (countdown <= kStampRestart) {
         countdown = kStampStart;
     }
-    playerRecord.site_stamp = static_cast<std::int32_t>(countdown);
+    playerRecord.site_stamp = static_cast<int>(countdown);
     b.work_y = static_cast<std::uint16_t>(countdown);
     b.worker = 0;
 
@@ -339,8 +338,8 @@ std::uint32_t CGameData::AddBuildingSite(std::uint32_t x, std::uint32_t y, std::
         b.piles[2] = static_cast<std::uint16_t>(y);
     }
     // The fields of vineyards, farms and rice farms lie off the building.
-    std::int32_t dx = 0;
-    std::int32_t dy = 0;
+    int dx = 0;
+    int dy = 0;
     if (IsType(type, {B::Vineyard})) {
         dx = 4;
         dy = 8;
@@ -352,9 +351,9 @@ std::uint32_t CGameData::AddBuildingSite(std::uint32_t x, std::uint32_t y, std::
         dy = 12;
     }
     if (dx != 0) {
-        const auto mapSize = static_cast<std::int32_t>(map_size);
-        std::int32_t cx = static_cast<std::uint16_t>(x) + dx;
-        std::int32_t cy = static_cast<std::uint16_t>(y) + dy;
+        const auto mapSize = static_cast<int>(map_size);
+        int cx = static_cast<std::uint16_t>(x) + dx;
+        int cy = static_cast<std::uint16_t>(y) + dy;
         if (cx >= mapSize) {
             cx = mapSize - 1;
         }
@@ -468,7 +467,7 @@ std::uint32_t CGameData::CheckBuildingSite(std::uint32_t x, std::uint32_t y, std
     });
     layout.ForBorder([&](std::uint32_t dx, std::uint32_t dy) {
         if (!IsOnMap(x + dx, y + dy)) {
-            DebugLog(texts::kIllegalBuildingOffset, x, y, static_cast<std::int32_t>(dx), static_cast<std::int32_t>(dy));
+            DebugLog(texts::kIllegalBuildingOffset, x, y, static_cast<int>(dx), static_cast<int>(dy));
         }
         if (!TileSuitsSite(TileAt(this, x + dx, y + dy), owner, area, group, false, false)) {
             unsuitable = true;
@@ -533,8 +532,8 @@ std::uint32_t CGameData::CheckBuildingSite(std::uint32_t x, std::uint32_t y, std
         if (dx == 0 && dy == 0) {
             return;
         }
-        const auto stakeX = static_cast<std::int32_t>(dx);
-        const auto stakeY = static_cast<std::int32_t>(dy);
+        const auto stakeX = static_cast<int>(dx);
+        const auto stakeY = static_cast<int>(dy);
         const MapOffset* entry = offsets;
         while (entry->dx != stakeX || entry->dy != stakeY) {
             ++entry;
@@ -571,8 +570,8 @@ std::uint32_t CGameData::CheckBuildingSite(std::uint32_t x, std::uint32_t y, std
     PlayerSiteCache& cache = site_cache[player][slot];
     cache.valid = 1;
     std::uint16_t moved = b.input_amount[2];  // the height differences
-    for (std::int32_t j = 0; j < kGrid; ++j) {
-        for (std::int32_t i = 0; i < kGrid; ++i) {
+    for (int j = 0; j < kGrid; ++j) {
+        for (int i = 0; i < kGrid; ++i) {
             Tile& tile = TileAt(this, x - kGridCentre + i, y - kGridCentre + j);
             const std::uint8_t target = HeightCell(this, i, j);
             std::uint8_t& cell = cache.grid[i * kGrid + j];
@@ -583,7 +582,7 @@ std::uint32_t CGameData::CheckBuildingSite(std::uint32_t x, std::uint32_t y, std
             tile.flags |= kFlagLevelling;
             cell = target;
             if (target != 0) {
-                const std::int32_t difference = tile.height - target;
+                const int difference = tile.height - target;
                 moved = static_cast<std::uint16_t>(moved + (difference > 0 ? difference : -difference));
             }
         }
@@ -623,8 +622,8 @@ bool CGameData::IsGoodStartPosition(std::uint32_t player, std::uint32_t x, std::
     const std::uint32_t mapSize = map_size;
     // 0x5081a0..: the counts over the offset table around (x, y).
     for (std::uint32_t k = 0; k < kResourceOffsets; ++k) {
-        const std::int32_t dx = offsets[k].dx;
-        const std::int32_t dy = offsets[k].dy;
+        const int dx = offsets[k].dx;
+        const int dy = offsets[k].dy;
         const std::uint32_t tx = x + dx;
         const std::uint32_t ty = y + dy;
         if (tx >= mapSize || ty >= mapSize) {

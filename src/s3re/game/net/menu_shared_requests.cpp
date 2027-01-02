@@ -34,7 +34,7 @@ void MenuSharedData::RequestOpenConnection(const std::string* typed) {
     } else {
         address.reset();
     }
-    requested_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
+    requested_state = static_cast<int>(MenuNetState::kConnectionOpen);
     session = framework::CRunningSession();
     net_to_event->Pulse();
     Unlock();
@@ -43,7 +43,7 @@ void MenuSharedData::RequestOpenConnection(const std::string* typed) {
 // Asks the menu net thread to host a new multiplayer game with the given game name and password, on this machine.
 void MenuSharedData::RequestCreateSession(const std::string* gameName, const std::string* newPassword) {
     Lock();
-    requested_state = static_cast<std::int32_t>(MenuNetState::kCreate);
+    requested_state = static_cast<int>(MenuNetState::kCreate);
     if (address) {
         address = std::string();
     }
@@ -58,9 +58,8 @@ void MenuSharedData::RequestCreateSession(const std::string* gameName, const std
 // connection to open.
 void MenuSharedData::RequestJoinLobbyGame(lobby::Group* game, const std::string* gamePassword) {
     Lock();
-    if (net_state == static_cast<std::int32_t>(MenuNetState::kNone) ||
-        net_state == static_cast<std::int32_t>(MenuNetState::kIdle)) {
-        requested_state = static_cast<std::int32_t>(MenuNetState::kJoin);
+    if (net_state == static_cast<int>(MenuNetState::kNone) || net_state == static_cast<int>(MenuNetState::kIdle)) {
+        requested_state = static_cast<int>(MenuNetState::kJoin);
         address = game->GetAddressText();
         session = framework::CRunningSession();
         game->GetGuid(&session.instance);

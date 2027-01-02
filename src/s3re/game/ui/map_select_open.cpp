@@ -23,8 +23,8 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kTypeRandom = 0;
-constexpr std::int32_t kTypeSavedMulti = 4;
+constexpr int kTypeRandom = 0;
+constexpr int kTypeSavedMulti = 4;
 constexpr std::uint32_t kChunkMapInfo = 1;
 constexpr std::uint32_t kChunkPlayers = 2;
 constexpr std::uint32_t kChunkRandomMap = 5;
@@ -89,7 +89,7 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self) {
         self->saved_text1.SetText(header->map_name);
         self->saved_text2.SetText(msvc6::DateAndTime(header->save_time));
         self->player_list.Clear();
-        for (std::int32_t i = 0; i < static_cast<std::int32_t>(players->count); ++i) {
+        for (int i = 0; i < static_cast<int>(players->count); ++i) {
             if (players->players[i].type != kPlayerKindNone) {
                 const std::string name(general->players[i].name);
                 self->player_list.AddItem(name, 0u);

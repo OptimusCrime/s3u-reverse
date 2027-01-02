@@ -20,7 +20,7 @@ struct GfxDword {
     void DrawColorIndexed(const ddraw::SurfaceDesc* desc, const Point16* pos, const ClipRect* clip,
                           const std::uint16_t* palette);
     void DrawGuiImage(const ddraw::SurfaceDesc* desc, Point16 pos, ClipRect clip, std::uint32_t brightness);
-    void DrawShadow(const ddraw::SurfaceDesc* desc, const Point16* pos, const ClipRect* clip, std::int32_t shift,
+    void DrawShadow(const ddraw::SurfaceDesc* desc, const Point16* pos, const ClipRect* clip, int shift,
                     std::uint32_t fraction);
     void DrawSprite(const ddraw::SurfaceDesc* desc, const Point16* pos, const ClipRect* clip, std::uint32_t brightness,
                     std::uint32_t fraction);

@@ -43,7 +43,7 @@ constexpr std::uint8_t kTileFlagsNoSpawn = 0x0f;
 // SpawnSettlersOnWater: how many offset entries it tries, and how near
 // another settler may be.
 constexpr std::uint32_t kWaterSpawnOffsets = 19990;
-constexpr std::int32_t kWaterSpawnClearDistance = 10;
+constexpr int kWaterSpawnClearDistance = 10;
 
 // A settler in its building's slot faces direction 2.
 constexpr std::uint32_t kSlotDirection = 2;
@@ -79,9 +79,9 @@ void CGameData::SpawnSettlersAround(std::uint32_t count, std::uint32_t type, std
                                     std::uint32_t y) {
     std::uint32_t remaining = count;
     for (const MapOffset* offset = offsets; remaining != 0; ++offset) {
-        const auto tx = static_cast<std::int32_t>(offset->dx + x);
-        const auto ty = static_cast<std::int32_t>(offset->dy + y);
-        const auto size = static_cast<std::int32_t>(map_size);
+        const auto tx = static_cast<int>(offset->dx + x);
+        const auto ty = static_cast<int>(offset->dy + y);
+        const auto size = static_cast<int>(map_size);
         if (tx < 0 || tx >= size || ty < 0 || ty >= size) {
             continue;
         }

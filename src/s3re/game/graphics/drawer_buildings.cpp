@@ -26,7 +26,7 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uint32_t kParamMask = 0x3f;
-constexpr std::int32_t kDetailParam = 0x48;     // hit areas, smoke and sequences only above this
+constexpr int kDetailParam = 0x48;              // hit areas, smoke and sequences only above this
 constexpr std::uint32_t kMenuMarker = 0x4000b;  // raw-ok: an animation id (group 4)
 constexpr std::uint32_t kRowMenuMarker = 0xf8;
 constexpr std::uint32_t kParamMenuMarker = 0xff;
@@ -38,7 +38,7 @@ constexpr std::uint32_t kSmoke = 0xd002b;         // raw-ok: an animation id (gr
 constexpr std::uint32_t kSmokeFrames = 40;
 // raw-ok: not an offset; between the phases of a building's smoke puffs / sequences
 constexpr std::uint32_t kPhaseStep = 0xdbd0bb;
-constexpr std::int32_t kAssertLine = 250;
+constexpr int kAssertLine = 250;
 
 // g_raceAnimations slots.
 constexpr std::uint32_t kWorkerColourSlot = 351;  // the worker's colour layer
@@ -63,7 +63,7 @@ constexpr std::uint16_t kConstructionSlots[0x39] = {
 };
 
 // The eight hit areas around a building (dx, dy).
-constexpr std::int32_t kHitAreas[8][2] = {{-40, 0}, {-10, 0}, {-30, 0}, {0, 15}, {0, -15}, {30, 0}, {10, 0}, {40, 0}};
+constexpr int kHitAreas[8][2] = {{-40, 0}, {-10, 0}, {-30, 0}, {0, 15}, {0, -15}, {30, 0}, {10, 0}, {40, 0}};
 
 struct Pile {
     std::int32_t dx, dy;
@@ -140,7 +140,7 @@ void QueueConstruction(const Drawing& d, std::uint32_t progress) {
         const std::uint32_t fraction = progress * kSmallPartScale;
         d.QueueShadowPart(d.Row2(), d.Shadow(0, 0), fraction);
         const gfx::GfxDword animation = d.Animation(d.RaceAnimation(1));
-        constexpr std::int32_t kRows[6] = {-8, -4, 4, 8, 4, -4};
+        constexpr int kRows[6] = {-8, -4, 4, 8, 4, -4};
         for (std::uint32_t frame = 0; frame < 6; ++frame) {
             d.QueueSpritePart(d.Row2() + kRows[frame], Drawing::FrameOf(animation, frame), fraction);
         }
@@ -218,14 +218,14 @@ void QueueExtraWorkers(const Drawing& d, std::uint32_t first, std::uint32_t coun
 
 // The smoke of types 0xf, 0x10, 0x12: up to (255 - smoke) * scale / 256
 // puffs at the positions of the race.
-void QueueSmoke(const Drawing& d, std::int32_t scale, const std::int32_t (*positions)[2]) {
-    if (static_cast<std::int32_t>(d.param) <= kDetailParam) {
+void QueueSmoke(const Drawing& d, int scale, const int (*positions)[2]) {
+    if (static_cast<int>(d.param) <= kDetailParam) {
         return;
     }
     const gfx::GfxDword animation = d.Animation(kSmoke);
-    auto puffs = [&] { return ((255 - static_cast<std::int32_t>(d.cell->health_level)) * scale) / 256; };
+    auto puffs = [&] { return ((255 - static_cast<int>(d.cell->health_level)) * scale) / 256; };
     std::uint32_t offset = 0;
-    for (std::int32_t i = 0; i < puffs(); ++i) {
+    for (int i = 0; i < puffs(); ++i) {
         const std::uint32_t frame = d.PositionPhase(3, offset) % kSmokeFrames;
         const gfx::GfxDword sprite = Drawing::FrameOf(animation, frame);
         d.QueueSprite(d.Row2() + 2, d.x + static_cast<std::uint32_t>(positions[i][0]),
@@ -237,7 +237,7 @@ void QueueSmoke(const Drawing& d, std::int32_t scale, const std::int32_t (*posit
 // Types 0xf, 0x10, 0x12: a building whose shadow and sprite go to row
 // 2 * row - 1, its workers, the sprite frame 2 at 2 * row + 1, smoke.
 void QueueWorkshop(const Drawing& d, std::uint32_t slot, std::uint32_t firstWorker, std::uint32_t workers,
-                   std::int32_t smokeScale, const std::int32_t (*smoke)[2]) {
+                   int smokeScale, const int (*smoke)[2]) {
     d.QueueShadow(d.Row2() - 1, d.Shadow(slot, 0));
     d.QueueSprite(d.Row2() - 1, Drawing::FrameOf(d.Animation(d.RaceAnimation(slot + 1)), 0));
     QueueExtraWorkers(d, firstWorker, workers);
@@ -265,9 +265,8 @@ void QueueStock(const Drawing& d, const StockLayout& layout) {
 
 // Sequence animations (+0x11) of types 0x17 (sprite only) and 0x31
 // (with colour layers).
-void QueueSequences(const Drawing& d, std::uint32_t sequence, int shift, const std::int32_t (*positions)[2],
-                    bool coloured) {
-    if (d.cell->sequences == 0 || static_cast<std::int32_t>(d.param) <= kDetailParam) {
+void QueueSequences(const Drawing& d, std::uint32_t sequence, int shift, const int (*positions)[2], bool coloured) {
+    if (d.cell->sequences == 0 || static_cast<int>(d.param) <= kDetailParam) {
         return;
     }
     std::uint32_t offset = 0;
@@ -291,7 +290,7 @@ void QueueSequences(const Drawing& d, std::uint32_t sequence, int shift, const s
 
 // The extra sprite (frame +0xe) of types 0x2a, 0x2c, 0x2e, 0x36 at the
 // type's position (0x36: 8 right and 0x2f lower).
-void QueueExtraSprite(const Drawing& d, std::int32_t dx, std::int32_t dy) {
+void QueueExtraSprite(const Drawing& d, int dx, int dy) {
     const gfx::GfxDword sprite =
         Drawing::FrameOf(d.Animation(d.RaceAnimation(kExtraSpriteSlot)), d.cell->pile_amounts[0]);
     const auto& position = g_buildingExtraSpritePositions[d.cell->building_type + d.Race() * 57u];
@@ -310,7 +309,7 @@ void QueueFinished(const Drawing& d) {
     case Value(BuildingType::Storehouse): {  // six parts
         d.QueueShadow(d.Row2(), d.Shadow(0, 0));
         const gfx::GfxDword animation = d.Animation(d.RaceAnimation(1));
-        constexpr std::int32_t kRows[6] = {-8, -4, -4, 4, 4, 8};
+        constexpr int kRows[6] = {-8, -4, -4, 4, 4, 8};
         constexpr std::uint32_t kFrames[6] = {0, 1, 5, 2, 4, 3};
         for (int i = 0; i < 6; ++i) {
             d.QueueSprite(d.Row2() + kRows[i], Drawing::FrameOf(animation, kFrames[i]));
@@ -375,7 +374,7 @@ void CDrawer::QueueBuilding(const DrawDataView* data, std::uint32_t column, std:
     if (cell->pile_or_building == static_cast<std::uint32_t>(g_selectedBuilding)) {
         QueueSprite(kRowMenuMarker, x, d.ScreenY(), Drawing::FrameOf(d.Animation(kMenuMarker), 0), kParamMenuMarker);
     }
-    if (static_cast<std::int32_t>(d.param) > kDetailParam) {
+    if (static_cast<int>(d.param) > kDetailParam) {
         for (const auto& area : kHitAreas) {
             AddHitArea(kHitAreaKind, x + area[0], d.ScreenY() + area[1], cell->pile_or_building, 0);
         }

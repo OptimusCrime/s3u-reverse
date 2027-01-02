@@ -29,7 +29,7 @@ constexpr std::uint32_t kOpaque = 0xff;  // DrawGuiImage's alpha
 constexpr std::uint32_t kThumbTop = 0x20002;
 constexpr std::uint32_t kThumbMiddle = 0x20003;
 constexpr std::uint32_t kThumbBottom = 0x20004;
-constexpr std::int32_t kThumbCap = 8;  // the top and bottom images' height
+constexpr int kThumbCap = 8;  // the top and bottom images' height
 
 using ddraw::SurfaceDesc;
 
@@ -52,23 +52,23 @@ void DrawPart(SurfaceDesc* desc, const PixelRect& clip, const PixelRect& part, s
 // part.
 PixelRect ThumbRect(const CVScrollBar& bar) {
     const PixelRect& track = bar.track;
-    const std::int32_t range = bar.range;
+    const int range = bar.range;
     if (range == 0) {
         return track;
     }
-    const std::int32_t position = bar.position;
-    const std::int32_t rest = Minus(range, position);
-    std::int32_t visible = bar.page;
+    const int position = bar.position;
+    const int rest = Minus(range, position);
+    int visible = bar.page;
     if (visible >= rest) {
         visible = rest;
     }
-    const std::int32_t top = track.top;
-    const std::int32_t height = Minus(track.bottom, top);
+    const int top = track.top;
+    const int height = Minus(track.bottom, top);
     const double thumbHeight = static_cast<double>(visible) / static_cast<double>(range) * height + 0.5;
-    const std::int32_t thumbSize = msvc6::Truncated(thumbHeight);
+    const int thumbSize = msvc6::Truncated(thumbHeight);
     const double thumbTop =
         static_cast<double>(position) / static_cast<double>(range) * height + static_cast<double>(top) + 0.5;
-    const std::int32_t thumbStart = msvc6::Truncated(thumbTop);
+    const int thumbStart = msvc6::Truncated(thumbTop);
     return Overlap(track, {track.left, thumbStart, track.right, Plus(thumbSize, thumbStart)});
 }
 
@@ -85,13 +85,11 @@ void CVScrollBar::Draw(framework::CSurface* surface, const PixelRect& clip, cons
         const PixelRect top{thumb.left, thumb.top, thumb.right,
                             Plus(thumb.top, kThumbCap) < thumb.bottom ? Plus(thumb.top, kThumbCap) : thumb.bottom};
         DrawPart(&desc, clip, top, kThumbTop);
-        const std::int32_t middleTop =
-            Plus(thumb.top, kThumbCap) < thumb.bottom ? Plus(thumb.top, kThumbCap) : thumb.bottom;
-        const std::int32_t middleBottom =
+        const int middleTop = Plus(thumb.top, kThumbCap) < thumb.bottom ? Plus(thumb.top, kThumbCap) : thumb.bottom;
+        const int middleBottom =
             Minus(thumb.bottom, kThumbCap) > thumb.top ? Minus(thumb.bottom, kThumbCap) : thumb.top;
         DrawPart(&desc, clip, PixelRect{thumb.left, middleTop, thumb.right, middleBottom}, kThumbMiddle);
-        const std::int32_t bottomTop =
-            Minus(thumb.bottom, kThumbCap) > thumb.top ? Minus(thumb.bottom, kThumbCap) : thumb.top;
+        const int bottomTop = Minus(thumb.bottom, kThumbCap) > thumb.top ? Minus(thumb.bottom, kThumbCap) : thumb.top;
         DrawPart(&desc, clip, PixelRect{thumb.left, bottomTop, thumb.right, thumb.bottom}, kThumbBottom);
     } catch (...) {
         Unlock(surface, desc);
@@ -103,8 +101,8 @@ void CVScrollBar::Draw(framework::CSurface* surface, const PixelRect& clip, cons
 // Fills a dialog's background: its background image at the dialog's top-left when it has one, else the group's plain
 // fill.
 void ui::CDialog::FillBackground(framework::CSurface* surface, const PixelRect& clip) {
-    const std::int32_t top = Element()->rect.top;
-    const std::int32_t left = Element()->rect.left;
+    const int top = Element()->rect.top;
+    const int left = Element()->rect.left;
     const gfx::Point16 point = gfx::MakePoint(static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top));
     gfx::GfxDword* const image = &background;
     if (!image->IsValid()) {

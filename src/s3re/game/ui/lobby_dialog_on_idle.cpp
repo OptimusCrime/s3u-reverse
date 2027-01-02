@@ -200,7 +200,7 @@ void ShowZonesPage(CLobbyDialog& dialog, const game::lobby::Group& chosen) {
 void FillSubjects(CListBox& list, const game::lobby::Groups& subjects) {
     std::string selected;
     if (list.GetSelection() != kNone) {
-        selected = list.GetItems().At(static_cast<std::int32_t>(list.GetSelection()));
+        selected = list.GetItems().At(static_cast<int>(list.GetSelection()));
     }
     list.Clear();
     std::uint32_t line = 0;

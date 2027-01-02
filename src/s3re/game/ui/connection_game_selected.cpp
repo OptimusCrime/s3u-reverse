@@ -38,10 +38,10 @@ void CConnectionDialog::OnGameSelected(ui::CScreenElement*, std::uint32_t index)
     }
     const GameLock locked(shared->GetLock());
     if (index != kNoGame) {
-        shared->session = sessions.ValueAt(static_cast<std::int32_t>(index));
-        shared->requested_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
-    } else if (shared->requested_state == static_cast<std::int32_t>(MenuNetState::kSessionSelected)) {
-        shared->requested_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
+        shared->session = sessions.ValueAt(static_cast<int>(index));
+        shared->requested_state = static_cast<int>(MenuNetState::kSessionSelected);
+    } else if (shared->requested_state == static_cast<int>(MenuNetState::kSessionSelected)) {
+        shared->requested_state = static_cast<int>(MenuNetState::kConnectionOpen);
     }
     shared->net_to_event->Pulse();
 }

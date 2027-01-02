@@ -34,8 +34,8 @@ constexpr std::uint8_t kLastWaterTerrain = 7;
 constexpr std::uint8_t kFirstWaterObject = 13;
 constexpr std::uint8_t kLastWaterObject = 16;
 
-constexpr std::int32_t kRow = static_cast<std::int32_t>(kTileRowBytes);  // x + 1
-constexpr std::int32_t kColumn = static_cast<std::int32_t>(kTileBytes);  // y + 1
+constexpr int kRow = static_cast<int>(kTileRowBytes);  // x + 1
+constexpr int kColumn = static_cast<int>(kTileBytes);  // y + 1
 
 std::uint32_t MapSize(CGameData* world) { return world->map_size; }
 
@@ -78,7 +78,7 @@ void MarkSurroundingsOfWaterObjects(CGameData* world) {
 }
 
 // The two rings around a tile (relative byte steps), as pass 5 tests them.
-constexpr std::int32_t kTwoRings[] = {
+constexpr int kTwoRings[] = {
     kRow,
     -kRow,
     kColumn,
@@ -105,7 +105,7 @@ bool HasRoomAround(CGameData* world, std::uint32_t tile) {
     if ((TileAtOffset(world, tile).terrain & kTerrainClassMask) == kTerrainClassMountain) {
         return false;
     }
-    for (const std::int32_t step : kTwoRings) {
+    for (const int step : kTwoRings) {
         const Tile& other = TileAtOffset(world, tile + static_cast<std::uint32_t>(step));
         if ((other.flags & kFlagBlocked) != 0 || (other.terrain & kTerrainClassMask) == kTerrainClassMountain) {
             return false;

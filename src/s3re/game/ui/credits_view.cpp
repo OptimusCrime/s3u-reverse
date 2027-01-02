@@ -29,7 +29,7 @@ constexpr std::uint32_t kLineFileMissing = 0x15;
 constexpr std::uint32_t kLineReadError = 0x1c;
 constexpr std::uint32_t kLineTokenize = 0x1ad;
 
-std::int32_t Now() { return static_cast<std::int32_t>(MillisecondsSinceStart()); }  // cmy::impuls::Now 0x59f2b0
+int Now() { return static_cast<int>(MillisecondsSinceStart()); }  // cmy::impuls::Now 0x59f2b0
 
 void Report(const GameText& what, const std::string& message, const char* file, std::uint32_t line) {
     TellDebugger((what.c_str() + message + file + ' ' + std::to_string(line) + '\n').c_str());
@@ -72,7 +72,7 @@ std::string ReadText(const char* name) {
     }
     std::string text(static_cast<std::size_t>(file.Size()), '\0');
     file.MoveTo(0);
-    const std::int32_t read = file.Read(text.data(), static_cast<std::uint32_t>(text.size()));
+    const int read = file.Read(text.data(), static_cast<std::uint32_t>(text.size()));
     if (read < 0) {
         ThrowCreditsError(texts::kFileStuckReadError.c_str(), texts::kCreditsScanningSource.c_str(), kLineReadError);
     }
@@ -83,7 +83,7 @@ std::string ReadText(const char* name) {
 S3RE_FUNCTION(0x0059fcd0, ReadText);
 
 // Reads the credits text file and lays it out into pieces for a screen of this width.
-std::unique_ptr<TextLayout> LayOut(const char* file, void* dc, std::int32_t width) {
+std::unique_ptr<TextLayout> LayOut(const char* file, void* dc, int width) {
     try {
         const std::string text = ReadText(file);
         const FontKeeper keeper(dc);
@@ -111,12 +111,12 @@ S3RE_FUNCTION(0x005a1f70, LayOut);
 // "data.dat"), the scrolling started.
 void CreditsView::Init(framework::CSurface* surface) {
     surface_ = surface;
-    const std::int32_t now = Now();
+    const int now = Now();
     ddraw::SurfaceDesc desc{};
     desc.size = sizeof(desc);
     ddraw::GetSurfaceDescChecked(surface, &desc);
-    width_ = static_cast<std::int32_t>(desc.width);
-    height_ = static_cast<std::int32_t>(desc.height);
+    width_ = static_cast<int>(desc.width);
+    height_ = static_cast<int>(desc.height);
     ddraw::DeviceContext dc;
     ddraw::GetDCChecked(surface, &dc);
     const std::string path = g_gameFolder + texts::kCreditsFileName.c_str();

@@ -19,13 +19,13 @@ namespace {
 
 namespace cols {
 constexpr std::uint32_t kNoList = 0xffffffffu;
-constexpr std::int32_t kWidthUnits = 56;  // (56 - count) * 3 / count
-constexpr std::int32_t kLeft = 30;        // the first column's left edge
-constexpr std::int32_t kGap = 3;          // between columns
-constexpr std::int32_t kBarWidth = 6;     // part 3's width (part 2 ends 6 before the column's right edge)
-constexpr std::int32_t kTop = 75;
-constexpr std::int32_t kBottom = 139;
-constexpr std::int32_t kBarBottom = 145;
+constexpr int kWidthUnits = 56;  // (56 - count) * 3 / count
+constexpr int kLeft = 30;        // the first column's left edge
+constexpr int kGap = 3;          // between columns
+constexpr int kBarWidth = 6;     // part 3's width (part 2 ends 6 before the column's right edge)
+constexpr int kTop = 75;
+constexpr int kBottom = 139;
+constexpr int kBarBottom = 145;
 }  // namespace cols
 
 namespace chat {
@@ -33,7 +33,7 @@ constexpr std::uint32_t kMaxRows = 5;
 }  // namespace chat
 
 // One part's rectangle, in the lobby's units of 4.
-void PlacePart(ui::CScreenElement* part, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom) {
+void PlacePart(ui::CScreenElement* part, int left, int top, int right, int bottom) {
     part->SetRect(PixelRect{left * 4, top * 4, right * 4, bottom * 4});
 }
 
@@ -45,7 +45,7 @@ struct ColumnParts {
     ui::CScreenElement* close_button;
 };
 
-ColumnParts PartsOf(CLobbyDialog* self, std::int32_t column) {
+ColumnParts PartsOf(CLobbyDialog* self, int column) {
     auto& view = column == 0 ? self->private_view0 : column == 1 ? self->private_view1 : self->private_view2;
     return {view.Element(), self->private_edits[column].Element(), self->private_send_buttons[column].Element(),
             self->private_close_buttons[column].Element()};
@@ -56,26 +56,26 @@ ColumnParts PartsOf(CLobbyDialog* self, std::int32_t column) {
 // Lays out the lobby dialog's side-by-side columns (probably the game setup's lists): shows as many columns as lists
 // are set, splits the width among them and places each column's parts.
 void CLobbyDialog::LayoutColumns() {
-    std::int32_t count = 0;
+    int count = 0;
     for (const std::uint32_t id : slot_ids) {
         if (id != cols::kNoList) {
             ++count;
         }
     }
     if (count != 0) {
-        const std::int32_t width = (cols::kWidthUnits - count) * 3 / count;
+        const int width = (cols::kWidthUnits - count) * 3 / count;
         auto* group = &spare_page;
-        for (std::int32_t column = 0; column < 3; ++column) {
+        for (int column = 0; column < 3; ++column) {
             const std::uint32_t show = count >= column + 1 ? 1u : 0u;
             const ColumnParts parts = PartsOf(this, column);
             for (ui::CScreenElement* const part : {parts.view, parts.edit, parts.send_button, parts.close_button}) {
                 group->ShowChild(show, part);
             }
         }
-        for (std::int32_t column = 0; column < 3; ++column) {
-            const std::int32_t left = column == 0 ? cols::kLeft : width * column + cols::kLeft + cols::kGap;
-            const std::int32_t right = width * (column + 1) + cols::kLeft;
-            const std::int32_t barLeft = right - cols::kBarWidth;
+        for (int column = 0; column < 3; ++column) {
+            const int left = column == 0 ? cols::kLeft : width * column + cols::kLeft + cols::kGap;
+            const int right = width * (column + 1) + cols::kLeft;
+            const int barLeft = right - cols::kBarWidth;
             const ColumnParts parts = PartsOf(this, column);
             PlacePart(parts.view, left, cols::kTop, right, cols::kBottom);
             PlacePart(parts.edit, left, cols::kBottom, barLeft, cols::kBarBottom);
@@ -116,14 +116,14 @@ void CLobbyDialog::LayoutChatZone() {
         top = size + 4;
         show(1, room_game_list.Element());
         show(1, &splitter_h);
-        PlacePart(room_game_list.Element(), 30, 15, 195, static_cast<std::int32_t>(size + 15));
-        PlacePart(&splitter_h, 30, static_cast<std::int32_t>(size + 15), 195, static_cast<std::int32_t>(top + 15));
+        PlacePart(room_game_list.Element(), 30, 15, 195, static_cast<int>(size + 15));
+        PlacePart(&splitter_h, 30, static_cast<int>(size + 15), 195, static_cast<int>(top + 15));
     }
 
     // The chat area.
-    const std::int32_t y = static_cast<std::int32_t>(top + 15);
-    const std::int32_t bottom = !private_chats.empty() ? 70 : 135;
-    const std::int32_t bar = bottom - 6;
+    const int y = static_cast<int>(top + 15);
+    const int bottom = !private_chats.empty() ? 70 : 135;
+    const int bar = bottom - 6;
     PlacePart(&splitter_v, 145, y, 150, bottom);
     PlacePart(&title, 30, 5, 195, 11);
     PlacePart(chat_view.Element(), 30, y, 145, bar);

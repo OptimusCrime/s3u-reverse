@@ -41,7 +41,7 @@ constexpr std::uint8_t kGrassTexture = 0x00;
 constexpr std::uint8_t kSwamp = 0x80;
 constexpr std::uint8_t kSwampTexture = 0x18;
 constexpr std::uint8_t kChanged = 0x80;
-constexpr std::int32_t kDrawEverything = 10000000;
+constexpr int kDrawEverything = 10000000;
 
 using Picture = std::vector<std::uint16_t>;
 

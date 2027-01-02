@@ -20,22 +20,22 @@ using layout::Area;
 using layout::Building;
 using layout::VictoryConditions;
 
-constexpr std::int32_t kWon = 1;
-constexpr std::int32_t kLost = 0;
-constexpr std::int32_t kUndecided = -1;
+constexpr int kWon = 1;
+constexpr int kLost = 0;
+constexpr int kUndecided = -1;
 
 constexpr std::uint32_t kPlayers = layout::kPlayers;
 constexpr std::int8_t kNoBuildingEntry = -1;
 
 // 60,000 ms per minute, 64 ms per game tick (the logic thread's timer).
 constexpr std::uint32_t kMsPerMinute = 60000;
-constexpr std::int32_t kMsPerTick = 64;
+constexpr int kMsPerTick = 64;
 
 // CountMilitaryBuildings writes out[owner] for any owner byte, so the buffer has room for all of them.
 using MilitaryCounts = std::int32_t[256];
 
 // A player named by the victory conditions: a colour outside campaigns.
-std::int32_t ConditionPlayer(CGameData* world, std::int32_t slot) {
+int ConditionPlayer(CGameData* world, int slot) {
     if (g_campaignMission == 0) {
         return world->PlayerOfColour(static_cast<std::uint32_t>(slot));
     }
@@ -49,7 +49,7 @@ bool MarkedPlayerSurvives(CLogicThread* self, MilitaryCounts& military) {
         if (self->world->victory_conditions.player_to_destroy[slot] == 0) {
             continue;
         }
-        if (military[ConditionPlayer(self->world.get(), static_cast<std::int32_t>(slot))] != 0) {
+        if (military[ConditionPlayer(self->world.get(), static_cast<int>(slot))] != 0) {
             return true;
         }
     }
@@ -64,7 +64,7 @@ bool ListedBuildingStands(CLogicThread* self) {
         if (listed == kNoBuildingEntry) {
             continue;
         }
-        const std::int32_t player = ConditionPlayer(world, listed);
+        const int player = ConditionPlayer(world, listed);
         world = self->world.get();
         if (world->players[player].active == 0) {
             continue;
@@ -72,8 +72,8 @@ bool ListedBuildingStands(CLogicThread* self) {
         const std::uint32_t count = world->building_high_water;
         for (std::uint32_t building = 1; building <= count; ++building) {
             const Building& record = world->buildings[building];
-            if (static_cast<std::int32_t>(record.art) == world->victory_conditions.buildings[entry].building_type &&
-                static_cast<std::int32_t>(record.owner) == player) {
+            if (static_cast<int>(record.art) == world->victory_conditions.buildings[entry].building_type &&
+                static_cast<int>(record.owner) == player) {
                 return true;
             }
         }
@@ -85,7 +85,7 @@ bool ListedBuildingStands(CLogicThread* self) {
 bool PlaceNotHeld(CGameData* world) {
     for (const layout::VictoryPlace& place : world->victory_conditions.places) {
         if (place.active != 0 &&
-            static_cast<std::int32_t>(TileAtOffset(world, TileOffset(place.x, place.y)).owner) != world->local_player) {
+            static_cast<int>(TileAtOffset(world, TileOffset(place.x, place.y)).owner) != world->local_player) {
             return true;
         }
     }
@@ -93,18 +93,18 @@ bool PlaceNotHeld(CGameData* world) {
 }
 
 // Step 4: the protected players. Returns the new result.
-std::int32_t CheckProtectedPlayers(CLogicThread* self, MilitaryCounts& military, std::int32_t result) {
+int CheckProtectedPlayers(CLogicThread* self, MilitaryCounts& military, int result) {
     self->CountMilitaryBuildings(military);
     for (std::uint32_t slot = 0; slot < kPlayers; ++slot) {
         if (self->world->victory_conditions.protect_minutes[slot] == 0) {
             continue;
         }
-        const std::int32_t player = ConditionPlayer(self->world.get(), static_cast<std::int32_t>(slot));
+        const int player = ConditionPlayer(self->world.get(), static_cast<int>(slot));
         if (military[player] == 0) {
             return kLost;
         }
         const std::uint32_t minutes = self->world->victory_conditions.protect_minutes[slot];
-        const auto ms = static_cast<std::int32_t>(minutes * kMsPerMinute);  // wraps like the original's imul
+        const auto ms = static_cast<int>(minutes * kMsPerMinute);  // wraps like the original's imul
         if (g_gameTick < static_cast<std::uint32_t>(ms / kMsPerTick)) {
             result = kUndecided;
         }
@@ -119,7 +119,7 @@ bool GoodsCollected(CGameData* world) {
     const std::uint32_t count = world->area_high_water;
     for (std::uint32_t area = 1; area <= count; ++area) {
         const Area& record = world->areas[area];
-        if (static_cast<std::int32_t>(record.player) != world->local_player) {
+        if (static_cast<int>(record.player) != world->local_player) {
             continue;
         }
         for (std::uint32_t k = 0; k < 3; ++k) {
@@ -149,10 +149,10 @@ bool GoodsCollected(CGameData* world) {
 
 // The end: the local player must still have military buildings; with no
 // condition on, the game is won when only the local team has some left.
-std::int32_t DecideByTeams(CLogicThread* self, MilitaryCounts& military, std::int32_t result, bool anyCondition) {
+int DecideByTeams(CLogicThread* self, MilitaryCounts& military, int result, bool anyCondition) {
     self->CountMilitaryBuildings(military);
     CGameData* world = self->world.get();
-    const std::int32_t local = world->local_player;
+    const int local = world->local_player;
     if (military[local] == 0) {
         return kLost;
     }
@@ -178,9 +178,9 @@ std::int32_t DecideByTeams(CLogicThread* self, MilitaryCounts& military, std::in
 // player; protected players must survive until their time is over (else lost); goods collected in the local player's
 // areas. Without any condition the game is won when only the local player's team has military buildings left. It is
 // lost when the local player has none.
-std::int32_t CLogicThread::CheckVictoryConditions() {
+int CLogicThread::CheckVictoryConditions() {
     MilitaryCounts military;
-    std::int32_t result = kWon;
+    int result = kWon;
     bool anyCondition = false;
     bool goToGoods = false;  // a check decided "not won": skip the later ones
     if (world->victory_conditions.destroy_players != 0) {

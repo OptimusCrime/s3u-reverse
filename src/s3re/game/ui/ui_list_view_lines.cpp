@@ -17,7 +17,7 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
 
-constexpr std::int32_t kClientInset = 4;
+constexpr int kClientInset = 4;
 constexpr std::uint32_t kDefaultHeight = 0xffffffffu;  // AddLine's "use the default line height"
 
 // Shows or hides a line's cells.
@@ -71,15 +71,15 @@ void ui::CListView::LayoutLines() {
         ShowLine(this, 0, LineAt(this, line));
     }
 
-    const std::int32_t bottom = client.bottom;
+    const int bottom = client.bottom;
     if (r.bottom < bottom) {
-        const auto height = static_cast<std::int32_t>(default_line_height);
+        const auto height = static_cast<int>(default_line_height);
         const auto rest =
-            static_cast<std::int32_t>(static_cast<std::uint32_t>(bottom) - static_cast<std::uint32_t>(r.bottom) - 1);
-        const std::int32_t more = rest / height + 1;
-        visible = static_cast<std::int32_t>(static_cast<std::uint32_t>(visible) + static_cast<std::uint32_t>(more));
-        r.bottom = static_cast<std::int32_t>(static_cast<std::uint32_t>(r.bottom) +
-                                             static_cast<std::uint32_t>(more) * static_cast<std::uint32_t>(height));
+            static_cast<int>(static_cast<std::uint32_t>(bottom) - static_cast<std::uint32_t>(r.bottom) - 1);
+        const int more = rest / height + 1;
+        visible = static_cast<int>(static_cast<std::uint32_t>(visible) + static_cast<std::uint32_t>(more));
+        r.bottom = static_cast<int>(static_cast<std::uint32_t>(r.bottom) +
+                                    static_cast<std::uint32_t>(more) * static_cast<std::uint32_t>(height));
     }
     fully_visible_lines = r.bottom <= bottom ? visible : visible - 1;
     UpdateScrollBar();

@@ -72,26 +72,26 @@ __forceinline PropertyId BufferSizeProperty() { return *NumberInPlaceOf<const Gu
 
 // IDirectInputDeviceA.
 struct DirectInputDevice : IUnknownVirtuals {
-    virtual std::int32_t GetCapabilities() = 0;
-    virtual std::int32_t EnumObjects() = 0;
-    virtual std::int32_t GetProperty() = 0;
-    virtual std::int32_t SetProperty(PropertyId property, const DirectInputPropertyHeader* value) = 0;
-    virtual std::int32_t Acquire() = 0;
-    virtual std::int32_t Unacquire() = 0;
-    virtual std::int32_t GetDeviceState() = 0;
-    virtual std::int32_t GetDeviceData(std::uint32_t eventBytes, DirectInputEvent* events, std::uint32_t* count,
-                                       std::uint32_t flags) = 0;
-    virtual std::int32_t SetDataFormat(const DirectInputDataFormat* format) = 0;
-    virtual std::int32_t SetEventNotification(void* event) = 0;
-    virtual std::int32_t SetCooperativeLevel(SystemWindow* window, std::uint32_t flags) = 0;
+    virtual int GetCapabilities() = 0;
+    virtual int EnumObjects() = 0;
+    virtual int GetProperty() = 0;
+    virtual int SetProperty(PropertyId property, const DirectInputPropertyHeader* value) = 0;
+    virtual int Acquire() = 0;
+    virtual int Unacquire() = 0;
+    virtual int GetDeviceState() = 0;
+    virtual int GetDeviceData(std::uint32_t eventBytes, DirectInputEvent* events, std::uint32_t* count,
+                              std::uint32_t flags) = 0;
+    virtual int SetDataFormat(const DirectInputDataFormat* format) = 0;
+    virtual int SetEventNotification(void* event) = 0;
+    virtual int SetCooperativeLevel(SystemWindow* window, std::uint32_t flags) = 0;
 };
 
 // IDirectInputA.
 struct DirectInput : IUnknownVirtuals {
-    virtual std::int32_t CreateDevice(const Guid& device, DirectInputDevice** result, void* outer) = 0;
+    virtual int CreateDevice(const Guid& device, DirectInputDevice** result, void* outer) = 0;
 };
 
 // DirectInputCreateA, found in dinput.dll at run time.
-using DirectInputCreateFn = std::int32_t (*)(void* program, std::uint32_t version, DirectInput** result, void* outer);
+using DirectInputCreateFn = int (*)(void* program, std::uint32_t version, DirectInput** result, void* outer);
 
 }  // namespace s3re::game::framework

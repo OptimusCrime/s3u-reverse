@@ -27,9 +27,9 @@
 
 namespace s3re::game {
 
-std::uint32_t DirectionFromDelta(std::int32_t dx, std::int32_t dy);  // map/map_directions.cpp
-std::uint32_t NextDirection(std::uint32_t direction);                // map/map_directions.cpp
-std::uint32_t PreviousDirection(std::uint32_t direction);            // map/map_directions.cpp
+std::uint32_t DirectionFromDelta(int dx, int dy);          // map/map_directions.cpp
+std::uint32_t NextDirection(std::uint32_t direction);      // map/map_directions.cpp
+std::uint32_t PreviousDirection(std::uint32_t direction);  // map/map_directions.cpp
 
 }  // namespace s3re::game
 

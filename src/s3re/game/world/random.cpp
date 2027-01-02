@@ -66,8 +66,8 @@ void CGameData_SeedRandom_Impl(CGameData* world, std::uint32_t seed) {
 namespace {
 
 // S3RE_SEED as a number, or -1 if unset or invalid.
-std::int32_t SeedOverride() {
-    static const std::int32_t value = [] {
+int SeedOverride() {
+    static const int value = [] {
         char text[32] = {};
         const std::uint32_t length = LauncherOption("S3RE_SEED", text, sizeof(text));
         if (length == 0 || length >= sizeof(text)) {
@@ -75,7 +75,7 @@ std::int32_t SeedOverride() {
         }
         char* end = nullptr;
         const unsigned long parsed = std::strtoul(text, &end, 0);
-        return (end != text && *end == '\0' && parsed <= 0xFFFF) ? static_cast<std::int32_t>(parsed) : -1;
+        return (end != text && *end == '\0' && parsed <= 0xFFFF) ? static_cast<int>(parsed) : -1;
     }();
     return value;
 }
@@ -86,11 +86,11 @@ namespace {
 std::atomic<std::int32_t> g_lastSeed{-1};
 }  // namespace
 
-std::int32_t LastSeed() { return g_lastSeed.load(); }
+int LastSeed() { return g_lastSeed.load(); }
 
 // With the tooling: logs the seed, applies the override, then seeds.
 void CGameData_SeedRandom(CGameData* world, std::uint32_t seed) {
-    const std::int32_t forced = SeedOverride();
+    const int forced = SeedOverride();
     if (forced >= 0) {
         S3RE_LOG("CGameData::SeedRandom(world=%p, seed=%u) called from %p; forced to %d", static_cast<void*>(world),
                  seed & 0xFFFF, S3RE_RETURN_ADDRESS(), forced);
@@ -103,7 +103,7 @@ void CGameData_SeedRandom(CGameData* world, std::uint32_t seed) {
     // three.
     S3RE_LOG("game settings: random race includes Amazons=%u (config byte %u)",
              static_cast<unsigned>(g_gameSettings.randomRaceAmazons), static_cast<unsigned>(g_config.has_amazons));
-    g_lastSeed = static_cast<std::int32_t>(seed & 0xFFFF);
+    g_lastSeed = static_cast<int>(seed & 0xFFFF);
     CGameData_SeedRandom_Impl(world, seed);
 }
 

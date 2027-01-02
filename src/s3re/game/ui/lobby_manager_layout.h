@@ -77,7 +77,7 @@ struct CLobbyManager {
     void ClearSuspended();
     void CreateChatGroup(const std::string& name, const std::string& description, const std::string& password);
     void EnterState(std::uint32_t state, const lobby::Group& group, const std::string& password);
-    std::int32_t FindEntry(std::uint32_t key);
+    int FindEntry(std::uint32_t key);
     bool FindSelectedEntry();
     bool FetchText(std::uint32_t key);
     lobby::TextVector GetSelectedStrings();

@@ -22,7 +22,7 @@ namespace {
 using lobby::CUDPSession;
 
 constexpr std::uintptr_t kInvalidSocket = ~std::uintptr_t{0};  // INVALID_SOCKET
-constexpr std::int32_t kSocketError = -1;
+constexpr int kSocketError = -1;
 constexpr std::uint32_t kWinsockVersion = 0x101;  // MAKEWORD(1, 1)
 constexpr std::uint32_t kAfInet = 2;
 constexpr std::uint32_t kSockDgram = 2;
@@ -34,17 +34,17 @@ constexpr std::uint32_t kInfinite = 0xFFFFFFFFu;
 constexpr std::uint32_t kWSADataBytes = 0x198;  // sizeof(WSADATA)
 
 // Source lines (Dirk\Lobby.cpp) of the checks.
-constexpr std::int32_t kLineStartup = 2394;
-constexpr std::int32_t kLineCleanup = 2405;
-constexpr std::int32_t kLineSocket = 2421;
-constexpr std::int32_t kLineBind = 2424;
-constexpr std::int32_t kLineGetSockName = 2428;
-constexpr std::int32_t kLineShutdown = 2461;
-constexpr std::int32_t kLineCloseSocket = 2464;
-constexpr std::int32_t kLineSendTo = 2474;
-constexpr std::int32_t kLineIsReadable = 2533;
-constexpr std::int32_t kLineWait = 2552;
-constexpr std::int32_t kLineNoData = 2558;
+constexpr int kLineStartup = 2394;
+constexpr int kLineCleanup = 2405;
+constexpr int kLineSocket = 2421;
+constexpr int kLineBind = 2424;
+constexpr int kLineGetSockName = 2428;
+constexpr int kLineShutdown = 2461;
+constexpr int kLineCloseSocket = 2464;
+constexpr int kLineSendTo = 2474;
+constexpr int kLineIsReadable = 2533;
+constexpr int kLineWait = 2552;
+constexpr int kLineNoData = 2558;
 
 using lobby::SocketAddress;
 
@@ -60,9 +60,9 @@ struct TimeVal {
     std::int32_t microseconds;
 };
 
-std::int32_t LastError() { return static_cast<std::int32_t>(Lobby_Winsock_WSAGetLastError()); }
+int LastError() { return static_cast<int>(Lobby_Winsock_WSAGetLastError()); }
 
-void ThrowSocketError(const GameText& condition, std::int32_t line, std::int32_t code) {
+void ThrowSocketError(const GameText& condition, int line, int code) {
     Lobby_ThrowSocketError(condition.c_str(), texts::kLobbyFile.c_str(), line, code);
 }
 
@@ -71,16 +71,16 @@ void* SockAddrOf(SocketAddress* address) { return address->GetSockAddr(); }
 // Starts the socket library.
 void StartWinsock() {
     std::uint8_t data[kWSADataBytes];  // WSADATA, not kept
-    const std::int32_t result = static_cast<std::int32_t>(Lobby_Winsock_WSAStartup(kWinsockVersion, data));
+    const int result = static_cast<int>(Lobby_Winsock_WSAStartup(kWinsockVersion, data));
     if (result != 0) {
         ThrowSocketError(texts::kErrorCheck, kLineStartup, result);
     }
 }
 
 // select on the socket for reading.
-std::int32_t SelectReadable(const CUDPSession* session, const TimeVal* timeout) {
+int SelectReadable(const CUDPSession* session, const TimeVal* timeout) {
     FdSet readable{1, {session->socket}};
-    return static_cast<std::int32_t>(Lobby_Winsock_select(0, &readable, nullptr, nullptr, timeout));
+    return static_cast<int>(Lobby_Winsock_select(0, &readable, nullptr, nullptr, timeout));
 }
 
 }  // namespace
@@ -103,7 +103,7 @@ lobby::CUDPSession::~CUDPSession() noexcept(false) {
     if (socket != kInvalidSocket) {
         Close();
     }
-    if (static_cast<std::int32_t>(Lobby_Winsock_WSACleanup()) != 0) {
+    if (static_cast<int>(Lobby_Winsock_WSACleanup()) != 0) {
         ThrowSocketError(texts::kRetvalZero, kLineCleanup, LastError());
     }
 }
@@ -118,12 +118,12 @@ void lobby::CUDPSession::Open(std::uint32_t port) {
         ThrowSocketError(texts::kSocketValid, kLineSocket, LastError());
     }
     void* const local = SockAddrOf(&session->local);
-    if (static_cast<std::int32_t>(Lobby_Winsock_bind(session->socket, local, kSockAddrBytes)) != 0) {
+    if (static_cast<int>(Lobby_Winsock_bind(session->socket, local, kSockAddrBytes)) != 0) {
         ThrowSocketError(texts::kRetvalZero, kLineBind, LastError());
     }
     std::uint8_t bound[kSockAddrBytes];
     std::uint32_t length = kSockAddrBytes;
-    if (static_cast<std::int32_t>(Lobby_Winsock_getsockname(session->socket, bound, &length)) != 0) {
+    if (static_cast<int>(Lobby_Winsock_getsockname(session->socket, bound, &length)) != 0) {
         ThrowSocketError(texts::kRetvalZero, kLineGetSockName, LastError());
     }
     lobby::SocketAddress actual(bound);
@@ -133,10 +133,10 @@ void lobby::CUDPSession::Open(std::uint32_t port) {
 // Shuts the lobby's UDP socket down and closes it.
 void lobby::CUDPSession::Close() {
     CUDPSession* const session = this;
-    if (static_cast<std::int32_t>(Lobby_Winsock_shutdown(session->socket, kShutdownBoth)) != 0) {
+    if (static_cast<int>(Lobby_Winsock_shutdown(session->socket, kShutdownBoth)) != 0) {
         ThrowSocketError(texts::kRetvalZero, kLineShutdown, LastError());
     }
-    const std::int32_t result = static_cast<std::int32_t>(Lobby_Winsock_closesocket(session->socket));
+    const int result = static_cast<int>(Lobby_Winsock_closesocket(session->socket));
     if (result != 0) {
         ThrowSocketError(texts::kRetvalZero, kLineCloseSocket, LastError());
     }
@@ -144,11 +144,10 @@ void lobby::CUDPSession::Close() {
 }
 
 // Sends a datagram to a lobby address over the UDP socket.
-std::int32_t lobby::CUDPSession::SendTo(s3re::game::lobby::SocketAddress* to, const void* data, std::uint32_t size) {
+int lobby::CUDPSession::SendTo(s3re::game::lobby::SocketAddress* to, const void* data, std::uint32_t size) {
     CUDPSession* const session = this;
     void* const target = SockAddrOf(to);
-    const std::int32_t sent =
-        static_cast<std::int32_t>(Lobby_Winsock_sendto(session->socket, data, size, 0, target, kSockAddrBytes));
+    const int sent = static_cast<int>(Lobby_Winsock_sendto(session->socket, data, size, 0, target, kSockAddrBytes));
     if (sent == kSocketError) {
         ThrowSocketError(texts::kRetvalNotSocketError, kLineSendTo, LastError());
     }
@@ -172,7 +171,7 @@ void lobby::CUDPSession::RemoveSender(const SocketAddress* address) {
 // Tells whether a datagram is waiting on the UDP socket (without waiting).
 bool lobby::CUDPSession::IsReadable() {
     const TimeVal immediately{0, 0};
-    const std::int32_t result = SelectReadable(this, &immediately);
+    const int result = SelectReadable(this, &immediately);
     if (result == kSocketError) {
         ThrowSocketError(texts::kRetvalNotSocketError, kLineIsReadable, LastError());
     }
@@ -182,10 +181,9 @@ bool lobby::CUDPSession::IsReadable() {
 // Waits up to a time (milliseconds, or forever) for a datagram on the UDP socket; on time-out returns false or, if
 // asked to, throws the time-out exception.
 bool lobby::CUDPSession::Wait(std::uint32_t milliseconds, bool throwOnTimeout) {
-    const TimeVal timeout{
-        static_cast<std::int32_t>(milliseconds / kMillisecondsPerSecond),
-        static_cast<std::int32_t>(milliseconds % kMillisecondsPerSecond * kMicrosecondsPerMillisecond)};
-    const std::int32_t result = SelectReadable(this, milliseconds == kInfinite ? nullptr : &timeout);
+    const TimeVal timeout{static_cast<int>(milliseconds / kMillisecondsPerSecond),
+                          static_cast<int>(milliseconds % kMillisecondsPerSecond * kMicrosecondsPerMillisecond)};
+    const int result = SelectReadable(this, milliseconds == kInfinite ? nullptr : &timeout);
     if (result == kSocketError) {
         ThrowSocketError(texts::kRetvalNotSocketError, kLineWait, LastError());
     }

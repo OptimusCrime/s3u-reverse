@@ -14,22 +14,22 @@
 #include <string>
 
 namespace s3re::game {
-void Lobby_ThrowDataError(const std::string* text, const std::string* file, std::int32_t line);
-void Lobby_ThrowSyncError(const std::string* text, const std::string* file, std::int32_t line);
+void Lobby_ThrowDataError(const std::string* text, const std::string* file, int line);
+void Lobby_ThrowSyncError(const std::string* text, const std::string* file, int line);
 }  // namespace s3re::game
 namespace s3re::game::lobby_handlers {
 
 using lobby::LobbySession;
 
 // A failed ASSERT of Dirk\lobbyclient.cpp: the message is wrong ...
-[[noreturn]] inline void FailWithDataError(const GameText& condition, std::int32_t line) {
+[[noreturn]] inline void FailWithDataError(const GameText& condition, int line) {
     const std::string text(condition.c_str());
     const std::string file(texts::kLobbyClientSourceFile.c_str());
     Lobby_ThrowDataError(&text, &file, line);
     S3RE_UNREACHABLE();
 }
 // ... or doesn't fit what the client knows.
-[[noreturn]] inline void FailWithSyncError(const GameText& condition, std::int32_t line) {
+[[noreturn]] inline void FailWithSyncError(const GameText& condition, int line) {
     const std::string text(condition.c_str());
     const std::string file(texts::kLobbyClientSourceFile.c_str());
     Lobby_ThrowSyncError(&text, &file, line);
@@ -38,7 +38,7 @@ using lobby::LobbySession;
 
 inline LobbySession* SessionOf(lobby::CLMMessageHandler* handler) { return handler->Session(); }
 
-inline void AssertFromServer(const LobbySession* session, const lobby::SocketAddress* sender, std::int32_t line) {
+inline void AssertFromServer(const LobbySession* session, const lobby::SocketAddress* sender, int line) {
     if (sender != session->server) {
         FailWithDataError(texts::kLpFromIsServer, line);
     }
@@ -48,7 +48,7 @@ inline void AssertFromServer(const LobbySession* session, const lobby::SocketAdd
 // null.
 template <class Vector, class T>
 T* FindSame(Vector& vector, const T& key) {
-    const std::int32_t index = vector.IndexOf(key);
+    const int index = vector.IndexOf(key);
     return index >= 0 ? &vector[static_cast<std::uint32_t>(index)] : nullptr;
 }
 
@@ -57,7 +57,7 @@ inline lobby::Group* FindGroup(LobbySession* session, std::uint32_t id) {
     key.id = id;
     return FindSame(session->groups, key);
 }
-inline lobby::Group* FindGroup(LobbySession* session, std::uint32_t id, std::int32_t line) {
+inline lobby::Group* FindGroup(LobbySession* session, std::uint32_t id, int line) {
     lobby::Group* const group = FindGroup(session, id);
     if (group == nullptr) {
         FailWithSyncError(texts::kIndexFound, line);
@@ -73,7 +73,7 @@ inline lobby::PrivateChat* FindPrivateChat(LobbySession* session, std::uint32_t 
 // Group `index`; outside the list the first or last one, in an empty list a
 // new empty group.
 inline lobby::Group* GroupAt(LobbySession* session, std::uint32_t index) {
-    return &session->groups.At(static_cast<std::int32_t>(index));
+    return &session->groups.At(static_cast<int>(index));
 }
 
 inline void AppendStatus(LobbySession* session, std::uint32_t kind, std::uint32_t value, std::uint32_t id) {

@@ -56,7 +56,7 @@ bool ListViewCellCenter(std::uintptr_t view, std::uint32_t line, std::uint32_t c
 
 void ListBoxLineCenter(std::uintptr_t listBox, std::uint32_t line, int* x, int* y) {
     const auto& box = *reinterpret_cast<const game::ui::CListBox*>(listBox);
-    const auto lineHeight = static_cast<std::int32_t>(box.line_height);
+    const auto lineHeight = static_cast<int>(box.line_height);
     *x = (box.text_rect.left + box.text_rect.right) / 2;
     *y = box.text_rect.top + (static_cast<int>(line) - box.first_visible) * lineHeight + lineHeight / 2;
 }

@@ -121,9 +121,9 @@ void OnNetRequestWithTooling(NetThread* self, const std::uint8_t* message, std::
     std::uint16_t low = 0;
     std::memcpy(&low, message + kIssueStepOffset, 2);
     const std::uint32_t issue = g_localRequest ? g_localIssueStep : Extend(low, self->last_step);
-    const std::int32_t target = static_cast<std::int32_t>(issue) + delay;
-    const std::int32_t minStep = self->MinActivePlayerStep();
-    const std::int32_t ping = self->ping_steps22c;
+    const int target = static_cast<int>(issue) + delay;
+    const int minStep = self->MinActivePlayerStep();
+    const int ping = self->ping_steps22c;
     if (minStep == -1 || target < minStep + ping) {
         S3RE_LOG("net-schedule: missed: player %u, issued at %u, target %d, min step %d + ping %d (last %u)", player,
                  issue, target, minStep, ping, self->last_step);

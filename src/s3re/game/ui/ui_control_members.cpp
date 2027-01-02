@@ -36,16 +36,15 @@ namespace {
 using Message = ui::Message;
 
 constexpr std::uint32_t kScrollArrowHeight = 12;  // the scroll bar's arrow buttons
-constexpr std::int32_t kDropButtonWidth = 12;     // the dropdown's and up-down's buttons
-constexpr std::int32_t kDropFieldGap = 14;        // the dropdown's field ends 14 before the right edge
-constexpr std::int32_t kDropListOverhang = 4;     // the drop list reaches 4 left of the field
-constexpr std::int32_t kDropListRightInset = 10;
-constexpr std::int32_t kDropListTop = 2;  // below the field
-constexpr std::int32_t kDropListBottom = 40;
+constexpr int kDropButtonWidth = 12;              // the dropdown's and up-down's buttons
+constexpr int kDropFieldGap = 14;                 // the dropdown's field ends 14 before the right edge
+constexpr int kDropListOverhang = 4;              // the drop list reaches 4 left of the field
+constexpr int kDropListRightInset = 10;
+constexpr int kDropListTop = 2;  // below the field
+constexpr int kDropListBottom = 40;
 
 // SetRect on a member control's element.
-void PlaceMember(ui::CScreenElement* element, std::int32_t left, std::int32_t top, std::int32_t right,
-                 std::int32_t bottom) {
+void PlaceMember(ui::CScreenElement* element, int left, int top, int right, int bottom) {
     const PixelRect rect{left, top, right, bottom};
     element->SetRect(rect);
 }
@@ -107,10 +106,10 @@ void ListColumn::SetPosition(std::uint32_t x, std::uint32_t y, std::uint32_t hei
         return;
     }
     PixelRect rect;
-    rect.left = static_cast<std::int32_t>(x);
-    rect.top = static_cast<std::int32_t>(y);
-    rect.right = static_cast<std::int32_t>(width + x);
-    rect.bottom = static_cast<std::int32_t>(y + height);
+    rect.left = static_cast<int>(x);
+    rect.top = static_cast<int>(y);
+    rect.right = static_cast<int>(width + x);
+    rect.bottom = static_cast<int>(y + height);
     header->SetRect(rect);
 }
 
@@ -124,7 +123,7 @@ ui::CStaticColorIndexedFrame::CStaticColorIndexedFrame(const PixelRect& place, s
 
 // A vertical scroll bar was resized: places its arrow buttons at the ends and the track between them.
 void CVScrollBar::OnResized(const PixelRect& rect) {
-    const std::int32_t arrow = static_cast<std::int32_t>(kScrollArrowHeight);
+    const int arrow = static_cast<int>(kScrollArrowHeight);
     PlaceMember(buttons[0].button.Element(), rect.left, rect.top, rect.right, rect.top + arrow);
     PlaceMember(buttons[1].button.Element(), rect.left, rect.bottom - arrow, rect.right, rect.bottom);
     PixelRect& track = this->track;
@@ -146,9 +145,9 @@ void CDropdown::OnResized(const PixelRect& rect) {
 // An up-down control was resized: its number field on the left, the up and down buttons stacked on the right.
 void CUpDown::OnResized(const PixelRect& rect) {
     PlaceMember(&text, rect.left, rect.top, rect.right - kDropButtonWidth, rect.bottom);
-    const std::int32_t upMiddle = (rect.top + rect.bottom) / 2;
+    const int upMiddle = (rect.top + rect.bottom) / 2;
     PlaceMember(up.Element(), rect.right - kDropButtonWidth, rect.top, rect.right, upMiddle);
-    const std::int32_t downMiddle = (rect.top + rect.bottom) / 2;
+    const int downMiddle = (rect.top + rect.bottom) / 2;
     PlaceMember(down.Element(), rect.right - kDropButtonWidth, downMiddle, rect.right, rect.bottom);
 }
 

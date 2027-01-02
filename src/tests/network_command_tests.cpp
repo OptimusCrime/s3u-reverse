@@ -89,7 +89,7 @@ protected:
     }
     std::vector<std::u16string> Shown() const {
         std::vector<std::u16string> lines;
-        for (std::int32_t at = thread.message_count - 1; at > thread.message_index; --at) {
+        for (int at = thread.message_count - 1; at > thread.message_index; --at) {
             lines.push_back(thread.messages[at].text);
         }
         return lines;

@@ -43,8 +43,8 @@ std::unique_ptr<ui::CStaticText> NewLabel(gfx::CGraphicsData* graphics, std::uin
 void WakeNetThread(CConnectionDialog* dialog) {
     MenuSharedData* const shared = dialog->shared;
     const GameLock lock(shared->GetLock());
-    if (shared->net_state == static_cast<std::int32_t>(MenuNetState::kNone)) {
-        shared->requested_state = static_cast<std::int32_t>(MenuNetState::kIdle);
+    if (shared->net_state == static_cast<int>(MenuNetState::kNone)) {
+        shared->requested_state = static_cast<int>(MenuNetState::kIdle);
     }
     dialog->address_edit->SetText(shared->text_bc);
     shared->net_to_event->Pulse();

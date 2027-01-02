@@ -56,11 +56,11 @@ constexpr std::uint32_t kPriorityHigh = 2;
 constexpr std::uint32_t kPriorityNormal = 0;
 constexpr std::uint32_t kLockTimeout = 5000;  // ms
 constexpr std::uint32_t kMessageSurfacesChanged = 0x803;
-constexpr std::int32_t kCursorWait = 6;
-constexpr std::int32_t kCursorArrow = 0;
-constexpr std::int32_t kMouseSurfaceSize = 32;
-constexpr std::int32_t kLoadingImageWidth = 1024;
-constexpr std::int32_t kLoadingImageHeight = 768;
+constexpr int kCursorWait = 6;
+constexpr int kCursorArrow = 0;
+constexpr int kMouseSurfaceSize = 32;
+constexpr int kLoadingImageWidth = 1024;
+constexpr int kLoadingImageHeight = 768;
 constexpr std::uint32_t kFullBrightness = 255;
 constexpr std::uint32_t kDetachNever = 1;  // the detach flag that leaves the files on the medium
 constexpr std::uint32_t kDetachAlways = 2;
@@ -150,7 +150,7 @@ void OpenGraphics(Setup& s) {
     DebugLog(texts::kDrawOpen2);
     std::uint32_t language = g_config.Language();
     DebugLog(texts::kDrawOpen3);
-    if (static_cast<std::int32_t>(language) >= static_cast<std::int32_t>(graphics->LanguageCount())) {
+    if (static_cast<int>(language) >= static_cast<int>(graphics->LanguageCount())) {
         language = 0;
         g_config.SetLanguage(language);
     }
@@ -274,7 +274,7 @@ void CreateMouseSurface(Setup& s) {
 
 // Create(width, height, back, view rect) of the landscape surface.
 void CreateLandscape(CDrawer* self, std::uint32_t width, std::uint32_t height) {
-    self->landscape->Create(static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), self->draw_surface,
+    self->landscape->Create(static_cast<int>(width), static_cast<int>(height), self->draw_surface,
                             self->landscape_view[0], self->landscape_view[1], self->landscape_view[2],
                             self->landscape_view[3]);
 }
@@ -363,8 +363,8 @@ void BuildSurfaces(Setup& s) {
     self->SetMouseCursor(kCursorWait);
     self->landscape_view[1] = g_layout7dfd58.get();
     self->landscape_view[0] = g_sidebarWidth.get();
-    self->landscape_view[3] = static_cast<std::int32_t>(g_screenHeight.get()) + g_layout7dfd58.get();
-    self->landscape_view[2] = static_cast<std::int32_t>(g_screenWidth.get()) + g_sidebarWidth.get();
+    self->landscape_view[3] = static_cast<int>(g_screenHeight.get()) + g_layout7dfd58.get();
+    self->landscape_view[2] = static_cast<int>(g_screenWidth.get()) + g_sidebarWidth.get();
     CreateLandscapeSurface(s);
     if (!s.keepGraphics) {
         self->draw_thread->SetPriority(kPriorityHigh);

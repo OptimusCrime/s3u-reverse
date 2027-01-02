@@ -18,10 +18,10 @@ namespace {
 
 using lobby_protocol::PlayerProtocol;
 
-constexpr std::int32_t kStateAnswered = 2;  // an incoming open answered (protocol_player_state.cpp lists the states)
-constexpr std::int32_t kStateOpen = 3;
+constexpr int kStateAnswered = 2;  // an incoming open answered (protocol_player_state.cpp lists the states)
+constexpr int kStateOpen = 3;
 constexpr std::uint32_t kOpeningMessageId = 1;
-constexpr std::int32_t kLineContains = 1291;
+constexpr int kLineContains = 1291;
 
 // Notes the id; false: msgid was acknowledged before.
 bool RecordAcknowledged(PlayerProtocol* p, std::uint32_t* msgid) {
@@ -60,7 +60,7 @@ void lobby_protocol::PlayerProtocol::ReceivedAcknowledge(std::uint32_t msgid) {
     if (block == nullptr) {
         protocol::CheckFailedFormatted(texts::kNonAckContainsMsgid, kLineContains, texts::kInvalidId, msgid);
     }
-    const std::int32_t sends = p->sends.ValueOf(msgid);
+    const int sends = p->sends.ValueOf(msgid);
     p->ackedBytes += block->GetSize() * static_cast<std::uint32_t>(sends);
     p->ackedSends += static_cast<std::uint32_t>(sends);
     p->ackedBlocks += 1;

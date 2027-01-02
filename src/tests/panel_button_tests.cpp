@@ -20,20 +20,20 @@
 namespace s3re::game {
 namespace {
 
-constexpr std::int32_t kMenuBuild = 1;
-constexpr std::int32_t kMenuStatistics = 2;
-constexpr std::int32_t kMenuSettlers = 3;
-constexpr std::int32_t kMenuBuilding = 4;
-constexpr std::int32_t kMenuGroup = 5;
-constexpr std::int32_t kMenuPlayers = 6;
-constexpr std::int32_t kMenuSaveLoad = 7;
-constexpr std::int32_t kMenuMessages = 8;
+constexpr int kMenuBuild = 1;
+constexpr int kMenuStatistics = 2;
+constexpr int kMenuSettlers = 3;
+constexpr int kMenuBuilding = 4;
+constexpr int kMenuGroup = 5;
+constexpr int kMenuPlayers = 6;
+constexpr int kMenuSaveLoad = 7;
+constexpr int kMenuMessages = 8;
 
 constexpr std::uint8_t Byte(CommandId id) { return static_cast<std::uint8_t>(id); }
 
 class PanelButtons : public PlayerInput {
 protected:
-    static constexpr std::int32_t kNumber = 0x0102;  // a building with two different bytes
+    static constexpr int kNumber = 0x0102;  // a building with two different bytes
 
     PanelButtons() {
         g_uiCellSize = 3;
@@ -49,16 +49,16 @@ protected:
         thread.area_low = kArea;
     }
 
-    void PointAt(std::int32_t column, std::int32_t row) {
+    void PointAt(int column, int row) {
         Event(UiEventType::MouseMove, 0, static_cast<std::uint16_t>(10 + 3 * column + 1),
               static_cast<std::uint16_t>(150 + 3 * row + 1));
     }
-    void Press(std::int32_t column, std::int32_t row) {
+    void Press(int column, int row) {
         PointAt(column, row);
         Event(UiEventType::LeftDown, 0);
     }
     // The text that is shown when the mouse has rested for ten steps (of group 8; 0xffff: none).
-    std::uint32_t TextAt(std::int32_t column, std::int32_t row) {
+    std::uint32_t TextAt(int column, int row) {
         PointAt(column, row);
         thread.tooltip = 0xffffffff;
         for (int step = 0; step < 12; ++step) {
@@ -67,11 +67,11 @@ protected:
         return thread.tooltip & 0xffff;
     }
 
-    void Open(std::int32_t menu, std::int32_t page = 0) {
+    void Open(int menu, int page = 0) {
         world->ui_selection_mode = menu;
         world->ui_special_menu = page;
     }
-    layout::Building& Select(BuildingType type, std::int32_t page = 0) {
+    layout::Building& Select(BuildingType type, int page = 0) {
         layout::Building& building = world->buildings[kNumber];
         building = {};
         building.owner = kPlayer;
@@ -82,7 +82,7 @@ protected:
         Open(kMenuBuilding, page);
         return building;
     }
-    Bytes Sent(std::int32_t column, std::int32_t row) {
+    Bytes Sent(int column, int row) {
         Press(column, row);
         return NextCommand();
     }
@@ -114,8 +114,8 @@ TEST_F(PanelButtons, RestingOnATabShowsItsTextAndOpensNothing) {
 TEST_F(PanelButtons, AMessageButtonGoesToItsPlaceAndBack) {
     world->notifications[1][0] = {1, 40, 41};
     world->notifications[1][1] = {1, 20, 21};
-    const std::int32_t cameraX = world->camera_x;
-    const std::int32_t cameraY = world->camera_y;
+    const int cameraX = world->camera_x;
+    const int cameraY = world->camera_y;
 
     Press(8, 100);  // the first list is empty
     EXPECT_EQ(0, world->ui_selection_mode);
@@ -210,8 +210,8 @@ TEST_F(PanelButtons, DestroyingAsksFirst) {
 TEST_F(PanelButtons, TheGarrisonButtonsAreNumberedOneToEight) {
     Select(BuildingType::LargeTower);
     std::uint8_t op = 1;
-    for (const std::int32_t row : {74, 86}) {
-        for (const std::int32_t column : {2, 12, 22, 32}) {
+    for (const int row : {74, 86}) {
+        for (const int column : {2, 12, 22, 32}) {
             EXPECT_EQ((Bytes{0x21, Byte(CommandId::ChangeGarrison), 8, 0, 1, 2, kPlayer, op}), Sent(column, row));
             ++op;
         }
@@ -294,7 +294,7 @@ TEST_F(PanelButtons, ButtonsThatLeadToOtherMenus) {
 
     // an input good: who gets it
     Select(BuildingType::IronSmelter);
-    g_panelInputGoods[1] = static_cast<std::int32_t>(Good::Coal);
+    g_panelInputGoods[1] = static_cast<int>(Good::Coal);
     g_panelInputColumns[1] = 20;
     Press(16, 85);
     EXPECT_EQ(kMenuBuilding, world->ui_selection_mode);
@@ -310,7 +310,7 @@ TEST_F(PanelButtons, ButtonsThatLeadToOtherMenus) {
 
 class GoodsButtons : public PanelButtons {
 protected:
-    void OpenPage(std::int32_t page) {
+    void OpenPage(int page) {
         Open(kMenuStatistics);
         world->ui_2d290[0] = page;
     }
@@ -351,7 +351,7 @@ TEST_F(GoodsButtons, HoneyHasTwoOrders) {
     Press(2, 51);
     EXPECT_EQ((std::vector<std::int32_t>{4, 49, 48, 0, 0, 0, 0}), Shares());
     Select(BuildingType::Meadery);
-    g_panelInputGoods[0] = static_cast<std::int32_t>(Good::Honey);
+    g_panelInputGoods[0] = static_cast<int>(Good::Honey);
     g_panelInputColumns[0] = 10;
     Press(10, 85);
     EXPECT_EQ((std::vector<std::int32_t>{4, 48, 49, 0, 0, 0, 0}), Shares());
@@ -363,7 +363,7 @@ TEST_F(GoodsButtons, TheOrderOfTheCarriers) {
     EXPECT_EQ(Bytes{}, Sent(1, 86));  // no good chosen
     world->ui_2d2a4[0] = 5;
     std::uint8_t operation = 1;  // on, off, to the top, up, down, to the end
-    for (const std::int32_t column : {1, 7, 15, 21, 27, 33}) {
+    for (const int column : {1, 7, 15, 21, 27, 33}) {
         EXPECT_EQ((Bytes{0x21, Byte(CommandId::ChangeTransportOrder), 12, 0, 5, operation, kPlayer, 0, kArea, 0, 0, 0}),
                   Sent(column, 86));
         ++operation;
@@ -568,8 +568,8 @@ TEST_F(Keyboard, TheVolumeHasItsEnds) {
 
 TEST_F(Keyboard, TheArrowsScrollByTwiceTheSpeed) {
     g_scrollSpeed = 8;
-    const std::int32_t x = world->camera_x;
-    const std::int32_t y = world->camera_y;
+    const int x = world->camera_x;
+    const int y = world->camera_y;
     Key(0x27);
     Key(0x28);
     EXPECT_EQ(x + 16, world->camera_x);

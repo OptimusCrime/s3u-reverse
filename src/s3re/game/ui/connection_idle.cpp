@@ -131,7 +131,7 @@ void CConnectionDialog::OnIdle(ui::CScreenElement*) {
         ReportError(this, error);
     }
     const GameLock locked(shared->GetLock());
-    if (provider_list->GetItems().empty() && shared->net_state >= static_cast<std::int32_t>(MenuNetState::kIdle)) {
+    if (provider_list->GetItems().empty() && shared->net_state >= static_cast<int>(MenuNetState::kIdle)) {
         FillConnections(this);
     }
     FillGames(this);

@@ -27,7 +27,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kUnexpectedDataLine = 0x39a;
+constexpr int kUnexpectedDataLine = 0x39a;
 
 // DIDEVICEOBJECTDATA's dwOfs values of the mouse (DIMOFS_*).
 constexpr std::uint32_t kOffsetX = 0;
@@ -101,7 +101,7 @@ constexpr std::uint32_t kDisplayMode = 0x804;
 }  // namespace wm
 
 std::uint32_t SignedWord(std::uint32_t value) {
-    return static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(value)));
+    return static_cast<std::uint32_t>(static_cast<int>(static_cast<std::int16_t>(value)));
 }
 
 }  // namespace
@@ -224,7 +224,7 @@ void CSiedlerMainWindow::OnMciNotify(SystemWindow*, std::uint32_t flags, std::ui
 }
 
 // Collects the DirectInput mouse movement and, when asked, posts what was collected as one input message.
-void CSiedlerMainWindow::PostMouseDelta(std::int32_t dx, std::int32_t dy, bool post) {
+void CSiedlerMainWindow::PostMouseDelta(int dx, int dy, bool post) {
     if (active == 0) {
         return;
     }

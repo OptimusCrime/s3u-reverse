@@ -50,9 +50,9 @@ using game::BuildingType;
 using game::Value;
 using U = std::uint32_t;
 
-constexpr std::int32_t kMinDistance = 6;
-constexpr std::int32_t kMaxWorkshopDistance = 18;
-constexpr std::int32_t kMaxShipyardDistance = 30;
+constexpr int kMinDistance = 6;
+constexpr int kMaxWorkshopDistance = 18;
+constexpr int kMaxShipyardDistance = 30;
 constexpr U kSiteWait = 10;  // ticks for a placed site to appear, or an order to arrive
 constexpr U kMaxAttempts = 20;
 constexpr U kProductTicks = 4000;
@@ -154,7 +154,7 @@ void PushLoadAmmunition(game::CLogicThread* self, U player, U ship) {
 }
 
 void PlaceSite(game::CLogicThread* self, U player, Workshop& w) {
-    const std::int32_t maxDistance = IsShipyard(w) ? kMaxShipyardDistance : kMaxWorkshopDistance;
+    const int maxDistance = IsShipyard(w) ? kMaxShipyardDistance : kMaxWorkshopDistance;
     if (++w.attempts > kMaxAttempts || !FindSite(self->world.get(), player, w.type, w.homeX, w.homeY, kMinDistance,
                                                  maxDistance, w.nextOffset, w.siteX, w.siteY)) {
         S3RE_LOG("workshop-test: tick %u: player %u: no place for building type %u", game::g_gameTick.get(), player,

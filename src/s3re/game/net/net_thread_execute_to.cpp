@@ -17,7 +17,7 @@ namespace {
 // Drops the local player's request for this entry.
 void DropRequest(net::NetThread* thread, const net::CAcknowledgeType& entry) {
     net::RequestVector& requests = thread->requests_sorted;
-    const std::int32_t at = requests.IndexOf(net::CRequestType(entry.packet[4], entry.packet[5]));
+    const int at = requests.IndexOf(net::CRequestType(entry.packet[4], entry.packet[5]));
     if (at < 0) {
         DebugLog(texts::kNetReq2Null);
         return;
@@ -55,7 +55,7 @@ void net::NetThread::OnNetExecuteTo(const net::ExecuteToMessage* message) {
         if (entry.packet[4] == local_index) {
             DropRequest(this, entry);
         }
-        acknowledge_vector.RemoveAt(static_cast<std::int32_t>(i));
+        acknowledge_vector.RemoveAt(static_cast<int>(i));
     }
 }
 

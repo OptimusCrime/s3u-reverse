@@ -67,15 +67,15 @@ std::uint16_t PopulationStage(std::uint16_t population) {
 std::uint32_t WantedForPopulation(Agent& agent, const float* slopes, const std::uint8_t* wanted) {
     const std::uint16_t stage = PopulationStage(agent.population);
     agent.stage = stage;
-    const std::int32_t above = agent.population - g_aiPopulationStages[stage];
+    const int above = agent.population - g_aiPopulationStages[stage];
     const double slope = slopes[kStages - 1 - stage];
     return static_cast<std::uint32_t>(
         msvc6::Truncated(static_cast<double>(above) * slope + static_cast<double>(wanted[stage])));
 }
 
 // The priority for a ratio "have * 100 / wanted": the fewer, the higher.
-std::uint32_t PriorityForRatio(std::int32_t ratio, const std::uint32_t (&priorities)[5]) {
-    constexpr std::int32_t kBelow[5] = {10, 30, 50, 70, 100};
+std::uint32_t PriorityForRatio(int ratio, const std::uint32_t (&priorities)[5]) {
+    constexpr int kBelow[5] = {10, 30, 50, 70, 100};
     for (std::size_t i = 0; i < 5; ++i) {
         if (ratio < kBelow[i]) {
             return priorities[i];
@@ -108,19 +108,18 @@ std::uint16_t MineSupplyPriority(Agent& agent, std::uint16_t have, std::uint32_t
     if (wanted16 == 0) {
         return 0;
     }
-    const std::int32_t ratio = have * 100 / wanted16;
+    const int ratio = have * 100 / wanted16;
     agent.stock_ratio = ratio;
     return static_cast<std::uint16_t>(PriorityForRatio(ratio, {10000, 5000, 2000, 1000, 500}));
 }
 
 // Coal mine and iron mine: the goods in stock against the demand of their users; a higher priority replaces `supply`. The
 // result is stored in last_priority and requested.
-void RequestMine(Agent& agent, B type, std::uint16_t supply, std::int32_t users, std::uint16_t mines,
-                 std::uint16_t stock) {
-    const std::int32_t demand = (users * 2 - mines) * 20 - stock;
+void RequestMine(Agent& agent, B type, std::uint16_t supply, int users, std::uint16_t mines, std::uint16_t stock) {
+    const int demand = (users * 2 - mines) * 20 - stock;
     std::uint16_t priority = supply;
     if (demand > 0) {
-        const std::int32_t ratio = stock * 100 / demand;
+        const int ratio = stock * 100 / demand;
         agent.stock_ratio = ratio;
         const auto shortage = static_cast<std::uint16_t>(PriorityForRatio(ratio, {50000, 20000, 10000, 5000, 1000}));
         if (shortage > supply) {
@@ -180,7 +179,7 @@ struct CutterCurves {
     bool stockDivisorIsWord;      // woodcutter: the wanted stock's low word; stonecutter: the whole dword
 };
 
-void ConsiderCutters(Agent& agent, B type, const CutterCurves& curves, std::uint16_t cutters, std::int32_t stock) {
+void ConsiderCutters(Agent& agent, B type, const CutterCurves& curves, std::uint16_t cutters, int stock) {
     const std::uint16_t population = agent.population;
     const std::uint16_t stage = PopulationStage(population);
     float cutterSlope = g_aiDefaultSlope;
@@ -190,23 +189,23 @@ void ConsiderCutters(Agent& agent, B type, const CutterCurves& curves, std::uint
         stockSlope = curves.slopes[7 - Value(agent.race)][kStages - 1 - stage];
     }
     agent.stage = stage;
-    const std::int32_t index = Value(agent.race) * 5 + stage;  // (not range-checked)
-    const std::int32_t above = population - g_aiPopulationStages[stage];
+    const int index = Value(agent.race) * 5 + stage;  // (not range-checked)
+    const int above = population - g_aiPopulationStages[stage];
     const auto wantedCutters = static_cast<std::uint16_t>(
         msvc6::Truncated(static_cast<double>(above) * cutterSlope + static_cast<double>(curves.cutters[index])));
     std::uint32_t cutterPriority = 0;
     if (wantedCutters != 0) {
-        const std::int32_t ratio = cutters * 100 / wantedCutters;
+        const int ratio = cutters * 100 / wantedCutters;
         agent.stock_ratio = ratio;
         cutterPriority = PriorityForRatio(ratio, {65000, 55000, 45000, 25000, 10000});
     }
     const std::uint32_t wantedStock = static_cast<std::uint32_t>(
         msvc6::Truncated(static_cast<double>(above) * stockSlope + static_cast<double>(curves.stock[index])));
     std::uint32_t stockPriority = 0;
-    const std::int32_t divisor =
-        curves.stockDivisorIsWord ? static_cast<std::uint16_t>(wantedStock) : static_cast<std::int32_t>(wantedStock);
+    const int divisor =
+        curves.stockDivisorIsWord ? static_cast<std::uint16_t>(wantedStock) : static_cast<int>(wantedStock);
     if (divisor > 0) {
-        const std::int32_t ratio = stock * 100 / divisor;
+        const int ratio = stock * 100 / divisor;
         agent.stock_ratio = ratio;
         stockPriority = PriorityForRatio(ratio, {65000, 45000, 35000, 15000, 5000});
     }
@@ -214,13 +213,13 @@ void ConsiderCutters(Agent& agent, B type, const CutterCurves& curves, std::uint
     const auto stockWord = static_cast<std::uint16_t>(stockPriority);
     agent.last_priority = stockWord > cutterWord ? stockWord : cutterWord;
     if (stockWord > cutterWord && cutters >= wantedCutters) {
-        std::int32_t lower = 0;
+        int lower = 0;
         if (static_cast<std::uint32_t>(agent.race) <= 3) {
             lower = agent.race == curves.surplusRace
-                        ? static_cast<std::int32_t>(65000u * static_cast<std::uint32_t>(cutters - wantedCutters))
+                        ? static_cast<int>(65000u * static_cast<std::uint32_t>(cutters - wantedCutters))
                         : 65000;
         }
-        const auto priority = static_cast<std::int32_t>(agent.last_priority);
+        const auto priority = static_cast<int>(agent.last_priority);
         agent.last_priority = priority > lower ? static_cast<std::uint32_t>(priority - lower) : 0;
     }
     Request(type, static_cast<std::uint16_t>(agent.last_priority));
@@ -260,14 +259,14 @@ void ai::EconomyAgent::ConsiderSawmill() {
 }
 
 // What the original grades for a race above 3: a large number (the address of the agent).
-constexpr std::int32_t kAddressAsSurplus = 1000000;
+constexpr int kAddressAsSurplus = 1000000;
 
 // 0x5682b0: Asks for a forester, the more urgently the more the woodcutters outnumber the foresters (and the less wood
 // is in stock).
 void ai::EconomyAgent::ConsiderForester() {
-    const std::int32_t woodcutters = this->woodcutters;
-    const std::int32_t foresters = this->foresters;
-    std::int32_t surplus;
+    const int woodcutters = this->woodcutters;
+    const int foresters = this->foresters;
+    int surplus;
     switch (race) {
     case Race::Roman: surplus = woodcutters * 100 - foresters * 250; break;
     case Race::Egyptian: surplus = (woodcutters - 3 * foresters) * 100; break;
@@ -302,7 +301,7 @@ void ai::EconomyAgent::ConsiderCoalMine() {
     // The gold mine tables serve all mines.
     const std::uint32_t wanted = WantedForPopulation(*this, g_aiWantedGoldMineSlopes.get(), g_aiWantedGoldMines.get());
     const std::uint16_t supply = MineSupplyPriority(*this, coal_mines, wanted);
-    const std::int32_t users = powder_makers + distilleries + gold_smelters + weaponsmiths + toolsmiths + iron_smelters;
+    const int users = powder_makers + distilleries + gold_smelters + weaponsmiths + toolsmiths + iron_smelters;
     RequestMine(*this, B::CoalMine, supply, users, coal_mines, coal);
 }
 
@@ -312,7 +311,7 @@ void ai::EconomyAgent::ConsiderIronMine() {
     ore = static_cast<std::uint16_t>(GoodsInArea(*this, Good::Iron));
     const std::uint32_t wanted = WantedForPopulation(*this, g_aiWantedGoldMineSlopes.get(), g_aiWantedGoldMines.get());
     const std::uint16_t supply = MineSupplyPriority(*this, iron_mines, wanted);
-    const std::int32_t users = weaponsmiths + toolsmiths;
+    const int users = weaponsmiths + toolsmiths;
     RequestMine(*this, B::IronMine, supply, users, iron_mines, ore);
 }
 
@@ -343,7 +342,7 @@ void ai::EconomyAgent::ConsiderIronSmelter() {
     const auto smiths = static_cast<std::uint16_t>((weaponsmiths + toolsmiths + 1) / 2);
     std::uint16_t forSmiths = 0;
     if (smiths != 0) {
-        const std::int32_t ratio = smelters * 100 / smiths;
+        const int ratio = smelters * 100 / smiths;
         stock_ratio = ratio;
         forSmiths = static_cast<std::uint16_t>(PriorityForRatio(ratio, {40000, 20000, 10000, 5000, 1000}));
     }
@@ -389,7 +388,7 @@ void ai::EconomyAgent::ConsiderWeaponsmith() {
         WantedForPopulation(*this, g_aiWantedWeaponsmithSlopes.get(), g_aiWantedWeaponsmiths.get()));
     std::uint32_t priority = 0;
     if (wanted - 1 > 0) {
-        const std::int32_t ratio = weaponsmiths * 100 / wanted;
+        const int ratio = weaponsmiths * 100 / wanted;
         stock_ratio = ratio;
         priority = PriorityForRatio(ratio, {40000, 20000, 10000, 5000, 2000});
     }
@@ -478,7 +477,7 @@ void ai::EconomyAgent::ConsiderFishery() {
     if (fisheries == 0) {
         Request(B::Fishery, 30000);
     }
-    const std::int32_t mines = gold_mines + iron_mines + coal_mines;
+    const int mines = gold_mines + iron_mines + coal_mines;
     if ((mines + 1) / 2 - fisheries > 0) {
         Request(B::Fishery, 30000);
     }
@@ -486,7 +485,7 @@ void ai::EconomyAgent::ConsiderFishery() {
 
 // 0x569430: Asks for farms (grain for the mines' food): one per three mines.
 void ai::EconomyAgent::ConsiderFarm() {
-    const std::int32_t mines = gem_mines + sulfur_mines + gold_mines + iron_mines + coal_mines;
+    const int mines = gem_mines + sulfur_mines + gold_mines + iron_mines + coal_mines;
     if ((mines + 1) / 3 - farms > 0) {
         Request(B::Farm, 30000);
     }
@@ -495,7 +494,7 @@ void ai::EconomyAgent::ConsiderFarm() {
 // 0x569490: Asks for a mill when the area's farms have grain left over (more finished farms than buildings that use
 // grain).
 void ai::EconomyAgent::ConsiderMill() {
-    const std::int32_t farms = FinishedInArea(*this, B::Farm);
+    const int farms = FinishedInArea(*this, B::Farm);
     if (farms - donkey_farms - breweries - pig_farms - mills > 0) {
         Request(B::Mill, 25000);
     }
@@ -514,7 +513,7 @@ void ai::EconomyAgent::ConsiderPigFarm() {
     if (iron_mines == 0) {
         return;
     }
-    const std::int32_t farms = FinishedInArea(*this, B::Farm);
+    const int farms = FinishedInArea(*this, B::Farm);
     if (farms - 2 * pig_farms - donkey_farms - breweries - mills > 0) {
         Request(B::PigFarm, 40000);
     }
@@ -522,7 +521,7 @@ void ai::EconomyAgent::ConsiderPigFarm() {
 
 // 0x569590: Asks for slaughterhouses: one per two finished pig farms.
 void ai::EconomyAgent::ConsiderSlaughterhouse() {
-    const std::int32_t pigFarms = FinishedInArea(*this, B::PigFarm);
+    const int pigFarms = FinishedInArea(*this, B::PigFarm);
     if ((pigFarms + 1) / 2 - slaughterhouses > 0) {
         Request(B::Slaughterhouse, 30000);
     }
@@ -530,7 +529,7 @@ void ai::EconomyAgent::ConsiderSlaughterhouse() {
 
 // 0x5695e0: Asks for waterworks: one per two buildings that use water.
 void ai::EconomyAgent::ConsiderWaterworks() {
-    const std::int32_t users = meaderies + donkey_farms + breweries + pig_farms + bakeries;
+    const int users = meaderies + donkey_farms + breweries + pig_farms + bakeries;
     if ((users + 1) / 2 - waterworks > 0) {
         Request(B::Waterworks, 40000);
     }
@@ -565,7 +564,7 @@ void ai::EconomyAgent::ConsiderGoldMine() {
         WantedForPopulation(*this, g_aiWantedGoldMineSlopes.get(), g_aiWantedGoldMines.get()));
     std::uint32_t priority = 0;
     if (wanted != 0) {
-        const std::int32_t ratio = gold_mines * 100 / wanted;
+        const int ratio = gold_mines * 100 / wanted;
         stock_ratio = ratio;
         priority = PriorityForRatio(ratio, {10000, 5000, 2000, 1000, 500});
     }
@@ -688,7 +687,7 @@ void ai::EconomyAgent::ConsiderCharcoalBurner() {
 
 // 0x569b30: Asks for the race's small temple: one per drink building (whose drink is its offering).
 void ai::EconomyAgent::ConsiderSmallTemple() {
-    const std::int32_t temples = small_temples;
+    const int temples = small_temples;
     switch (race) {
     case Race::Roman:
         if (vineyards - temples > 0) {
@@ -751,7 +750,7 @@ std::uint16_t WantedCarriers(Agent& agent) {
     const std::uint16_t stage = PopulationStage(population);
     agent.stage = stage;
     std::memcpy(&agent.residence_slope, &g_aiResidenceSlopes.get()[kStages - 1 - stage], sizeof(float));
-    const std::int32_t above = population - g_aiPopulationStages[stage];
+    const int above = population - g_aiPopulationStages[stage];
     const double product = static_cast<double>(above) * static_cast<double>(agent.residence_slope);
     return static_cast<std::uint16_t>(msvc6::Truncated(product + static_cast<double>(g_aiWantedCarriers[stage])));
 }
@@ -789,7 +788,7 @@ void ai::EconomyAgent::ConsiderResidences() {
     wanted_carriers = wanted;
     last_priority = 0;
     if (wanted != 0) {
-        const std::int32_t ratio = carriers * 100 / wanted;
+        const int ratio = carriers * 100 / wanted;
         stock_ratio = ratio;
         last_priority = PriorityForRatio(ratio, {65000, 65000, 45000, 35000, 15000});
     }
@@ -800,7 +799,7 @@ void ai::EconomyAgent::ConsiderResidences() {
             last_priority = 45000;
         }
     }
-    if (static_cast<std::int32_t>(last_priority) <= 0) {
+    if (static_cast<int>(last_priority) <= 0) {
         for (B type : kResidences) {
             Request(type, 0);
         }

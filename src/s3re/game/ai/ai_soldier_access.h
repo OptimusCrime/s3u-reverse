@@ -54,7 +54,7 @@ inline std::uint32_t& AttackDelay(std::uint32_t index) { return (&g_aiArmyState.
 inline AiGroupTarget& GroupTarget(std::uint32_t index) { return (&g_aiGroupOrders.get().group_targets[0][0])[index]; }
 
 // The soldiers of a player by the census, 0 if not playing.
-inline std::int32_t CensusSoldiers(std::uint32_t player) {
+inline int CensusSoldiers(std::uint32_t player) {
     if (g_aiMapWorld.get()->players[player].active == 0) {
         return 0;
     }
@@ -62,7 +62,7 @@ inline std::int32_t CensusSoldiers(std::uint32_t player) {
     for (std::uint32_t kind = 0; kind < 9; ++kind) {
         sum += g_aiCensus.get().soldiers[player][kind];
     }
-    return static_cast<std::int32_t>(sum);
+    return static_cast<int>(sum);
 }
 
 }  // namespace s3re::game::ai

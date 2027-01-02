@@ -37,11 +37,11 @@ void DecodeChunkData(std::uint8_t* data, std::uint32_t size, std::uint8_t key) {
 
 namespace {
 
-constexpr std::int32_t kFirstChunk = 8;  // after the checksum and the file type
+constexpr int kFirstChunk = 8;  // after the checksum and the file type
 
-std::int32_t StreamRead(CMapFileStream* stream, void* buffer, std::uint32_t size) { return stream->Read(buffer, size); }
+int StreamRead(CMapFileStream* stream, void* buffer, std::uint32_t size) { return stream->Read(buffer, size); }
 
-void StreamSeek(CMapFileStream* stream, std::int32_t offset, std::uint32_t origin) { stream->Seek(offset, origin); }
+void StreamSeek(CMapFileStream* stream, int offset, std::uint32_t origin) { stream->Seek(offset, origin); }
 
 bool StreamHasError(CMapFileStream* stream) { return stream->HasError(); }
 
@@ -57,7 +57,7 @@ std::vector<std::uint8_t> ReadChunkFromFile(CMapFileStream* stream, std::uint32_
     StreamSeek(stream, kFirstChunk, kSeekFromStart);
     std::vector<std::uint8_t> buffer;
     ChunkHeader header;
-    std::int32_t headerBytes = 0;
+    int headerBytes = 0;
     do {
         headerBytes = StreamRead(stream, &header.key, 4);
         headerBytes += StreamRead(stream, &header.size, 4);
@@ -69,7 +69,7 @@ std::vector<std::uint8_t> ReadChunkFromFile(CMapFileStream* stream, std::uint32_
             break;
         }
         if (header.key != key) {
-            StreamSeek(stream, static_cast<std::int32_t>(header.size), kSeekFromHere);
+            StreamSeek(stream, static_cast<int>(header.size), kSeekFromHere);
             continue;
         }
         if (header.size > stream->GetSize()) {
@@ -143,7 +143,7 @@ std::map<std::uint32_t, std::uint32_t> fileformats::CMapFile::ChunkSizes() {
     std::uint64_t position = kFirstChunk;
     ChunkHeader header;
     while (!stream.HasError() && position + sizeof(header) <= fileSize) {
-        stream.Seek(static_cast<std::int32_t>(position), kSeekFromStart);
+        stream.Seek(static_cast<int>(position), kSeekFromStart);
         if (stream.Read(&header, sizeof(header)) != sizeof(header) || !IsChunkSize(header.size)) {
             break;
         }

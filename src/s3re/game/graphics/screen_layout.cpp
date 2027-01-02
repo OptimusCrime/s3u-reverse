@@ -34,10 +34,10 @@ constexpr ScreenLayout kLayouts[] = {
     {3, 1024, 768, 16, 808, 768, 697, 216, 208, 6, 8, 224, 5, 8, 228},
 };
 
-constexpr std::int32_t kViewMargin = 30;    // IsNearView: pixels around the drawn area
-constexpr std::int32_t kPanRange = 10000;   // DirectSound: DSBPAN_LEFT..DSBPAN_RIGHT
-constexpr std::int32_t kSilence = -10000;   // DirectSound: DSBVOLUME_MIN
-constexpr std::int32_t kVolumeSpan = 1500;  // AmbientSoundVolume: count low..high spans 15 dB
+constexpr int kViewMargin = 30;    // IsNearView: pixels around the drawn area
+constexpr int kPanRange = 10000;   // DirectSound: DSBPAN_LEFT..DSBPAN_RIGHT
+constexpr int kSilence = -10000;   // DirectSound: DSBVOLUME_MIN
+constexpr int kVolumeSpan = 1500;  // AmbientSoundVolume: count low..high spans 15 dB
 
 }  // namespace
 
@@ -67,8 +67,8 @@ void Render_SetScreenLayout(std::uint32_t mode) {
 
 // Whether a screen position is on or just around the visible part of the map (e.g. to count the sources of ambient
 // sounds).
-bool Render_IsNearView(std::int32_t x, std::int32_t y) {
-    const auto left = static_cast<std::int32_t>(g_drawOriginX.get()) - kViewMargin;
+bool Render_IsNearView(int x, int y) {
+    const auto left = static_cast<int>(g_drawOriginX.get()) - kViewMargin;
     if (x < left || x >= g_displayWidth + kViewMargin) {
         return false;
     }
@@ -79,32 +79,30 @@ bool Render_IsNearView(std::int32_t x, std::int32_t y) {
 }
 
 // Where between the left and right speaker an ambient sound plays, from where on the screen its sources are.
-std::int32_t CDrawer::AmbientSoundPan(std::uint32_t kind) {
-    const std::int32_t left = ambient_left[kind];
-    const std::int32_t right = ambient_right[kind];
+int CDrawer::AmbientSoundPan(std::uint32_t kind) {
+    const int left = ambient_left[kind];
+    const int right = ambient_right[kind];
     // (the products wrap around, as in the original)
-    const auto total = static_cast<std::int32_t>(static_cast<std::uint32_t>(left) + static_cast<std::uint32_t>(right));
+    const auto total = static_cast<int>(static_cast<std::uint32_t>(left) + static_cast<std::uint32_t>(right));
     if (left > right) {
-        const auto scaled = static_cast<std::int32_t>(static_cast<std::uint32_t>(left) * 20000u);
+        const auto scaled = static_cast<int>(static_cast<std::uint32_t>(left) * 20000u);
         return kPanRange - scaled / total;
     }
-    const auto scaled = static_cast<std::int32_t>(static_cast<std::uint32_t>(right) * 20000u);
+    const auto scaled = static_cast<int>(static_cast<std::uint32_t>(right) * 20000u);
     return scaled / total - kPanRange;
 }
 
 // How loud an ambient sound plays, from how many of its sources are on the screen.
-std::int32_t CDrawer::AmbientSoundVolume(std::uint32_t kind, std::int32_t low, std::int32_t high, std::int32_t offset) {
-    std::int32_t count = ambient_count[kind];
+int CDrawer::AmbientSoundVolume(std::uint32_t kind, int low, int high, int offset) {
+    int count = ambient_count[kind];
     if (count > high) {
         count = high;
     }
-    const auto scaled =
-        static_cast<std::int32_t>((static_cast<std::uint32_t>(count) - static_cast<std::uint32_t>(low)) *
-                                  static_cast<std::uint32_t>(kVolumeSpan));
-    const auto span = static_cast<std::int32_t>(static_cast<std::uint32_t>(high) - static_cast<std::uint32_t>(low));
-    const auto volume =
-        static_cast<std::int32_t>(static_cast<std::uint32_t>(scaled / span) + static_cast<std::uint32_t>(offset) -
-                                  static_cast<std::uint32_t>(kVolumeSpan));
+    const auto scaled = static_cast<int>((static_cast<std::uint32_t>(count) - static_cast<std::uint32_t>(low)) *
+                                         static_cast<std::uint32_t>(kVolumeSpan));
+    const auto span = static_cast<int>(static_cast<std::uint32_t>(high) - static_cast<std::uint32_t>(low));
+    const auto volume = static_cast<int>(static_cast<std::uint32_t>(scaled / span) +
+                                         static_cast<std::uint32_t>(offset) - static_cast<std::uint32_t>(kVolumeSpan));
     if (volume < kSilence) {
         return kSilence;
     }
@@ -113,7 +111,7 @@ std::int32_t CDrawer::AmbientSoundVolume(std::uint32_t kind, std::int32_t low, s
 
 namespace {
 
-constexpr std::int32_t kAnyVariant = -1;
+constexpr int kAnyVariant = -1;
 
 // One ambient sound: the source kind, the count it needs, the rand()
 // threshold, the count of full volume, the volume offset (hundredths of a
@@ -135,7 +133,7 @@ constexpr AmbientSound kAmbientSounds[] = {
 
 bool SoundOn(const CDrawer* drawer) { return drawer->sound->IsEnabled(); }
 
-void PlayEffect(const CDrawer* drawer, std::uint32_t id, std::int32_t volume, std::int32_t pan) {
+void PlayEffect(const CDrawer* drawer, std::uint32_t id, int volume, int pan) {
     framework::CSoundEffect* const effect = drawer->sound->GetEffect(id, kAnyVariant);
     effect->Play(volume, pan, 0);
 }
@@ -150,11 +148,11 @@ void CDrawer::PlayAmbientSounds(const DrawDataView* data) {
             if (ambient_count[sound.kind] <= sound.minimum) {
                 continue;
             }
-            if (static_cast<std::int32_t>(msvc6::Rand()) <= sound.chance) {
+            if (static_cast<int>(msvc6::Rand()) <= sound.chance) {
                 continue;
             }
-            const std::int32_t pan = AmbientSoundPan(sound.kind);
-            const std::int32_t volume = AmbientSoundVolume(sound.kind, sound.minimum, sound.full, sound.offset);
+            const int pan = AmbientSoundPan(sound.kind);
+            const int volume = AmbientSoundVolume(sound.kind, sound.minimum, sound.full, sound.offset);
             PlayEffect(this, sound.effect, volume, pan);
         }
     }

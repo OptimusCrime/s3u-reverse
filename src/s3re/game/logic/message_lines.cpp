@@ -19,10 +19,10 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uint32_t kFeedbackMessage = 0x3d;  // the UI feedback ShowMessage pushes
-constexpr std::int32_t kLifetime = 800;           // ticks a message stays
-constexpr std::int32_t kLongLifetime = 1000000;   // kinds >= 250 (tutorial and system texts)
-constexpr std::int32_t kLongLivedKinds = 250;
-constexpr std::int32_t kHiddenKinds = 20;  // kinds below this don't keep the next line
+constexpr int kLifetime = 800;                    // ticks a message stays
+constexpr int kLongLifetime = 1000000;            // kinds >= 250 (tutorial and system texts)
+constexpr int kLongLivedKinds = 250;
+constexpr int kHiddenKinds = 20;  // kinds below this don't keep the next line
 constexpr std::uint32_t kKeyBackspace = 8;
 constexpr std::uint32_t kKeyEnter = 13;
 
@@ -31,7 +31,7 @@ constexpr std::uint32_t kKeyEnter = 13;
 // Shows a message on the screen (chat, notifications, tutorial texts) in the next line of the message area, for 800
 // ticks (kinds from 250 on: 1,000,000). The lines are a ring filled backwards; for kinds below 20 (a player's colour)
 // the line that comes next is emptied.
-void CLogicThread::ShowMessage(std::u16string text, std::int32_t kind) {
+void CLogicThread::ShowMessage(std::u16string text, int kind) {
     PushUiFeedback(kFeedbackMessage);
     MessageLine& line = messages[message_index];
     line.text = std::move(text);
@@ -42,7 +42,7 @@ void CLogicThread::ShowMessage(std::u16string text, std::int32_t kind) {
     if (kind >= kLongLivedKinds) {
         current.lifetime = kLongLifetime;
     }
-    const std::int32_t count = message_count;
+    const int count = message_count;
     message_index = (count + message_index - 1) % count;
     if (kind < kHiddenKinds) {
         messages[message_index].lifetime = 0;

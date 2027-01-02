@@ -33,7 +33,7 @@ using layout::Tile;
 
 // The tile costs' "impassable" (TileCost and friends): above every
 // terrain cost.
-constexpr std::int32_t kBlocked = 0x10000;
+constexpr int kBlocked = 0x10000;
 
 // What the helpers return to their callers inside the pathfinder (the
 // directions 0..5 in the low bits, as FindPath's own result, pathing.h).
@@ -43,9 +43,9 @@ constexpr std::uint32_t kStepRandom = 0x40;    // ResolveBlocker: a random free 
 // ChooseSextant: the target is within kNearSteps; the sextant is in the low
 // five bits.
 constexpr std::uint32_t kTargetNear = 0x20;
-constexpr std::int32_t kNearSteps = 3;
+constexpr int kNearSteps = 3;
 // ChooseStepByCost: a best score this high means blocked.
-constexpr std::int32_t kHopelessScore = 0xf000;
+constexpr int kHopelessScore = 0xf000;
 
 // StepOut's results.
 constexpr std::uint32_t kStepOutFree = 0;
@@ -56,7 +56,7 @@ constexpr std::uint32_t kEdgeRightHand = 0;
 constexpr std::uint32_t kEdgeLeftHand = 1;  // becomes the settler's kPathEdgeLeft
 constexpr std::uint32_t kEdgeNone = 0x20;
 constexpr std::uint32_t kEdgeUndecided = 0xff;
-constexpr std::int32_t kEdgeSteps = 4;  // steps each walker takes at most
+constexpr int kEdgeSteps = 4;  // steps each walker takes at most
 
 // TraceLine: the line from the target to the settler hits an obstacle.
 constexpr std::uint32_t kTraceClear = 0;
@@ -68,14 +68,14 @@ constexpr std::uint32_t kWallDetour = 0x40;  // the target is now a point beside
 constexpr std::uint32_t kWallFailed = 0x80;  // both walks failed (also: the right-hand walker is stuck)
 constexpr std::uint32_t kWallLeftStuck = 0x81;
 constexpr std::uint32_t kWallBothStuck = 0x82;
-constexpr std::int32_t kWallWalkSteps = 10000;
+constexpr int kWallWalkSteps = 10000;
 // PlanLine: no straight leg was found; FindPath gives up.
 constexpr std::uint32_t kPlanGaveUp = 0x40;
 // PlanLine's rounds: with a free target tile at most 32, then 256 without.
-constexpr std::int32_t kPlanRoundsFreeTarget = 32;
-constexpr std::int32_t kPlanRounds = 256;
+constexpr int kPlanRoundsFreeTarget = 32;
+constexpr int kPlanRounds = 256;
 // ResolveBlocker follows a queue of waiting settlers at most this far.
-constexpr std::int32_t kMaxQueue = 20000;
+constexpr int kMaxQueue = 20000;
 
 // Settler::path_mode: the top two bits count the legs PlanLine still plans
 // without a detour around obstacles (3 after a restart).
@@ -113,12 +113,12 @@ constexpr std::uint32_t kLineAngle = 1900;             // 0x76c
 constexpr std::uint32_t kLineChooseSextant = 320;      // 0x140
 
 // Angle's units: 0x20000 per quarter turn.
-constexpr std::int32_t kQuarterTurn = 0x20000;
-constexpr std::int32_t kFullTurn = 4 * kQuarterTurn;
-constexpr std::int32_t kNoAngle = 0x7fffffff;  // TrackAngle: no angle seen yet
+constexpr int kQuarterTurn = 0x20000;
+constexpr int kFullTurn = 4 * kQuarterTurn;
+constexpr int kNoAngle = 0x7fffffff;  // TrackAngle: no angle seen yet
 
 // 16.16 fixed point (SetupLineStep, TraceLine).
-constexpr std::int32_t kFixedOne = 0x10000;
+constexpr int kFixedOne = 0x10000;
 constexpr std::uint32_t kFixedHalf = 0x8000;
 
 // The region a path must stay in (CGameData::SettlerGroup).
@@ -133,19 +133,17 @@ public:
     std::uint32_t Run();
 
 private:
-    std::int32_t SectorTileCost(std::int32_t tx, std::int32_t ty) const;
-    std::int32_t FreeTileCost(std::int32_t tx, std::int32_t ty) const;
+    int SectorTileCost(int tx, int ty) const;
+    int FreeTileCost(int tx, int ty) const;
     bool InSector(const Tile& tile, std::uint32_t assertionLine) const;
-    bool CanEnter(std::int32_t tx, std::int32_t ty, bool needEmpty, bool blockBusy) const;
-    bool CanStep(std::int32_t fromX, std::int32_t fromY, std::int32_t direction, bool needEmpty,
-                 bool blockBusy = true) const;
-    std::int32_t FirstFreeDirection(std::int32_t fromX, std::int32_t fromY, std::int32_t direction, bool down,
-                                    bool blockBusy) const;
-    std::int32_t DistanceAlong(std::int32_t a, std::int32_t b) const;
-    std::int32_t TrackAngle(std::int32_t toX, std::int32_t toY, std::int32_t& last, std::int32_t& turns) const;
+    bool CanEnter(int tx, int ty, bool needEmpty, bool blockBusy) const;
+    bool CanStep(int fromX, int fromY, int direction, bool needEmpty, bool blockBusy = true) const;
+    int FirstFreeDirection(int fromX, int fromY, int direction, bool down, bool blockBusy) const;
+    int DistanceAlong(int a, int b) const;
+    int TrackAngle(int toX, int toY, int& last, int& turns) const;
 
     std::uint32_t ChooseSextant();
-    void SetAxes(std::int32_t ax, std::int32_t bx, std::int32_t ay, std::int32_t by);
+    void SetAxes(int ax, int bx, int ay, int by);
     void AdvanceTurn(int steps);
     std::uint32_t ChooseStepByCost();
     std::uint32_t TryStep();
@@ -158,13 +156,13 @@ private:
     std::uint32_t FollowEdge();
 
     void SetupLineStep();
-    void AdvanceTrace(std::int32_t& px, std::int32_t& py);
+    void AdvanceTrace(int& px, int& py);
     std::uint32_t TraceLine();
     std::uint32_t FollowRightWall();
     std::uint32_t PlanLine();
 
     void SetPhase(std::uint32_t phase) const { g_pathPhase = (sector_type << 8) | phase | (area << 16); }
-    Tile& TileAt(std::int32_t tx, std::int32_t ty) const {
+    Tile& TileAt(int tx, int ty) const {
         return TileAtOffset(world, TileOffset(static_cast<std::uint32_t>(tx), static_cast<std::uint32_t>(ty)));
     }
 
@@ -207,16 +205,16 @@ private:
     std::int32_t angle_base = 0;     // subtracted from Angle() by TrackAngle
 };
 
-constexpr auto kDirections = static_cast<std::int32_t>(kDirectionCount);
-constexpr std::int32_t kNoDirection = 1000;
+constexpr auto kDirections = static_cast<int>(kDirectionCount);
+constexpr int kNoDirection = 1000;
 
 // The directions beside one.
-std::int32_t NextDirection(std::int32_t direction) { return direction + 1 == kDirections ? 0 : direction + 1; }
-std::int32_t PreviousDirection(std::int32_t direction) { return direction == 0 ? kDirections - 1 : direction - 1; }
+int NextDirection(int direction) { return direction + 1 == kDirections ? 0 : direction + 1; }
+int PreviousDirection(int direction) { return direction == 0 ? kDirections - 1 : direction - 1; }
 
 // The neighbour of (x, y) in `direction` (not checked).
-std::int32_t StepX(std::int32_t x, std::int32_t direction) { return x + g_directionDx[direction]; }
-std::int32_t StepY(std::int32_t y, std::int32_t direction) { return y + g_directionDy[direction]; }
+int StepX(int x, int direction) { return x + g_directionDx[direction]; }
+int StepY(int y, int direction) { return y + g_directionDy[direction]; }
 
 bool SameRegion(std::uint32_t sectorType, const Tile& a, const Tile& b) {
     switch (sectorType) {
@@ -236,7 +234,7 @@ void FinishEdgeStep(Settler& settler) {
 }
 
 // part / whole in 16.16.
-std::int32_t Fraction(const CGameData* world, std::int32_t part, std::int32_t whole) {
+int Fraction(const CGameData* world, int part, int whole) {
     return world->reciprocal[whole] * part;  // (The index is not checked.)
 }
 
@@ -254,7 +252,7 @@ bool Pathfinder::InSector(const Tile& tile, std::uint32_t assertionLine) const {
 
 // 0x4a36a0: Whether the settler may step on a tile: it lies in its region, holds no settler (needEmpty) or at least none that
 // stays where it is (blockBusy). (The original could return the terrain's cost too; nothing asked for it.)
-bool Pathfinder::CanEnter(std::int32_t tx, std::int32_t ty, bool needEmpty, bool blockBusy) const {
+bool Pathfinder::CanEnter(int tx, int ty, bool needEmpty, bool blockBusy) const {
     const Tile& tile = TileAt(tx, ty);
     if (!InSector(tile, kLineTileCost)) {
         return false;
@@ -266,15 +264,13 @@ bool Pathfinder::CanEnter(std::int32_t tx, std::int32_t ty, bool needEmpty, bool
 }
 
 // The same for the neighbour in a direction.
-bool Pathfinder::CanStep(std::int32_t fromX, std::int32_t fromY, std::int32_t direction, bool needEmpty,
-                         bool blockBusy) const {
+bool Pathfinder::CanStep(int fromX, int fromY, int direction, bool needEmpty, bool blockBusy) const {
     return CanEnter(StepX(fromX, direction), StepY(fromY, direction), needEmpty, blockBusy);
 }
 
 // The first neighbour that can be entered, starting at `direction` and turning down (clockwise, "right wall") or up; -1 if
 // none of the six.
-std::int32_t Pathfinder::FirstFreeDirection(std::int32_t fromX, std::int32_t fromY, std::int32_t direction, bool down,
-                                            bool blockBusy) const {
+int Pathfinder::FirstFreeDirection(int fromX, int fromY, int direction, bool down, bool blockBusy) const {
     for (int tries = 0; tries < kDirections; ++tries) {
         if (CanStep(fromX, fromY, direction, false, blockBusy)) {
             return direction;
@@ -285,19 +281,19 @@ std::int32_t Pathfinder::FirstFreeDirection(std::int32_t fromX, std::int32_t fro
 }
 
 // 0x4a3870: The cost of a tile's terrain, kBlocked outside the settler's region.
-std::int32_t Pathfinder::SectorTileCost(std::int32_t tx, std::int32_t ty) const {
+int Pathfinder::SectorTileCost(int tx, int ty) const {
     const Tile& tile = TileAt(tx, ty);
     return InSector(tile, kLineSectorTileCost) ? g_terrainCost[tile.terrain] : kBlocked;
 }
 
 // 0x4a3940: The same, but a tile with a settler on it is blocked too.
-std::int32_t Pathfinder::FreeTileCost(std::int32_t tx, std::int32_t ty) const {
+int Pathfinder::FreeTileCost(int tx, int ty) const {
     const Tile& tile = TileAt(tx, ty);
     return InSector(tile, kLineFreeTileCost) && tile.settler == 0 ? g_terrainCost[tile.terrain] : kBlocked;
 }
 
 // 0x4a3a40: The hexagonal direction (0..5) in which an offset (dx, dy) lies.
-std::int32_t DirectionOfDelta(std::int32_t dx, std::int32_t dy) {
+int DirectionOfDelta(int dx, int dy) {
     if (dx > 0) {
         if (dy >= 0) {
             return dx <= dy ? 1 : 0;
@@ -317,8 +313,8 @@ std::int32_t DirectionOfDelta(std::int32_t dx, std::int32_t dy) {
 }
 
 // 0x4a4b00: The direction number of a single step to a neighbouring tile.
-std::int32_t DirectionOfStep(std::int32_t dx, std::int32_t dy) {
-    std::int32_t direction = dy != 0 ? 1 : 0;
+int DirectionOfStep(int dx, int dy) {
+    int direction = dy != 0 ? 1 : 0;
     if (dx == 0) {
         ++direction;
         if (dy == -1) {
@@ -331,7 +327,7 @@ std::int32_t DirectionOfStep(std::int32_t dx, std::int32_t dy) {
 }
 
 // 0x4a4860: How far an offset reaches in the direction the line is heading (the hexagonal distance within the sextant).
-std::int32_t Pathfinder::DistanceAlong(std::int32_t a, std::int32_t b) const {
+int Pathfinder::DistanceAlong(int a, int b) const {
     switch (sextant) {
     case 0:
     case 1: return std::max(a, b);
@@ -345,9 +341,9 @@ std::int32_t Pathfinder::DistanceAlong(std::int32_t a, std::int32_t b) const {
 
 // 0x4a49d0: A cheap angle of the offset (dx, dy), 0 .. kFullTurn, used when the pathfinder follows a wall around an obstacle:
 // per quadrant its base plus or minus the smaller part as a fraction of the larger one (from a table of 0x10000 / i).
-std::int32_t Angle(const CGameData* world, std::int32_t dx, std::int32_t dy) {
-    const std::int32_t ax = std::abs(dx);
-    const std::int32_t ay = std::abs(dy);
+int Angle(const CGameData* world, int dx, int dy) {
+    const int ax = std::abs(dx);
+    const int ay = std::abs(dy);
     if (dx >= 0 && dy < 0) {
         return ay > ax ? Fraction(world, ax, ay) : kQuarterTurn - Fraction(world, ay, ax);
     }
@@ -366,14 +362,14 @@ std::int32_t Angle(const CGameData* world, std::int32_t dx, std::int32_t dy) {
 
 // 0x4a48f0: Follows the angle to a point while walking around an obstacle, counting whole turns, so that the pathfinder
 // notices when it has circled the obstacle.
-std::int32_t Pathfinder::TrackAngle(std::int32_t toX, std::int32_t toY, std::int32_t& last, std::int32_t& turns) const {
-    std::int32_t angle = Angle(world, toX, toY) - angle_base;
+int Pathfinder::TrackAngle(int toX, int toY, int& last, int& turns) const {
+    int angle = Angle(world, toX, toY) - angle_base;
     if (angle < 0) {
         angle += kFullTurn;
     }
     // Crossing the zero line between 1.5 and 2.5 quarter turns either side counts a whole turn.
-    constexpr std::int32_t kLow = 3 * kQuarterTurn / 2;
-    constexpr std::int32_t kHigh = 5 * kQuarterTurn / 2;
+    constexpr int kLow = 3 * kQuarterTurn / 2;
+    constexpr int kHigh = 5 * kQuarterTurn / 2;
     if (last != kNoAngle) {
         if (last < kLow && angle > kHigh) {
             turns -= kFullTurn;
@@ -392,7 +388,7 @@ void Pathfinder::AdvanceTurn(int steps) {
     }
 }
 
-void Pathfinder::SetAxes(std::int32_t ax, std::int32_t bx, std::int32_t ay, std::int32_t by) {
+void Pathfinder::SetAxes(int ax, int bx, int ay, int by) {
     axis_a_x = ax;
     axis_b_x = bx;
     axis_a_y = ay;
@@ -461,13 +457,13 @@ void Pathfinder::SetupLineStep() {
     SetPhase(kPhaseSetupLineStep);
     next_step_b = false;
     if (along_a > along_b) {
-        const std::int32_t share = along_b * kFixedOne / along_a;
+        const int share = along_b * kFixedOne / along_a;
         step_a_x = axis_a_x * kFixedOne;
         step_a_y = axis_a_y * kFixedOne;
         step_b_x = axis_b_x * share;
         step_b_y = axis_b_y * share;
     } else {
-        const std::int32_t share = along_a * kFixedOne / along_b;
+        const int share = along_a * kFixedOne / along_b;
         step_a_x = axis_b_x * kFixedOne;
         step_a_y = axis_b_y * kFixedOne;
         step_b_x = axis_a_x * share;
@@ -480,15 +476,15 @@ void Pathfinder::SetupLineStep() {
 // direction and reports whether one of them is passable (0), all are blocked (0x20) or the walk left the map (0xff;
 // then a passable tile still gives 0).
 std::uint32_t Pathfinder::StepOut() {
-    const std::int32_t direction = sextant;
+    const int direction = sextant;
     std::uint32_t result = kStepOutBlocked;
     probe_x = x;
     probe_y = y;
-    std::int32_t count = 0;
+    int count = 0;
     do {
         probe_x = StepX(probe_x, direction);
         probe_y = StepY(probe_y, direction);
-        const auto mapSize = static_cast<std::int32_t>(world->map_size);
+        const auto mapSize = static_cast<int>(world->map_size);
         if (probe_x < 0 || probe_x >= mapSize || probe_y < 0 || probe_y >= mapSize) {
             result = kStepOutOffMap;
         }
@@ -504,15 +500,15 @@ std::uint32_t Pathfinder::StepOut() {
 // most four steps each, to see which side reaches the free tile found by StepOut first; remembers the side and the
 // number of steps in the settler.
 std::uint32_t Pathfinder::CompareEdges() {
-    std::int32_t count = 0;
+    int count = 0;
     std::uint32_t result = kEdgeUndecided;
-    std::int32_t leftX = x, leftY = y;
-    std::int32_t rightX = x, rightY = y;
-    std::int32_t left = PreviousDirection(chosen);
-    std::int32_t right = NextDirection(chosen);
+    int leftX = x, leftY = y;
+    int rightX = x, rightY = y;
+    int left = PreviousDirection(chosen);
+    int right = NextDirection(chosen);
     while (count < kEdgeSteps) {
         // Left hand: the first free direction, turning clockwise.
-        std::int32_t direction = FirstFreeDirection(leftX, leftY, left, true, true);
+        int direction = FirstFreeDirection(leftX, leftY, left, true, true);
         left = direction;
         if (direction == -1) {
             count = kEdgeSteps;
@@ -576,7 +572,7 @@ std::uint32_t Pathfinder::StartEdgeWalk() {
 // of walking settlers leads back to this one, they swap or give way (0x10); if another settler waits for this one, a
 // random free direction is chosen (0x40); otherwise the settler has to wait (8).
 std::uint32_t Pathfinder::ResolveBlocker(std::uint32_t direction) {
-    const auto first = static_cast<std::int32_t>(direction);
+    const auto first = static_cast<int>(direction);
     // An idle settler in the same area swaps places.
     const Tile& next = TileAt(StepX(x, first), StepY(y, first));
     if (next.settler != 0 && CGameData::IsIdleJob(SettlerAt(world, next.settler).job) && next.area == area) {
@@ -585,9 +581,9 @@ std::uint32_t Pathfinder::ResolveBlocker(std::uint32_t direction) {
     // Follow the settlers that wait for each other: a queue that leads back
     // to this settler.
     std::uint32_t current = number;
-    std::int32_t count = 0;
-    std::int32_t atX = x, atY = y;
-    std::int32_t step = first;
+    int count = 0;
+    int atX = x, atY = y;
+    int step = first;
     do {
         atX = StepX(atX, step);
         atY = StepY(atY, step);
@@ -615,7 +611,7 @@ std::uint32_t Pathfinder::ResolveBlocker(std::uint32_t direction) {
             Settler& other = SettlerAt(world, neighbour.settler);
             const std::uint8_t mode = other.path_mode;
             if ((mode & layout::kPathFollowEdge) != 0) {
-                const std::int32_t turned =
+                const int turned =
                     (mode & layout::kPathEdgeLeft) != 0 ? NextDirection(first) : PreviousDirection(first);
                 other.path_direction = static_cast<std::uint8_t>(turned);
                 FinishEdgeStep(other);
@@ -624,7 +620,7 @@ std::uint32_t Pathfinder::ResolveBlocker(std::uint32_t direction) {
         }
     }
     // A queue: try the six directions from a random one.
-    std::int32_t random = static_cast<std::int32_t>(world->RandomBelow6());
+    int random = static_cast<int>(world->RandomBelow6());
     for (int i = 0; i < kDirections; ++i) {
         if (CanStep(x, y, random, true)) {
             return static_cast<std::uint32_t>(random) | kStepRandom;
@@ -638,7 +634,7 @@ std::uint32_t Pathfinder::ResolveBlocker(std::uint32_t direction) {
 // blocked by another settler goes to ResolveBlocker; 0x20 when both directions are blocked for good.
 std::uint32_t Pathfinder::TryStep() {
     SetPhase(kPhaseTryStep);
-    std::int32_t first, second;
+    int first, second;
     if (along_a > along_b) {
         second = sextant;
         first = NextDirection(sextant);
@@ -677,38 +673,38 @@ std::uint32_t Pathfinder::TryStep() {
 std::uint32_t Pathfinder::ChooseStepByCost() {
     SetPhase(kPhaseChooseStepByCost);
     // The tile at i * axis A + j * axis B.
-    auto freeCost = [&](std::int32_t i, std::int32_t j) {
+    auto freeCost = [&](int i, int j) {
         return FreeTileCost(x + axis_a_x * i + axis_b_x * j, y + axis_a_y * i + axis_b_y * j);
     };
-    auto cost = [&](std::int32_t i, std::int32_t j) {
+    auto cost = [&](int i, int j) {
         return SectorTileCost(x + axis_a_x * i + axis_b_x * j, y + axis_a_y * i + axis_b_y * j);
     };
     // Keeping the settler's direction (turn 0, 5 or 4 after ChooseSextant) makes a way cheaper.
-    auto bonus = [&](std::int32_t keeping) { return turn == keeping ? -turn_cost : 0; };
-    std::int32_t direction;
-    std::int32_t best;
+    auto bonus = [&](int keeping) { return turn == keeping ? -turn_cost : 0; };
+    int direction;
+    int best;
     if (3 * along_a > along_b) {
         // Two candidates: along the axis the waypoint lies closer to, and along the other one.
         const bool closerToA = 3 * along_a > 2 * along_b;
-        auto freeAhead = [&](std::int32_t i, std::int32_t j) { return closerToA ? freeCost(i, j) : freeCost(j, i); };
-        auto ahead = [&](std::int32_t i, std::int32_t j) { return closerToA ? cost(i, j) : cost(j, i); };
-        const std::int32_t straight = ahead(3, 0) + ahead(2, 0);
-        const std::int32_t bent = std::min(ahead(2, 0), ahead(1, 1)) + ahead(2, 1) - 3;
-        const std::int32_t closer = freeAhead(1, 0) + std::min(straight, bent) + bonus(closerToA ? 0 : 5);
-        const std::int32_t otherBent = ahead(2, 1) + ahead(1, 1) - 3;
-        const std::int32_t otherStraight = std::min(ahead(1, 1), ahead(0, 2)) + ahead(1, 2);
-        const std::int32_t other = freeAhead(0, 1) + std::min(otherBent, otherStraight) + bonus(closerToA ? 5 : 0);
+        auto freeAhead = [&](int i, int j) { return closerToA ? freeCost(i, j) : freeCost(j, i); };
+        auto ahead = [&](int i, int j) { return closerToA ? cost(i, j) : cost(j, i); };
+        const int straight = ahead(3, 0) + ahead(2, 0);
+        const int bent = std::min(ahead(2, 0), ahead(1, 1)) + ahead(2, 1) - 3;
+        const int closer = freeAhead(1, 0) + std::min(straight, bent) + bonus(closerToA ? 0 : 5);
+        const int otherBent = ahead(2, 1) + ahead(1, 1) - 3;
+        const int otherStraight = std::min(ahead(1, 1), ahead(0, 2)) + ahead(1, 2);
+        const int other = freeAhead(0, 1) + std::min(otherBent, otherStraight) + bonus(closerToA ? 5 : 0);
         const bool takeCloser = closer <= other;
         best = std::min(closer, other);
         direction = takeCloser == closerToA ? NextDirection(sextant) : sextant;
     } else {
         // Three: the direction of the sextant and the two beside it.
-        const std::int32_t straight = cost(0, 3) + cost(0, 2) - 3;
-        const std::int32_t viaPrevious = std::min(cost(0, 2), cost(-1, 2)) + cost(1, 3);
-        const std::int32_t viaNext = std::min(cost(0, 2), cost(1, 1)) + cost(1, 2);
-        const std::int32_t middle = freeCost(0, 1) + std::min({viaPrevious, viaNext, straight}) + bonus(5);
-        const std::int32_t previous = freeCost(-1, 1) + cost(1, 3) + cost(-1, 2) + bonus(4);
-        const std::int32_t next = freeCost(1, 0) + cost(1, 1) + cost(1, 2) + bonus(0);
+        const int straight = cost(0, 3) + cost(0, 2) - 3;
+        const int viaPrevious = std::min(cost(0, 2), cost(-1, 2)) + cost(1, 3);
+        const int viaNext = std::min(cost(0, 2), cost(1, 1)) + cost(1, 2);
+        const int middle = freeCost(0, 1) + std::min({viaPrevious, viaNext, straight}) + bonus(5);
+        const int previous = freeCost(-1, 1) + cost(1, 3) + cost(-1, 2) + bonus(4);
+        const int next = freeCost(1, 0) + cost(1, 1) + cost(1, 2) + bonus(0);
         best = std::min({middle, previous, next});
         if (middle > previous && previous < next) {
             direction = PreviousDirection(sextant);
@@ -727,8 +723,8 @@ std::uint32_t Pathfinder::ChooseStepByCost() {
 std::uint32_t Pathfinder::FollowEdge() {
     SetPhase(kPhaseFollowEdge);
     const bool leftHand = (settler.path_mode & layout::kPathEdgeLeft) != 0;
-    const std::int32_t direction = FirstFreeDirection(x, y, settler.path_direction, leftHand, true);
-    const std::int32_t next = leftHand ? NextDirection(direction) : PreviousDirection(direction);
+    const int direction = FirstFreeDirection(x, y, settler.path_direction, leftHand, true);
+    const int next = leftHand ? NextDirection(direction) : PreviousDirection(direction);
     std::uint32_t result;
     if (direction == -1) {
         result = kNoStep;
@@ -760,8 +756,8 @@ std::uint32_t Pathfinder::FollowEdge() {
 // is still far), tries it, and switches to walking around an obstacle when the way is blocked.
 std::uint32_t Pathfinder::WalkLine() {
     SetPhase(kPhaseWalkLine);
-    dx = static_cast<std::int32_t>(settler.waypoint_x) - static_cast<std::int32_t>(settler.x);
-    dy = static_cast<std::int32_t>(settler.waypoint_y) - static_cast<std::int32_t>(settler.y);
+    dx = static_cast<int>(settler.waypoint_x) - static_cast<int>(settler.x);
+    dy = static_cast<int>(settler.waypoint_y) - static_cast<int>(settler.y);
     abs_dx = std::abs(dx);
     abs_dy = std::abs(dy);
     // Far from the waypoint: choose by terrain cost; near it, or when that
@@ -787,9 +783,9 @@ std::uint32_t Pathfinder::WalkLine() {
 }
 
 // A 16.16 coordinate's tile.
-std::int32_t TileOf(std::int32_t fixed) { return fixed >> 16; }
+int TileOf(int fixed) { return fixed >> 16; }
 
-void Pathfinder::AdvanceTrace(std::int32_t& px, std::int32_t& py) {
+void Pathfinder::AdvanceTrace(int& px, int& py) {
     px += next_step_b ? step_b_x : step_a_x;
     py += next_step_b ? step_b_y : step_a_y;
     next_step_b = !next_step_b;
@@ -802,11 +798,11 @@ std::uint32_t Pathfinder::TraceLine() {
     SetPhase(kPhaseTraceLine);
     bool hit = false;
     std::uint32_t result = kTraceClear;
-    std::int32_t px = trace_x;
-    std::int32_t py = trace_y;
+    int px = trace_x;
+    int py = trace_y;
     while (TileOf(px) != x || TileOf(py) != y) {
-        const std::int32_t ox = px;
-        const std::int32_t oy = py;
+        const int ox = px;
+        const int oy = py;
         AdvanceTrace(px, py);
         if (TileOf(ox) == TileOf(px) && TileOf(oy) == TileOf(py)) {
             continue;
@@ -838,7 +834,7 @@ std::uint32_t Pathfinder::TraceLine() {
     return result;
 }
 
-void LogWall(const GameText& format, const Settler& settler, std::int32_t x, std::int32_t y) {
+void LogWall(const GameText& format, const Settler& settler, int x, int y) {
     DebugLog(format, static_cast<std::uint32_t>(settler.art), static_cast<std::uint32_t>(settler.job), x, y);
 }
 
@@ -858,15 +854,15 @@ std::uint32_t Pathfinder::FollowRightWall() {
     if (result == kWallNone) {
         // Up to two rounds of both walkers: does one of them reach the trace
         // point in the first round?
-        std::int32_t ax = TileOf(hit_x), ay = TileOf(hit_y);
-        std::int32_t bx = ax, by = ay;
-        std::int32_t adir = hit_direction, bdir = hit_direction;
-        std::int32_t count = 0;
+        int ax = TileOf(hit_x), ay = TileOf(hit_y);
+        int bx = ax, by = ay;
+        int adir = hit_direction, bdir = hit_direction;
+        int count = 0;
         for (;;) {
             if (count >= 2) {
                 break;  // result is 0 here
             }
-            const std::int32_t d = FirstFreeDirection(ax, ay, adir, true, target_free);
+            const int d = FirstFreeDirection(ax, ay, adir, true, target_free);
             if (d == -1) {
                 count = 2;
             } else {
@@ -876,7 +872,7 @@ std::uint32_t Pathfinder::FollowRightWall() {
                 if (ax == TileOf(trace_x) && ay == TileOf(trace_y)) {
                     result = kWallDirect;
                 } else {
-                    const std::int32_t e = FirstFreeDirection(bx, by, bdir, false, target_free);
+                    const int e = FirstFreeDirection(bx, by, bdir, false, target_free);
                     bdir = e;
                     if (e == -1) {
                         count = 2;
@@ -905,14 +901,14 @@ std::uint32_t Pathfinder::FollowRightWall() {
         // settler; each remembers the point of its walk at the extreme angle
         // seen from the settler.
         result = kWallNone;
-        std::int32_t ax = TileOf(hit_x), ay = TileOf(hit_y);
-        std::int32_t bx = ax, by = ay;
-        std::int32_t adir = hit_direction, bdir = hit_direction;
-        std::int32_t lastA = kNoAngle, turnsA = 0, bestA = -255, bestAx = 0, bestAy = 0;
+        int ax = TileOf(hit_x), ay = TileOf(hit_y);
+        int bx = ax, by = ay;
+        int adir = hit_direction, bdir = hit_direction;
+        int lastA = kNoAngle, turnsA = 0, bestA = -255, bestAx = 0, bestAy = 0;
         // The left-wall walker's angle starts one turn lower.
-        std::int32_t lastB = kNoAngle, turnsB = -kFullTurn, bestB = 255, bestBx = 0, bestBy = 0;
+        int lastB = kNoAngle, turnsB = -kFullTurn, bestB = 255, bestBx = 0, bestBy = 0;
         angle_base = Angle(world, dx, dy);
-        std::int32_t counter = 0;
+        int counter = 0;
         do {
             if (result != kWallNone && result != kWallFailed && result != kWallLeftStuck) {
                 break;
@@ -921,7 +917,7 @@ std::uint32_t Pathfinder::FollowRightWall() {
             bool doB = true;
             if (result != kWallFailed) {
                 // The right-wall walker (unless it is stuck).
-                const std::int32_t d = FirstFreeDirection(ax, ay, adir, true, target_free);
+                const int d = FirstFreeDirection(ax, ay, adir, true, target_free);
                 adir = d;
                 if (d == -1) {
                     if (result == kWallLeftStuck) {
@@ -956,7 +952,7 @@ std::uint32_t Pathfinder::FollowRightWall() {
                         result = kWallDetour;
                         doB = false;
                     } else {
-                        const std::int32_t angle = TrackAngle(x - ax, y - ay, lastA, turnsA);
+                        const int angle = TrackAngle(x - ax, y - ay, lastA, turnsA);
                         if (angle >= bestA) {
                             bestA = angle;
                             bestAx = ax;
@@ -970,7 +966,7 @@ std::uint32_t Pathfinder::FollowRightWall() {
             }
             if (doB) {
                 // The left-wall walker (unless it is stuck).
-                const std::int32_t e = FirstFreeDirection(bx, by, bdir, false, target_free);
+                const int e = FirstFreeDirection(bx, by, bdir, false, target_free);
                 bdir = e;
                 if (e == -1) {
                     if (result == kWallFailed) {
@@ -1002,7 +998,7 @@ std::uint32_t Pathfinder::FollowRightWall() {
                         target_y = bestBy;
                         result = kWallDetour;
                     } else {
-                        const std::int32_t angle = TrackAngle(x - bx, y - by, lastB, turnsB);
+                        const int angle = TrackAngle(x - bx, y - by, lastB, turnsB);
                         if (angle <= bestB) {
                             bestB = angle;
                             bestBx = bx;
@@ -1030,7 +1026,7 @@ std::uint32_t Pathfinder::PlanLine() {
     target_x = settler.target_x;
     target_y = settler.target_y;
     target_free = CanEnter(target_x, target_y, false, true);
-    std::int32_t counter = 0;
+    int counter = 0;
     std::uint32_t status = kTraceHit;
     while (status != kWallNone) {
         ++counter;
@@ -1047,14 +1043,14 @@ std::uint32_t Pathfinder::PlanLine() {
             done = true;
         }
         status = kTraceHit;
-        dx = static_cast<std::int32_t>(settler.x) - target_x;
-        dy = static_cast<std::int32_t>(settler.y) - target_y;
+        dx = static_cast<int>(settler.x) - target_x;
+        dy = static_cast<int>(settler.y) - target_y;
         abs_dx = std::abs(dx);
         abs_dy = std::abs(dy);
         // The trace starts at the centre of the target tile (16.16).
-        trace_y = static_cast<std::int32_t>((static_cast<std::uint32_t>(target_y) << 16) + kFixedHalf);
-        trace_x = static_cast<std::int32_t>((static_cast<std::uint32_t>(target_x) << 16) + kFixedHalf);
-        const std::int32_t direction = DirectionOfDelta(dx, dy);
+        trace_y = static_cast<int>((static_cast<std::uint32_t>(target_y) << 16) + kFixedHalf);
+        trace_x = static_cast<int>((static_cast<std::uint32_t>(target_x) << 16) + kFixedHalf);
+        const int direction = DirectionOfDelta(dx, dy);
         sextant = direction;
         // Per direction: the coefficients that split (dx, dy) into the two axis components and the two axes.
         const std::int32_t* split = g_pathSplitTable[direction];
@@ -1111,7 +1107,7 @@ Pathfinder::Pathfinder(CGameData* game, std::uint32_t settlerNumber)
       area(TileAt(x, y).area),
       wide_region(TileAt(x, y).wide_region),
       sector_type(game->SettlerGroup(settlerNumber)),
-      turn(settler.direction < kDirectionCount ? static_cast<std::int32_t>(settler.direction) : kNoDirection),
+      turn(settler.direction < kDirectionCount ? static_cast<int>(settler.direction) : kNoDirection),
       turn_cost(g_settlerTypeTurnCost[Value(settler.art)]) {}
 
 std::uint32_t Pathfinder::Run() {
@@ -1157,8 +1153,8 @@ std::uint32_t Pathfinder::Run() {
     }
     // Three rounds without a step: turn to the waypoint (on the waypoint to the target) and wait.
     const bool onWaypoint = x == settler.waypoint_x && y == settler.waypoint_y;
-    const std::int32_t toX = onWaypoint ? settler.target_x : settler.waypoint_x;
-    const std::int32_t toY = onWaypoint ? settler.target_y : settler.waypoint_y;
+    const int toX = onWaypoint ? settler.target_x : settler.waypoint_x;
+    const int toY = onWaypoint ? settler.target_y : settler.waypoint_y;
     return static_cast<std::uint32_t>(DirectionOfDelta(toX - x, toY - y)) | kPathWait;
 }
 

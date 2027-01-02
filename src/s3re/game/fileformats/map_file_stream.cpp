@@ -37,7 +37,7 @@ void KeepError(CMapFileStream* stream, Call call) {
 
 enum class Direction { Read, Write };
 
-std::int32_t Transfer(CMapFileStream* stream, Direction direction, void* buffer, std::uint32_t size) {
+int Transfer(CMapFileStream* stream, Direction direction, void* buffer, std::uint32_t size) {
     std::uint32_t transferred = 0;
     if (stream->error == 0) {
         KeepError(stream, [&] {
@@ -51,7 +51,7 @@ std::int32_t Transfer(CMapFileStream* stream, Direction direction, void* buffer,
     if (stream->error != 0) {
         return -1;
     }
-    return static_cast<std::int32_t>(transferred);
+    return static_cast<int>(transferred);
 }
 
 }  // namespace
@@ -104,7 +104,7 @@ void fileformats::CMapFileStream::Close() {
 }
 
 // Reads bytes of a map or savegame (chunk headers and chunks, the checksum pass); -1 once an error is pending.
-std::int32_t fileformats::CMapFileStream::Read(void* buffer, std::uint32_t size) {
+int fileformats::CMapFileStream::Read(void* buffer, std::uint32_t size) {
     return Transfer(this, Direction::Read, buffer, size);
 }
 
@@ -114,7 +114,7 @@ void fileformats::CMapFileStream::Write(const void* buffer, std::uint32_t size) 
 }
 
 // Moves within a map or savegame file (over chunk headers and chunks, back to the start for the checksum).
-void fileformats::CMapFileStream::Seek(std::int32_t offset, std::uint32_t origin) {
+void fileformats::CMapFileStream::Seek(int offset, std::uint32_t origin) {
     std::uint32_t position = 0;
     KeepError(this, [&] { position = file.Seek(offset, nullptr, origin); });
 }

@@ -37,16 +37,16 @@ int OpenForUser(void* info);
 // Gives memory back that the system handed out.
 void* FreeSystemMemory(void* memory);
 // Starts the system's component library for this thread.
-std::int32_t StartComponents(void* reserved);
+int StartComponents(void* reserved);
 // Ends that.
 void StopComponents();
 // Makes an object of a component.
-std::int32_t NewComponent(const void* clsid, void* outer, std::uint32_t context, const void* iid, void** out);
+int NewComponent(const void* clsid, void* outer, std::uint32_t context, const void* iid, void** out);
 // A number nobody else has (16 bytes).
-std::int32_t NewUniqueNumber(void* guid);
+int NewUniqueNumber(void* guid);
 // That as a text.
-std::int32_t TextOfUniqueNumber(const void* uuid, char** text);
+int TextOfUniqueNumber(const void* uuid, char** text);
 // Gives the text back.
-std::int32_t FreeUniqueNumberText(char** text);
+int FreeUniqueNumberText(char** text);
 
 }  // namespace s3re

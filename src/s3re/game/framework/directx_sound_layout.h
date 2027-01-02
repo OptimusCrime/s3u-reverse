@@ -70,15 +70,15 @@ struct CSoundEffect {
     std::uint32_t lastPurge;  // timeGetTime of the last duplicate purge
 
     void Load(std::unique_ptr<CSoundFile> soundFile, std::uint32_t unused);
-    void Play(std::int32_t volume, std::int32_t pan, std::uint32_t flags);
+    void Play(int volume, int pan, std::uint32_t flags);
     std::uint32_t PurgeStoppedDuplicates();
     std::uint32_t Restore();
 };
 
 // DirectX::CDirectSoundException: a failed DirectSound call.
 struct CDirectSoundException : CRunTimeError {
-    CDirectSoundException(std::int32_t result, const char* where);  // 0x5c15d0
-    std::string Describe() const override;                          // 0x5c1930
+    CDirectSoundException(int result, const char* where);  // 0x5c15d0
+    std::string Describe() const override;                 // 0x5c1930
     std::uint32_t GetCode() const override { return static_cast<std::uint32_t>(result); }
 
     std::int32_t result;  // the HRESULT

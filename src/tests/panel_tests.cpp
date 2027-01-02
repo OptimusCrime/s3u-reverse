@@ -25,13 +25,13 @@ namespace {
 
 using Numbers = std::vector<std::int32_t>;
 
-constexpr std::int32_t kMenuBuild = 1;
-constexpr std::int32_t kMenuGoods = 2;
-constexpr std::int32_t kMenuSettlers = 3;
-constexpr std::int32_t kMenuBuilding = 4;
-constexpr std::int32_t kMenuGroup = 5;
-constexpr std::int32_t kMenuPlayers = 6;
-constexpr std::int32_t kMenuObjectives = 11;
+constexpr int kMenuBuild = 1;
+constexpr int kMenuGoods = 2;
+constexpr int kMenuSettlers = 3;
+constexpr int kMenuBuilding = 4;
+constexpr int kMenuGroup = 5;
+constexpr int kMenuPlayers = 6;
+constexpr int kMenuObjectives = 11;
 
 class Panel : public JobWorld {
 protected:
@@ -66,7 +66,7 @@ protected:
     }
 
     // Draws the menu; the number of numbers it has.
-    std::uint32_t Open(std::int32_t menu, std::int32_t special = 0) {
+    std::uint32_t Open(int menu, int special = 0) {
         world->ui_selection_mode = menu;
         world->ui_special_menu = special;
         world->refresh_ui = 1;
@@ -233,7 +233,7 @@ TEST_F(Panel, ASiteShowsWhatIsMissing) {
     g_selectedBuilding = 1;
 
     EXPECT_EQ(10u, Open(kMenuBuilding));
-    EXPECT_EQ((Numbers{static_cast<std::int32_t>(Value(BuildingType::SmallTower)), kPlayer}), Shown(0, 2));
+    EXPECT_EQ((Numbers{static_cast<int>(Value(BuildingType::SmallTower)), kPlayer}), Shown(0, 2));
     EXPECT_EQ((Numbers{4, 4, -1, -1}), Shown(4, 4));
     EXPECT_EQ((Numbers{100 - 15 * 100 / 40}), Shown(9, 1));
 }
@@ -266,13 +266,13 @@ TEST_F(Panel, ATowerShowsItsGarrison) {
     tower.military.class2_wanted = 2;
     g_selectedBuilding = 1;
 
-    constexpr std::int32_t kComing = 0xff;
-    constexpr std::int32_t kWanted = 0xfe;
+    constexpr int kComing = 0xff;
+    constexpr int kWanted = 0xfe;
     EXPECT_EQ(23u, Open(kMenuBuilding));
-    EXPECT_EQ((Numbers{static_cast<std::int32_t>(Value(SettlerType::Swordsman2)),
-                       static_cast<std::int32_t>(Value(SettlerType::Pikeman1)), kComing, kWanted, 0, 0}),
+    EXPECT_EQ((Numbers{static_cast<int>(Value(SettlerType::Swordsman2)), static_cast<int>(Value(SettlerType::Pikeman1)),
+                       kComing, kWanted, 0, 0}),
               Shown(13, 6));
-    EXPECT_EQ((Numbers{static_cast<std::int32_t>(Value(SettlerType::Bowman1)), kWanted, 0, 0}), Shown(19, 4));
+    EXPECT_EQ((Numbers{static_cast<int>(Value(SettlerType::Bowman1)), kWanted, 0, 0}), Shown(19, 4));
 }
 
 TEST_F(Panel, AWorkshopShowsWhatItWaitsFor) {

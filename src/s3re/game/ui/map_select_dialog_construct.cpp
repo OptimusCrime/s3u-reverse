@@ -26,18 +26,18 @@ constexpr std::uint32_t kTabStyle = 0x20003;
 constexpr std::uint32_t kButtonStyle = 0x20001;
 constexpr std::uint32_t kFont = 0x24;
 constexpr std::uint32_t kDetailText = 0x90094;  // raw-ok: a text id, not a world offset
-constexpr std::int32_t kMinMapSize = 384;
-constexpr std::int32_t kMaxMapSize = 768;
-constexpr std::int32_t kMapSizeStep = 64;
+constexpr int kMinMapSize = 384;
+constexpr int kMaxMapSize = 768;
+constexpr int kMapSizeStep = 64;
 
 // The place of a map type's tab, of a caption and of a control right of it.
-constexpr PixelRect TabPlace(std::int32_t tab) { return Scaled(30, 30 + 6 * tab, 60, 36 + 6 * tab); }
-constexpr PixelRect CaptionPlace(std::int32_t top) { return Scaled(70, top, 100, top + 6); }
-constexpr PixelRect ValuePlace(std::int32_t top) { return Scaled(105, top, 145, top + 6); }
+constexpr PixelRect TabPlace(int tab) { return Scaled(30, 30 + 6 * tab, 60, 36 + 6 * tab); }
+constexpr PixelRect CaptionPlace(int top) { return Scaled(70, top, 100, top + 6); }
+constexpr PixelRect ValuePlace(int top) { return Scaled(105, top, 145, top + 6); }
 
 // A number as text.
 struct NumberText {
-    explicit NumberText(std::int32_t number) { msvc6::Sprintf(chars, texts::kIntFormat.c_str(), number); }
+    explicit NumberText(int number) { msvc6::Sprintf(chars, texts::kIntFormat.c_str(), number); }
     char chars[32];
 };
 
@@ -64,7 +64,7 @@ void SetUpRandomPage(CMapSelectDialog* dialog) {
     page.AddChild(&dialog->size_caption);
 
     fileformats::RandomMapChunk& settings = dialog->random_chunk;
-    settings.seed = static_cast<std::int32_t>(msvc6::Rand());
+    settings.seed = static_cast<int>(msvc6::Rand());
     settings.map_size = static_cast<std::uint32_t>(kMinMapSize);
     settings.field0c = 0;
     settings.symmetry = 0;
@@ -94,7 +94,7 @@ void FillDropdowns(CMapSelectDialog* dialog, containers::Vector<std::string>& it
     items.Append(dialog->graphics->Text(kDetailText));
     dialog->detail_dropdown.SetItems(items);
     items.Clear();
-    for (std::int32_t size = kMinMapSize; size <= kMaxMapSize; size += kMapSizeStep) {
+    for (int size = kMinMapSize; size <= kMaxMapSize; size += kMapSizeStep) {
         items.Append(OrEmpty(NumberText(size).chars));
     }
     dialog->size_dropdown.SetItems(items);

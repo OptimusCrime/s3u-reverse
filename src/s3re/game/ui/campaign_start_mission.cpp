@@ -35,24 +35,24 @@ constexpr std::uint32_t kNewGameLast = 60;             // NewGame's 13th argumen
 
 void PostToElement(CCampaignDialog* dialog, std::uint32_t command) { dialog->Element()->PostCommand(command, 0); }
 
-std::uint32_t MissionCd(std::int32_t mission) { return g_config.CampaignMissionCD(mission); }
+std::uint32_t MissionCd(int mission) { return g_config.CampaignMissionCD(mission); }
 
 // The mission's CD is there (PromptForCD returned a non-empty string).
 bool CdPresent(const CCampaignDialog* dialog) {
     return !dialog->draw_thread->PromptForCD(MissionCd(dialog->mission), kCdPromptFlag).empty();
 }
 
-const char* MissionMapName(std::int32_t mission) { return g_missionMapNames.get()[mission]; }
+const char* MissionMapName(int mission) { return g_missionMapNames.get()[mission]; }
 
 // map->Open(PathString(mission's CD) + g_missionMapNames[mission], 1).
-void OpenMissionMap(fileformats::CMapFile* map, std::int32_t mission) {
+void OpenMissionMap(fileformats::CMapFile* map, int mission) {
     const GameConfig& config = g_config;
     const std::string path =
         config.PathString(config.PathIndexForFileKind(MissionCd(mission))) + MissionMapName(mission);
     map->Open(&path, kOpenMode);
 }
 
-void StartGame(GameSettings* settings, std::unique_ptr<fileformats::CMapFile> map, std::int32_t mission,
+void StartGame(GameSettings* settings, std::unique_ptr<fileformats::CMapFile> map, int mission,
                containers::Vector<int>& listA, containers::Vector<int>& listB) {
     const std::string name(MissionMapName(mission));
     const std::uint32_t race = g_config.HasAmazons();

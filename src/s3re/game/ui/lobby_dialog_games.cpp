@@ -48,7 +48,7 @@ void AddGame(CLobbyDialog& dialog, CListView& list, std::uint32_t line, game::lo
     list.AddLine(kNone, 0);
     char buffer[1024];
     if (!SameVersion(game.entry)) {
-        const auto version = static_cast<std::int32_t>(game.entry.version);
+        const auto version = static_cast<int>(game.entry.version);
         msvc6::Sprintf(buffer, texts::kNameAndVersion.c_str(), game.name.c_str(), version / 100, version % 100);
     } else if ((game.entry.flags & kAmazonsGame) != 0) {
         msvc6::Sprintf(buffer, texts::kTwoStrings.c_str(), game.name.c_str(), TextOf(dialog, kTextAmazons));
@@ -98,7 +98,7 @@ S3RE_METHOD(0x0044aeb0, CLobbyDialog::FillGameList);
 
 // Fills a list of games: name, map, teams, players and league; keeps the place it is scrolled to.
 void CLobbyDialog::FillGameList(ui::CListView* list) {
-    const auto oldTop = static_cast<std::int32_t>(list->scroll_bar.GetPosition());
+    const auto oldTop = static_cast<int>(list->scroll_bar.GetPosition());
     list->RemoveAllLines();
     if (games.empty()) {
         const bool joined = shared->lobby_manager->GetStateGroup(0).IsJoined();
@@ -110,8 +110,7 @@ void CLobbyDialog::FillGameList(ui::CListView* list) {
             AddGame(*this, *list, line++, game);
         }
     }
-    const auto lastTop =
-        static_cast<std::int32_t>(list->GetLineCount()) - static_cast<std::int32_t>(list->GetFullyVisibleLineCount());
+    const auto lastTop = static_cast<int>(list->GetLineCount()) - static_cast<int>(list->GetFullyVisibleLineCount());
     list->ScrollTo(static_cast<std::uint32_t>(std::max(std::min(oldTop, lastTop), 0)));
 }
 
@@ -124,7 +123,7 @@ void CLobbyDialog::OnJoinGame(ui::CScreenElement*, std::uint32_t index) {
     bool busy;
     {
         const GameLock locked(shared->GetLock());
-        game = games.ValueAt(static_cast<std::int32_t>(index));
+        game = games.ValueAt(static_cast<int>(index));
         busy = shared->busy != 0;
     }
     if (const std::uint32_t reason = ReasonNotToJoin(*this, game, busy); reason != 0) {

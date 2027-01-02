@@ -111,10 +111,10 @@ void CGameData::QueueEvent(std::uint32_t type, std::uint32_t a, std::uint32_t b,
             }
         }
     }
-    events[event_index.write].type = static_cast<std::int32_t>(type);
-    events[event_index.write].a = static_cast<std::int32_t>(a);
-    events[event_index.write].b = static_cast<std::int32_t>(b);
-    events[event_index.write].c = static_cast<std::int32_t>(c);
+    events[event_index.write].type = static_cast<int>(type);
+    events[event_index.write].a = static_cast<int>(a);
+    events[event_index.write].b = static_cast<int>(b);
+    events[event_index.write].c = static_cast<int>(c);
     const std::uint32_t next = event_index.write + 1;
     event_index.write = next == kRingEntries ? 0 : next;
 }
@@ -174,7 +174,7 @@ void CGameData::CountDownTimers() {
             if (timer == 0) {
                 break;
             }
-            timer = static_cast<std::int32_t>(static_cast<std::uint32_t>(timer) - 1);  // 32-bit wrap
+            timer = static_cast<int>(static_cast<std::uint32_t>(timer) - 1);  // 32-bit wrap
             if (timer != 0) {
                 continue;
             }
@@ -264,9 +264,9 @@ void CGameData::QueuePendingEvent(std::uint32_t type, std::uint32_t a, std::uint
             }
         }
     }
-    pending_events[pending_event_index.write].type = static_cast<std::int32_t>(type);
-    pending_events[pending_event_index.write].a = static_cast<std::int32_t>(a);
-    pending_events[pending_event_index.write].b = static_cast<std::int32_t>(b);
+    pending_events[pending_event_index.write].type = static_cast<int>(type);
+    pending_events[pending_event_index.write].a = static_cast<int>(a);
+    pending_events[pending_event_index.write].b = static_cast<int>(b);
     const std::uint32_t next = pending_event_index.write + 1;
     pending_event_index.write = next;
     if (next == kRingEntries) {

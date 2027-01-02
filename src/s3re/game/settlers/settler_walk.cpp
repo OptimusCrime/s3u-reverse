@@ -173,8 +173,8 @@ constexpr std::uint32_t kGeologistWorkAnimation = 212;  // 0xd4
 bool IsShip(SettlerType type) { return type == SettlerType::Ferry || type == SettlerType::TradeShip; }
 
 // The six neighbours in direction order 0..5.
-constexpr std::int32_t kSixDx[kDirectionCount] = {1, 1, 0, -1, -1, 0};
-constexpr std::int32_t kSixDy[kDirectionCount] = {0, 1, 1, 0, -1, -1};
+constexpr int kSixDx[kDirectionCount] = {1, 1, 0, -1, -1, 0};
+constexpr int kSixDy[kDirectionCount] = {0, 1, 1, 0, -1, -1};
 
 // Ship jobs whose walk follows waypoints (ShipWalkToHarbour..ShipSailHome).
 bool IsShipLegJob(Job job) {
@@ -282,7 +282,7 @@ bool WalkSevenTileUnit(Walk& w) {
     CGameData* world = w.world;
     Settler& s = w.s;
     const std::uint32_t at = TileOffset(s.x, s.y);
-    auto isFree = [&](std::int32_t dx, std::int32_t dy) {
+    auto isFree = [&](int dx, int dy) {
         const Tile& t = TileNear(world, at, dx, dy);
         return t.settler == 0 && t.object_number == 0;
     };
@@ -553,8 +553,8 @@ bool WalkOne(Walk& w) {
 bool WalkStep(Walk& w) {
     CGameData* world = w.world;
     Settler& s = w.s;
-    const auto size = static_cast<std::int32_t>(world->map_size);
-    if (static_cast<std::int32_t>(s.target_x) >= size || static_cast<std::int32_t>(s.target_y) >= size) {
+    const auto size = static_cast<int>(world->map_size);
+    if (static_cast<int>(s.target_x) >= size || static_cast<int>(s.target_y) >= size) {
         DebugLog(texts::kSpotOutOfMap);
         DebugLog(texts::kFiveNumbers, static_cast<std::uint32_t>(s.target_x), static_cast<std::uint32_t>(s.target_y),
                  static_cast<std::uint32_t>(s.art), static_cast<std::uint32_t>(s.job), w.n);
@@ -716,7 +716,7 @@ bool BoardShip(Walk& w) {
         if (water != kTerrainWater5 && water != kTerrainWater6) {
             continue;
         }
-        if (static_cast<std::int32_t>(boat.passengers) >= g_raceShipCapacity[Value(world->players[boat.owner].race)]) {
+        if (static_cast<int>(boat.passengers) >= g_raceShipCapacity[Value(world->players[boat.owner].race)]) {
             continue;
         }
         // Rays in the six directions, up to eight tiles from the ferry.

@@ -50,7 +50,7 @@ struct CellScan {
 void Insert(SiteTree& tree, const CellScan& scan, std::uint8_t key) { tree.emplace(key, SitePlace{scan.x, scan.y}); }
 
 // A rating > 0 goes in with its low byte as the key.
-void InsertRating(SiteTree& tree, const CellScan& scan, std::int32_t rating) {
+void InsertRating(SiteTree& tree, const CellScan& scan, int rating) {
     if (rating > 0) {
         Insert(tree, scan, static_cast<std::uint8_t>(rating));
     }
@@ -87,16 +87,16 @@ bool RaceIs(std::uint16_t race, Race which) { return race == static_cast<std::ui
 struct NearbyBuildings {
     std::int32_t count[64] = {};
     std::int32_t military = 0;  // small towers + 2 * large towers + 3 * castles
-    std::int32_t operator[](B type) const { return count[Value(type)]; }
+    int operator[](B type) const { return count[Value(type)]; }
 };
 
 NearbyBuildings CountNearbyBuildings(const CellScan& scan) {
     NearbyBuildings nearby;
-    const auto width = static_cast<std::int32_t>(scan.land->width);
-    const auto height = static_cast<std::int32_t>(scan.land->height);
-    for (std::int32_t i = 0; i < 3; ++i) {
+    const auto width = static_cast<int>(scan.land->width);
+    const auto height = static_cast<int>(scan.land->height);
+    for (int i = 0; i < 3; ++i) {
         const auto x = static_cast<std::int16_t>(scan.cellX - 1 + i);
-        for (std::int32_t j = 0; j < 3; ++j) {
+        for (int j = 0; j < 3; ++j) {
             const auto y = static_cast<std::int16_t>(scan.cellY - 1 + j);
             if (x < 0 || x >= width || y < 0 || y >= height) {
                 continue;
@@ -117,60 +117,56 @@ NearbyBuildings CountNearbyBuildings(const CellScan& scan) {
 
 // ---- the ratings from the buildings around (both functions)
 
-std::int32_t SawmillRating(const NearbyBuildings& n) { return n.military + (n[B::Woodcutter] * 4 - n[B::Sawmill]) * 2; }
+int SawmillRating(const NearbyBuildings& n) { return n.military + (n[B::Woodcutter] * 4 - n[B::Sawmill]) * 2; }
 
 // Foresters keep away from farms, the iron industry and coal mines.
-std::int32_t ForesterRating(const NearbyBuildings& n) {
-    std::int32_t s = n[B::Woodcutter] - n[B::Farm];
+int ForesterRating(const NearbyBuildings& n) {
+    int s = n[B::Woodcutter] - n[B::Farm];
     s = s * 2 - n[B::IronSmelter];
     s = s * 2 - n[B::IronMine] - n[B::CoalMine];
     s = s * 2 - n[B::Forester];
     return n.military + s * 2;
 }
 
-std::int32_t IronSmelterRating(const NearbyBuildings& n) { return n.military + (n[B::IronMine] + n[B::CoalMine]) * 8; }
+int IronSmelterRating(const NearbyBuildings& n) { return n.military + (n[B::IronMine] + n[B::CoalMine]) * 8; }
 
-std::int32_t SmithRating(const NearbyBuildings& n) {  // toolsmith and weaponsmith
+int SmithRating(const NearbyBuildings& n) {  // toolsmith and weaponsmith
     return n.military + (n[B::IronSmelter] + n[B::CoalMine]) * 8;
 }
 
-std::int32_t GoldSmelterRating(const NearbyBuildings& n) { return n.military + (n[B::GoldMine] + n[B::CoalMine]) * 8; }
+int GoldSmelterRating(const NearbyBuildings& n) { return n.military + (n[B::GoldMine] + n[B::CoalMine]) * 8; }
 
-std::int32_t MillRating(const NearbyBuildings& n) { return n.military + (n[B::Bakery] + n[B::Farm]) * 8; }
+int MillRating(const NearbyBuildings& n) { return n.military + (n[B::Bakery] + n[B::Farm]) * 8; }
 
-std::int32_t BakeryRating(const NearbyBuildings& n) {
+int BakeryRating(const NearbyBuildings& n) {
     return n.military + (n[B::Farm] + (n[B::Waterworks] + n[B::Mill] * 2 + n[B::CoalMine]) * 2) * 2;
 }
 
-std::int32_t PigFarmRating(const NearbyBuildings& n) { return n.military + (n[B::Waterworks] + n[B::Farm] * 2) * 4; }
+int PigFarmRating(const NearbyBuildings& n) { return n.military + (n[B::Waterworks] + n[B::Farm] * 2) * 4; }
 
-std::int32_t SlaughterhouseRating(const NearbyBuildings& n) { return n.military + n[B::PigFarm] * 8; }
+int SlaughterhouseRating(const NearbyBuildings& n) { return n.military + n[B::PigFarm] * 8; }
 
-std::int32_t BarracksRating(const NearbyBuildings& n) {
-    return n.military + (n[B::IronSmelter] + n[B::Weaponsmith] * 2) * 4;
-}
+int BarracksRating(const NearbyBuildings& n) { return n.military + (n[B::IronSmelter] + n[B::Weaponsmith] * 2) * 4; }
 
-std::int32_t DonkeyFarmRating(const NearbyBuildings& n) { return n.military + (n[B::Farm] + n[B::Waterworks]) * 4; }
+int DonkeyFarmRating(const NearbyBuildings& n) { return n.military + (n[B::Farm] + n[B::Waterworks]) * 4; }
 
-std::int32_t ShipyardRating(const NearbyBuildings& n) { return n.military + n[B::Harbour] * 4; }
+int ShipyardRating(const NearbyBuildings& n) { return n.military + n[B::Harbour] * 4; }
 
-std::int32_t WorkshopRating(const NearbyBuildings& n) {  // catapult / ballista / cannon workshops, gong
+int WorkshopRating(const NearbyBuildings& n) {  // catapult / ballista / cannon workshops, gong
     return n.military + n[B::Sawmill] + n[B::IronSmelter];
 }
 
-std::int32_t CharcoalBurnerRating(const NearbyBuildings& n) { return n.military + n[B::Sawmill] * 4; }
+int CharcoalBurnerRating(const NearbyBuildings& n) { return n.military + n[B::Sawmill] * 4; }
 
-std::int32_t PowderMakerRating(const NearbyBuildings& n) {
-    return n.military + (n[B::SulfurMine] + n[B::CoalMine]) * 4;
-}
+int PowderMakerRating(const NearbyBuildings& n) { return n.military + (n[B::SulfurMine] + n[B::CoalMine]) * 4; }
 
-std::int32_t ApiaryRating(const NearbyBuildings& n) {
+int ApiaryRating(const NearbyBuildings& n) {
     return n.military + ((n[B::Forester] * 4 - n[B::Woodcutter]) + n[B::Meadery]) * 2;
 }
 
 // The race's drink (brewery, distillery, meadery; tree 31); Romans none.
 void InsertDrinkRating(AiArea& record, const CellScan& scan, const NearbyBuildings& n, std::uint16_t race) {
-    std::int32_t suppliers;
+    int suppliers;
     if (RaceIs(race, Race::Egyptian)) {
         suppliers = n[B::Farm] + n[B::Waterworks] * 2;
     } else if (RaceIs(race, Race::Asian)) {
@@ -235,7 +231,7 @@ void RateFromNeighbours(AiArea& record, const CellScan& scan, const NearbyBuildi
     InsertRating(TreeOf(record, B::Sawmill), scan, SawmillRating(n));
     InsertRating(TreeOf(record, B::Forester), scan, ForesterRating(n));
     InsertRating(TreeOf(record, B::IronSmelter), scan, IronSmelterRating(n));
-    const std::int32_t smith = SmithRating(n);
+    const int smith = SmithRating(n);
     InsertRating(TreeOf(record, B::Toolsmith), scan, smith);
     InsertRating(TreeOf(record, B::Weaponsmith), scan, smith);
     InsertRating(TreeOf(record, B::GoldSmelter), scan, GoldSmelterRating(n));
@@ -245,7 +241,7 @@ void RateFromNeighbours(AiArea& record, const CellScan& scan, const NearbyBuildi
     InsertRating(TreeOf(record, B::Slaughterhouse), scan, SlaughterhouseRating(n));
     InsertRating(TreeOf(record, B::Barracks), scan, BarracksRating(n));
     InsertRating(TreeOf(record, B::DonkeyFarm), scan, DonkeyFarmRating(n));
-    const std::int32_t nearBarracks = n.military + n[B::Barracks] * 2;
+    const int nearBarracks = n.military + n[B::Barracks] * 2;
     InsertRating(TreeOf(record, B::Storehouse), scan, nearBarracks);
     InsertRating(TreeOf(record, B::Shipyard), scan, ShipyardRating(n));
     InsertRating(TreeOf(record, B::Marketplace), scan, n.military);
@@ -266,10 +262,10 @@ void RateFromNeighbours(AiArea& record, const CellScan& scan, const NearbyBuildi
 // Calls visit(scan) for each cell of the record's area.
 template <typename Visit>
 void ForEachAreaCell(AiLandEvaluation* land, std::uint32_t player, std::uint16_t area, Visit visit) {
-    const auto width = static_cast<std::int32_t>(land->width);
-    const auto height = static_cast<std::int32_t>(land->height);
-    for (std::int32_t cellX = 0; cellX < width; ++cellX) {
-        for (std::int32_t cellY = 0; cellY < height; ++cellY) {
+    const auto width = static_cast<int>(land->width);
+    const auto height = static_cast<int>(land->height);
+    for (int cellX = 0; cellX < width; ++cellX) {
+        for (int cellY = 0; cellY < height; ++cellY) {
             const std::uint16_t owner =
                 AI_CellCentreOwner(static_cast<std::uint32_t>(cellX), static_cast<std::uint32_t>(cellY));
             if (owner != static_cast<std::uint16_t>(player)) {

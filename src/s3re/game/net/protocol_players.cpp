@@ -34,7 +34,7 @@ enum class ConnectionState : std::int32_t {
 
 PlayerProtocol* Player(lobby_protocol::PlayerProtocol* self) { return self; }
 
-std::int32_t State(lobby_protocol::PlayerProtocol* self) { return Player(self)->state; }
+int State(lobby_protocol::PlayerProtocol* self) { return Player(self)->state; }
 
 }  // namespace
 
@@ -50,7 +50,7 @@ framework::CLMGeneric::CLMGeneric(const CLMGeneric& other) = default;
 S3RE_METHOD(0x00604780, lobby_protocol::PlayerProtocol::SetClosed);
 
 // Marks a player's protocol connection as closed.
-void lobby_protocol::PlayerProtocol::SetClosed() { state = static_cast<std::int32_t>(ConnectionState::Closed); }
+void lobby_protocol::PlayerProtocol::SetClosed() { state = static_cast<int>(ConnectionState::Closed); }
 
 S3RE_METHOD(0x00604980, lobby_protocol::PlayerProtocol::IsClosedOrIdle);
 
@@ -75,9 +75,9 @@ S3RE_METHOD(0x006051a0, lobby_protocol::PlayerProtocol::Send);
 
 // Sends a protocol message to a player while the connection is in a sending state.
 void lobby_protocol::PlayerProtocol::Send(const s3re::game::framework::CLMGeneric* message) {
-    const std::int32_t state = State(this);
-    if (state < static_cast<std::int32_t>(ConnectionState::FirstSending) ||
-        state > static_cast<std::int32_t>(ConnectionState::LastSending)) {
+    const int state = State(this);
+    if (state < static_cast<int>(ConnectionState::FirstSending) ||
+        state > static_cast<int>(ConnectionState::LastSending)) {
         return;
     }
     sendQueue.Append(*message);

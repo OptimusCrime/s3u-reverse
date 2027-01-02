@@ -245,7 +245,7 @@ struct CGameLaunchDialog : ui::CDialog {
 
     bool CanStartGame();
     void CheckLobbyConnection();
-    std::int32_t PlayerIdForRow(std::uint32_t row);
+    int PlayerIdForRow(std::uint32_t row);
     void UpdatePlayerList();
 
     void OnCancel(ui::CScreenElement* arg1);
@@ -306,7 +306,7 @@ struct CConnectionDialog : ui::CDialog {
     void OnIdle(ui::CScreenElement* arg1);
     void OnJoinGame(ui::CScreenElement* sender);
     void OnNewGame(ui::CScreenElement* arg1);
-    void OnProviderSelected(ui::CScreenElement* sender, std::int32_t index);
+    void OnProviderSelected(ui::CScreenElement* sender, int index);
     void OnSearchGames(ui::CScreenElement* arg1);
 };
 
@@ -333,7 +333,7 @@ struct CLoadGameDialog : ui::CDialog {
     void FillList();
     void FillSaveGameList();
 
-    void OnEntryChosen(ui::CScreenElement* arg1, std::int32_t index);
+    void OnEntryChosen(ui::CScreenElement* arg1, int index);
     void OnTabButton(ui::CScreenElement* sender);
 };
 

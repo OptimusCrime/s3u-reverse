@@ -21,9 +21,9 @@ constexpr std::uint32_t kFileNormal = 0x80;                // no special attribu
 constexpr std::uint32_t kFileSequentialRead = 0x08000000;  // a hint: read from start to end
 
 // Where a file position is counted from.
-constexpr std::int32_t kSeekFromStart = 0;
-constexpr std::int32_t kSeekFromHere = 1;
-constexpr std::int32_t kSeekFromEnd = 2;
+constexpr int kSeekFromStart = 0;
+constexpr int kSeekFromHere = 1;
+constexpr int kSeekFromEnd = 2;
 
 // Views of a mapped file.
 constexpr std::uint32_t kViewPrivateCopy = 1;  // written pages are the program's own
@@ -58,7 +58,7 @@ int WriteToFile(void* file, const void* buffer, std::uint32_t size, std::uint32_
 // How many bytes a file has.
 std::uint32_t SizeOfFile(void* file, std::uint32_t* high);
 // Moves the place where reading and writing goes on.
-std::uint32_t MoveInFile(void* file, std::int32_t low, std::int32_t* high, std::uint32_t method);
+std::uint32_t MoveInFile(void* file, int low, int* high, std::uint32_t method);
 // Makes a file (or plain memory) mappable.
 void* MapFileIntoMemory(void* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh,
                         std::uint32_t sizeLow, const char* name);

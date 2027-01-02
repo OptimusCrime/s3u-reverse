@@ -74,7 +74,7 @@ struct TextPiece {
     // Finds the font and the text's size in it. (credits_fonts.cpp)
     void Measure(void* dc);
     // Draws it `scrolled` lower; `current`: the font the drawing surface has. (credits_fonts.cpp)
-    void Draw(void* dc, std::int32_t scrolled, void** current) const;
+    void Draw(void* dc, int scrolled, void** current) const;
 };
 
 // Lays the text out: a pen, the style of the next piece, and the pieces so far.
@@ -86,19 +86,19 @@ public:
     TextLayout();
 
     // The next blank run or token of the file; `width`: of the screen.
-    void AddToken(std::string_view token, std::int32_t width, const Measure& measure);
+    void AddToken(std::string_view token, int width, const Measure& measure);
 
     const std::vector<TextPiece>& Pieces() const { return pieces_; }
-    std::int32_t FrameTime() const { return frameTime_; }  // milliseconds, <MAX-n-FRAMES>
+    int FrameTime() const { return frameTime_; }  // milliseconds, <MAX-n-FRAMES>
 
 private:
-    bool ApplyTag(std::string_view tag, std::int32_t width);
+    bool ApplyTag(std::string_view tag, int width);
     void SetIndent(std::string_view number);
     void AddText(std::string text, const Measure& measure);
     void Append(TextPiece piece);
     void NewLine();
     void AlignBaseline();
-    void EndCentering(std::int32_t width);
+    void EndCentering(int width);
 
     std::vector<TextPiece> pieces_;
     std::size_t lineStart_ = 0;  // the current line's first piece
@@ -139,11 +139,11 @@ char DecodeEntity(std::string_view entity);
 // its cmy::impuls::Timer).
 class Scroller {
 public:
-    Scroller(std::unique_ptr<const TextLayout> layout, std::int32_t now);
+    Scroller(std::unique_ptr<const TextLayout> layout, int now);
 
-    void Update(std::int32_t now);
-    void Draw(void* dc, std::int32_t width, std::int32_t height) const;  // credits_fonts.cpp
-    double Offset() const { return offset_; }                            // (negative: up)
+    void Update(int now);
+    void Draw(void* dc, int width, int height) const;  // credits_fonts.cpp
+    double Offset() const { return offset_; }          // (negative: up)
 
 private:
     void Tick();

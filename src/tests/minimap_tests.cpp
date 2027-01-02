@@ -18,8 +18,8 @@ namespace {
 
 constexpr std::uint8_t kSeen = 7;  // Tile::draw_flags: in full sight
 constexpr std::uint8_t kBorder = 0x40;
-constexpr std::int32_t kOwners = 0;  // g_minimapMode
-constexpr std::int32_t kTerrain = 2;
+constexpr int kOwners = 0;  // g_minimapMode
+constexpr int kTerrain = 2;
 
 constexpr std::uint16_t Pixel(std::uint32_t red, std::uint32_t green, std::uint32_t blue) {
     return static_cast<std::uint16_t>((red / 8) << 11 | (green / 4) << 5 | blue / 8);

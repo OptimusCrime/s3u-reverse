@@ -27,12 +27,12 @@ using framework::CLandscapeSurface;
 
 namespace {
 
-constexpr std::int32_t kOriginX = 8;
-constexpr std::int32_t kOriginY = 31;
+constexpr int kOriginX = 8;
+constexpr int kOriginY = 31;
 
 constexpr std::uint32_t kTextures = 217;
 constexpr std::uint32_t kColourSlots = 256;
-constexpr std::int32_t kShades = 128;
+constexpr int kShades = 128;
 
 // Texture types (the first extra byte of a landscape texture).
 constexpr std::uint8_t kTextureLarge = 1;    // 128 x 128 texels
@@ -73,11 +73,11 @@ struct TextureWriter {
 // Type 1: 128 x 128 texels (rows of 129 words) as 8 x 8 blocks of 16 x 16,
 // each row shifted left by half its number (the grid's slant).
 void ConvertLarge(TextureWriter& w) {
-    for (std::int32_t blockY = 0, base = 0; blockY < 128; blockY += 16, base += 16 * 129) {
-        for (std::int32_t blockX = 0; blockX < 128; blockX += 16) {
-            std::int32_t rowBase = base;
-            for (std::int32_t row = blockY + 1; row <= blockY + 16; ++row, rowBase += 129) {
-                std::int32_t x = blockX - (row >> 1);
+    for (int blockY = 0, base = 0; blockY < 128; blockY += 16, base += 16 * 129) {
+        for (int blockX = 0; blockX < 128; blockX += 16) {
+            int rowBase = base;
+            for (int row = blockY + 1; row <= blockY + 16; ++row, rowBase += 129) {
+                int x = blockX - (row >> 1);
                 for (int i = 0; i < 16; ++i, ++x) {
                     w.Put((static_cast<std::uint32_t>(x) & 0x7f) + rowBase);
                 }
@@ -89,11 +89,11 @@ void ConvertLarge(TextureWriter& w) {
 // Type 2: 32 x 32 texels (rows of 33 words) as 2 x 2 blocks of 16 x 16;
 // the blocks of a row go from x 0 to x -16.
 void ConvertSmall(TextureWriter& w) {
-    for (std::int32_t blockY = 0, base = 0; blockY < 32; blockY += 16, base += 16 * 33) {
-        for (std::int32_t blockX = 0; blockX > -32; blockX -= 16) {
-            std::int32_t rowBase = base;
-            for (std::int32_t row = blockY + 1; row <= blockY + 16; ++row, rowBase += 33) {
-                std::int32_t x = blockX - (row >> 1);
+    for (int blockY = 0, base = 0; blockY < 32; blockY += 16, base += 16 * 33) {
+        for (int blockX = 0; blockX > -32; blockX -= 16) {
+            int rowBase = base;
+            for (int row = blockY + 1; row <= blockY + 16; ++row, rowBase += 33) {
+                int x = blockX - (row >> 1);
                 for (int i = 0; i < 16; ++i, ++x) {
                     w.Put((static_cast<std::uint32_t>(x) & 0x1f) + rowBase);
                 }
@@ -105,11 +105,11 @@ void ConvertSmall(TextureWriter& w) {
 // Type 5: 64 x 256 texels (rows of 65 words) as 4 x 4 blocks of 16 wide
 // and 64 high, each row shifted left by an eighth of its number.
 void ConvertAnimated(TextureWriter& w) {
-    for (std::int32_t blockY = 0, base = 0; blockY < 256; blockY += 64, base += 64 * 65) {
-        for (std::int32_t blockX = 0; blockX < 64; blockX += 16) {
-            std::int32_t rowBase = base;
-            for (std::int32_t row = blockY + 1; row <= blockY + 64; ++row, rowBase += 65) {
-                std::int32_t x = blockX - (row >> 3);
+    for (int blockY = 0, base = 0; blockY < 256; blockY += 64, base += 64 * 65) {
+        for (int blockX = 0; blockX < 64; blockX += 16) {
+            int rowBase = base;
+            for (int row = blockY + 1; row <= blockY + 64; ++row, rowBase += 65) {
+                int x = blockX - (row >> 3);
                 for (int i = 0; i < 16; ++i, ++x) {
                     w.Put((static_cast<std::uint32_t>(x) & 0x3f) + rowBase);
                 }
@@ -123,7 +123,7 @@ void ConvertAnimated(TextureWriter& w) {
 // column_b + split); after every second row the split grows by 2 and both
 // columns move left by one.
 void ConvertBorder(TextureWriter& w, Leftovers& left) {
-    std::int32_t rowA = 0;
+    int rowA = 0;
     for (int piece = 0; piece < 3; ++piece) {
         if (piece == 0) {
             left.column_a = 8;
@@ -141,20 +141,20 @@ void ConvertBorder(TextureWriter& w, Leftovers& left) {
             left.column_b = 0;
             left.row_b = 16;
         }
-        std::int32_t split = 0;
+        int split = 0;
         bool evenRow = true;
-        std::int32_t sourceA = rowA * 33;
-        std::int32_t sourceB = left.row_b * 33;
+        int sourceA = rowA * 33;
+        int sourceB = left.row_b * 33;
         for (int row = 0; row < 16; ++row) {
-            std::int32_t fromA = 0;
+            int fromA = 0;
             if (split > 0) {
                 fromA = split;
-                for (std::int32_t i = 0; i < split; ++i) {
+                for (int i = 0; i < split; ++i) {
                     w.Put(left.column_a + sourceA + i);
                 }
             }
             if (split < 16) {
-                for (std::int32_t i = 0; i < 16 - fromA; ++i) {
+                for (int i = 0; i < 16 - fromA; ++i) {
                     w.Put(sourceB + fromA + left.column_b + i);
                 }
             }
@@ -217,9 +217,9 @@ void BuildShades(CLandscapeSurface* self, const ddraw::SurfaceDesc& desc, const 
     const std::uint32_t redMask = desc.pixel_format.red_mask;
     const std::uint32_t greenMask = desc.pixel_format.green_mask;
     // Channels: kept from the previous slot when the mask doesn't match.
-    std::int32_t red = left.column_b;
-    std::int32_t green = left.column_a;
-    std::int32_t blue = left.row_b;
+    int red = left.column_b;
+    int green = left.column_a;
+    int blue = left.row_b;
     std::size_t out = 0;
     for (std::uint32_t slot = 0; slot < kColourSlots; ++slot) {
         const std::uint16_t colour = colours[slot];
@@ -237,13 +237,13 @@ void BuildShades(CLandscapeSurface* self, const ddraw::SurfaceDesc& desc, const 
             blue = colour & 0x1f;
         }
         // Each channel at half, full and about double brightness.
-        const std::int32_t redHalf = red / 2;
-        std::int32_t redBright = red * 256 / 130;
+        const int redHalf = red / 2;
+        int redBright = red * 256 / 130;
         if (redBright > 31) {
             redBright = 31;
         }
-        const std::int32_t greenHalf = green / 2;
-        std::int32_t greenBright = green * 256 / 160;
+        const int greenHalf = green / 2;
+        int greenBright = green * 256 / 160;
         if (greenMask == kGreenMask565) {
             if (greenBright > 63) {
                 greenBright = 63;
@@ -251,17 +251,17 @@ void BuildShades(CLandscapeSurface* self, const ddraw::SurfaceDesc& desc, const 
         } else if (greenMask == kGreenMask555 && greenBright > 31) {
             greenBright = 31;
         }
-        const std::int32_t blueHalf = blue * 256 / 384;
-        std::int32_t blueBright = blue * 256 / 160;
+        const int blueHalf = blue * 256 / 384;
+        int blueBright = blue * 256 / 160;
         if (blueBright > 31) {
             blueBright = 31;
         }
         std::uint32_t pixel = colour;
-        for (std::int32_t k = 0, s = kShades; s > -kShades; ++k, s -= 2) {
+        for (int k = 0, s = kShades; s > -kShades; ++k, s -= 2) {
             // Weights (of 64) of the full, half and bright channel values.
-            std::int32_t full;
-            std::int32_t half;
-            std::int32_t bright;
+            int full;
+            int half;
+            int bright;
             if (s > 64) {  // black to half
                 full = 0;
                 half = 2 * k;
@@ -278,9 +278,9 @@ void BuildShades(CLandscapeSurface* self, const ddraw::SurfaceDesc& desc, const 
             const bool rgb565 = redMask == kRedMask565 && greenMask == kGreenMask565;
             const bool rgb555 = redMask == kRedMask555 && greenMask == kGreenMask555;
             if (rgb565 || rgb555) {
-                const std::int32_t r = (bright * redBright + half * redHalf + full * red) / 64;
-                const std::int32_t g = (bright * greenBright + half * greenHalf + full * green) / 64;
-                const std::int32_t b = (bright * blueBright + half * blueHalf + full * blue) / 64;
+                const int r = (bright * redBright + half * redHalf + full * red) / 64;
+                const int g = (bright * greenBright + half * greenHalf + full * green) / 64;
+                const int b = (bright * blueBright + half * blueHalf + full * blue) / 64;
                 const std::uint32_t redPart = static_cast<std::uint32_t>(r) << (rgb565 ? 6 : 5);
                 pixel = ((redPart + static_cast<std::uint32_t>(g)) << 5) + static_cast<std::uint32_t>(b);
             }
@@ -296,9 +296,8 @@ S3RE_METHOD(0x0054c930, framework::CLandscapeSurface::SetBlitFunction);
 
 // Creates the off-screen surface the map's terrain is drawn into and prepares what the terrain renderer needs: the
 // pixel format, the textures as palette indices and the palette's shades (lighting).
-void framework::CLandscapeSurface::Create(std::int32_t width, std::int32_t height, framework::CSimpleSurface* target,
-                                          std::int32_t left, std::int32_t top, std::int32_t right,
-                                          std::int32_t bottom) {
+void framework::CLandscapeSurface::Create(int width, int height, framework::CSimpleSurface* target, int left, int top,
+                                          int right, int bottom) {
     view_height = bottom - top;
     this->height = height;
     view_width = right - left;

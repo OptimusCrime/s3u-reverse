@@ -48,10 +48,10 @@ struct SetupsPacket {
 };
 static_assert(sizeof(SetupsPacket) == kPacketBytes);
 
-std::int32_t PlayerCount() { return static_cast<std::int32_t>(g_gameSettings.PlayerCount()); }
+int PlayerCount() { return static_cast<int>(g_gameSettings.PlayerCount()); }
 
 // One player's entry.
-void FillEntry(SetupEntry* entry, std::int32_t index) {
+void FillEntry(SetupEntry* entry, int index) {
     DirkPlayer setup(*g_gameSettings.PlayerSetup(index));
     entry->member4 = setup.NetPlayerId();
     entry->member10 = static_cast<std::uint8_t>(setup.PlayerId());
@@ -77,7 +77,7 @@ void net::NetSession::SendPlayerSetups(bool closed) {
         packet.header[0] = closed ? kMessageClosed : kMessageSetups;
         packet.header[1] = 0;
         packet.header[2] = kHeaderByte2;
-        for (std::int32_t i = 0; i < PlayerCount(); ++i) {
+        for (int i = 0; i < PlayerCount(); ++i) {
             FillEntry(&packet.entries[i], i);
         }
         g_gameSettings.ClearSlotInfosRequested();

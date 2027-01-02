@@ -49,9 +49,9 @@ void CGameData::NextSearchGeneration() {
     }
     // Wrapped around: forget all marks. mapSize is a signed int in the
     // original's loop conditions.
-    const auto mapSize = static_cast<std::int32_t>(map_size);
-    for (std::int32_t y = 0; y < mapSize; ++y) {
-        for (std::int32_t x = 0; x < mapSize; ++x) {
+    const auto mapSize = static_cast<int>(map_size);
+    for (int y = 0; y < mapSize; ++y) {
+        for (int x = 0; x < mapSize; ++x) {
             tiles[x][y].search_mark = 0;
         }
     }

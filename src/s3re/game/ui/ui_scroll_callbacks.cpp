@@ -13,8 +13,8 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Slot, Thiscall*
 
-constexpr std::int32_t kLineUp = -1;
-constexpr std::int32_t kLineDown = 1;
+constexpr int kLineUp = -1;
+constexpr int kLineDown = 1;
 
 // The element of one of the scroll bar's buttons.
 const ui::CScreenElement* ButtonElement(CVScrollBar* bar, int button) { return bar->buttons[button].button.Element(); }
@@ -24,11 +24,11 @@ constexpr int kDownButton = 1;
 // The list box's and text view's callback: the new first line, the listener
 // told, the control redrawn.
 template <typename Control>
-void OnScrolled(Control* control, std::int32_t& first, std::uint32_t value) {
+void OnScrolled(Control* control, int& first, std::uint32_t value) {
     if (static_cast<std::uint32_t>(first) == value) {
         return;
     }
-    first = static_cast<std::int32_t>(value);
+    first = static_cast<int>(value);
     if (control->scroll_listener != nullptr) {
         control->scroll_listener->Invoke(control->Element(), value);
     }
@@ -59,7 +59,7 @@ void ui::CTextView::OnScrollBarMoved(ui::CScreenElement*, std::uint32_t line) { 
 
 // A list view follows its scroll bar: the new top line, the lines and cells laid out again, its listener told.
 void ui::CListView::OnScrollBarMoved(ui::CScreenElement*, std::uint32_t top) {
-    top_line = static_cast<std::int32_t>(top);
+    top_line = static_cast<int>(top);
     LayoutLines();
     LayoutCells();
     if (scroll_listener == nullptr) {

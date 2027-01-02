@@ -35,7 +35,7 @@ int Open(const char* name, int flags, int share);  // -1: failed
 int Close(int number);                             // 0, or -1
 int Read(int number, void* buffer, unsigned size);
 int Write(int number, const void* buffer, unsigned size);
-std::int32_t Seek(int number, std::int32_t offset, int origin);  // the new place, or -1
+int Seek(int number, int offset, int origin);  // the new place, or -1
 
 // A file of our own tools, by the system's own path; null: failed.
 std::FILE* OpenFile(const char* path, const char* mode);

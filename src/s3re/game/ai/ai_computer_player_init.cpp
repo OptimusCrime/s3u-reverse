@@ -39,7 +39,7 @@ void StartArea(ComputerPlayer& self, std::uint32_t area) {
     self.land_evaluation->AddArea(area, self.player & 0xffff);
     const auto player = static_cast<std::uint8_t>(self.player);
     AI_SendToolSetting10(player, area, 1);
-    const std::int32_t race = Value(g_aiWorld.get()->players[self.player].race);
+    const int race = Value(g_aiWorld.get()->players[self.player].race);
     switch (race) {
     case Value(Race::Roman):
     case Value(Race::Amazon):

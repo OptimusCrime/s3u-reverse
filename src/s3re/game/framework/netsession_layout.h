@@ -54,7 +54,7 @@ struct CGameNetSession {
     std::optional<CRunningSession> FindSession(const Guid& instance, const std::string& password);
     CRunningSession GetSessionDesc();  // 0x5bbd10
 
-    bool FindIndex(std::uint32_t id, std::int32_t* at);
+    bool FindIndex(std::uint32_t id, int* at);
     CPlayer* GetPlayer(std::uint32_t id);                // 0x5bd080
     containers::SortedPointerVector<CPlayer> Players();  // the open session's (0x5bbfe0)
     // Those of a session that was found; the caller owns the records (0x5bbfe0).

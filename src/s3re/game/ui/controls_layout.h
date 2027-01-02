@@ -143,9 +143,9 @@ struct CVScrollBar : ui::CGroupControl {
     std::int32_t page;                                 // 0x2e8 the visible part
 
     std::uint32_t GetPosition() const;
-    void ScrollBy(std::int32_t delta);
-    void SetPosition(std::int32_t position);
-    void SetRange(std::int32_t position, std::int32_t range, std::int32_t page);
+    void ScrollBy(int delta);
+    void SetPosition(int position);
+    void SetRange(int position, int range, int page);
 
     void OnButtonClicked(const ui::CScreenElement* sender);
 };
@@ -397,9 +397,9 @@ struct CUpDown : ui::CGroupControl {
     std::int32_t value;                            // 0x204
     ui::CDefaultFunctor<CUpDown> button_callback;  // 0x208 calls OnButtonClicked
 
-    std::int32_t GetValue();
-    void SetRange(std::int32_t min, std::int32_t max);
-    void SetValue(std::int32_t value);
+    int GetValue();
+    void SetRange(int min, int max);
+    void SetValue(int value);
     void UpdateText();
 
     void OnButtonClicked(ui::CScreenElement* button);

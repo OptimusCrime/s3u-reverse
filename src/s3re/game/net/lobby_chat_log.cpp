@@ -56,7 +56,7 @@ struct LineNames {
     }
 };
 
-void WriteLine(GameFile& log, const lobby::ChatMessage& line, std::int32_t now, const LineNames& names) {
+void WriteLine(GameFile& log, const lobby::ChatMessage& line, int now, const LineNames& names) {
     const std::string stamp = msvc6::PlainDateAndTime(now);
     const bool whispered = (line.flags & kWhispered) != 0;
     log << stamp.substr(0, kStampChars).c_str() << texts::kSpaceBracket << names.group.c_str() << texts::kBracketSpace
@@ -66,7 +66,7 @@ void WriteLine(GameFile& log, const lobby::ChatMessage& line, std::int32_t now, 
 
 void FlushBacklog(LobbySession* session, LineNames& names) {
     GameFile& log = session->chatLog;
-    const std::int32_t now = msvc6::SecondsNow();
+    const int now = msvc6::SecondsNow();
     log << texts::kBacklogStart;
     log.EndLine();
     for (const lobby::ChatMessage& line : session->chatBacklog) {
@@ -97,7 +97,7 @@ void lobby::LobbySession::AddChatMessage(lobby::ChatMessage* message) {
         LineNames names;
         names.Resolve(this, *message, false);
         OpenIfClosed(chatLog);
-        const std::int32_t now = msvc6::SecondsNow();
+        const int now = msvc6::SecondsNow();
         WriteLine(chatLog, *message, now, names);
         return;
     }

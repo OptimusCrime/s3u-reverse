@@ -126,7 +126,7 @@ struct NetThread : NetThreadBase {
                              const PingInfoMessage* status);
     bool CheckPlayersOverdue();
     void CorrectExecuteTo(const ExecuteToMessage* message);
-    std::uint32_t Crc32(const void* data, std::int32_t dwords);
+    std::uint32_t Crc32(const void* data, int dwords);
     void FillPingInfo(PingInfoMessage* message);
     void InitCrcTable();
     void MarkPlayerAndUpdate(const std::uint8_t* packet);

@@ -29,10 +29,10 @@ namespace {
 
 constexpr std::uint32_t kKeyAllAccess = 0xF003F;  // KEY_ALL_ACCESS (raw-ok: an access mask)
 constexpr std::uint32_t kKeystreamMultiplier = 0xFED42531;
-constexpr std::uint32_t kSerialCopies = 4;      // the stored text holds the serial four times
-constexpr std::uint32_t kRegBinary = 3;         // REG_BINARY
-constexpr std::int32_t kPlusMissionBase = 48;   // "CampaignsPlus" holds the missions from 48 on
-constexpr std::int32_t kUnlockedMissions = 24;  // with HasMissionCD set, missions 0..23 count as done
+constexpr std::uint32_t kSerialCopies = 4;  // the stored text holds the serial four times
+constexpr std::uint32_t kRegBinary = 3;     // REG_BINARY
+constexpr int kPlusMissionBase = 48;        // "CampaignsPlus" holds the missions from 48 on
+constexpr int kUnlockedMissions = 24;       // with HasMissionCD set, missions 0..23 count as done
 
 void TryReadText(framework::CRegistryKey* key, std::string* raw) {
     try {
@@ -67,7 +67,7 @@ bool TryReadSeed(framework::CRegistryKey* key, std::uint32_t* seed, bool* exists
 void GameConfig::ReadSerial() {
     framework::CRegistryKey key;
     std::string raw;
-    auto seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Rand()));
+    auto seed = static_cast<std::uint32_t>(static_cast<int>(msvc6::Rand()));
     TryReadText(&key, &raw);
     key.Close();
     bool found = false;
@@ -94,7 +94,7 @@ void GameConfig::WriteSerial() {
     for (std::uint32_t i = 0; i < kSerialCopies; ++i) {
         text += serial;
     }
-    const auto seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Rand()));
+    const auto seed = static_cast<std::uint32_t>(static_cast<int>(msvc6::Rand()));
     std::uint32_t keystream = seed;
     for (char& character : text) {
         character = static_cast<char>(character ^ static_cast<std::uint8_t>(keystream));
@@ -159,8 +159,8 @@ std::uint32_t DecodeCampaignValue(CampaignValue* value, std::uint32_t keystream)
 }
 
 // Mission m is bit (m & 7) of byte (m * 7) % 53.
-bool MissionDone(const CampaignValue& value, std::int32_t mission) {
-    const std::int32_t byte = (mission * 7) % static_cast<std::int32_t>(kCampaignCodedBytes);
+bool MissionDone(const CampaignValue& value, int mission) {
+    const int byte = (mission * 7) % static_cast<int>(kCampaignCodedBytes);
     return (value.bytes[byte] & (1 << (mission & 7))) != 0;
 }
 
@@ -172,7 +172,7 @@ void GameConfig::ReadCampaigns() {
     CampaignValue campaigns = EmptyCampaignValue();
     CampaignValue plus = EmptyCampaignValue();
     bool found = false;
-    auto seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Rand()));
+    auto seed = static_cast<std::uint32_t>(static_cast<int>(msvc6::Rand()));
     campaign_ids.Clear();
 
     TryReadCampaignValues(&key, &campaigns, &plus, &found);
@@ -181,8 +181,8 @@ void GameConfig::ReadCampaigns() {
         TryReadSeed(&key, &seed);
         key.Close();
 
-        const auto takeMissions = [this](const CampaignValue& value, std::int32_t base) {
-            for (std::int32_t mission = 0; mission < static_cast<std::int32_t>(kMissionsPerValue); ++mission) {
+        const auto takeMissions = [this](const CampaignValue& value, int base) {
+            for (int mission = 0; mission < static_cast<int>(kMissionsPerValue); ++mission) {
                 if (MissionDone(value, mission)) {
                     campaign_ids.Insert(mission + base);
                 }
@@ -200,7 +200,7 @@ void GameConfig::ReadCampaigns() {
         }
     }
     if (HasMissionCD()) {
-        for (std::int32_t id = 0; id < kUnlockedMissions; ++id) {
+        for (int id = 0; id < kUnlockedMissions; ++id) {
             SetCampaignId(id, true);
         }
     }
@@ -212,13 +212,13 @@ namespace {
 
 // Each mission's byte gets a random value in which one bit says whether the mission was won; one that comes out 0 is
 // drawn again. (Several missions share a byte: the later ones change what the earlier ones drew, as in the original.)
-void EncodeMissionBits(const containers::SortedVector<int>& ids, CampaignValue* value, std::int32_t base) {
-    for (std::int32_t mission = 0; mission < static_cast<std::int32_t>(kMissionsPerValue); ++mission) {
-        std::uint8_t& slot = value->bytes[(mission * 7) % static_cast<std::int32_t>(kCampaignCodedBytes)];
+void EncodeMissionBits(const containers::SortedVector<int>& ids, CampaignValue* value, int base) {
+    for (int mission = 0; mission < static_cast<int>(kMissionsPerValue); ++mission) {
+        std::uint8_t& slot = value->bytes[(mission * 7) % static_cast<int>(kCampaignCodedBytes)];
         const auto bit = static_cast<std::uint8_t>(1 << (mission & 7));
         const bool done = ids.Contains(mission + base);
         do {
-            slot = static_cast<std::uint8_t>(static_cast<std::int32_t>(msvc6::Rand()));
+            slot = static_cast<std::uint8_t>(static_cast<int>(msvc6::Rand()));
             slot = static_cast<std::uint8_t>(done ? slot | bit : slot & ~bit);
         } while (slot == 0);
     }

@@ -76,7 +76,7 @@ std::uint32_t ShowMessage(CLogonStatusDialog* self, std::uint32_t id, std::uint3
 // The status text shows text `id` (a string by value).
 void SetStatusText(CLogonStatusDialog* self, std::uint32_t id) { self->status_text.SetText(self->graphics->Text(id)); }
 
-std::int32_t State(const CLogonStatusDialog* self) { return static_cast<std::int32_t>(self->state); }
+int State(const CLogonStatusDialog* self) { return static_cast<int>(self->state); }
 
 // --- the catch blocks ---
 
@@ -89,7 +89,7 @@ bool IsLogonCode(std::uint32_t code) {
 
 // The log-on timed out.
 void CheckTimeout(CLogonStatusDialog* self) {
-    const std::int32_t state = State(self);
+    const int state = State(self);
     if (state != poll::kListingServers && state != poll::kConnecting && state != poll::kLoggingOn) {
         return;
     }

@@ -21,7 +21,7 @@ constexpr std::uint32_t kSetupTeams = 1;
 constexpr std::uint32_t kSetupFixed = 2;
 
 // The fixed setups' rebuild: A = `count` times `kind`, B = `count` zeros.
-void Rebuild(CGameSetupDialog* self, std::int32_t kind, std::uint32_t count) {
+void Rebuild(CGameSetupDialog* self, int kind, std::uint32_t count) {
     self->humans_locked = 0;
     self->computers_locked = 0;
     self->humans_default = kind;
@@ -85,7 +85,7 @@ bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
         b.Append(0);
         return true;
     }
-    if (setup == kSetupTeams && static_cast<std::int32_t>(variant) >= 1) {
+    if (setup == kSetupTeams && static_cast<int>(variant) >= 1) {
         // 0x48a381: as many teams as set (2 when none).
         self->humans_locked = 0;
         self->computers_locked = 0;
@@ -96,7 +96,7 @@ bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
         if (self->team_count == 0) {
             self->team_count = 2;
         }
-        for (std::int32_t i = 0; i < static_cast<std::int32_t>(static_cast<std::uint32_t>(self->team_count)); ++i) {
+        for (int i = 0; i < static_cast<int>(static_cast<std::uint32_t>(self->team_count)); ++i) {
             a.Append(1);
             b.Append(0);
         }
@@ -154,7 +154,7 @@ void CGameSetupDialog::ApplyTeamSetup() {
     containers::Vector<int>& b = computers_per_team;
     b.At(0) = std::max(a.At(0) - 1, 0);
     for (std::uint32_t i = 1; i < b.size(); ++i) {
-        b[i] = a.At(static_cast<std::int32_t>(i));
+        b[i] = a.At(static_cast<int>(i));
     }
 }
 

@@ -30,7 +30,7 @@
 namespace s3re::game {
 namespace {
 
-constexpr std::int32_t kVersion = 0xa0;  // the original's own savegames
+constexpr int kVersion = 0xa0;  // the original's own savegames
 constexpr std::uint32_t kPerson = 0;
 constexpr std::uint32_t kLocal = 1;
 constexpr std::uint32_t kComputer = 2;
@@ -138,14 +138,14 @@ protected:
     }
     void AddPlayer(std::uint32_t type, std::uint32_t id, std::uint32_t party, Race race) {
         while (g_gameSettings.teams.size() <= party) {
-            g_gameSettings.teams.Insert(CTeam(static_cast<std::int32_t>(g_gameSettings.teams.size())));
+            g_gameSettings.teams.Insert(CTeam(static_cast<int>(g_gameSettings.teams.size())));
         }
         DirkPlayer player;
         player.type = type;
         player.player_id = id;
         player.party = party;
         player.race = static_cast<std::uint32_t>(Value(race));
-        g_gameSettings.teams[party].AddPlayerId(static_cast<std::int32_t>(g_gameSettings.player_setups.size()));
+        g_gameSettings.teams[party].AddPlayerId(static_cast<int>(g_gameSettings.player_setups.size()));
         g_gameSettings.player_setups.Append(player);
     }
     std::string PathOf(const std::string& name) const { return (folder_ / "Save" / name).string(); }

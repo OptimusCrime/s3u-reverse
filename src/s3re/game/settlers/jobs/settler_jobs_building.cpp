@@ -71,9 +71,9 @@ void ReleaseDiggerSlot(Building& building, bool alsoWanted) {
 
 // Whether a candidate tile of height `height` may be levelled towards `wanted`: none of its neighbours (x-1, y-1), (x, y-1)
 // may be 7 and none of (x, y+1), (x+1, y+1) 5 steps beyond it in the direction of the change.
-bool LevelStepAllowed(CGameData* world, std::uint32_t offset, std::int32_t height, std::int32_t wanted) {
-    const std::int32_t first = wanted < height ? height + 7 : height - 5;
-    const std::int32_t second = wanted < height ? height + 5 : height - 7;
+bool LevelStepAllowed(CGameData* world, std::uint32_t offset, int height, int wanted) {
+    const int first = wanted < height ? height + 7 : height - 5;
+    const int second = wanted < height ? height + 5 : height - 7;
     return TileNear(world, offset, -1, -1).height != first && TileNear(world, offset, 0, -1).height != first &&
            TileNear(world, offset, 0, 1).height != second && TileNear(world, offset, 1, 1).height != second;
 }
@@ -167,15 +167,15 @@ JobResult DiggerLevel(SettlerContext& ctx) {
     const std::uint32_t y = settler.y;
     const std::uint32_t offset = TileOffset(x, y);
     Tile& tile = TileAtOffset(world, offset);
-    const std::int32_t wanted = settler.wanted_height;
-    const std::int32_t height = tile.height;
+    const int wanted = settler.wanted_height;
+    const int height = tile.height;
     if (height == wanted) {
         // 0x4eba36: mark the grid cell done.
         const Building& building = BuildingAt(world, settler.building);
         std::uint8_t* const grid = SiteEntry(world, building.levelling_slot, settler.owner)->grid;
         const std::uint32_t cell =  // (not range-checked)
             kSiteGridCentre * kSiteGridSide + kSiteGridCentre + (x - building.x) * kSiteGridSide + (y - building.y);
-        grid[static_cast<std::int32_t>(cell)] = 0;
+        grid[static_cast<int>(cell)] = 0;
         tile.flags &= 0xf9;
         settler.job = J::DiggerDig;
         settler.counter = 0;
@@ -224,7 +224,7 @@ JobResult RecruitAtBarracks(SettlerContext& ctx) {
                                           {T::Bowman1, T::Bowman2, T::Bowman3},
                                           {T::Pikeman1, T::Pikeman2, T::Pikeman3}};
     if (kind >= 1 && kind <= 3) {
-        const std::int32_t level = player.soldier_levels[kind - 1];
+        const int level = player.soldier_levels[kind - 1];
         if (level >= 0 && level <= 2) {
             settler.art = kSoldiers[kind - 1][level];
         }
@@ -741,7 +741,7 @@ JobResult WoodcutterCut(SettlerContext& ctx) {
     static constexpr std::uint32_t kAnimations[8] = {7, 7, 7, 8, 9, 0xa, 0xb, 0xc};
     if (state == 1) {
         // The felled tree: (object - 0x44) / 2 + 0x80 (signed division).
-        const std::int32_t felled = (static_cast<std::int32_t>(tree.object) - kObjectFirstTree) / 2;
+        const int felled = (static_cast<int>(tree.object) - kObjectFirstTree) / 2;
         tree.object = static_cast<std::uint8_t>(felled + kObjectFirstFelledTree);
     } else {
         tree.object = static_cast<std::uint8_t>(tree.object + 8);

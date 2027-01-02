@@ -13,9 +13,9 @@ S3RE_METHOD(0x00435e90, GameSettings::NextRequestStamp);
 // A new stamp for a player's party (team) request in the game setup: one more than the newest stamp any player holds.
 std::uint32_t GameSettings::NextRequestStamp() {
     const GameLock locked(&this->lock);
-    std::int32_t newest = 0;
+    int newest = 0;
     for (const DirkPlayer& setup : player_setups) {
-        newest = std::max(newest, static_cast<std::int32_t>(setup.request_stamp));
+        newest = std::max(newest, static_cast<int>(setup.request_stamp));
     }
     return static_cast<std::uint32_t>(newest + 1);
 }

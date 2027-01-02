@@ -21,7 +21,7 @@ constexpr std::uint8_t kKeyEnter = 0x0d;
 constexpr std::uint8_t kKeyEscape = 0x1b;
 
 ui::CScreenElement* ChildAt(ui::ChildVector& children, std::uint32_t index) {
-    return children.At(static_cast<std::int32_t>(index));
+    return children.At(static_cast<int>(index));
 }
 
 ui::CControl* AsControl(ui::CScreenElement* element) { return dynamic_cast<ui::CControl*>(element); }

@@ -71,9 +71,9 @@ void Connect(CFTPThread* t, const char* user, const char* password) {
 }
 
 // The number the next patch gets, before looking at the registered ones.
-std::int32_t ReadPatchId(framework::CRegistryKey& patches) {
+int ReadPatchId(framework::CRegistryKey& patches) {
     try {
-        return static_cast<std::int32_t>(patches.QueryDword(&g_ftpPatchIdValueName));
+        return static_cast<int>(patches.QueryDword(&g_ftpPatchIdValueName));
     } catch (const framework::CHResult&) {
     }
     return 1;
@@ -84,7 +84,7 @@ std::int32_t ReadPatchId(framework::CRegistryKey& patches) {
 void RegisterPatch(const std::string& file, std::uint32_t version) {
     framework::CRegistryKey patches;
     patches.Create(LocalMachineKey(), g_ftpPatchesKeyPath.c_str(), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
-    const std::int32_t id = std::max(ReadPatchId(patches), static_cast<std::int32_t>(patches.GetSubKeyCount()) + 1);
+    const int id = std::max(ReadPatchId(patches), static_cast<int>(patches.GetSubKeyCount()) + 1);
     patches.SetDword(&g_ftpPatchIdValueName, static_cast<std::uint32_t>(id + 1));
     char name[kPathBytes];
     msvc6::Sprintf(name, texts::kIntFormat.c_str(), id);
@@ -121,7 +121,7 @@ void DownloadFiles(CFTPThread* t) {
         t->session.GetFile(remote.c_str(), local.c_str(), 0, kFileAttributesNormal, kGetFileFlags);
         DebugLog(texts::kFtpFileReceived);
         if (patches) {
-            RegisterPatch(file, t->versions.At(static_cast<std::int32_t>(i)));
+            RegisterPatch(file, t->versions.At(static_cast<int>(i)));
         }
     }
     t->session.Close();

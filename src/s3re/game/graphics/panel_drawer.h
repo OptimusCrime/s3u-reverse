@@ -23,7 +23,7 @@ namespace s3re::game::panel {
 constexpr std::uint32_t Img(std::uint32_t file, std::uint32_t index) { return file << 16 | index; }
 // The GUI files of the four races (Romans 14, Egyptians 24, Asians 34,
 // Amazons 44; probably).
-constexpr std::uint32_t RaceGui(std::int32_t race) { return 14u + 10u * static_cast<std::uint32_t>(race); }
+constexpr std::uint32_t RaceGui(int race) { return 14u + 10u * static_cast<std::uint32_t>(race); }
 constexpr std::uint32_t kPanelGui = 3;  // the panel's own GUI file
 
 // A game text id (CGraphicsData::TextAddress 0x5faaa0, group 8).
@@ -40,12 +40,12 @@ static_assert(sizeof(Rect) == 16);
 
 // The image of a slot (1..36) of the goods grid; slot 0 reads the entry before the table (0x6a5714), as the original
 // does.
-inline std::uint32_t GoodsGridImage(std::int32_t slot) {
+inline std::uint32_t GoodsGridImage(int slot) {
     const std::uint32_t* images = g_goodsGridImages.get();
     return images[slot - 1];
 }
 // The grid slot of a good number (the original reads 0x658a93 + good).
-inline std::int32_t GoodsSlot(std::int32_t good) {
+inline int GoodsSlot(int good) {
     const std::int8_t* slots = g_goodsGridSlot.get();
     return slots[good - 1];
 }
@@ -73,15 +73,15 @@ public:
     void DrawHistoryChart();  // panel_settlers.cpp
     void DottedLine(std::uint32_t width, std::uint32_t middle, std::uint32_t gap, bool shown, std::uint32_t y);
     std::uint32_t RaceSettlerImage(std::uint32_t kind) const;
-    void DrawSoldierCounts();                                                       // panel_soldiers.cpp
-    void DrawBuildingPicture(std::int32_t type, std::uint32_t x, std::uint32_t y);  // panel_building_info.cpp
+    void DrawSoldierCounts();                                              // panel_soldiers.cpp
+    void DrawBuildingPicture(int type, std::uint32_t x, std::uint32_t y);  // panel_building_info.cpp
     void BuildingName();
-    void DrawBuildingPage(std::int32_t type);
+    void DrawBuildingPage(int type);
     void DrawStockPanel(std::uint32_t owner);
     void DrawInputGoods();
-    static void SpreadInputColumns(const std::int32_t* goods, std::uint32_t* columns);
+    static void SpreadInputColumns(const int* goods, std::uint32_t* columns);
     void DrawTradePage();
-    void DrawShipPage(std::int32_t type, bool page14);
+    void DrawShipPage(int type, bool page14);
     void DrawGoodsChoicePage();
 
     // --- positions ---
@@ -97,28 +97,28 @@ public:
     void SpriteForMode(std::uint32_t animation, std::uint32_t x, std::uint32_t y, const Rect* clip);
     // AnimationPointer(animation) into list_; the out-of-line
     // GfxDword::ListImageChecked 0x4b19c0 (index) into sprite_.
-    void SelectSprite(std::uint32_t animation, std::int32_t index);
+    void SelectSprite(std::uint32_t animation, int index);
     // Selects an image of the animation, image 0 when out of range.
-    void SelectSpriteInline(std::uint32_t animation, std::int32_t index);
+    void SelectSpriteInline(std::uint32_t animation, int index);
     // DrawSprite of sprite_ at (x, y).
     void DrawSprite(std::uint32_t x, std::uint32_t y, const Rect* clip, std::uint32_t brightness);
 
     // CDrawer helpers (text_panels.cpp, value_bar.cpp, ...), by address.
     void ClearPanelText();  // ClearTextRect of the panel area +0x5f654
-    void PanelText(std::int32_t row, std::int32_t lines, std::uint32_t id);
-    void PanelTextFont1(std::int32_t row, std::int32_t lines, std::uint32_t id);
-    void PanelTextArg(std::int32_t row, std::int32_t lines, std::uint32_t id, std::uint32_t arg);
-    void PanelTextIndentedArg(std::int32_t row, std::int32_t lines, std::uint32_t id, std::uint32_t arg);
-    void PanelTextLeftHalf(std::int32_t row, std::int32_t lines, std::uint32_t id);
-    void PanelTextRightHalf(std::int32_t row, std::int32_t lines, std::uint32_t id);
-    void PanelTextAt(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id);
-    void PanelTextAtFont1(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id);
-    void PanelTextAtArg(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id, std::uint32_t arg);
+    void PanelText(int row, int lines, std::uint32_t id);
+    void PanelTextFont1(int row, int lines, std::uint32_t id);
+    void PanelTextArg(int row, int lines, std::uint32_t id, std::uint32_t arg);
+    void PanelTextIndentedArg(int row, int lines, std::uint32_t id, std::uint32_t arg);
+    void PanelTextLeftHalf(int row, int lines, std::uint32_t id);
+    void PanelTextRightHalf(int row, int lines, std::uint32_t id);
+    void PanelTextAt(int row, int column, int lines, std::uint32_t id);
+    void PanelTextAtFont1(int row, int column, int lines, std::uint32_t id);
+    void PanelTextAtArg(int row, int column, int lines, std::uint32_t id, std::uint32_t arg);
     void PanelNumber(std::uint32_t column, std::uint32_t row, std::uint32_t value);
     void PanelPercent(std::uint32_t column, std::uint32_t row, std::uint32_t value);
     std::uint32_t PanelHundredths(std::uint32_t font, std::uint32_t x, std::uint32_t y, std::uint32_t value);
-    void PanelCaption(std::int32_t row, const char* text);
-    void PanelString(std::int32_t row, std::int32_t lines, const std::string& text);
+    void PanelCaption(int row, const char* text);
+    void PanelString(int row, int lines, const std::string& text);
     void DrawStatisticsBar(std::uint32_t column, std::uint32_t row, std::uint32_t value);
     void DrawValueBar(std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom,
                       std::uint32_t value, std::uint32_t limit);
@@ -134,8 +134,8 @@ public:
     std::uint32_t BuildingAnimationSlot(std::uint32_t type);  // 0x4b1a00
 
     // Draw-data values of the panel (meaning per menu).
-    std::int32_t Value(std::uint32_t offset) const;
-    std::int32_t Race() const { return data_->build_race; }
+    int Value(std::uint32_t offset) const;
+    int Race() const { return data_->build_race; }
     // The drawer's panel area +0x5f654 (the clip of some sprites).
     const Rect* PanelArea() const { return &self_->panel; }
 

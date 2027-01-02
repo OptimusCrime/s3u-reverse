@@ -25,7 +25,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kNoCursor = -1;
+constexpr int kNoCursor = -1;
 
 }  // namespace
 

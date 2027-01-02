@@ -33,7 +33,7 @@ S3RE_METHOD(0x00461c00, menus::CNetThread::LeaveSession);
 // running and closes the session.
 void menus::CNetThread::LeaveSession(std::uint32_t state, bool setRequest) {
     this->shared->BeginNetOperation(setRequest);
-    if (const std::int32_t index = waits.IndexOf(framework::CLocalPlayer::WaitableOf(local_player));
+    if (const int index = waits.IndexOf(framework::CLocalPlayer::WaitableOf(local_player));
         index != containers::kNotFound) {
         waits.RemoveAt(index);
     }
@@ -42,9 +42,9 @@ void menus::CNetThread::LeaveSession(std::uint32_t state, bool setRequest) {
     {
         const GameLock locked(this->shared->GetLock());
         auto* const shared = this->shared;
-        shared->net_state = static_cast<std::int32_t>(state);
+        shared->net_state = static_cast<int>(state);
         if (setRequest) {
-            shared->requested_state = static_cast<std::int32_t>(state);
+            shared->requested_state = static_cast<int>(state);
         }
         shared->local_player = nullptr;
         local_player = nullptr;

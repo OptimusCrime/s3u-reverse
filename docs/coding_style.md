@@ -22,6 +22,15 @@ rewritten freely. What must stay exactly as the original has it:
   compare stays signed. Use the field's own type from `layout.h`; cast
   explicitly where the original truncates. The original's `long` is `std::int32_t`
   (8 bytes on macOS and Linux); every build has 64 bits, so `_WIN64` is never asked for.
+- **`int` for a number, a fixed width where the width matters** (the user's wish, 2027-01-02). `int` has 32 bits on all
+  our systems, so `std::int32_t` and `int` are one type: what the choice tells the reader is whether the size counts.
+  - **Fixed width** (`std::uint32_t`, `std::int32_t`, `std::uint8_t` ...): records of files, savegames, network messages, the world and
+    S3.EXE's data (`layout.h`, `S3RE_GLOBAL`); bits, flags, colours, hashes, sizes in a file; sums meant to wrap at 32 bits (random
+    numbers, tick counts and clocks that are subtracted).
+  - **`int`**: counters, indexes, coordinates, ids, amounts, kinds, results, and named constants of these.
+  - **From `std::uint32_t` to `int`** is a change of sign, not of width. Look at each place where the value can go below zero or
+    above 0x7fffffff: `x - 1 < size` (true for 0 only when unsigned wraps), `/`, `%`, `>>` and `<` with a negative value, `0xffffffff` as
+    "none" (-1 then), widening to 64 bits, `double` or an address. Write the bounds out (`x >= 0 && x < size`).
 - **Reproduced quirks**: reads past a table, uninitialized values that we
   replicate, the exact rounding of x87 code (`double`, original operation
   order, `_ftol` = truncation). Each gets a short comment saying it is

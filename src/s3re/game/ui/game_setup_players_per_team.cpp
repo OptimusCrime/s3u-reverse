@@ -17,7 +17,7 @@ namespace {
 using namespace ui::dialog;
 
 // One line of the players-per-team update.
-void UpdateTeamRow(CGameSetupDialog* self, std::int32_t row) {
+void UpdateTeamRow(CGameSetupDialog* self, int row) {
     containers::Vector<int>& humans = self->humans_per_team;
     containers::Vector<int>& computers = self->computers_per_team;
     humans.At(row) = self->humans_default;
@@ -32,12 +32,12 @@ void UpdateTeamRow(CGameSetupDialog* self, std::int32_t row) {
 }
 
 // One line of the second up-down's update.
-void UpdateSecondRow(CGameSetupDialog* self, std::int32_t row) {
+void UpdateSecondRow(CGameSetupDialog* self, int row) {
     self->computers_per_team.At(row) =
         row == 0 ? std::min<int>(self->computers_default, self->humans_default - 1) : self->computers_default;
 }
 
-std::int32_t LineCount(CGameSetupDialog* self) { return static_cast<std::int32_t>(self->team_list.GetLineCount()); }
+int LineCount(CGameSetupDialog* self) { return static_cast<int>(self->team_list.GetLineCount()); }
 
 }  // namespace
 
@@ -52,11 +52,11 @@ void CGameSetupDialog::OnPlayersPerTeamChanged(s3re::game::ui::CScreenElement* s
     }
     ReadControls();
     if (sender == humans_updown.Element()) {
-        for (std::int32_t row = 0; row < LineCount(this); ++row) {
+        for (int row = 0; row < LineCount(this); ++row) {
             UpdateTeamRow(this, row);
         }
     } else if (sender == computers_updown.Element()) {
-        for (std::int32_t row = 0; row < LineCount(this); ++row) {
+        for (int row = 0; row < LineCount(this); ++row) {
             UpdateSecondRow(this, row);
         }
     }

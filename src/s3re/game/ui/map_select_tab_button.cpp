@@ -24,7 +24,7 @@ constexpr std::uint32_t kTypeSavedMulti = 4;
 
 void SetDirectory(CMapSelectDialog* self, const std::string& name, std::uint32_t type) {
     self->directory = name;
-    self->map_type = static_cast<std::int32_t>(type);
+    self->map_type = static_cast<int>(type);
 }
 
 bool Is(const ui::CScreenElement* sender, const ui::WithElement<ui::CTextButton>& tab) {

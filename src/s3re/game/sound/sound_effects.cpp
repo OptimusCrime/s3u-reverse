@@ -56,7 +56,7 @@ void CollectStoppedEffects(CSoundData* sound, containers::Vector<unsigned>* keys
 // The collection pass over one sound's variants.
 void CollectStoppedVariants(CSoundData* sound, containers::Vector<unsigned>* keys, std::uint32_t id,
                             std::uint32_t variant) {
-    const std::int32_t file = static_cast<std::int32_t>(id) >> 16;
+    const int file = static_cast<int>(id) >> 16;
     const SndSound* const entry = SoundOf(sound, static_cast<std::uint32_t>(file), id & 0xffff);
     for (std::uint32_t v = 0; v < entry->count; ++v) {
         if (variant != kAnyVariant && variant != v) {
@@ -79,7 +79,7 @@ S3RE_METHOD(0x005ff700, sound::CSoundData::PurgeEffects);
 void sound::CSoundData::PurgeEffects(std::uint32_t id, std::uint32_t variant, std::uint32_t keep) {
     CSoundData* const sound = this;
     const std::uint32_t now = Milliseconds();
-    if (id == kAnyVariant && static_cast<std::int32_t>(now - sound->createdTime - kPurgeInterval) <= 0) {
+    if (id == kAnyVariant && static_cast<int>(now - sound->createdTime - kPurgeInterval) <= 0) {
         return;
     }
     containers::Vector<unsigned> keys;
@@ -108,7 +108,7 @@ CSoundEffect* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t v
     const std::uint32_t file = id >> 16;
     const SndSound* const entry = SoundOf(sound, file, id & 0xffff);
     if (variant == kAnyVariant) {
-        const auto random = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Rand()));
+        const auto random = static_cast<std::uint32_t>(static_cast<int>(msvc6::Rand()));
         variant = random % entry->count;
     }
     const std::uint32_t key = (id << 24) | variant;

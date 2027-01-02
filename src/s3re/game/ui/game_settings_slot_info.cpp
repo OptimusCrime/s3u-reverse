@@ -9,15 +9,15 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kNoParty = -1;
+constexpr int kNoParty = -1;
 
 // Adds teams until `party` is a valid team index, then puts the slot into it.
 void JoinTeam(GameSettings* self, std::uint32_t party, std::uint32_t slot) {
     TeamVector& teams = self->teams;
     while (party >= teams.size()) {
-        teams.Insert(CTeam(static_cast<std::int32_t>(teams.size())));
+        teams.Insert(CTeam(static_cast<int>(teams.size())));
     }
-    teams[party].AddPlayerId(static_cast<std::int32_t>(slot));
+    teams[party].AddPlayerId(static_cast<int>(slot));
 }
 
 }  // namespace
@@ -26,7 +26,7 @@ void JoinTeam(GameSettings* self, std::uint32_t party, std::uint32_t slot) {
 // net player), probably while the multiplayer game setup is being negotiated.
 void GameSettings::ApplySlotInfo(const SlotInfo& info, framework::CPlayer* netPlayer, std::uint32_t isLocal) {
     DirkPlayer& setup = player_setups.At(info.slot);
-    if (static_cast<std::int32_t>(setup.Party()) == kNoParty) {
+    if (static_cast<int>(setup.Party()) == kNoParty) {
         JoinTeam(this, info.party, info.slot);
     }
     setup.Set(info.type, 0, info.party, info.race, info.byte09, info.a, info.b, info.c, info.colour);

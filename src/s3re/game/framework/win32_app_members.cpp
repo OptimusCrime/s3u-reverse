@@ -30,7 +30,7 @@ std::uint32_t Timeout(const std::uint32_t (&table)[2][2], std::uint32_t kind) {
 }
 
 void Assert(const GameText& expression, const GameText& file, std::uint32_t line) {
-    Win32_ThrowAssertmentFailed(expression, file, static_cast<std::int32_t>(line));
+    Win32_ThrowAssertmentFailed(expression, file, static_cast<int>(line));
 }
 
 }  // namespace

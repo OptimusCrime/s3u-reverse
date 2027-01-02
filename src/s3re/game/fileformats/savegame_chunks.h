@@ -46,11 +46,11 @@ enum class SaveChunk : std::uint32_t {
 
 // Savegame versions (chunk 0 +8) from which a chunk exists; older
 // savegames get default values (LoadSaveGame 0x5096b4..0x5098bc).
-inline constexpr std::int32_t kVersionVictoryAndColours = 0x82;
-inline constexpr std::int32_t kVersionProdStat = 0x86;
-inline constexpr std::int32_t kVersionPlayerUnk008 = 0x89;
-inline constexpr std::int32_t kVersionNewGameObjective = 0x96;
-inline constexpr std::int32_t kVersionObjectiveTimeout = 0x99;
+inline constexpr int kVersionVictoryAndColours = 0x82;
+inline constexpr int kVersionProdStat = 0x86;
+inline constexpr int kVersionPlayerUnk008 = 0x89;
+inline constexpr int kVersionNewGameObjective = 0x96;
+inline constexpr int kVersionObjectiveTimeout = 0x99;
 
 // Chunk 0 ("desc").
 struct SaveHeaderChunk : ChunkHeader {  // chunk 0, 0x120 bytes

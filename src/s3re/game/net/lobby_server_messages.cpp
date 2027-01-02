@@ -19,22 +19,22 @@ using namespace lobby_handlers;
 using namespace lobby::received;
 
 // The lines of the ASSERTs.
-constexpr std::int32_t kPatchInfosLine = 1474;  // and the three after it
-constexpr std::int32_t kServerListLine = 1502;  // and the two after it
-constexpr std::int32_t kChatResponseLine = 1760;
-constexpr std::int32_t kGroupImagesLine = 1909;
-constexpr std::int32_t kGroupImagesFoundLine = 1912;
-constexpr std::int32_t kRemoveGroupLine = 1921;
-constexpr std::int32_t kRemoveGroupFoundLine = 1924;
-constexpr std::int32_t kGroupTextIdsLine = 2040;
-constexpr std::int32_t kGroupTextIdsFoundLine = 2043;
-constexpr std::int32_t kTextLine = 2050;
-constexpr std::int32_t kPlayerCountsLine = 2065;
-constexpr std::int32_t kUpdateGroupLine = 2080;
-constexpr std::int32_t kUpdateGroup2Line = 2102;
-constexpr std::int32_t kServerNumbersLine = 2123;
-constexpr std::int32_t kNotVisibleLine = 2470;
-constexpr std::int32_t kVisibleLine = 2477;
+constexpr int kPatchInfosLine = 1474;  // and the three after it
+constexpr int kServerListLine = 1502;  // and the two after it
+constexpr int kChatResponseLine = 1760;
+constexpr int kGroupImagesLine = 1909;
+constexpr int kGroupImagesFoundLine = 1912;
+constexpr int kRemoveGroupLine = 1921;
+constexpr int kRemoveGroupFoundLine = 1924;
+constexpr int kGroupTextIdsLine = 2040;
+constexpr int kGroupTextIdsFoundLine = 2043;
+constexpr int kTextLine = 2050;
+constexpr int kPlayerCountsLine = 2065;
+constexpr int kUpdateGroupLine = 2080;
+constexpr int kUpdateGroup2Line = 2102;
+constexpr int kServerNumbersLine = 2123;
+constexpr int kNotVisibleLine = 2470;
+constexpr int kVisibleLine = 2477;
 
 constexpr std::uint32_t kShowsServerNumbers = 0x80;  // a group's flag
 constexpr std::uint32_t kPatchInfosAnswered = 102;   // LobbySession::answerCode: success
@@ -51,7 +51,7 @@ void HideGroup(lobby::Group* parent, std::uint32_t id) {
     if (group == nullptr) {
         FailWithSyncError(texts::kVisibleGroupsContains, kVisibleLine);
     }
-    parent->groups.RemoveAt(static_cast<std::int32_t>(group - parent->groups.data()));
+    parent->groups.RemoveAt(static_cast<int>(group - parent->groups.data()));
 }
 
 // Which fields of a group an update sets (UpdatedGroup::Changes).
@@ -92,7 +92,7 @@ void UpdateGroup(lobby::Group& group, const UpdatedGroup& updated) {
 
 // (`line`: of the ASSERT)
 void HandleUpdateGroup(LobbySession* session, const lobby::SocketAddress* sender, const UpdatedGroup& updated,
-                       std::int32_t line) {
+                       int line) {
     AssertFromServer(session, sender, line);
     for (lobby::Group& parent : session->groups) {
         if (lobby::Group* const group = FindInside(parent, updated.GroupId()); group != nullptr) {
@@ -102,7 +102,7 @@ void HandleUpdateGroup(LobbySession* session, const lobby::SocketAddress* sender
 }
 
 // An index server's or server list's answer is what the session waits for.
-void AssertAnswerAwaited(const LobbySession* session, std::int32_t line) {
+void AssertAnswerAwaited(const LobbySession* session, int line) {
     if (session->protocolPending == 0) {
         FailWithDataError(texts::kProtocolPending, line);
     }

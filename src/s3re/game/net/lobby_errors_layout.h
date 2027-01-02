@@ -39,8 +39,8 @@ struct CLobbyClientError : framework::CRunTimeError {
 
 // A failed socket call.
 struct CSocketError : framework::CRunTimeError {
-    CSocketError(const std::string& message, std::int32_t code);  // 0x5ed800
-    std::string Describe() const override;                        // 0x5eda90
+    CSocketError(const std::string& message, int code);  // 0x5ed800
+    std::string Describe() const override;               // 0x5eda90
     std::uint32_t GetCode() const override { return static_cast<std::uint32_t>(code); }
 
     std::int32_t code;  // the WinSock error

@@ -111,7 +111,7 @@ public:
         : format(*static_cast<const WaveFormat*>(description.format)),
           samples(std::make_shared<Bytes>(description.bytes)) {}
 
-    std::int32_t QueryInterface(const void* /*id*/, void** /*object*/) override { return -1; }
+    int QueryInterface(const void* /*id*/, void** /*object*/) override { return -1; }
     std::uint32_t AddRef() override { return ++references_; }
     std::uint32_t Release() override {
         const std::uint32_t left = --references_;
@@ -120,41 +120,41 @@ public:
         }
         return left;
     }
-    std::int32_t GetCaps() override { return 0; }
-    std::int32_t GetCurrentPosition() override { return 0; }
-    std::int32_t GetFormat() override { return 0; }
-    std::int32_t GetVolume(std::int32_t* /*volume*/) override { return 0; }
-    std::int32_t GetPan() override { return 0; }
-    std::int32_t GetFrequency() override { return 0; }
-    std::int32_t GetStatus(std::uint32_t* status) override {
+    int GetCaps() override { return 0; }
+    int GetCurrentPosition() override { return 0; }
+    int GetFormat() override { return 0; }
+    int GetVolume(int* /*volume*/) override { return 0; }
+    int GetPan() override { return 0; }
+    int GetFrequency() override { return 0; }
+    int GetStatus(std::uint32_t* status) override {
         *status = playing ? 1 : 0;
         return 0;
     }
-    std::int32_t Initialize() override { return 0; }
+    int Initialize() override { return 0; }
     // In two parts, as when the area goes round the buffer's end.
-    std::int32_t Lock(std::uint32_t /*offset*/, std::uint32_t bytes, void** first, std::uint32_t* firstBytes,
-                      void** second, std::uint32_t* secondBytes, std::uint32_t /*flags*/) override {
+    int Lock(std::uint32_t /*offset*/, std::uint32_t bytes, void** first, std::uint32_t* firstBytes, void** second,
+             std::uint32_t* secondBytes, std::uint32_t /*flags*/) override {
         *first = samples->data();
         *firstBytes = bytes / 2;
         *second = samples->data() + bytes / 2;
         *secondBytes = bytes - bytes / 2;
         return 0;
     }
-    std::int32_t Play(std::uint32_t /*reserved*/, std::uint32_t /*priority*/, std::uint32_t /*flags*/) override {
+    int Play(std::uint32_t /*reserved*/, std::uint32_t /*priority*/, std::uint32_t /*flags*/) override {
         playing = true;
         return 0;
     }
-    std::int32_t SetCurrentPosition() override { return 0; }
-    std::int32_t SetFormat(const void* /*format*/) override { return 0; }
-    std::int32_t SetVolume(std::int32_t /*volume*/) override { return 0; }
-    std::int32_t SetPan(std::int32_t /*pan*/) override { return 0; }
-    std::int32_t SetFrequency() override { return 0; }
-    std::int32_t Stop() override { return 0; }
-    std::int32_t Unlock(void* /*first*/, std::uint32_t /*firstBytes*/, void* /*second*/,
-                        std::uint32_t /*secondBytes*/) override {
+    int SetCurrentPosition() override { return 0; }
+    int SetFormat(const void* /*format*/) override { return 0; }
+    int SetVolume(int /*volume*/) override { return 0; }
+    int SetPan(int /*pan*/) override { return 0; }
+    int SetFrequency() override { return 0; }
+    int Stop() override { return 0; }
+    int Unlock(void* /*first*/, std::uint32_t /*firstBytes*/, void* /*second*/,
+               std::uint32_t /*secondBytes*/) override {
         return 0;
     }
-    std::int32_t Restore() override { return 0; }
+    int Restore() override { return 0; }
 
     WaveFormat format;
     std::shared_ptr<Bytes> samples;
@@ -167,22 +167,21 @@ private:
 
 class Device final : public framework::DirectSound {
 public:
-    std::int32_t QueryInterface(const void* /*id*/, void** /*object*/) override { return -1; }
+    int QueryInterface(const void* /*id*/, void** /*object*/) override { return -1; }
     std::uint32_t AddRef() override { return 1; }
     std::uint32_t Release() override { return 1; }  // (the test's own)
-    std::int32_t CreateSoundBuffer(const framework::SoundBufferDescription* description,
-                                   framework::DirectSoundBuffer** buffer, void* /*outer*/) override {
+    int CreateSoundBuffer(const framework::SoundBufferDescription* description, framework::DirectSoundBuffer** buffer,
+                          void* /*outer*/) override {
         ++created;
         *buffer = new Buffer(*description);
         return 0;
     }
-    std::int32_t GetCaps() override { return 0; }
-    std::int32_t DuplicateSoundBuffer(framework::DirectSoundBuffer* original,
-                                      framework::DirectSoundBuffer** copy) override {
+    int GetCaps() override { return 0; }
+    int DuplicateSoundBuffer(framework::DirectSoundBuffer* original, framework::DirectSoundBuffer** copy) override {
         *copy = new Buffer(*static_cast<Buffer*>(original));
         return 0;
     }
-    std::int32_t SetCooperativeLevel(SystemWindow* /*window*/, std::uint32_t /*level*/) override { return 0; }
+    int SetCooperativeLevel(SystemWindow* /*window*/, std::uint32_t /*level*/) override { return 0; }
 
     int created = 0;
 };

@@ -31,10 +31,10 @@ constexpr std::uint32_t kInSight = 3;  // settlers, borders and the owners' buil
 
 constexpr std::uint8_t kGreyWaterFlag = 0x80;   // Tile::flags of water that is drawn grey (what it means is not known)
 constexpr std::uint8_t kThiefUncovered = 0x10;  // Settler::flags: a spell shows everybody who he is
-constexpr std::int32_t kMinimapTerritory = 0;   // g_minimapMode: the owners' colours
-constexpr std::int32_t kMinimapPlainTerrain = 1;  // the terrain, all land in one colour
-constexpr std::int32_t kMinimapAllSettlers = 2;   // g_minimapShowSettlers: 1 = only soldiers and the like
-constexpr std::uint32_t kUnitScale = 0x100;       // 8 fraction bits: brightness, tiles per pixel
+constexpr int kMinimapTerritory = 0;            // g_minimapMode: the owners' colours
+constexpr int kMinimapPlainTerrain = 1;         // the terrain, all land in one colour
+constexpr int kMinimapAllSettlers = 2;          // g_minimapShowSettlers: 1 = only soldiers and the like
+constexpr std::uint32_t kUnitScale = 0x100;     // 8 fraction bits: brightness, tiles per pixel
 
 struct Rgb {
     std::uint32_t red, green, blue;
@@ -97,7 +97,7 @@ struct TileRect {
 
 // The pixel's column and row in tiles, and the tiles per pixel, all with 8 fraction bits.
 TileRect RectOfPixel(std::uint32_t x, std::uint32_t y, std::uint32_t scale) {
-    auto tile = [](std::uint32_t value) { return static_cast<std::int32_t>(value) >> 8; };
+    auto tile = [](std::uint32_t value) { return static_cast<int>(value) >> 8; };
     return {tile(x), tile(y), tile(x + scale - kUnitScale), tile(y + scale - kUnitScale)};
 }
 
@@ -108,8 +108,8 @@ std::uint32_t TilesPerPixel(const CGameData* world) {
 // The first tile of the rectangle, row by row, for which `test` holds; null if there is none.
 template <typename Test>
 const Tile* FindTile(CGameData* world, const TileRect& rect, Test test) {
-    for (std::int32_t y = rect.y0; y <= rect.y1; ++y) {
-        for (std::int32_t x = rect.x0; x <= rect.x1; ++x) {
+    for (int y = rect.y0; y <= rect.y1; ++y) {
+        for (int x = rect.x0; x <= rect.x1; ++x) {
             const Tile& tile =
                 TileAtOffset(world, TileOffset(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)));
             if (test(tile)) {

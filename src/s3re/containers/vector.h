@@ -40,7 +40,7 @@ struct ByPointee {
     }
 };
 
-inline constexpr std::int32_t kNotFound = -1;
+inline constexpr int kNotFound = -1;
 
 template <typename T, typename Compare = ByValue>
 class Vector : private std::vector<T> {
@@ -79,7 +79,7 @@ public:
     const T& operator[](std::uint32_t index) const { return Base::operator[](index); }
 
     // The element at `index`, else the nearest one; an empty list gets one first.
-    T& At(std::int32_t index) {
+    T& At(int index) {
         if (empty()) {
             if (Base::capacity() == 0) {
                 Base::reserve(1);
@@ -89,11 +89,11 @@ public:
         return Base::operator[](Nearest(index));
     }
     // A copy of it, or a new one if the list is empty.
-    T ValueAt(std::int32_t index) const { return empty() ? T() : Base::operator[](Nearest(index)); }
+    T ValueAt(int index) const { return empty() ? T() : Base::operator[](Nearest(index)); }
 
     // The first element equal to `value` from `start` on, or kNotFound.
-    std::int32_t IndexOf(const T& value, std::int32_t start = 0) const {
-        for (std::int32_t i = start; i < Count(); ++i) {
+    int IndexOf(const T& value, int start = 0) const {
+        for (int i = start; i < Count(); ++i) {
             if (Compare::Equal(Base::operator[](i), value)) {
                 return i;
             }
@@ -106,10 +106,10 @@ public:
     void Append(const T& value) { Put(Count(), value); }
     void Append(T&& value) { Put(Count(), std::move(value)); }
     // Before the element at `index`; before the first one: at the start, behind the last one: at the end.
-    void InsertAt(std::int32_t index, const T& value) { Put(index, value); }
-    void InsertAt(std::int32_t index, T&& value) { Put(index, std::move(value)); }
+    void InsertAt(int index, const T& value) { Put(index, value); }
+    void InsertAt(int index, T&& value) { Put(index, std::move(value)); }
     // The element at `index`, or the nearest one; nothing in an empty list.
-    void RemoveAt(std::int32_t index) {
+    void RemoveAt(int index) {
         if (!empty()) {
             Base::erase(Base::begin() + Nearest(index));
         }
@@ -124,19 +124,17 @@ public:
     void Clear() { Base().swap(*this); }
 
 protected:
-    std::int32_t Count() const { return static_cast<std::int32_t>(Base::size()); }
+    int Count() const { return static_cast<int>(Base::size()); }
 
 private:
-    std::uint32_t Nearest(std::int32_t index) const {
-        return static_cast<std::uint32_t>(std::clamp(index, 0, Count() - 1));
-    }
+    std::uint32_t Nearest(int index) const { return static_cast<std::uint32_t>(std::clamp(index, 0, Count() - 1)); }
     // By hand and not by std::vector's insert, which may copy the value once more.
     template <typename Value>
-    void Put(std::int32_t index, Value&& value) {
+    void Put(int index, Value&& value) {
         if (Base::size() == Base::capacity()) {
             Base::reserve(Base::capacity() + kGrowth);
         }
-        const std::int32_t at = std::clamp(index, 0, Count());
+        const int at = std::clamp(index, 0, Count());
         if (at == Count()) {
             Base::push_back(std::forward<Value>(value));
         } else {
@@ -155,34 +153,34 @@ public:
     using Vector<T, Compare>::Vector;
 
     // An element equal to `value`, or kNotFound.
-    std::int32_t IndexOf(const T& value) const {
+    int IndexOf(const T& value) const {
         if (this->empty()) {
             return kNotFound;
         }
-        const std::int32_t at = Search(value);
+        const int at = Search(value);
         return Compare::Equal(value, (*this)[at]) ? at : kNotFound;
     }
     bool Contains(const T& value) const { return IndexOf(value) != kNotFound; }
 
     // At its place, behind the equal ones; returns the place.
-    std::int32_t Insert(const T& value) {
-        const std::int32_t at = InsertPosition(value);
+    int Insert(const T& value) {
+        const int at = InsertPosition(value);
         this->InsertAt(at, value);
         return at;
     }
-    std::int32_t Insert(T&& value) {
-        const std::int32_t at = InsertPosition(value);
+    int Insert(T&& value) {
+        const int at = InsertPosition(value);
         this->InsertAt(at, std::move(value));
         return at;
     }
 
 private:
     // The first element that is not less than `value`; the last one if all are.
-    std::int32_t Search(const T& value) const {
-        std::int32_t low = 0;
-        std::int32_t high = this->Count() - 1;
+    int Search(const T& value) const {
+        int low = 0;
+        int high = this->Count() - 1;
         while (low < high) {
-            const std::int32_t middle = low + (high - low) / 2;
+            const int middle = low + (high - low) / 2;
             if (Compare::Less((*this)[middle], value)) {
                 low = middle + 1;
             } else {
@@ -191,11 +189,11 @@ private:
         }
         return low;
     }
-    std::int32_t InsertPosition(const T& value) const {
+    int InsertPosition(const T& value) const {
         if (this->empty()) {
             return 0;
         }
-        std::int32_t at = Search(value);
+        int at = Search(value);
         if (Compare::Equal(value, (*this)[at])) {
             while (at < this->Count() && Compare::Equal((*this)[at], value)) {
                 ++at;

@@ -29,13 +29,12 @@ struct CTextSurface : framework::CObject {
     std::uint32_t pitch;  // +0x8c bytes per row
     std::uint8_t busy;    // +0x90 set while drawing or locked
 
-    void AddFont(std::int32_t font, const std::string* face, std::int32_t height, std::uint32_t bold,
-                 std::uint32_t italic);
-    void Create(std::int32_t width, std::int32_t height);
+    void AddFont(int font, const std::string* face, int height, std::uint32_t bold, std::uint32_t italic);
+    void Create(int width, int height);
     void DestroyBitmapAndFonts();
-    void DrawText(std::int32_t font, const TextRect& rect, std::uint32_t flags, const std::string& text);
-    void DrawTextF(std::int32_t font, const TextRect& rect, std::uint32_t flags, const char* format, ...);
-    void DrawWideText(std::int32_t font, const TextRect& rect, std::uint32_t flags, const std::u16string& text);
+    void DrawText(int font, const TextRect& rect, std::uint32_t flags, const std::string& text);
+    void DrawTextF(int font, const TextRect& rect, std::uint32_t flags, const char* format, ...);
+    void DrawWideText(int font, const TextRect& rect, std::uint32_t flags, const std::u16string& text);
     std::uint8_t* Lock();
     void Unlock();
 

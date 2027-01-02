@@ -31,7 +31,7 @@ struct ShellInfo {  // Windows' SHELLEXECUTEINFOA as the original fills it
 };
 constexpr std::uint32_t kInfoBytes = sizeof(ShellInfo);  // 0x3c
 static_assert(sizeof(ShellInfo) == 0x70);
-constexpr std::int32_t kShowDefault = 10;  // SW_SHOWDEFAULT
+constexpr int kShowDefault = 10;  // SW_SHOWDEFAULT
 
 std::string InGameFolder(const GameText& text) { return g_gameFolder + text.c_str(); }
 

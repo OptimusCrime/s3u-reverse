@@ -24,7 +24,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kPostMessageLine = 434;  // dialog.cpp line of the "connected to a screen" assert
+constexpr int kPostMessageLine = 434;  // dialog.cpp line of the "connected to a screen" assert
 
 using Message = ui::Message;
 }  // namespace
@@ -152,13 +152,13 @@ void ui::CTextView::Clear() {
 
 // Scrolls a text view so that `line` is its first visible line.
 void ui::CTextView::ScrollTo(std::uint32_t line) {
-    scroll_bar.SetPosition(static_cast<std::int32_t>(line));
+    scroll_bar.SetPosition(static_cast<int>(line));
     Element()->Invalidate();
 }
 
 // Scrolls a list view so that `line` is its top line.
 void ui::CListView::ScrollTo(std::uint32_t line) {
-    scroll_bar.SetPosition(static_cast<std::int32_t>(line));
+    scroll_bar.SetPosition(static_cast<int>(line));
     Element()->Invalidate();
 }
 
@@ -187,7 +187,7 @@ void ui::CEditControl::NotifyRejectedChar() {
 void ui::CListView::OnResized(const PixelRect& /*rect*/) { UpdateScrollBar(); }
 
 void RemoveLines(ui::CListView* self) {
-    for (auto line = static_cast<std::int32_t>(self->lines.size() - 1); line >= 0; --line) {
+    for (auto line = static_cast<int>(self->lines.size() - 1); line >= 0; --line) {
         self->RemoveLine(static_cast<std::uint32_t>(line));
     }
     self->top_line = 0;
@@ -196,7 +196,7 @@ void RemoveLines(ui::CListView* self) {
 
 // Removes every column and line of a list view.
 void ui::CListView::Clear() {
-    for (auto column = static_cast<std::int32_t>(columns.size() - 1); column >= 0; --column) {
+    for (auto column = static_cast<int>(columns.size() - 1); column >= 0; --column) {
         RemoveColumn(static_cast<std::uint32_t>(column));
     }
     RemoveLines(this);
@@ -217,13 +217,13 @@ ui::CScreenElement* ui::CListView::GetCell(std::uint32_t line, std::uint32_t col
 
 // Scrolls a list box to a line.
 void ui::CListBox::ScrollTo(std::uint32_t line) {
-    scroll_bar.SetPosition(static_cast<std::int32_t>(line));
+    scroll_bar.SetPosition(static_cast<int>(line));
     Element()->Invalidate();
 }
 
 // Gets a GDI device context for a DirectDraw surface (text drawing).
-std::int32_t framework::CSurface::DDGetDC(ddraw::DeviceContext* dcOut) {
-    const std::int32_t hr = surface->GetDC(dcOut);
+int framework::CSurface::DDGetDC(ddraw::DeviceContext* dcOut) {
+    const int hr = surface->GetDC(dcOut);
     if (hr == 0 || hr == ddraw::kWasStillDrawing) {
         return hr;
     }
@@ -231,7 +231,7 @@ std::int32_t framework::CSurface::DDGetDC(ddraw::DeviceContext* dcOut) {
 }
 
 // Gives a surface's device context back (after drawing text).
-std::int32_t ui::CScreenElement::ReleaseDC(framework::CSurface* surface, ddraw::DeviceContext dc) {
+int ui::CScreenElement::ReleaseDC(framework::CSurface* surface, ddraw::DeviceContext dc) {
     return ddraw::ReleaseDCChecked(surface, dc);
 }
 

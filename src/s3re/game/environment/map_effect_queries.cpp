@@ -20,7 +20,7 @@ namespace {
 
 constexpr std::int16_t kForever = -1;  // duration of an effect that doesn't expire
 constexpr std::uint32_t kNoGraphic = 0xffffffffu;
-constexpr std::int32_t kVisibleMargin = 30;  // pixels around the view an effect may stick out
+constexpr int kVisibleMargin = 30;  // pixels around the view an effect may stick out
 
 }  // namespace
 
@@ -44,15 +44,14 @@ void layout::MapEffectTable::Init() {
 layout::Point layout::MapEffect::TileAt(std::uint32_t tick) {
     const std::uint32_t done = tick - start_tick;
     const std::uint32_t left = static_cast<std::uint32_t>(duration) - done;
-    return {static_cast<std::int32_t>(done * end_tile_x + start_tile_x * left) / duration,
-            static_cast<std::int32_t>(done * end_tile_y + start_tile_y * left) / duration};
+    return {static_cast<int>(done * end_tile_x + start_tile_x * left) / duration,
+            static_cast<int>(done * end_tile_y + start_tile_y * left) / duration};
 }
 
 // 0x544030: Whether a map effect exists at a tick and is (nearly) inside the visible part of the map, so the draw data
 // must include it.
-bool layout::MapEffect::IsVisibleIn(std::int32_t tick, std::int32_t left, std::int32_t top, std::int32_t right,
-                                    std::int32_t bottom) {
-    const auto start = static_cast<std::int32_t>(start_tick);
+bool layout::MapEffect::IsVisibleIn(int tick, int left, int top, int right, int bottom) {
+    const auto start = static_cast<int>(start_tick);
     if (tick < start) {
         return false;
     }
@@ -70,12 +69,12 @@ S3RE_METHOD(0x00544030, layout::MapEffect::IsVisibleIn);
 
 // 0x544100: What the drawing needs of an effect at `tick`: its position in pixels, its tile, the frame and the light (the
 // record's own if non-zero, else the one of its tile). A duration of -1 is set to 0 on the way: the record changes.
-DrawExtraSprite layout::MapEffect::DrawRecordAt(std::int32_t tick, std::uint32_t light) {
+DrawExtraSprite layout::MapEffect::DrawRecordAt(int tick, std::uint32_t light) {
     const Point pixel = PositionAt(tick);
     const Point tile = TileAt(static_cast<std::uint32_t>(tick));
-    std::int32_t frame = 0;
+    int frame = 0;
     if (graphic != kNoGraphic) {
-        const std::int32_t elapsed = tick - static_cast<std::int32_t>(start_tick);
+        const int elapsed = tick - static_cast<int>(start_tick);
         frame = elapsed % anim_period * frame_count / anim_period + first_frame;
     }
     if (duration == kForever) {
@@ -88,7 +87,7 @@ DrawExtraSprite layout::MapEffect::DrawRecordAt(std::int32_t tick, std::uint32_t
             .animation = graphic,
             .frame = frame,
             .colour = colour,
-            .param = static_cast<std::int32_t>(brightness != 0 ? brightness : light),
+            .param = static_cast<int>(brightness != 0 ? brightness : light),
             .sound = sound};
 }
 
@@ -106,19 +105,18 @@ S3RE_METHOD(0x00544390, layout::MapEffectTable::CollectVisible);
 
 // 0x544390: The effects to draw: those in the cells under the view (one cell more to the left and above) that are visible at
 // `tick`, at most `max`. The light comes from the fog level of the effect's tile (times 36; 0xff off the map).
-std::int32_t layout::MapEffectTable::CollectVisible(const CGameData* world, std::int32_t tick, std::int32_t left,
-                                                    std::int32_t top, std::int32_t right, std::int32_t bottom,
-                                                    DrawExtraSprite* out, std::int32_t max) {
+int layout::MapEffectTable::CollectVisible(const CGameData* world, int tick, int left, int top, int right, int bottom,
+                                           DrawExtraSprite* out, int max) {
     left = std::max(left, 0);
     top = std::max(top, 0);
     right = std::min(right, width);
     bottom = std::min(bottom, height);
-    std::int32_t count = 0;
-    std::int32_t rowFirst = CellOfPosition(left, top) - blocks_x - 1;
-    std::int32_t rowLast = CellOfPosition(right - 1, top) + 1 - blocks_x;
-    const std::int32_t last = CellOfPosition(left, bottom - 1) + blocks_x;
+    int count = 0;
+    int rowFirst = CellOfPosition(left, top) - blocks_x - 1;
+    int rowLast = CellOfPosition(right - 1, top) + 1 - blocks_x;
+    const int last = CellOfPosition(left, bottom - 1) + blocks_x;
     for (; rowFirst <= last; rowFirst += blocks_x, rowLast += blocks_x) {
-        for (std::int32_t cell = rowFirst; cell <= rowLast; ++cell) {
+        for (int cell = rowFirst; cell <= rowLast; ++cell) {
             if (cell < 0 || cell >= blocks_y * blocks_x + 1) {
                 continue;
             }
@@ -126,7 +124,7 @@ std::int32_t layout::MapEffectTable::CollectVisible(const CGameData* world, std:
                 MapEffect& effect = records[slot];
                 if (effect.IsVisibleIn(tick, left, top, right, bottom) && count < max) {
                     const auto [tileX, tileY] = effect.TileAt(static_cast<std::uint32_t>(tick));
-                    const std::int32_t size = world->map_size;
+                    const int size = world->map_size;
                     std::uint32_t light = kOffMapLight;
                     if (tileX >= 0 && tileX < size && tileY >= 0 && tileY < size) {
                         light = (world->tiles[tileX][tileY].draw_flags & kFogLevelMask) * kLightPerFogLevel;

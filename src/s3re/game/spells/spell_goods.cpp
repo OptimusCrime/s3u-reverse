@@ -46,15 +46,15 @@ constexpr int kScatterShift = 2;
 
 constexpr std::uint32_t kUnitsPerPile = 9;  // a pile gives at most 9 units (k <= 8)
 constexpr std::uint32_t kGodlyDrops = 4;
-constexpr std::int32_t kGodlyKinds = 8;
-constexpr std::int32_t kGodlyMaxAmount = 8;
-constexpr std::int32_t kConvertAssertLine = 0x456;  // 1110
-constexpr std::int32_t kGodlyAssertLine = 0x411;    // 1041
+constexpr int kGodlyKinds = 8;
+constexpr int kGodlyMaxAmount = 8;
+constexpr int kConvertAssertLine = 0x456;  // 1110
+constexpr int kGodlyAssertLine = 0x411;    // 1041
 
 int CrtRand() { return static_cast<int>(msvc6::Rand()); }
 
 // The race's spell of a per-race group. An unknown race is an exception, as in the original.
-std::uint32_t SpellOfRace(std::int32_t race, const std::uint32_t (&spells)[4], std::int32_t assertLine) {
+std::uint32_t SpellOfRace(int race, const std::uint32_t (&spells)[4], int assertLine) {
     if (race < 0 || race > 3) {
         Win32_ThrowAssertmentFailed(texts::kGodlyEventsAssert.c_str(), texts::kGodlyEventsFile.c_str(), assertLine);
     }
@@ -93,7 +93,7 @@ void SubtractFromOwner(CGameData* world, std::uint32_t pile, std::uint32_t good)
 void CGameData::SpellConvertGoods(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     static constexpr std::uint32_t kSpells[4] = {Value(Spell::ConvertGoodsRoman), Value(Spell::ConvertGoodsEgyptian),
                                                  Value(Spell::ConvertGoodsAsian), Value(Spell::ConvertGoodsAmazon)};
-    const std::int32_t race = Value(players[player].race);
+    const int race = Value(players[player].race);
     const std::uint32_t spell = SpellOfRace(race, kSpells, kConvertAssertLine);
     if (!HasManaForSpell(player, spell)) {
         return;
@@ -101,7 +101,7 @@ void CGameData::SpellConvertGoods(std::uint32_t player, std::uint32_t x, std::ui
     DebugLog(texts::kConvertGoodsMax, g_spellMaxObjects[spell]);
     bool done = false;
     std::uint32_t count = 0;
-    std::int32_t i = 0;
+    int i = 0;
     while (i < g_spellRingCounts[spell]) {
         if (count >= static_cast<std::uint32_t>(g_spellMaxObjects[spell])) {
             break;
@@ -149,23 +149,23 @@ void CGameData::SpellConvertGoods(std::uint32_t player, std::uint32_t x, std::ui
 void CGameData::SpellGodlyGoods(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     static constexpr std::uint32_t kSpells[4] = {Value(Spell::GodlyGoodsRoman), Value(Spell::GodlyGoodsEgyptian),
                                                  Value(Spell::GodlyGoodsAsian), Value(Spell::GodlyGoodsAmazon)};
-    const std::int32_t race = Value(players[player].race);
+    const int race = Value(players[player].race);
     const std::uint32_t spell = SpellOfRace(race, kSpells, kGodlyAssertLine);
     if (!HasManaForSpell(player, spell)) {
         return;
     }
     Random();  // 0x549a33: the first number is thrown away
     for (std::uint32_t n = 0; n < kGodlyDrops; ++n) {
-        const auto chance = static_cast<std::int32_t>(Random() & 0xffff);
-        std::int32_t k = 0;
+        const auto chance = static_cast<int>(Random() & 0xffff);
+        int k = 0;
         while (k < kGodlyKinds && chance >= g_godlyGoodsChance[race * kGodlyKinds + k]) {
             ++k;
         }
         // k stays below 8: the last chance of every race is 65536.
-        const std::int32_t good = g_godlyGoods[race * kGodlyKinds + k];
-        const std::int32_t most = g_godlyGoodsMaxAmount[race * kGodlyKinds + k];
-        const auto roll = static_cast<std::int32_t>(Random() & 0xffff);
-        std::int32_t amount = roll % ((most + 1) / 2) + most / 2;
+        const int good = g_godlyGoods[race * kGodlyKinds + k];
+        const int most = g_godlyGoodsMaxAmount[race * kGodlyKinds + k];
+        const auto roll = static_cast<int>(Random() & 0xffff);
+        int amount = roll % ((most + 1) / 2) + most / 2;
         if (amount > kGodlyMaxAmount) {
             amount = kGodlyMaxAmount;
         }

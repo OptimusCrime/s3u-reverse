@@ -13,8 +13,8 @@ namespace s3re::game::framework {
 
 // DirectX::CDirectInputException: a failed DirectInput call.
 struct CDirectInputException : CRunTimeError {
-    CDirectInputException(std::int32_t result, const char* where);  // 0x5b9160
-    std::string Describe() const override;                          // 0x5b95c0
+    CDirectInputException(int result, const char* where);  // 0x5b9160
+    std::string Describe() const override;                 // 0x5b95c0
     std::uint32_t GetCode() const override { return static_cast<std::uint32_t>(result); }
 
     std::int32_t result;  // the HRESULT
@@ -23,8 +23,8 @@ struct CDirectInputException : CRunTimeError {
 
 // DirectX::CDirectDrawException: a failed DirectDraw call.
 struct CDirectDrawException : CRunTimeError {
-    CDirectDrawException(std::int32_t result, const char* where);  // 0x5be180
-    std::string Describe() const override;                         // 0x5be4e0
+    CDirectDrawException(int result, const char* where);  // 0x5be180
+    std::string Describe() const override;                // 0x5be4e0
     std::uint32_t GetCode() const override { return static_cast<std::uint32_t>(result); }
 
     std::int32_t result;  // the HRESULT

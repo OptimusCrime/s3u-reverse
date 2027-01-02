@@ -37,13 +37,13 @@ bool IsGrassVariant(std::uint8_t terrain) {
 bool IsMountain(std::uint8_t terrain) { return (terrain & kTerrainClassMask) == kTerrainClassMountain; }
 
 // Tile index deltas (x * 0x300 + y) of the neighbours, in the order they are looked at.
-constexpr std::int32_t kRing6[6] = {0x300, -0x300, 1, -1, 0x301, -0x301};
-constexpr std::int32_t kRadius2[18] = {0x300, -0x300, 1,      -1,     0x301,  -0x301, 0x600,  0x601, 0x602,
-                                       0x302, 2,      -0x2ff, -0x600, -0x601, -0x602, -0x302, -2,    0x2ff};
+constexpr int kRing6[6] = {0x300, -0x300, 1, -1, 0x301, -0x301};
+constexpr int kRadius2[18] = {0x300, -0x300, 1,      -1,     0x301,  -0x301, 0x600,  0x601, 0x602,
+                              0x302, 2,      -0x2ff, -0x600, -0x601, -0x602, -0x302, -2,    0x2ff};
 
 // The tile `delta` tile indices from the tile at byte offset `centre` (may lie outside the map).
-Tile& TileNear(CGameData* world, std::uint32_t centre, std::int32_t delta) {
-    return TileAtOffset(world, centre + static_cast<std::uint32_t>(delta * static_cast<std::int32_t>(kTileBytes)));
+Tile& TileNear(CGameData* world, std::uint32_t centre, int delta) {
+    return TileAtOffset(world, centre + static_cast<std::uint32_t>(delta * static_cast<int>(kTileBytes)));
 }
 
 }  // namespace
@@ -61,7 +61,7 @@ void CGameData::WearPath(std::uint32_t x, std::uint32_t y) {
     }
     // The six neighbours: variants become grass, anything but grass or path
     // stops the walk (the changes made so far stay).
-    for (const std::int32_t delta : kRing6) {
+    for (const int delta : kRing6) {
         Tile& neighbour = TileNear(this, centre, delta);
         const std::uint8_t value = neighbour.terrain;
         if (IsGrassVariant(value)) {
@@ -87,7 +87,7 @@ void CGameData::QueueMarkedTileWithRoom(std::uint32_t x, std::uint32_t y) {
     if ((flags & layout::kTileFloodMark) == 0 || (flags & layout::kTileBlocked) != 0) {
         return;
     }
-    for (const std::int32_t delta : kRadius2) {
+    for (const int delta : kRadius2) {
         if ((TileNear(this, centre, delta).flags & layout::kTileBlocked) != 0) {
             return;
         }
@@ -95,7 +95,7 @@ void CGameData::QueueMarkedTileWithRoom(std::uint32_t x, std::uint32_t y) {
     if (IsMountain(tile.terrain)) {
         return;
     }
-    for (const std::int32_t delta : kRadius2) {
+    for (const int delta : kRadius2) {
         if (IsMountain(TileNear(this, centre, delta).terrain)) {
             return;
         }
