@@ -26,8 +26,11 @@ After it: network games of our own (`docs/todo/network.md`), and the enhancement
   3. `map_size` and the high-water marks of the world's record as `std::int32_t`: most of the 220 comparisons of `int` with an unsigned number go (they compare without the sign: a trap).
   Later: some 600 locals and parameters of 8 and 16 bits that are plain numbers, 68 unsigned tables. To look at: with `--check undefined` the unit tests report indexes out of bounds
   (`execute_commands_net.cpp:251`, `prepare_draw_data.cpp:568` and `:802`, `panel_tests.cpp:169` and `:395`) and NaN in `truncate.h`; probably older than this work, not proven.
-- `cleanup/int-ui` (`../s3re-intui`, 52ed7a2a9): sound, fileformats, tooling, framework, ui are done; graphics is converted but **not checked** (commit "Unfinished"). Next: check it, then all menus and
-  pictures on Linux, then merge (the two branches may touch the same headers).
+- `cleanup/int-ui` (`../s3re-intui`, 52ed7a2a9): sound, fileformats, tooling, framework, ui are done; graphics is converted but **not checked** (commit "Unfinished"). Next: build it and fix what fails, apply
+  `next_edits.txt` (in `build/int-tool`, with the tools; order: `scan.py`, `apply.py`, `cmpops.py`, `casts.py`; `g1.py` is applied already, not again), unit tests, games; the needless casts; then on
+  Linux (`/home/dev/s3re-s3re-intui`, configured without downloads, `S3RE_JOBS=3`) all menus, pictures, a network game; then merge (the two branches may touch the same headers).
+  The sign matters in graphics: `DrawValueBar` at 0 counts on the wrap (stays unsigned), `ListImageChecked(-1)` is image 0, `BuildingAnimationSlot(0)` has its bounds written out.
+  Seen for later: a launcher-tick function repeated in six tooling files, `containers::Vector::size()` and getters of `globals.h` that give an unsigned number, names such as `eax`.
 - The agents' briefs are in `build/resume/` here, their conversion tools in `build/int-tool` of each worktree (not in git).
 
 **Then** the rest of "Modern C++" in `docs/todo/cleanup.md` (the user's goal), the variables, tables and texts (item 8) before the small things; a run of `tools/tidy.py` with more
