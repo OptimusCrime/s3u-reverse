@@ -39,7 +39,7 @@ small country for the settlers' jobs.
 **Without the PC's screen:** menus, pictures and network games also run on Linux in WSL, several at once, each on a screen of its own
 (`tools/virtual_screen.py`), without the game lock: `tools/wsl_checks.sh build`, then `all` (every menu script, all 38 sets of pictures and a network
 game in about 20 minutes) or single ones; its head says how. Use it first, above all with several agents: on 2026-12-31 twelve checks
-waited in line for the one screen. The lobby check needs Windows, and one run of the menus there before a milestone is still worth it.
+waited in line for the one screen. `wsl_checks.sh NAME s3lobby` is our client on our encrypted lobby server; `check_lobby.py` needs Windows, and one run of the menus there before a milestone is still worth it.
 
 ## Rules
 
