@@ -65,7 +65,7 @@ void RecallCarriers(CGameData* world, std::uint32_t building) {
 
 // Sends the carriers working for a construction site back to idle and withdraws its goods requests (the player stopped
 // the site, or another site got priority). For a finished building only the requests go.
-void CGameData::RecallSiteCarriers(int building) {
+void CGameData::RecallSiteCarriers(std::uint32_t building) {
     if (buildings[building].buildup == 0) {
         RemoveBuildingFromAreaRequests(building);
         return;
@@ -75,12 +75,12 @@ void CGameData::RecallSiteCarriers(int building) {
 
 // Sends the carriers working for a building back to idle and withdraws its goods requests (the player stopped the
 // building's work).
-void CGameData::RecallBuildingCarriers(int building) { RecallCarriers(this, building); }
+void CGameData::RecallBuildingCarriers(std::uint32_t building) { RecallCarriers(this, building); }
 
 // When the player gives one construction site priority, the other waiting sites of the same economy area lose their
 // carriers, so the materials go to the chosen site first (probably). The chosen one has its request bits set already
 // and is skipped.
-void CGameData::RecallCarriersOfOtherSites(int building) {
+void CGameData::RecallCarriersOfOtherSites(std::uint32_t building) {
     const Building& chosen = buildings[building];
     const std::uint16_t area = tiles[chosen.door_x][chosen.door_y].area;
     for (std::uint32_t n = 1; n <= building_high_water; ++n) {
@@ -94,7 +94,7 @@ void CGameData::RecallCarriersOfOtherSites(int building) {
 
 // Changes which goods an empty storehouse pile, with nothing on its way to it, takes (or makes it take none, 0xff), as
 // the player set it in the storehouse menu (probably).
-void CGameData::ChangePileGood(int pile, int good) {
+void CGameData::ChangePileGood(std::uint32_t pile, std::uint32_t good) {
     const Pile& record = piles[pile];
     if (record.amount != 0 || record.coming != 0) {
         return;
@@ -110,7 +110,7 @@ void CGameData::ChangePileGood(int pile, int good) {
 
 // Sets the mana price of the player's next soldier promotion, which rises with the promotions bought: 10, 20, 30, 50,
 // 60, 30 for 0..5 of them, else -1.
-void CGameData::SetPromotionCost(int player) {
+void CGameData::SetPromotionCost(std::uint32_t player) {
     static constexpr int kCostByPromotions[] = {10, 20, 30, 50, 60, 30};
     constexpr int kNoMorePromotions = -1;
     Player& record = players[player];
@@ -124,7 +124,7 @@ void CGameData::SetPromotionCost(int player) {
 
 // Lays one tile of a shipyard's or harbour's dock line: the tile becomes the player's, walkable, and gets the line
 // marker.
-void CGameData::OpenDockLineTile(int x, int y, int player) {
+void CGameData::OpenDockLineTile(std::uint32_t x, std::uint32_t y, std::uint32_t player) {
     Tile& tile = TileAt(this, x, y);
     if (tile.owner != kFree) {
         ClearTileOwner(x, y);
@@ -199,7 +199,7 @@ std::uint32_t StepY(std::uint32_t y, std::uint32_t direction) { return Neighbour
 // building's area nearest to its door and lays the line from there to the shore. Start candidates are water tiles among
 // the 91 around (x, y) without a dock line nearby; from each up to 7 steps in the 6 directions; of equally near shores
 // the first wins.
-void CGameData::PlaceDockLine(int number, int x, int y) {
+void CGameData::PlaceDockLine(std::uint32_t number, std::uint32_t x, std::uint32_t y) {
     Building& building = buildings[number];
     DockResult best;
     // The start candidates (0x4db74b).
@@ -264,7 +264,7 @@ constexpr std::uint8_t kConditionGroups[][8] = {
 
 // When the player changes one of an economy area's settings (menu 3), the counters that belong to that group of
 // settings start again from 0 (probably the production counts the settings refer to).
-void CGameData::ResetAreaConditionCounters(int area, int kind) {
+void CGameData::ResetAreaConditionCounters(std::uint32_t area, std::uint32_t kind) {
     for (const auto& group : kConditionGroups) {
         bool member = false;
         for (std::uint8_t k : group) {

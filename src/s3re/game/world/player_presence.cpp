@@ -18,7 +18,7 @@ static_assert(sizeof(CGameData::warmap_a[0]) == 960);
 
 // 0x510650: Whether any other player is present near a tile, using a coarse map of who is where. Probably used for
 // military or territory decisions.
-bool CGameData::IsOtherPlayerNear(int x, int y, int radius, int player) {
+bool CGameData::IsOtherPlayerNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t player) {
     if (!this->IsOnMap(x, y)) {
         return false;
     }

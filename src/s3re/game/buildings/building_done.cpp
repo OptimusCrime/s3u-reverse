@@ -330,7 +330,7 @@ void CreateInputPiles(CGameData* world, Building& building) {
 // 0x4dbc50: Turns a finished construction site into a working building: resets its construction state, puts the
 // garrison's first soldier into a military building, and creates the building's goods piles (output, input and storage
 // piles, by type and race).
-void CGameData::BuildingDone(int buildingId) {
+void CGameData::BuildingDone(std::uint32_t buildingId) {
     QueuePendingEvent(kEventBuildingDone, buildingId, 0);
     Building& building = buildings[buildingId];
     ResetSite(building);

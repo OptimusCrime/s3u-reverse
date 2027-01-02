@@ -90,7 +90,7 @@ void SubtractFromOwner(CGameData* world, std::uint32_t pile, std::uint32_t good)
 
 // 0x549bd0: Spells 18, 19, 20 and 27 (one per race): turns the goods of one kind around a spot into a more valuable
 // kind (e.g. Roman iron into gold).
-void CGameData::SpellConvertGoods(int player, int x, int y) {
+void CGameData::SpellConvertGoods(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     static constexpr std::uint32_t kSpells[4] = {Value(Spell::ConvertGoodsRoman), Value(Spell::ConvertGoodsEgyptian),
                                                  Value(Spell::ConvertGoodsAsian), Value(Spell::ConvertGoodsAmazon)};
     const int race = Value(players[player].race);
@@ -146,7 +146,7 @@ void CGameData::SpellConvertGoods(int player, int x, int y) {
 }
 
 // 0x5499b0: Spells 21, 22, 23 and 26 (one per race): the gods drop four random heaps of goods at a spot.
-void CGameData::SpellGodlyGoods(int player, int x, int y) {
+void CGameData::SpellGodlyGoods(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     static constexpr std::uint32_t kSpells[4] = {Value(Spell::GodlyGoodsRoman), Value(Spell::GodlyGoodsEgyptian),
                                                  Value(Spell::GodlyGoodsAsian), Value(Spell::GodlyGoodsAmazon)};
     const int race = Value(players[player].race);
@@ -209,7 +209,7 @@ void MovePileUnits(CGameData* world, std::uint32_t pile, std::uint32_t spell, st
 }  // namespace
 
 // 0x54aa40: Spell 28 (Amazon): carries off the goods lying around a (probably enemy) settler to a spot.
-void CGameData::SpellGoodsBan(int player, int x, int y, int settler) {
+void CGameData::SpellGoodsBan(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t settler) {
     constexpr std::uint32_t kSpell = Value(Spell::GoodsBan);
     DebugLog(texts::kGoodsBanMax, g_spellMaxObjects[kSpell]);
     if (!HasManaForSpell(player, kSpell)) {
@@ -242,7 +242,7 @@ void CGameData::SpellGoodsBan(int player, int x, int y, int settler) {
 }
 
 // 0x54acd0: Spell 29 (Amazon): fetches the caster's goods lying around a spot to one of its settlers.
-void CGameData::SpellGoodsSummon(int player, int x, int y, int settler) {
+void CGameData::SpellGoodsSummon(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t settler) {
     constexpr std::uint32_t kSpell = Value(Spell::GoodsSummon);
     if (!HasManaForSpell(player, kSpell)) {
         return;

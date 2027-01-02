@@ -610,7 +610,7 @@ void ApproachEnemy(CGameData* world, std::uint32_t settler) {
 
 // 0x50e9f0: One step of a soldier: attack an enemy within reach (melee or arrows; killing it, or taking an enemy tower
 // when its last defender falls), otherwise walk towards an enemy nearby. Returns 1 if it attacked.
-bool CGameData::UpdateSoldier(int settler) {
+bool CGameData::UpdateSoldier(std::uint32_t settler) {
     Settler& s = settlers[settler];
     int range = 0, minimum = 0;
     switch (ClassOf(s)) {

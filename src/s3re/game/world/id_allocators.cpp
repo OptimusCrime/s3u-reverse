@@ -49,13 +49,13 @@ std::uint32_t FindFreeId(CGameData* world, const IdTable& table) {
 
 // 0x51d5b0: Finds an unused number (1..254) for a new area/region and marks it as the highest in use. Used when regions
 // are created.
-int CGameData::NewWalkRegionId() { return FindFreeId(this, kWalkRegionIds); }
+std::uint32_t CGameData::NewWalkRegionId() { return FindFreeId(this, kWalkRegionIds); }
 
 // 0x51d570: Finds an unused number for a water body (table of 4,096 ids).
-int CGameData::NewWaterBodyId() { return FindFreeId(this, kWaterBodyIds); }
+std::uint32_t CGameData::NewWaterBodyId() { return FindFreeId(this, kWaterBodyIds); }
 
 // 0x51c040: Finds an unused number for a wide region (table of 8,192 ids).
-int CGameData::NewWideRegionId() { return FindFreeId(this, kWideRegionIds); }
+std::uint32_t CGameData::NewWideRegionId() { return FindFreeId(this, kWideRegionIds); }
 
 S3RE_METHOD(0x0051d5b0, CGameData::NewWalkRegionId);
 S3RE_METHOD(0x0051d570, CGameData::NewWaterBodyId);

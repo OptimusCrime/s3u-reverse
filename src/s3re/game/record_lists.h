@@ -22,7 +22,7 @@ void Unlink(Record* records, std::uint16_t& head, const Record& record) {
 
 // Puts a record at the front of the list that starts at `head`.
 template <typename Record>
-void PushFront(Record* records, std::uint16_t& head, int number) {
+void PushFront(Record* records, std::uint16_t& head, std::uint32_t number) {
     records[number].next = head;
     if (head != 0) {
         records[head].prev = static_cast<std::uint16_t>(number);

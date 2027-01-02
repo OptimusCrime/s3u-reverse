@@ -48,7 +48,7 @@ bool IsFetchingJob(Job job) {
 }  // namespace
 
 // 0x50e980: When a tile changes hands, a civilian of the old owner standing on it stops what he is doing.
-void CGameData::ResetCivilianOnTile(int x, int y) {
+void CGameData::ResetCivilianOnTile(std::uint32_t x, std::uint32_t y) {
     const Tile& tile = TileAt(this, x, y);
     const std::uint32_t settler = tile.settler;
     if (settler == 0) {
@@ -63,7 +63,7 @@ void CGameData::ResetCivilianOnTile(int x, int y) {
 
 // 0x504f70: When a tile changes hands, the goods pile lying on it is lost to its old owner: settlers on their way to
 // fetch from it give up, it leaves the area's goods lists and the owner's goods counter.
-void CGameData::LosePileOnTile(int x, int y) {
+void CGameData::LosePileOnTile(std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAt(this, x, y);
     const std::uint32_t area = tile.area;
     if (!IsLandArea(static_cast<std::uint16_t>(area))) {
@@ -96,7 +96,7 @@ void CGameData::LosePileOnTile(int x, int y) {
 
 // 0x51b640: Takes a tile away from its owner (e.g. when territory is lost): civilians on it stop, a pile on it is lost,
 // and the economy area is split if the tile connected parts of it.
-void CGameData::ClearTileOwner(int x, int y) {
+void CGameData::ClearTileOwner(std::uint32_t x, std::uint32_t y) {
     std::uint8_t& owner = TileAt(this, x, y).owner;
     if (owner == kFree) {
         return;
@@ -175,11 +175,11 @@ std::uint32_t StrongestClaim(CGameData* world, int i, int j) {
 // garrisoned, lost or destroyed): every garrisoned castle/tower within 100 tiles claims the tiles around it, strongest
 // near it; free tiles go to the strongest claim, owned tiles without a claim of their owner go to the strongest other
 // claim (destroying buildings standing there), and the border marks are redrawn.
-void CGameData::RecalculateTerritory(int x, int y) {
+void CGameData::RecalculateTerritory(std::uint32_t x, std::uint32_t y) {
     draw_call_counter = 0;
     std::memset(territory_scratch, 0, sizeof(territory_scratch));
-    const int cx = x;
-    const int cy = y;
+    const int cx = static_cast<int>(x);
+    const int cy = static_cast<int>(y);
     const int mapSize = static_cast<int>(map_size);
 
     // 1. Claims of the military buildings within 100 tiles.

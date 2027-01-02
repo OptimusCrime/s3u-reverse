@@ -120,7 +120,7 @@ constexpr Steps kSpells[kSpellCount] = {
 
 // 0x5474e0: Shows the visual effects of a spell that was cast at a spot (flashes, sparkles, rising lights and the like,
 // different per spell).
-void CGameData::SpawnSpellEffects(int, int x, int y, int, int spell) {
+void CGameData::SpawnSpellEffects(std::uint32_t, int x, int y, std::uint32_t, std::uint32_t spell) {
     const auto size = static_cast<int>(map_size);
     if (x < 0) {
         x = 0;

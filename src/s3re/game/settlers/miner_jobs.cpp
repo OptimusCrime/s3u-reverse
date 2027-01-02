@@ -22,7 +22,7 @@ namespace s3re::game {
 
 // 0x4faa70: How steep the land is at a tile: the largest height difference between opposite neighbours, 0 at the map's
 // edge; e.g. to decide whether a tile can be worked or built on (callers accept up to 7).
-int CGameData::TileSlope(int x, int y) {
+std::uint32_t CGameData::TileSlope(std::uint32_t x, std::uint32_t y) {
     // Unsigned: map size 0 makes the limit 0xffffffff.
     const std::uint32_t limit = map_size - 1;
     if (x < 1 || x >= limit || y < 1 || y >= limit) {
@@ -96,7 +96,7 @@ constexpr std::uint8_t kFoodOnEntering = 10;
 // 0x4f9b80: A miner going down into his mine eats if he is hungry: one food from the mine's input piles (the preferred
 // food first) fills his food level; with food left he starts the dig cycle for the mine type, otherwise he
 // waits.
-void CGameData::MinerJobFood(int settler) {
+void CGameData::MinerJobFood(std::uint32_t settler) {
     layout::Settler& miner = settlers[settler];
     // The input slots in the order the miner tries them, and the dig job.
     std::uint8_t slots[3] = {0, 0, 0};
@@ -172,7 +172,7 @@ void CGameData::MinerJobFood(int settler) {
 // 0x4fa220: One dig of a miner: a random tile near the mine is tried; if it holds the mine's resource, a unit may be
 // found (and taken from the tile). The last 32 results are kept in the building; when the mine has been failing for
 // long, the local player is told that it is exhausted.
-void CGameData::MinerJobDig(int settler) {
+void CGameData::MinerJobDig(std::uint32_t settler) {
     layout::Settler& miner = settlers[settler];
     // Resource kind (the tile's resources, high nibble), jobs and animation kinds after a failed / successful dig. Only mines call this.
     std::uint32_t kind = 0, failJob = 0, failAnimation = 0, foundJob = 0, foundAnimation = 0;
@@ -264,7 +264,7 @@ S3RE_METHOD(0x004fa220, CGameData::MinerJobDig);
 
 // 0x4f9a00: A miner enters his mine and starts the work cycle that fits the mine type (coal, iron, gold, stone,
 // sulphur...); he disappears from the map while inside.
-void CGameData::MinerJobEnter(int settler) {
+void CGameData::MinerJobEnter(std::uint32_t settler) {
     layout::Settler& miner = settlers[settler];
     switch (buildings[miner.building].art) {
     case B::CoalMine: miner.job = Job::MinerEatCoalMine; break;

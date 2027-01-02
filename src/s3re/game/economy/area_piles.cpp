@@ -39,7 +39,7 @@ bool LeavesListWhenReserved(const Pile& pile) { return pile.art == PileKind::Out
 
 // 0x5051b0: A goods pile lying on a tile becomes part of the economy: its goods count towards the tile owner's stock
 // and the pile is listed in its area, so carriers can find it.
-void CGameData::AddTilePileToArea(int x, int y) {
+void CGameData::AddTilePileToArea(std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAtOffset(this, TileOffset(x, y));
     const std::uint32_t pile = tile.object_number;
     if (pile == 0 || (tile.flags & kTileHasBuilding) != 0) {
@@ -58,7 +58,7 @@ S3RE_METHOD(0x005051b0, CGameData::AddTilePileToArea);
 
 // 0x505650: One more unit of goods arrives on a pile. If the pile has become available for collection, it is listed in
 // its area so carriers can find it.
-void CGameData::AddGoodsToPile(int pile) {
+void CGameData::AddGoodsToPile(std::uint32_t pile) {
     Pile& p = piles[pile];
     auto log = [&](std::uint32_t kind) {
         DebugLog(texts::kPileDetails, pile, kind, static_cast<std::uint32_t>(p.good), static_cast<std::uint32_t>(p.x),
@@ -123,7 +123,7 @@ void LogOverfullLeaving(CGameData* world, std::uint32_t pile) {
 
 // 0x5058c0: A carrier is coming to take one unit from a pile. Once every unit on the pile is spoken for, the pile is
 // taken out of its area's list, so no other carrier is sent for it.
-void CGameData::PileIncAmountLeaving(int pile) {
+void CGameData::PileIncAmountLeaving(std::uint32_t pile) {
     Pile& p = piles[pile];
     if (p.leaving >= kPileCapacity) {
         LogOverfullLeaving(this, pile);
@@ -142,20 +142,20 @@ void CGameData::PileIncAmountLeaving(int pile) {
 S3RE_METHOD(0x005058c0, CGameData::PileIncAmountLeaving);
 
 // 0x505bc0: One more unit of goods is on its way to a pile.
-void CGameData::PileIncAmountComing(int pile) {
+void CGameData::PileIncAmountComing(std::uint32_t pile) {
     std::uint8_t& coming = piles[pile].coming;
     coming = static_cast<std::uint8_t>(coming + 1);
 }
 
 // 0x505bf0: One unit less is on its way to a pile (probably when a delivery is cancelled).
-void CGameData::PileDecAmountComing(int pile) {
+void CGameData::PileDecAmountComing(std::uint32_t pile) {
     std::uint8_t& coming = piles[pile].coming;
     coming = static_cast<std::uint8_t>(coming - 1);
 }
 
 // 0x504650: Removes a goods pile from the map: its tile no longer holds it and the record's goods byte is cleared
 // (probably freeing the record).
-void CGameData::RemovePileFromTile(int pile) {
+void CGameData::RemovePileFromTile(std::uint32_t pile) {
     TileOf(this, piles[pile]).object_number = 0;
     piles[pile].good = Good::Nothing;  // a free pile record
 }
@@ -167,7 +167,7 @@ S3RE_METHOD(0x00504650, CGameData::RemovePileFromTile);
 // 0x505ac0: A carrier that was to take a unit from a pile won't (or has taken it): one unit less is leaving. If the
 // pile had been taken out of its area's list because everything on it was spoken for, it is listed again, so carriers
 // can be sent for it.
-void CGameData::PileDecAmountLeaving(int pile) {
+void CGameData::PileDecAmountLeaving(std::uint32_t pile) {
     Pile& p = piles[pile];
 
     if (p.amount == p.leaving && LeavesListWhenReserved(p)) {
@@ -179,7 +179,7 @@ void CGameData::PileDecAmountLeaving(int pile) {
 
 // 0x506080: A pile has no goods left (probably a building's pile slot that was emptied): it leaves its area's list for
 // its goods type and is kept, marked empty, in the area's list of empty piles.
-void CGameData::MakePileEmpty(int pile) {
+void CGameData::MakePileEmpty(std::uint32_t pile) {
     Pile& p = piles[pile];
     layout::Area& area = areas[TileOf(this, p).area];
     Unlink(piles, area.piles_by_goods[Value(p.good)], p);
@@ -204,8 +204,8 @@ bool IsStorageKind(std::uint32_t kind) { return kind <= kLastStoragePileKind; }
 
 // 0x504420: Puts a new goods pile on a tile (probably when goods are dropped or produced) and adds it to its area's
 // pile list for its goods type.
-int CGameData::CreatePile(int x, int y, int goods, int amount,
-                                    int kind) {
+std::uint32_t CGameData::CreatePile(std::uint32_t x, std::uint32_t y, std::uint32_t goods, std::uint32_t amount,
+                                    std::uint32_t kind) {
     std::uint32_t pile = 1;
     while (piles[pile].good != Good::Nothing && pile != kPileLimit) {
         ++pile;

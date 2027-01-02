@@ -223,7 +223,7 @@ void LogTile(const Tile& tile, std::uint32_t owner) {
 
 // 0x50cf50: Takes a settler off its current job (e.g. when its building is destroyed or the player changes something):
 // reservations of piles and building slots are given back, carried goods are dropped, and the settler becomes idle.
-void CGameData::ResetSettlerToIdle(int settlerNumber) {
+void CGameData::ResetSettlerToIdle(std::uint32_t settlerNumber) {
     Settler& settler = settlers[settlerNumber];
 
     // 1. Units waiting in their player's idle list (head per settler type; for owner 0xff past the players).

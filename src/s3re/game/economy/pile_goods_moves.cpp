@@ -46,7 +46,7 @@ Tile& PileTile(CGameData* world, const Pile& pile) { return TileAtOffset(world, 
 
 // 0x5061b0: An empty pile slot (e.g. a building's output place) gets a goods type again: it moves from its area's list
 // of empty piles to the list of piles of that goods type, where carriers look.
-void CGameData::SetPileGood(int pile, int good) {
+void CGameData::SetPileGood(std::uint32_t pile, std::uint32_t good) {
     Pile& p = piles[pile];
     const std::uint32_t area = PileTile(this, p).area;
     Area& record = areas[area];
@@ -117,7 +117,7 @@ bool CanPlaceNewPile(CGameData* world, std::uint32_t nx, std::uint32_t ny) {
 // 0x5046b0: Puts goods on the ground near a place (e.g. what a settler carried when it lost its job, or what is left of
 // a destroyed building): first onto nearby dropped piles of the same goods, then as new piles on free tiles further
 // out.
-void CGameData::DropGoodNear(int good, int amount, int x, int y) {
+void CGameData::DropGoodNear(std::uint32_t good, std::uint32_t amount, std::uint32_t x, std::uint32_t y) {
     std::uint32_t remaining = amount;
     for (std::uint32_t i = 0; remaining != 0 && i < kOffsetEntries; ++i) {
         const auto [tx, ty] = TileAround(this, x, y, i);
@@ -141,7 +141,7 @@ void CGameData::DropGoodNear(int good, int amount, int x, int y) {
 
 // 0x505820: A settler takes one unit from a pile it had reserved: the pile shrinks; an empty storehouse pile is kept
 // (and gets its storehouse's goods type back), an empty pile on the ground goes away.
-void CGameData::TakeGoodFromPile(int pile) {
+void CGameData::TakeGoodFromPile(std::uint32_t pile) {
     Pile& p = piles[pile];
     p.leaving = static_cast<std::uint8_t>(p.leaving - 1);
     p.amount = static_cast<std::uint8_t>(p.amount - 1);
@@ -210,7 +210,7 @@ void CancelFirstTradeRingFetcher(CGameData* world, std::uint32_t pile) {
 
 // 0x505c20: A thief takes one unit from a pile. If every unit is already promised to a carrier, the first carrier on its way
 // there is sent back idle; a building's order pile that is fully promised can't be robbed. Returns whether the theft worked.
-bool CGameData::StealGoodFromPile(int pile) {
+bool CGameData::StealGoodFromPile(std::uint32_t pile) {
     Pile& p = piles[pile];
     if (p.amount == 0) {
         return false;

@@ -76,22 +76,22 @@ void SetWord(CGameData* world, std::uint32_t building, std::uint32_t goods, std:
 
 // 0x4df150: Every building takes in up to three kinds of goods (a construction site takes building materials). For one
 // kind of goods, this reads the link to the next building in the area's 'wants these goods' list.
-int CGameData::NextBuildingWanting(int building, int goods) {
+std::uint32_t CGameData::NextBuildingWanting(std::uint32_t building, std::uint32_t goods) {
     return GetWord(this, building, goods, kNextWanting, texts::kIllegalGoodCheck1);
 }
 
 // 0x4df220: For one kind of goods a building takes in, reads how many it has asked for.
-int CGameData::WantedGoods(int building, int goods) {
+std::uint32_t CGameData::WantedGoods(std::uint32_t building, std::uint32_t goods) {
     return GetWord(this, building, goods, kWanted, texts::kIllegalGoodCheck2);
 }
 
 // 0x4df2f0: Sets the 'next building wanting these goods' link of one of a building's inputs (see NextBuildingWanting).
-void CGameData::SetNextBuildingWanting(int building, int goods, int value) {
+void CGameData::SetNextBuildingWanting(std::uint32_t building, std::uint32_t goods, std::uint32_t value) {
     SetWord(this, building, goods, value, kNextWanting, texts::kIllegalGoodCheck3);
 }
 
 // 0x4df3c0: Sets how many of one kind of goods a building has asked for.
-void CGameData::SetWantedGoods(int building, int goods, int value) {
+void CGameData::SetWantedGoods(std::uint32_t building, std::uint32_t goods, std::uint32_t value) {
     SetWord(this, building, goods, value, kWanted, texts::kIllegalGoodCheck4);
 }
 
@@ -121,8 +121,8 @@ std::uint16_t& RequestHead(CGameData* world, std::uint32_t area, std::uint32_t g
 
 // 0x4ddf30: A building asks for goods: it is added to its area's list of buildings that want that kind of goods,
 // together with the amount. Carriers serve these lists.
-void CGameData::AddBuildingGoodsRequest(int building, int goods, int amount,
-                                        int condition) {
+void CGameData::AddBuildingGoodsRequest(std::uint32_t building, std::uint32_t goods, std::uint32_t amount,
+                                        std::uint32_t condition) {
     const std::uint32_t area = BuildingArea(this, building);
     if (condition != 0 && areas[area].condition_enabled[condition] == 0) {
         return;
@@ -138,7 +138,7 @@ void CGameData::AddBuildingGoodsRequest(int building, int goods, int amount,
 
 // 0x4def80: Takes a building off all of its area's 'wants goods' lists (a finished harbour or marketplace off the
 // area's two trade lists instead). Used when a building no longer needs goods or is removed.
-void CGameData::RemoveBuildingFromAreaRequests(int building) {
+void CGameData::RemoveBuildingFromAreaRequests(std::uint32_t building) {
     const std::uint32_t area = BuildingArea(this, building);
     const Building& record = buildings[building];
     const BuildingType type = record.art;
@@ -178,7 +178,7 @@ S3RE_METHOD(0x004def80, CGameData::RemoveBuildingFromAreaRequests);
 
 // 0x4ff380: How urgently a building asks for more of an input good: high when its input pile is empty and nothing is on
 // the way, lower for every unit there or coming (probably the request priority).
-int CGameData::GoodsRequestPriority(int amount, int coming) {
+std::uint32_t CGameData::GoodsRequestPriority(std::uint32_t amount, std::uint32_t coming) {
     constexpr std::uint32_t kEmptyPriority = 64000;
     constexpr std::uint32_t kPerUnitThere = 8000;
     constexpr std::uint32_t kPerUnitComing = 4000;

@@ -91,7 +91,7 @@ void ResetFetchers(CGameData* world, const layout::Pile& pile) {
 
 // 0x51aae0: Takes a building (or construction site) off the map: clears its footprint marks and stakes, unblocks the tiles it
 // stood on and, for a site still being levelled, the levelling marks and its slot in the site cache.
-void CGameData::ClearBuildingFootprint(int number) {
+void CGameData::ClearBuildingFootprint(std::uint32_t number) {
     Building& building = buildings[number];
     const std::uint32_t x = building.x;
     const std::uint32_t y = building.y;
@@ -122,7 +122,7 @@ void CGameData::ClearBuildingFootprint(int number) {
 
 // 0x4dbb10: Blocks a tile for a building, removing its landscape object and sending a settler standing there to the
 // nearest free tile.
-void CGameData::BlockTileAndMoveSettler(int x, int y) {
+void CGameData::BlockTileAndMoveSettler(std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAt(this, x, y);
     const std::uint32_t settler = tile.settler;
     if (settler != 0) {
@@ -139,7 +139,7 @@ void CGameData::BlockTileAndMoveSettler(int x, int y) {
 
 // 0x4dbb90: Blocks the straight line of tiles a finished building keeps from its work tile in one direction down to the
 // shore (probably a shipyard's slipway or a harbour's landing) and forgets the direction.
-void CGameData::BlockBuildingLine(int number) {
+void CGameData::BlockBuildingLine(std::uint32_t number) {
     Building& building = buildings[number];
     if (building.buildup != 0 || building.dock_direction == kNoDirection) {
         return;
@@ -157,7 +157,7 @@ void CGameData::BlockBuildingLine(int number) {
 
 // 0x504a00: Gives up a building's input pile: carriers bringing goods to it and ships loading from it stop, and its
 // goods are left on the ground.
-void CGameData::DropInputPile(int number) {
+void CGameData::DropInputPile(std::uint32_t number) {
     layout::Pile& pile = piles[number];
     if ((pile.leaving >> 4) != 0) {  // units coming, in the high nibble
         ResetSettlersWhere(this,
@@ -185,7 +185,7 @@ void CGameData::DropInputPile(int number) {
 
 // 0x504b70: Gives up a storage pile of a building: deliveries to it and fetches from it are cancelled and its goods are
 // left on the ground.
-void CGameData::DropStoragePile(int number) {
+void CGameData::DropStoragePile(std::uint32_t number) {
     layout::Pile& pile = piles[number];
     const std::uint32_t area = TileAt(this, pile.x, pile.y).area;
     std::uint32_t coming = pile.coming;
@@ -229,7 +229,7 @@ void CGameData::DropStoragePile(int number) {
 
 // 0x504e20: Gives up a building's output pile: settlers about to fetch from it stop, and its goods are left on the
 // ground.
-void CGameData::DropOutputPile(int number) {
+void CGameData::DropOutputPile(std::uint32_t number) {
     layout::Pile& pile = piles[number];
     if (pile.amount == 0) {
         RemovePileFromTile(number);
@@ -356,7 +356,7 @@ void DropFinishedBuildingPiles(CGameData* world, const Building& b) {
 // 0x4de430: Empties a building that is being removed (or a construction site): the goods in its piles go on the ground
 // nearby, carriers and workers busy with them stop, its piles are given up, and half of its construction materials (of
 // what was delivered, for a site) are left on the ground.
-void CGameData::RemoveBuildingGoods(int number) {
+void CGameData::RemoveBuildingGoods(std::uint32_t number) {
     Building& b = buildings[number];
     // The input piles' goods go on the ground (the third only for a finished building).
     std::uint32_t coming = 0;
@@ -502,7 +502,7 @@ bool IsSiteWorker(const layout::Settler& s) {
 // 0x50e3b0: Sends away everybody working at or for a building that is being removed: diggers, builders and tool
 // fetchers of a site, the worker of a finished building, and the garrison of a military building, whose territory is
 // then recalculated without it.
-void CGameData::ReleaseSiteWorkers(int number) {
+void CGameData::ReleaseSiteWorkers(std::uint32_t number) {
     Building& b = buildings[number];
     // Only logged: the occupied digger and builder slots.
     constexpr std::uint32_t kSiteSlots = 8;
@@ -587,7 +587,7 @@ bool EnemySoldierNear(CGameData* world, const Building& b, std::uint32_t protect
 // a garrisoned military building with an enemy soldier within 14 steps. Logs the stages, queues the events for the UI and
 // statistics, shows the destruction effect, and removes footprint, workers, goods and the building record. 1 if it was
 // destroyed, 0 if protected.
-bool CGameData::CrushBuilding(int number) {
+bool CGameData::CrushBuilding(std::uint32_t number) {
     Building& b = buildings[number];
     DebugLog(texts::kStartCrushing, number, static_cast<std::uint32_t>(b.art));
     std::uint32_t protectedBuilding = 0;
@@ -662,7 +662,7 @@ bool CGameData::CrushBuilding(int number) {
 
 // 0x4d97b0: Destroys the building standing on tile (x, y): searches outwards over the offset table for a building whose
 // layout covers the tile and crushes it. Logs every step past 9900 entries and keeps searching.
-void CGameData::DestroyBuildingAt(int x, int y) {
+void CGameData::DestroyBuildingAt(std::uint32_t x, std::uint32_t y) {
     bool found = false;
     std::uint32_t number = y;
     for (std::uint32_t k = 0; !found; ++k) {

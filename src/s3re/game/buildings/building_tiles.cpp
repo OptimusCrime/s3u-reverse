@@ -33,7 +33,7 @@ void MoveSettler(CGameData* world, std::uint32_t number, std::uint16_t x, std::u
 
 // 0x4d9940: Removes a building from the map: its tiles no longer point to it and it no longer belongs to a player. Used
 // when a building is destroyed or torn down.
-void CGameData::RemoveBuildingFromTiles(int buildingId) {
+void CGameData::RemoveBuildingFromTiles(std::uint32_t buildingId) {
     Building& building = buildings[buildingId];
     TileAt(this, building.x, building.y).object_number = 0;
     TileAt(this, building.door_x, building.door_y).object = 0;
@@ -42,7 +42,7 @@ void CGameData::RemoveBuildingFromTiles(int buildingId) {
 }
 
 // 0x50cc10: A settler that was inside a building (in one of its slots) leaves it and appears at the building's door.
-void CGameData::LeaveBuildingSlot(int settlerId) {
+void CGameData::LeaveBuildingSlot(std::uint32_t settlerId) {
     Settler& settler = settlers[settlerId];
     if ((settler.flags & kSettlerInSlot) == 0) {
         return;
@@ -57,13 +57,13 @@ void CGameData::LeaveBuildingSlot(int settlerId) {
 }
 
 // 0x50de90: Puts a settler onto the main tile of its building.
-void CGameData::MoveSettlerIntoBuilding(int settler) {
+void CGameData::MoveSettlerIntoBuilding(std::uint32_t settler) {
     const Building& building = buildings[settlers[settler].building];
     MoveSettler(this, settler, building.x, building.y);
 }
 
 // 0x50df40: Puts a settler onto the door tile of its building.
-void CGameData::MoveSettlerToDoor(int settler) {
+void CGameData::MoveSettlerToDoor(std::uint32_t settler) {
     const Building& building = buildings[settlers[settler].building];
     MoveSettler(this, settler, building.door_x, building.door_y);
 }

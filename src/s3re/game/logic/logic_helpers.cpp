@@ -52,7 +52,7 @@ S3RE_METHOD(0x0051b7f0, CGameData::WearPath);
 
 // Turns a much-walked grass tile (its traffic counter reached 12) into a worn path (which decays back to grass in
 // UpdateEnvironment) if its neighbours are grass or path, smoothing grass variants around it.
-void CGameData::WearPath(int x, int y) {
+void CGameData::WearPath(std::uint32_t x, std::uint32_t y) {
     const std::uint32_t centre = TileOffset(x, y);
     Tile& tile = TileAtOffset(this, centre);
     const std::uint8_t terrain = tile.terrain;
@@ -80,7 +80,7 @@ S3RE_METHOD(0x0051d000, CGameData::QueueMarkedTileWithRoom);
 
 // One step of a flood fill over marked tiles that only spreads to places with room: no blocked tile and no mountain
 // within two steps (probably to find space for something large).
-void CGameData::QueueMarkedTileWithRoom(int x, int y) {
+void CGameData::QueueMarkedTileWithRoom(std::uint32_t x, std::uint32_t y) {
     const std::uint32_t centre = TileOffset(x, y);
     Tile& tile = TileAtOffset(this, centre);
     const std::uint8_t flags = tile.flags;
@@ -112,7 +112,7 @@ S3RE_METHOD(0x0050e2c0, CGameData::SetSettlerAnimation);
 
 // Gives a settler the animation of a kind of activity for its race (graphics id and frame count, probably walking,
 // carrying, working...).
-void CGameData::SetSettlerAnimation(int settler, int kind) {
+void CGameData::SetSettlerAnimation(std::uint32_t settler, std::uint32_t kind) {
     Settler& record = settlers[settler];
     const std::uint32_t entry = Value(record.race) + kind * kRaces;  // one id per kind and race
     record.animation = g_settlerAnimations[entry];

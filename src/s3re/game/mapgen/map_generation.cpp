@@ -78,7 +78,7 @@ void BlockTiles(CGameData* world, std::uint32_t tile, std::uint32_t blockMode) {
 
 // 0x51ad40: Map generation: scatters clusters of a resource over suitable land, which a geologist can find (coal,
 // iron, gold, stone...).
-void CGameData::ScatterResources(int base, int density) {
+void CGameData::ScatterResources(std::uint32_t base, std::uint32_t density) {
     for (std::uint32_t round = 0; round < BlockArea(this, density) >> 3; ++round) {
         const int x = RandomCoordinate(this, MapSize(this));
         const int y = RandomCoordinate(this, MapSize(this));
@@ -105,7 +105,7 @@ void CGameData::ScatterResources(int base, int density) {
 }
 
 // 0x51aed0: Map generation: sprinkles patches of a terrain type into another terrain, to vary the landscape.
-void CGameData::ScatterTerrainNear(int required, int terrain, int density) {
+void CGameData::ScatterTerrainNear(std::uint32_t required, std::uint32_t terrain, std::uint32_t density) {
     auto rounds = [&] { return static_cast<int>(BlockArea(this, density)) / 8; };
     if (rounds() <= 0) {
         return;
@@ -132,8 +132,8 @@ void CGameData::ScatterTerrainNear(int required, int terrain, int density) {
 
 // 0x51b010: Map generation: places single objects (probably trees, stones and decorations) on random suitable tiles,
 // optionally making them block movement.
-void CGameData::ScatterObjects(int required, int object, int density,
-                               int blockMode, int extra) {
+void CGameData::ScatterObjects(std::uint32_t required, std::uint32_t object, std::uint32_t density,
+                               std::uint32_t blockMode, std::uint32_t extra) {
     for (std::uint32_t round = 0; round < BlockArea(this, density) >> 1; ++round) {
         const int x = RandomCoordinate(this, MapSize(this) - 2) + 1;
         const int y = RandomCoordinate(this, MapSize(this) - 2) + 1;
@@ -148,8 +148,8 @@ void CGameData::ScatterObjects(int required, int object, int density,
 
 // 0x51b1a0: Map generation: places groups of objects around random centres (probably forests or rock fields), each
 // object picked from a range of types.
-void CGameData::ScatterObjectGroups(int required, int low, int high,
-                                    int density, int blockMode, int extra) {
+void CGameData::ScatterObjectGroups(std::uint32_t required, std::uint32_t low, std::uint32_t high,
+                                    std::uint32_t density, std::uint32_t blockMode, std::uint32_t extra) {
     for (std::uint32_t round = 0; round < BlockArea(this, density) >> 4; ++round) {
         const int x = RandomCoordinate(this, MapSize(this) - 2) + 1;
         const int y = RandomCoordinate(this, MapSize(this) - 2) + 1;
@@ -183,7 +183,7 @@ S3RE_METHOD(0x0051b1a0, CGameData::ScatterObjectGroups);
 
 // 0x519270: Map generation: turns tiles of one terrain into another where they border a third (probably to add
 // transition terrain, e.g. shore along water).
-void CGameData::ReplaceTerrainNextTo(int terrain, int neighbour, int replacement) {
+void CGameData::ReplaceTerrainNextTo(std::uint32_t terrain, std::uint32_t neighbour, std::uint32_t replacement) {
     // mapSize re-read per step.
     for (int x = 1; x < MapSize(this) - 1; ++x) {
         for (int y = 1; y < MapSize(this) - 1; ++y) {
@@ -218,14 +218,14 @@ constexpr int kSixNeighbours[] = {-kRow, kRow, -kColumn, kColumn, kRow + kColumn
 
 // 0x519440: Map generation: lets a terrain (e.g. mountains, desert) grow by one tile into a neighbouring terrain all
 // along its border.
-void CGameData::ExpandTerrain(int terrain, int into) {
+void CGameData::ExpandTerrain(std::uint32_t terrain, std::uint32_t into) {
     ReplaceTerrainNextTo(into, terrain, kGrowthMark);
     ReplaceTerrainType(kGrowthMark, terrain);
 }
 
 // 0x51a2e0: Map generation: marks the outer edge of a terrain (tiles bordering another terrain) so that a later step
 // can turn the edge into transition terrain.
-void CGameData::MarkTerrainEdge(int terrain) {
+void CGameData::MarkTerrainEdge(std::uint32_t terrain) {
     // mapSize re-read per step.
     for (int x = 1; x < MapSize(this) - 1; ++x) {
         for (int y = 1; y < MapSize(this) - 1; ++y) {

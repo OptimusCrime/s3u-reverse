@@ -46,7 +46,7 @@ constexpr std::uint8_t kFootprintTraffic = 8;
 }  // namespace
 
 // 0x503980: Lets the foot traffic on a tile fade, so that paths nobody walks any more grow back into grass.
-void CGameData::DecayTraffic(int x, int y) {
+void CGameData::DecayTraffic(std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAtOffset(this, TileOffset(x, y));
     const std::uint8_t traffic = tile.traffic;
     if (traffic == 0) {

@@ -173,7 +173,7 @@ void CopySettings(Area& to, const Area& from) {
 
 // 0x4e6510: Sets up a new area for a player: empty lists, and the default economy settings (probably goods distribution
 // and priorities), which depend on the player's race.
-void CGameData::InitArea(int area, int player) {
+void CGameData::InitArea(std::uint32_t area, std::uint32_t player) {
     QueuePendingEvent(kPendingAreaEvent, area, 0);
     QueueEvent(kAreaEvent, area, 0, 0);
     Area& r = areas[area];
@@ -203,7 +203,7 @@ void CGameData::InitArea(int area, int player) {
 }
 
 // 0x4e64c0: Finds an unused area number, sets it up for the player (InitArea) and returns it; 0 if all are in use.
-int CGameData::AllocArea(int player) {
+std::uint32_t CGameData::AllocArea(std::uint32_t player) {
     std::uint32_t area = 1;
     while (areas[area].player != kFreeArea) {
         if (area == kLastArea) {
@@ -223,7 +223,7 @@ int CGameData::AllocArea(int player) {
 
 // 0x4e54f0: After part of an area became a new area, moves the goods piles and settlers lying in that part to the new
 // area's lists, and gives the new area the old one's economy settings.
-void CGameData::MoveAreaContents(int oldArea, int newArea) {
+void CGameData::MoveAreaContents(std::uint32_t oldArea, std::uint32_t newArea) {
     QueuePendingEvent(kPendingAreaEvent, oldArea, 0);
     QueuePendingEvent(kPendingAreaEvent, newArea, 0);
     QueueEvent(kAreaEvent, oldArea, 0, 0);
@@ -249,7 +249,7 @@ void CGameData::MoveAreaContents(int oldArea, int newArea) {
 
 // 0x4e5a20: When two areas grow together, moves all goods piles and settlers of one area into the other's lists; the
 // bigger area's economy settings are kept.
-void CGameData::MergeAreaContents(int into, int from) {
+void CGameData::MergeAreaContents(std::uint32_t into, std::uint32_t from) {
     QueuePendingEvent(kPendingAreaEvent, into, 0);
     QueuePendingEvent(kPendingAreaEvent, from, 0);
     QueueEvent(kAreaEvent, into, 0, 0);
@@ -278,7 +278,7 @@ void CGameData::MergeAreaContents(int into, int from) {
 // 0x4e6150: When a tile becomes part of the land again (probably when it is no longer blocked), puts it into the area
 // of its neighbours of the same owner, merging their areas if they were different, or into a new area if it has no such
 // neighbour.
-void CGameData::JoinAreasAtTile(int x, int y) {
+void CGameData::JoinAreasAtTile(std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAt(this, x, y);
     const std::uint32_t owner = tile.owner;
     std::uint32_t count = 0;
@@ -314,7 +314,7 @@ void CGameData::JoinAreasAtTile(int x, int y) {
 // 0x4e5d50: When a tile leaves its area (e.g. it gets blocked), checks whether the rest of the area is still connected
 // around it; parts that got cut off become new areas with their own piles and settlers, and an area with no tiles left
 // next to it is freed.
-void CGameData::SplitAreaAtTile(int x, int y) {
+void CGameData::SplitAreaAtTile(std::uint32_t x, std::uint32_t y) {
     const std::uint32_t area = TileAreaWord(this, x, y);
     RemoveTileFromArea(x, y);
     std::uint32_t count = 0;
@@ -411,7 +411,7 @@ void CGameData::SplitAreaAtTile(int x, int y) {
 
 // 0x51b6f0: Makes a tile impassable (e.g. when something is built or placed on it) and updates the regions and areas
 // that the tile connected.
-void CGameData::BlockTile(int x, int y) {
+void CGameData::BlockTile(std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAt(this, x, y);
     const std::uint8_t flags = tile.flags;
     if ((flags & kTileBlocked) != 0) {
@@ -430,7 +430,7 @@ void CGameData::BlockTile(int x, int y) {
 
 // 0x51b770: Makes a blocked tile passable again (the opposite of BlockTile) and joins it to the regions and areas
 // around it.
-void CGameData::UnblockTile(int x, int y) {
+void CGameData::UnblockTile(std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAt(this, x, y);
     const std::uint8_t flags = tile.flags;
     if ((flags & kTileBlocked) == 0) {
@@ -448,7 +448,7 @@ void CGameData::UnblockTile(int x, int y) {
 
 // 0x51b5d0: Gives a tile that has no owner yet to a player (e.g. when territory grows), and puts it and the goods pile
 // lying on it into that player's area.
-void CGameData::SetOwnerOfFreeTile(int x, int y, int owner) {
+void CGameData::SetOwnerOfFreeTile(std::uint32_t x, std::uint32_t y, std::uint32_t owner) {
     Tile& tile = TileAt(this, x, y);
     if (tile.owner != kNoOwner) {
         return;
@@ -463,7 +463,7 @@ void CGameData::SetOwnerOfFreeTile(int x, int y, int owner) {
 }
 
 // 0x4ff3c0: The area's workshops start to count anew how many of each kind of tool and weapon they made.
-void CGameData::ClearAreaGoodsMade(int area) {
+void CGameData::ClearAreaGoodsMade(std::uint32_t area) {
     for (std::uint8_t& made : areas[area].goods_made) {
         made = 0;
     }
@@ -514,7 +514,7 @@ void ShipTile(const Building& record, std::uint32_t& direction, std::uint32_t& x
 // 0x4dd6f0: Takes the extra tiles a building needs beyond its site: blocks the seven tiles next to the war machine
 // workshops and the large gong (where the machine they make stands), or, for a shipyard, launches the ship it has built
 // onto its ship tile (a new ship settler). Marks the building as done.
-void CGameData::TakeBuildingExtraTiles(int building) {
+void CGameData::TakeBuildingExtraTiles(std::uint32_t building) {
     Building& record = buildings[building];
     if (record.workshop.units_left == kExtraDone) {
         return;
@@ -578,7 +578,7 @@ void CGameData::TakeBuildingExtraTiles(int building) {
 
 // 0x4dda10: The opposite of TakeBuildingExtraTiles, probably when such a building is removed: frees the seven extra
 // tiles again, or for a shipyard removes the ship standing on its ship tile.
-void CGameData::ReleaseBuildingExtraTiles(int building) {
+void CGameData::ReleaseBuildingExtraTiles(std::uint32_t building) {
     const Building& record = buildings[building];
     const BuildingType type = record.art;
     if (const int* offset = ExtraTilesOffset(type)) {

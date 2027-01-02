@@ -1221,7 +1221,7 @@ std::uint8_t CLogicThread::CheckGameEnd() {
     if (world->objectives_enabled != 0 &&
         g_gameTick >= (static_cast<std::uint32_t>(world->objective_timeout) * kMsPerMinute) >> kTickShift) {
         world->counters_disabled = 1;
-        g_gameOutcome = this->world->DecideNgoOutcome();
+        g_gameOutcome = static_cast<int>(this->world->DecideNgoOutcome());
         return static_cast<std::uint8_t>(g_gameOutcome);
     }
     const auto mission = static_cast<std::uint32_t>(g_campaignMission.get());

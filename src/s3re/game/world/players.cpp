@@ -25,7 +25,7 @@ bool CountersFrozen(CGameData* world, std::uint32_t player) {
 
 // 0x4ffb00: Adds to one of a player's per-goods counters (how much of each kind of goods the player has). Used when goods are
 // produced or picked up. Nothing happens for player 0xff ("nobody").
-void CGameData::AddPlayerCounter(int player, int index, int amount) {
+void CGameData::AddPlayerCounter(std::uint32_t player, std::uint32_t index, std::uint32_t amount) {
     if (CountersFrozen(this, player)) {
         return;
     }
@@ -34,7 +34,7 @@ void CGameData::AddPlayerCounter(int player, int index, int amount) {
 }
 
 // 0x4ffb40: Takes away from one of a player's per-goods counters, never going below zero. Used when goods are used up.
-void CGameData::SubtractPlayerCounter(int player, int index, int amount) {
+void CGameData::SubtractPlayerCounter(std::uint32_t player, std::uint32_t index, std::uint32_t amount) {
     if (CountersFrozen(this, player)) {
         return;
     }

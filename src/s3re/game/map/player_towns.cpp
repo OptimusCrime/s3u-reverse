@@ -172,7 +172,7 @@ void GarrisonStartTower(CGameData* world, std::uint32_t building, std::uint32_t 
 
 // 0x506cf0: Builds a player's start town at a start position: the first tower with its soldier, the start settlers and
 // the start goods (by the game's start-goods setting).
-void CGameData::PlaceTown(int player, int x, int y) {
+void CGameData::PlaceTown(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     DebugLog(texts::kPlacingTown, player, x, y);
     const std::uint32_t building = AddBuildingSite(x, y, player, Value(kStartBuilding));
     Player& record = players[player];
@@ -197,8 +197,8 @@ void CGameData::PlaceTown(int player, int x, int y) {
         Spawn(this, player, x, y, kComputerSoldiers);
     }
     record.town_placed = 1;
-    record.start_x = x;
-    record.start_y = y;
+    record.start_x = static_cast<int>(x);
+    record.start_y = static_cast<int>(y);
 }
 
 namespace {

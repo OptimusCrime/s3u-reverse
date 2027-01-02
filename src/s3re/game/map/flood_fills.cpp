@@ -94,7 +94,7 @@ void RunQueue(CGameData* world, Visit visit) {
 
 // 0x51c6c0: Renumbers a whole connected region: every tile reachable from the start with the same region number gets
 // the new one. Used when two regions merge.
-void CGameData::FloodFillWideRegion(int x, int y, int value) {
+void CGameData::FloodFillWideRegion(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     std::uint16_t& start = TileAt(this, x, y).wide_region;
     const std::uint32_t old = start;
     StartRing(this, x, y);
@@ -106,7 +106,7 @@ void CGameData::FloodFillWideRegion(int x, int y, int value) {
 }
 
 // 0x51c8a0: Like FloodFillWideRegion, for the walk regions.
-void CGameData::FloodFillWalkRegion(int x, int y, int value) {
+void CGameData::FloodFillWalkRegion(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     std::uint8_t& start = TileAt(this, x, y).walk_region;
     const std::uint32_t old = start;
     StartRing(this, x, y);
@@ -119,7 +119,7 @@ void CGameData::FloodFillWalkRegion(int x, int y, int value) {
 
 // 0x51cee0: Gives one area number to a whole connected stretch of marked tiles of terrain types 5 to 7. Part of
 // recomputing the areas.
-void CGameData::FloodNewWaterBody(int x, int y, int value) {
+void CGameData::FloodNewWaterBody(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     StartRing(this, x, y);
     RunQueue(this, [&](std::uint32_t px, std::uint32_t py) {
         SetTileAreaMarked(px, py, value);
@@ -128,7 +128,7 @@ void CGameData::FloodNewWaterBody(int x, int y, int value) {
 }
 
 // 0x51d450: Gives one walk region number to a whole connected stretch of marked tiles. Part of recomputing the regions.
-void CGameData::FloodNewWalkRegion(int x, int y, int value) {
+void CGameData::FloodNewWalkRegion(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     StartRing(this, x, y);
     RunQueue(this, [&](std::uint32_t px, std::uint32_t py) {
         TileAt(this, px, py).walk_region = static_cast<std::uint8_t>(value);
@@ -138,7 +138,7 @@ void CGameData::FloodNewWalkRegion(int x, int y, int value) {
 
 // 0x51d2b0: Gives one wide region number to a connected stretch of marked tiles that have room around them (no blocked
 // tile nearby). Part of recomputing the regions.
-void CGameData::FloodNewWideRegion(int x, int y, int value) {
+void CGameData::FloodNewWideRegion(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     StartRing(this, x, y);
     RunQueue(this, [&](std::uint32_t px, std::uint32_t py) {
         TileAt(this, px, py).wide_region = static_cast<std::uint16_t>(value);
@@ -148,7 +148,7 @@ void CGameData::FloodNewWideRegion(int x, int y, int value) {
 
 // 0x4e6430: One step of moving a whole area to a new number: if a tile belongs to the old area, move it and remember it
 // so its neighbours get checked next.
-void CGameData::MoveTileToAreaAndQueue(int x, int y, int oldArea, int newArea) {
+void CGameData::MoveTileToAreaAndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t oldArea, std::uint32_t newArea) {
     const std::uint32_t area = TileAt(this, x, y).area;
     if (area != oldArea) {
         return;
@@ -171,7 +171,7 @@ S3RE_METHOD(0x004e6430, CGameData::MoveTileToAreaAndQueue);
 
 // 0x4e62c0: Moves all tiles connected to a starting tile from one area to another, spreading outwards like paint. Used
 // when areas are joined or split, e.g. after territory changes.
-void CGameData::FloodMoveArea(int x, int y, int newArea) {
+void CGameData::FloodMoveArea(std::uint32_t x, std::uint32_t y, std::uint32_t newArea) {
     const std::uint32_t old = TileAt(this, x, y).area;
     StartRing(this, x, y);
     RemoveTileFromArea(x, y);
@@ -184,7 +184,7 @@ void CGameData::FloodMoveArea(int x, int y, int newArea) {
 
 // 0x4e6cd0: Puts a connected patch of marked tiles of one player into an area, spreading outwards from a start tile.
 // Used when the map's areas are first set up (probably at game start).
-void CGameData::FloodAssignMarkedTiles(int x, int y, int area, int player) {
+void CGameData::FloodAssignMarkedTiles(std::uint32_t x, std::uint32_t y, std::uint32_t area, std::uint32_t player) {
     StartRing(this, x, y);
     RunQueue(this, [&](std::uint32_t px, std::uint32_t py) {
         RemoveTileFromArea(px, py);
@@ -196,7 +196,7 @@ void CGameData::FloodAssignMarkedTiles(int x, int y, int area, int player) {
 // 0x51c5e0: When a tile becomes part of the walkable network (e.g. after something blocking it is removed), it joins
 // the region of its neighbours; if it connects several regions they are merged into one; if it has no neighbour region,
 // it starts a new one.
-void CGameData::MergeWideRegions(int x, int y) {
+void CGameData::MergeWideRegions(std::uint32_t x, std::uint32_t y) {
     std::uint32_t count = 0;
     std::uint32_t first = 0;
     for (std::uint32_t k = kFirstNeighbourEntry; k <= kLastNeighbourEntry; ++k) {
@@ -222,7 +222,7 @@ void CGameData::MergeWideRegions(int x, int y) {
 }
 
 // 0x51ca00: Like MergeWideRegions, for the walk regions, which hold every tile that is not blocked.
-void CGameData::MergeWalkRegions(int x, int y) {
+void CGameData::MergeWalkRegions(std::uint32_t x, std::uint32_t y) {
     std::uint32_t count = 0;
     std::uint32_t first = 0;
     for (std::uint32_t k = kFirstNeighbourEntry; k <= kLastNeighbourEntry; ++k) {
@@ -255,7 +255,7 @@ S3RE_METHOD(0x0051ca00, CGameData::MergeWalkRegions);
 
 // 0x51c0f0: After something changed near a tile, gives region numbers to the nearby tiles that should have one now (no
 // blocked tile or mountain within two steps) but don't yet.
-void CGameData::AssignWideRegionsAround(int x, int y) {
+void CGameData::AssignWideRegionsAround(std::uint32_t x, std::uint32_t y) {
     constexpr std::uint32_t kEntries = kTwoRingEntries;
     for (std::uint32_t k = 0; k < kEntries; ++k) {
         const std::uint32_t size = MapSize(this);
@@ -410,14 +410,14 @@ void SplitTileRegion(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 // 0x51c1f0: When a tile stops being part of the walkable network (e.g. something is built on it), its region may fall
 // apart into pieces that can no longer reach each other; each cut-off piece gets a new region number.
-void CGameData::SplitWideRegionAt(int x, int y) { SplitTileRegion<WideRegions>(this, x, y); }
+void CGameData::SplitWideRegionAt(std::uint32_t x, std::uint32_t y) { SplitTileRegion<WideRegions>(this, x, y); }
 
 // 0x51caf0: Like SplitWideRegionAt, for the walk regions.
-void CGameData::SplitWalkRegionAt(int x, int y) { SplitTileRegion<WalkRegions>(this, x, y); }
+void CGameData::SplitWalkRegionAt(std::uint32_t x, std::uint32_t y) { SplitTileRegion<WalkRegions>(this, x, y); }
 
 // 0x51c080: After something changed near a tile, checks for every nearby tile with a region number whether its region
 // has fallen apart.
-void CGameData::SplitWideRegionsAround(int x, int y) {
+void CGameData::SplitWideRegionsAround(std::uint32_t x, std::uint32_t y) {
     for (std::uint32_t k = 0; k < kTwoRingEntries; ++k) {
         const auto [nx, ny] = TileAround(this, x, y, k);
         const std::uint32_t size = MapSize(this);

@@ -36,14 +36,14 @@ void SetAreaTrade(CGameData* world, std::uint32_t building, std::uint32_t good, 
 
 // 0x4e5450: Makes a tile part of an area. The map is divided into areas (probably the regions of connected land that
 // make up a player's economy) and each area counts its tiles.
-void CGameData::AssignTileToArea(int x, int y, int area) {
+void CGameData::AssignTileToArea(std::uint32_t x, std::uint32_t y, std::uint32_t area) {
     std::uint32_t& count = AreaTileCount(this, area);
     count = count + 1;
     TileArea(this, x, y) = static_cast<std::uint16_t>(area);
 }
 
 // 0x4e54a0: Takes a tile out of its area (the opposite of AssignTileToArea).
-void CGameData::RemoveTileFromArea(int x, int y) {
+void CGameData::RemoveTileFromArea(std::uint32_t x, std::uint32_t y) {
     std::uint16_t& tileArea = TileArea(this, x, y);
     std::uint32_t& count = AreaTileCount(this, tileArea);
     count = count - 1;
@@ -51,17 +51,17 @@ void CGameData::RemoveTileFromArea(int x, int y) {
 }
 
 // 0x5194b0: Writes a temporary marked area number into a tile, used while the game recomputes areas.
-void CGameData::SetTileAreaMarked(int x, int y, int value) {
+void CGameData::SetTileAreaMarked(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     TileArea(this, x, y) = static_cast<std::uint16_t>(value + layout::kTileAreaWater);
 }
 
 // 0x4ddfe0: The marketplace or harbour of the area that gets this kind of goods after all other buildings (Trade::mode 1).
-void CGameData::SetAreaTradeLast(int building, int good) {
+void CGameData::SetAreaTradeLast(std::uint32_t building, std::uint32_t good) {
     SetAreaTrade(this, building, good, &Area::trade_last);
 }
 
 // 0x4de040: ... and the one that gets it before them (mode 2).
-void CGameData::SetAreaTradeFirst(int building, int good) {
+void CGameData::SetAreaTradeFirst(std::uint32_t building, std::uint32_t good) {
     SetAreaTrade(this, building, good, &Area::trade_first);
 }
 

@@ -69,7 +69,7 @@ S3RE_METHOD(0x00544030, layout::MapEffect::IsVisibleIn);
 
 // 0x544100: What the drawing needs of an effect at `tick`: its position in pixels, its tile, the frame and the light (the
 // record's own if non-zero, else the one of its tile). A duration of -1 is set to 0 on the way: the record changes.
-DrawExtraSprite layout::MapEffect::DrawRecordAt(int tick, int light) {
+DrawExtraSprite layout::MapEffect::DrawRecordAt(int tick, std::uint32_t light) {
     const Point pixel = PositionAt(tick);
     const Point tile = TileAt(static_cast<std::uint32_t>(tick));
     int frame = 0;
@@ -87,7 +87,7 @@ DrawExtraSprite layout::MapEffect::DrawRecordAt(int tick, int light) {
             .animation = graphic,
             .frame = frame,
             .colour = colour,
-            .param = brightness != 0 ? brightness : light,
+            .param = static_cast<int>(brightness != 0 ? brightness : light),
             .sound = sound};
 }
 
