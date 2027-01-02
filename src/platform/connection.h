@@ -24,6 +24,8 @@ std::string TextOf(const KeyFingerprint& fingerprint);
 // Capital letters do too, and the hyphens may be missing. Nothing: that is no fingerprint.
 std::optional<KeyFingerprint> FingerprintOf(std::string_view text);
 
+struct SecureResult;
+
 // Not for two threads at once. (Two connections in two threads are fine.)
 class Connection {
 public:
@@ -48,7 +50,6 @@ public:
     bool EndedProperly() const;
 
 private:
-    friend struct SecureResult;
     friend SecureResult ConnectSecurely(const NetAddress& address, int milliseconds,
                                         const std::optional<KeyFingerprint>& wanted, const std::atomic<bool>* stop);
     struct Tls;
