@@ -1016,10 +1016,10 @@ void FinishTiles(CGameData* world) {
 
 // 0x5166d0: Generates a random map ("random world" in the game setup): heights, mountains, water, rivers, landscapes,
 // trees, stones and resources, optionally mirrored for fair multiplayer starts, then the regions and areas.
-void CGameData::GenerateRandomMap(std::uint32_t seed, int mapSize, std::uint32_t symmetry) {
+void CGameData::GenerateRandomMap(std::uint32_t seed, int mapSize, int symmetry) {
     DebugLog(texts::kCreatingWorld);
     CGameData_SeedRandom(this, seed);
-    random_map_symmetry = static_cast<int>(symmetry);
+    random_map_symmetry = symmetry;
     map_size = static_cast<std::uint32_t>(mapSize);
     camera_drawn_x = 0;
     camera_drawn_y = 0;

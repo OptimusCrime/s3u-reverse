@@ -26,7 +26,7 @@ std::uint8_t* NgoObjectives(CGameData* world) { return world->objectives; }
 
 // Whether an objective has already been chosen for this game's "new game objectives" (used while drawing the seven
 // objectives at random, so none is picked twice).
-bool CGameData::IsNgoObjectiveChosen(std::uint32_t id) {
+bool CGameData::IsNgoObjectiveChosen(int id) {
     const std::uint8_t* chosen = NgoObjectives(this);
     for (std::uint32_t i = 0; i < kNgoObjectiveCount; ++i) {
         if (chosen[i] == static_cast<std::uint8_t>(id)) {
@@ -44,7 +44,7 @@ constexpr std::uint32_t kNgoDraw = 2;
 // Decides a "new game objectives" game when its time is up: the local player's team wins an objective if its active
 // players together hold more of that good than everyone else, and the game is won if the team wins more objectives than
 // it loses (drawn if as many).
-std::uint32_t CGameData::DecideNgoOutcome() {
+int CGameData::DecideNgoOutcome() {
     std::uint32_t won = 0;
     std::uint32_t lost = 0;
     for (std::uint32_t k = 0; k < kNgoObjectiveCount; ++k) {

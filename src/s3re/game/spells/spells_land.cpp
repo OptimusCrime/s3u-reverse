@@ -123,7 +123,7 @@ int GridOrigin(int centre, int half, int limit) {
 }  // namespace
 
 // 0x548a10: Tells whether a land-changing spell (or the fire of a burning tree) may change a tile of this terrain.
-bool CGameData::IsTransformableTerrain(std::uint32_t kind, std::uint32_t terrain) {
+bool CGameData::IsTransformableTerrain(int kind, int terrain) {
     switch (kind) {
     case kKindSwamp: return IsOneOf(terrain, {kTerrainClassSwamp, kTerrainSwampEdge, kTerrainSwampyGrass});
     case kKindSnow: return IsOneOf(terrain, {kTerrainClassSnow, kTerrainSnowEdge, kTerrainSnowyMountain});
@@ -144,7 +144,7 @@ bool CGameData::IsTransformableTerrain(std::uint32_t kind, std::uint32_t terrain
 
 // 0x548bb0: The terrain a tile gets when the transform reaches it from a tile of terrain `from`: each kind changes the
 // land along a chain (e.g. swamp: grass in the middle, then grass-swamp edges).
-std::uint8_t CGameData::NextTransformTerrain(std::uint32_t kind, std::uint32_t from) {
+std::uint8_t CGameData::NextTransformTerrain(int kind, int from) {
     // Each chain: start, then the terrain after each element; 0 for anything else.
     struct Chain {
         std::uint8_t start;
@@ -201,7 +201,7 @@ std::uint8_t CGameData::NextTransformTerrain(std::uint32_t kind, std::uint32_t f
 
 // 0x548d50: Tells whether a tile of terrain b may lie next to one of terrain a, so that the transform needs no edge
 // between them.
-bool CGameData::CanTerrainsBorder(std::uint32_t a, std::uint32_t b) {
+bool CGameData::CanTerrainsBorder(int a, int b) {
     switch (a) {
     case kTerrainGrass:
         // 0x11: grass at a mountain's edge; 0x60..0x63: streams; 0x70, 0x71: unknown.
@@ -227,7 +227,7 @@ bool CGameData::CanTerrainsBorder(std::uint32_t a, std::uint32_t b) {
 // 0x548760: Spreads a terrain transform from one grid cell: the cell gets the kind's main terrain and the land around
 // it changes outwards as far as it can, with edge terrains in between; if it would reach land that may not change, the
 // whole spread is undone.
-void CGameData::SpreadTerrainTransform(TerrainGrid* grid, std::uint32_t gx, std::uint32_t gy) {
+void CGameData::SpreadTerrainTransform(TerrainGrid* grid, int gx, int gy) {
     const std::size_t bytes = static_cast<std::uint32_t>(grid->side) * kGridStride;
     std::uint8_t marks[kGridStride * kGridStride];
     std::uint8_t savedTerrain[kGridStride * kGridStride];
@@ -291,7 +291,7 @@ void CGameData::SpreadTerrainTransform(TerrainGrid* grid, std::uint32_t gx, std:
 
 // 0x548380: Changes the terrain around a spot (a land spell, or the ground around a burning tree): returns whether any tile
 // changed.
-bool CGameData::TransformTerrainAround(std::uint32_t kind, int x, int y) {
+bool CGameData::TransformTerrainAround(int kind, int x, int y) {
     TerrainGrid grid;
     grid.kind = kind;
     const int side = g_spellGridSides[kind];
@@ -375,7 +375,7 @@ bool CGameData::TransformTerrainAround(std::uint32_t kind, int x, int y) {
 }
 
 // 0x548340: Spells 0..3: change the land around a spot (dry a swamp, melt snow, turn land into desert, green a desert).
-void CGameData::SpellTransformLand(std::uint32_t player, int x, int y, std::uint32_t spell) {
+void CGameData::SpellTransformLand(int player, int x, int y, int spell) {
     if (!HasManaForSpell(player, spell)) {
         return;
     }
@@ -385,7 +385,7 @@ void CGameData::SpellTransformLand(std::uint32_t player, int x, int y, std::uint
 }
 
 // 0x548fb0: Spell 4: puts stones on free land around a spot.
-void CGameData::SpellCreateStones(std::uint32_t player, int x, int y) {
+void CGameData::SpellCreateStones(int player, int x, int y) {
     constexpr std::uint32_t kSpell = Value(Spell::CreateStones);
     if (!HasManaForSpell(player, kSpell)) {
         return;
@@ -482,7 +482,7 @@ bool CanPlantCursedTree(CGameData* world, int x, int y) {
 
 // 0x5492a0: Spell 30 ("TreeCurse"): plants young trees on free grass around a spot, probably to block an enemy's
 // building land.
-void CGameData::SpellTreeCurse(std::uint32_t player, int x, int y) {
+void CGameData::SpellTreeCurse(int player, int x, int y) {
     constexpr std::uint32_t kSpell = Value(Spell::TreeCurse);
     if (!HasManaForSpell(player, kSpell)) {
         return;

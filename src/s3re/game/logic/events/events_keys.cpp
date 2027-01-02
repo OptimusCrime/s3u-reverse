@@ -50,7 +50,7 @@
 namespace s3re::game {
 // Sets the game options' screen layout (F1..F3: the display mode less 1; the code of CEventFile::SetHeaderValue
 // 0x49ded0).
-void GameConfig::SetScreenLayout(std::uint32_t layout) { screen_layout = layout; }
+void GameConfig::SetScreenLayout(int layout) { screen_layout = layout; }
 
 }  // namespace s3re::game
 

@@ -14,27 +14,27 @@ std::uint32_t MapSize(CGameData* world) { return world->map_size; }
 }  // namespace
 
 // 0x5194e0: Checks that a tile coordinate is inside the map at all. Guards almost every map access.
-bool CGameData::IsOnMap(std::uint32_t x, std::uint32_t y) {
+bool CGameData::IsOnMap(int x, int y) {
     const std::uint32_t size = MapSize(this);
     return x < size && y < size;
 }
 
 // 0x519510: Checks that a tile is inside the map and not on its outermost ring, so that all six of its neighbours exist
 // too.
-bool CGameData::IsInsideMapBorder(std::uint32_t x, std::uint32_t y) {
+bool CGameData::IsInsideMapBorder(int x, int y) {
     const std::uint32_t last = MapSize(this) - 1;
     return (x >= 1 && x < last && y >= 1 && y < last);
 }
 
 // 0x519610: Where a tile is drawn on screen horizontally (the map is drawn as a slanted grid). Used by drawing and
 // mouse picking.
-std::uint32_t CGameData::TileScreenX(std::uint32_t x, std::uint32_t y) {
+int CGameData::TileScreenX(int x, int y) {
     return (2u * x - y + MapSize(this) + 0x16u) << 3;
 }
 
 // 0x519640: Where a tile is drawn on screen vertically, raised by the tile's terrain height. Used by drawing and mouse
 // picking.
-std::uint32_t CGameData::TileScreenY(std::uint32_t x, std::uint32_t y) {
+int CGameData::TileScreenY(int x, int y) {
     const std::uint8_t height = TileAtOffset(this, TileOffset(x, y)).height;
     return 9u * y - height + 0xb6u;
 }

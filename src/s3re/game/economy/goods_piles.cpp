@@ -31,7 +31,7 @@ constexpr std::uint8_t kLastCountedPileKind = 8;
 
 // 0x4df9b0: Whether one of a building's goods piles (its input or output stock) has anything on it. Checked constantly
 // by settlers deciding what to do next.
-bool CGameData::BuildingPileHasGoods(std::uint32_t building, std::uint32_t slot) {
+bool CGameData::BuildingPileHasGoods(int building, int slot) {
     slot &= 0xff;
     if (slot < 1 || slot > kPileSlots) {
         return false;
@@ -75,7 +75,7 @@ std::uint32_t RecountPlayerGoodsBody(CGameData* world, std::uint8_t lastCountedK
 void CGameData::RecountPlayerGoods() { RecountPlayerGoodsBody(this, kLastCountedPileKind); }
 
 // 0x505fd0: The goods type of the storehouse next to a pile (Good::Empty: none), which an emptied pile of it gets back.
-Good CGameData::StorehouseGoodOfPile(std::uint32_t pile) {
+Good CGameData::StorehouseGoodOfPile(int pile) {
     const Pile& p = piles[pile];
     std::uint32_t building = 0;
     for (std::uint32_t i = 0; i < kNeighbourCount && building == 0; ++i) {

@@ -133,7 +133,7 @@ void layout::MapEffect::Reset() {
 }
 
 // 0x545e40: Takes a map effect out of the list of its map block (before the record is freed).
-void layout::MapEffectTable::Unlink(std::uint32_t slot) {
+void layout::MapEffectTable::Unlink(int slot) {
     MapEffect& record = records[slot];
     const std::uint32_t previous = record.previous;
     const std::uint32_t next = record.next;
@@ -151,13 +151,13 @@ void layout::MapEffectTable::Unlink(std::uint32_t slot) {
 
 // 0x545c80: Removes the map effects that belong to something that goes away (matched by kind and id, probably a
 // building being crushed), looking only near its position when one is given.
-void layout::MapEffectTable::RemoveMatching(std::uint32_t kind, std::uint32_t id, std::uint32_t x, std::uint32_t y) {
+void layout::MapEffectTable::RemoveMatching(int kind, int id, int x, int y) {
     auto matches = [&](const MapEffect& r) {
         return r.source_kind == kind &&
                static_cast<std::uint32_t>(static_cast<int>(static_cast<std::int16_t>(r.source_id))) == id;
     };
     if (x != kAnyPosition && y != kAnyPosition) {
-        const int cell = CellOfPosition(static_cast<int>(x), static_cast<int>(y));
+        const int cell = CellOfPosition(x, y);
         std::uint32_t slot = cell_heads[cell];
         while (slot != 0) {
             MapEffect& record = records[slot];
@@ -187,7 +187,7 @@ void layout::MapEffectTable::SpawnArrow(std::uint32_t tick, const EffectPlace& f
 
 // 0x5453f0: An Egyptian ballista's shot, in three stages, with the sounds and the impact. Returns when it lands, in
 // ticks from now.
-std::uint32_t layout::MapEffectTable::SpawnBallistaShot(std::uint32_t tick, const EffectPlace& from,
+int layout::MapEffectTable::SpawnBallistaShot(std::uint32_t tick, const EffectPlace& from,
                                                         const EffectPlace& to) {
     constexpr std::uint32_t kDelay = 3;
     const Flight f = MakeFlight(from, to, kFlatArcDivisor, g_flightFactor05);
@@ -198,7 +198,7 @@ std::uint32_t layout::MapEffectTable::SpawnBallistaShot(std::uint32_t tick, cons
 
 // 0x5458d0: A Roman catapult's shot on a high arc, in three stages, with the sounds and the impact. Returns when it
 // lands, in ticks from now.
-std::uint32_t layout::MapEffectTable::SpawnCatapultShot(std::uint32_t tick, const EffectPlace& from,
+int layout::MapEffectTable::SpawnCatapultShot(std::uint32_t tick, const EffectPlace& from,
                                                         const EffectPlace& to) {
     constexpr std::uint32_t kDelay = 2;
     constexpr std::uint32_t kFrames = 12;
@@ -231,7 +231,7 @@ std::uint32_t layout::MapEffectTable::SpawnCatapultShot(std::uint32_t tick, cons
 }
 
 // 0x545730: An Asian cannon's shot in one arc, with the sounds and the impact. Returns when it lands, in ticks from now.
-std::uint32_t layout::MapEffectTable::SpawnCannonShot(std::uint32_t tick, const EffectPlace& from,
+int layout::MapEffectTable::SpawnCannonShot(std::uint32_t tick, const EffectPlace& from,
                                                       const EffectPlace& to) {
     constexpr std::uint32_t kDelay = 8;
     const Flight f = MakeFlight(from, to, kFlatArcDivisor, g_flightFactor2);
@@ -244,7 +244,7 @@ std::uint32_t layout::MapEffectTable::SpawnCannonShot(std::uint32_t tick, const 
 }
 
 // 0x545b90: What a race's war machine shoots with. Returns how long it takes, in ticks.
-std::uint32_t layout::MapEffectTable::SpawnShot(std::uint32_t tick, Race race, const EffectPlace& from,
+int layout::MapEffectTable::SpawnShot(std::uint32_t tick, Race race, const EffectPlace& from,
                                                 const EffectPlace& to) {
     switch (race) {
     case Race::Roman: return SpawnCatapultShot(tick, from, to);
@@ -317,7 +317,7 @@ void AddSmoke(MapEffectTable& effects, std::uint32_t start, std::uint32_t durati
 }  // namespace
 
 // 0x544630: A smelter's furnace is opened, glows and smokes.
-void layout::MapEffectTable::SpawnSmelterFurnace(std::uint32_t tick, Race race, bool gold, std::uint32_t building,
+void layout::MapEffectTable::SpawnSmelterFurnace(std::uint32_t tick, Race race, bool gold, int building,
                                                  const EffectPlace& place) {
     constexpr std::uint32_t kOpeningTicks = 25;
     const Furnace& furnace = kFurnaces[Value(race)][gold ? 1 : 0];
@@ -337,7 +337,7 @@ void layout::MapEffectTable::SpawnSmelterFurnace(std::uint32_t tick, Race race, 
 }
 
 // 0x5449f0: The fire of a smith's forge, or the smoke of a baker's oven and a charcoal burner's kiln.
-void layout::MapEffectTable::SpawnWorkshopFire(std::uint32_t tick, Race race, WorkshopFire kind, std::uint32_t building,
+void layout::MapEffectTable::SpawnWorkshopFire(std::uint32_t tick, Race race, WorkshopFire kind, int building,
                                                const EffectPlace& place) {
     const Fire& fire = kFires[Value(race)][Value(kind)];
     const EffectPlace at = Moved(place, fire.offset);

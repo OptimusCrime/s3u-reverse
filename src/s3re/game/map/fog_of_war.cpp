@@ -99,7 +99,7 @@ void CGameData::MarkRevealPointsSight() {
 
 // 0x519fa0: Fog of war: the local team sees the land around its finished buildings (towers and a few others see
 // farther); one sixteenth of the buildings per call.
-void CGameData::MarkBuildingSight(std::uint32_t first) {
+void CGameData::MarkBuildingSight(int first) {
     const int team = LocalTeam(this);
     for (std::uint32_t i = first; i <= building_high_water; i += kRecordStride) {
         const Building& building = buildings[i];
@@ -135,7 +135,7 @@ void CGameData::MarkBuildingSight(std::uint32_t first) {
 
 // 0x51a150: Fog of war: the local team sees the land around its settlers (some unit types see farther, some not at
 // all); one sixteenth of the settlers per call.
-void CGameData::MarkSettlerSight(std::uint32_t first) {
+void CGameData::MarkSettlerSight(int first) {
     const int team = LocalTeam(this);
     for (std::uint32_t i = first; i <= settler_high_water; i += kRecordStride) {
         const Settler& settler = settlers[i];
@@ -167,7 +167,7 @@ void CGameData::MarkSettlerSight(std::uint32_t first) {
 
 // 0x51d5f0: What the local team remembers seeing on a tile (a building with its construction stage, a pile, or a
 // landscape object), stored for drawing the tile under the fog of war.
-std::uint32_t CGameData::SeenObjectAt(std::uint32_t x, std::uint32_t y) {
+int CGameData::SeenObjectAt(int x, int y) {
     const Tile& tile = TileAt(this, x, y);
     std::uint16_t result = 0;
     if (tile.object_number != 0 && (tile.flags & layout::kTileHasBuilding) != 0) {
@@ -204,7 +204,7 @@ std::uint32_t CGameData::SeenObjectAt(std::uint32_t x, std::uint32_t y) {
 
 // 0x519010: Fog of war: turns the local team's current sight of a sixteenth of the map into the fog level that is
 // drawn, remembering what was last seen on tiles that fall back into the fog.
-void CGameData::UpdateFogSlice(std::uint32_t slice) {
+void CGameData::UpdateFogSlice(int slice) {
     const bool revealed = g_revealMap != 0;
     const std::uint32_t rows = map_size / kFogSlices;
     for (std::uint32_t x = 0; x < map_size; ++x) {

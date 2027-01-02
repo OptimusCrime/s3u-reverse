@@ -103,7 +103,7 @@ constexpr std::uint8_t kTrafficMakesPath = 12;
 }  // namespace
 
 // 0x503940: Counts a settler's step onto a tile; tiles walked on often enough become paths.
-void CGameData::AddTileTraffic(std::uint32_t x, std::uint32_t y) {
+void CGameData::AddTileTraffic(int x, int y) {
     Tile& tile = TileAtOffset(this, TileOffset(x, y));
     if (tile.traffic == kTrafficSaturated) {
         return;
@@ -978,7 +978,7 @@ bool Arrive(Walk& w) {
 // 0x500860: One step of a walking settler: it moves a tile towards its target (finding the way, waiting for or swapping
 // with settlers in the way), or, when it has arrived, goes on with the next part of its job (soldiers look for targets
 // to shoot at, settlers board ships, ships follow their waypoints).
-bool CGameData::WalkSettler(std::uint32_t settler) {
+bool CGameData::WalkSettler(int settler) {
     Settler& s = settlers[settler];
     Walk w{this, settler, s};
     const std::uint32_t frames = s.art == SettlerType::Catapult ? kCatapultWalkFrames : kWalkFrames;

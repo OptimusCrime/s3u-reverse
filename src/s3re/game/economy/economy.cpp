@@ -112,7 +112,7 @@ std::uint32_t SoldierAnimationIndex(SettlerType type) {
 
 // 0x50e200: Gives a soldier who has just entered a military building the animation for his type, the building's type
 // and the building's race.
-void CGameData::SetTowerSoldierAnimation(std::uint32_t settler) {
+void CGameData::SetTowerSoldierAnimation(int settler) {
     const Settler& soldier = settlers[settler];
     std::uint32_t kind = kTowerSoldierAnimation + SoldierAnimationIndex(soldier.art);
     const Building& building = buildings[soldier.building];
@@ -270,7 +270,7 @@ std::uint32_t NearestToolPile(CGameData* world, const Area& area, const Building
 // 0x4dacd0: Finds a worker of a type for a building: the nearest idle one of that type in the building's economy area,
 // else a carrier who becomes one (directly, or after fetching the tool the job needs), if enough carriers are left.
 // Notifies the player when carriers or a tool are missing. Returns the settler, or 0.
-std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number, std::uint32_t type) {
+int CGameData::RequestSettlerForBuilding(int number, int type) {
     Building& b = buildings[number];
     const std::uint32_t areaNumber = TileAt(this, b.door_x, b.door_y).area;
     Area& area = areas[areaNumber];
@@ -412,7 +412,7 @@ std::uint32_t StorehouseTarget(CGameData* world, const Area& area, const Pile& p
 // destination: the nearest storehouse pile of that good with room (fuller ones count as farther), or an empty
 // storehouse place (counted three times as far). Only if the area's setting for that good allows it and at least four
 // carriers are idle.
-void CGameData::DispatchPileCarrier(std::uint32_t number) {
+void CGameData::DispatchPileCarrier(int number) {
     Pile& pile = piles[number];
     const std::uint32_t areaNumber = TileAt(this, pile.x, pile.y).area;
     Area& area = areas[areaNumber];

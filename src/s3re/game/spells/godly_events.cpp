@@ -23,7 +23,7 @@ static_assert(sizeof(Player::spell_mana) == kSpellSlots * sizeof(std::int32_t));
 }  // namespace
 
 // 0x54b240: Whether a player has enough mana (collected through their temples) to cast a given spell ('god event').
-bool CGameData::HasManaForSpell(std::uint32_t player, std::uint32_t spell) {
+bool CGameData::HasManaForSpell(int player, int spell) {
     const Player& record = players[player];  // player is not checked
     const auto* spells = g_raceSpells[static_cast<std::uint32_t>(record.race)];
     std::uint32_t slot = 0;
@@ -37,7 +37,7 @@ bool CGameData::HasManaForSpell(std::uint32_t player, std::uint32_t spell) {
 }
 
 // 0x54b2b0: Takes the mana for a cast spell from the player and makes the next cast of that spell dearer.
-void CGameData::PayForSpell(std::uint32_t player, std::uint32_t spell) {
+void CGameData::PayForSpell(int player, int spell) {
     Player& record = players[player];
     const auto* spells = g_raceSpells[static_cast<std::uint32_t>(record.race)];
     std::uint32_t slot = 0;

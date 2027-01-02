@@ -43,16 +43,16 @@ std::uint32_t ScreenRows(std::uint32_t shift) {
 
 // Whether the user interface is in a given selection mode (e.g. building placement). The UI state happens to live
 // inside the world object.
-bool CGameData::IsUiSelectionMode(std::uint32_t mode) { return U32(ui_selection_mode) == mode; }
+bool CGameData::IsUiSelectionMode(int mode) { return U32(ui_selection_mode) == mode; }
 
 // Whether a UI state field (meaning unknown) has a given value.
-bool CGameData::IsSpecialMenu(std::uint32_t value) { return U32(ui_special_menu) == value; }
+bool CGameData::IsSpecialMenu(int value) { return U32(ui_special_menu) == value; }
 
 // Whether the first parameter of the current UI selection (e.g. which building type) has a given value.
-bool CGameData::IsUiSelectionParam1(std::uint32_t value) { return U32(ui_selection_param1) == value; }
+bool CGameData::IsUiSelectionParam1(int value) { return U32(ui_selection_param1) == value; }
 
 // Whether the second parameter of the current UI selection has a given value.
-bool CGameData::IsUiSelectionParam2(std::uint32_t value) { return U32(ui_selection_param2) == value; }
+bool CGameData::IsUiSelectionParam2(int value) { return U32(ui_selection_param2) == value; }
 
 // Whether the UI is in selection mode 4 with a particular sub-state. A shortcut check used by the UI.
 bool CGameData::IsSpecialMenu2Shown() { return (U32(ui_selection_mode) == 4 && U32(ui_special_menu) == 2); }
@@ -61,7 +61,7 @@ bool CGameData::IsSpecialMenu2Shown() { return (U32(ui_selection_mode) == 4 && U
 bool CGameData::IsGameOutcome1() { return g_gameOutcome == 1; }
 
 // Which tile is at the centre of the screen (x). Used e.g. to know where the player is looking.
-std::uint32_t CGameData::ScreenCenterTileX() {
+int CGameData::ScreenCenterTileX() {
     const std::uint32_t rowsBelowTop = 100u - CameraRow(this);
     const std::uint32_t skew = (map_size + rowsBelowTop * 2u) >> 1;
     const std::uint32_t width = g_screenWidth;
@@ -71,11 +71,11 @@ std::uint32_t CGameData::ScreenCenterTileX() {
 }
 
 // Which tile is at the centre of the screen (y).
-std::uint32_t CGameData::ScreenCenterTileY() { return ScreenRows(1) + CameraRow(this) * 2u - 200u; }
+int CGameData::ScreenCenterTileY() { return ScreenRows(1) + CameraRow(this) * 2u - 200u; }
 
 // Keeps the camera inside the map after it has been moved. Quirk kept: the limit of y uses the view's width, not its
 // height.
-std::uint32_t CGameData::ClampCamera() {
+int CGameData::ClampCamera() {
     std::int32_t& cameraX = camera_x;
     std::int32_t& cameraY = camera_y;
     const std::uint32_t size = map_size;
@@ -100,7 +100,7 @@ std::uint32_t CGameData::ClampCamera() {
 
 // Queues a small notification from the game for the drawing/sound side (probably sounds or messages for the player).
 // The queue holds up to ten, PrepareDrawData drains it; the returned count is its new length.
-void CGameData::PushUiFeedback(std::uint32_t value) {
+void CGameData::PushUiFeedback(int value) {
     std::uint32_t& count = ui_feedback_count;
     if (count == kUiFeedbackCapacity) {
         return;
@@ -110,7 +110,7 @@ void CGameData::PushUiFeedback(std::uint32_t value) {
 }
 
 // Moves the camera so that a tile is in the middle of the screen (e.g. when jumping to a message's location).
-std::uint32_t CGameData::CenterCameraOnTile(std::uint32_t x, std::uint32_t y) {
+int CGameData::CenterCameraOnTile(int x, int y) {
     const auto width = static_cast<int>(g_screenWidth);
     const auto height = static_cast<int>(g_screenHeight);
     const std::uint32_t size = map_size;
@@ -128,7 +128,7 @@ void CLogicThread::PushUiFeedback(std::uint32_t value) {
 }
 
 // Moves the camera to the local player's home position (probably their castle), e.g. at the start of a game.
-std::uint32_t CGameData::CenterCameraOnLocalPlayer() {
+int CGameData::CenterCameraOnLocalPlayer() {
     // (The local player number is not range-checked.)
     const layout::Player& player = players[U32(local_player)];
     const std::uint32_t result = CenterCameraOnTile(U32(player.start_x), U32(player.start_y));
@@ -247,7 +247,7 @@ bool CGameData::TutorialWaitDone() {
 
 // Finds the drawn object nearest to a click on the screen, at most about 45 pixels away (from the hit areas the draw
 // thread recorded) and puts its tile into last_search_x / _y; without one both are 0.
-std::uint32_t CGameData::PickHitArea(int x, int y) {
+int CGameData::PickHitArea(int x, int y) {
     const int count = Published(g_hitAreaReadCount);
     if (count == 0) {
         return 0;

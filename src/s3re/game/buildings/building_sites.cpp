@@ -163,8 +163,8 @@ S3RE_METHOD(0x004dd280, CGameData::AddBuildingSite);
 // 0x4da440: Works out how the ground around a planned building has to be levelled: the building's tiles get one height and the
 // slopes around them are evened out; returns how much earth that moves (0 if impossible). Used for the placement preview and
 // when a building site is placed.
-std::uint32_t CGameData::PlanSiteLevelling(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player,
-                                           std::uint32_t height) {
+int CGameData::PlanSiteLevelling(int x, int y, int type, int player,
+                                           int height) {
     std::memset(&StateCell(this, 0, 0), kCellFree, kGrid * kGrid);
     const std::uint32_t mapSize = map_size;
     for (int j = 0; j < kGrid; ++j) {
@@ -245,7 +245,7 @@ std::uint32_t CGameData::PlanSiteLevelling(std::uint32_t x, std::uint32_t y, std
 
 // 0x4dd280: Creates the record of a new construction site (a building with buildup 1) at (x, y) for a player, with its
 // two empty material piles next to the door. Returns the building number, 0 if all are in use.
-std::uint32_t CGameData::AddBuildingSite(std::uint32_t x, std::uint32_t y, std::uint32_t player, std::uint32_t type) {
+int CGameData::AddBuildingSite(int x, int y, int player, int type) {
     std::uint32_t building = 1;
     while (buildings[building].owner != kNobody && building != kBuildingLimit) {
         ++building;
@@ -428,8 +428,8 @@ struct Stake {
 // 0x4d99e0: Checks whether a player may put a building of a type at (x, y) and how much levelling it needs (the size of
 // the placement-preview marks); with mode 1 it also places the construction site. Used by the placement preview, the
 // build command and the computer players.
-std::uint32_t CGameData::CheckBuildingSite(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player,
-                                           std::uint32_t mode) {
+int CGameData::CheckBuildingSite(int x, int y, int type, int player,
+                                           int mode) {
     std::uint32_t owner = player;
     if (mode >= kModeUnowned) {
         mode -= kModeUnowned;
@@ -596,14 +596,14 @@ S3RE_METHOD(0x005081a0, CGameData::IsGoodStartPosition);
 
 // 0x508420: Whether a player's castle could stand at (x, y) on land nobody owns yet; used when the start positions are
 // chosen. It checks the small tower's footprint (type 0xf), not the castle's.
-bool CGameData::IsFreeSmallTowerSite(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
+bool CGameData::IsFreeSmallTowerSite(int player, int x, int y) {
     return this->CheckBuildingSite(x, y, kStartSiteType, player, kModeUnowned + kModeCheck) != 0;
 }
 
 // 0x5081a0: Whether (x, y) is a good random start position for a player (CGameData::AddPlayerTowns, "AddPlayerTowns"):
 // a castle must fit on unowned land and the surroundings must offer enough free land, grass, trees, stone and
 // resources; the demands drop as the number of attempts grows.
-bool CGameData::IsGoodStartPosition(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t attempts) {
+bool CGameData::IsGoodStartPosition(int player, int x, int y, int attempts) {
     if (this->CheckBuildingSite(x, y, kStartSiteType, player, kModeUnowned + kModeCheck) == 0) {
         return false;
     }

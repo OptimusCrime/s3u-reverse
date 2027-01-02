@@ -51,7 +51,7 @@ void CGameData::ClearDiagonalMarks(std::uint32_t flags) { WriteDiagonals(this, f
 
 // 0x518ec0: Clears one field (probably a resource or effect value) in every eighth row of the map. The landscape update
 // does one slice per step so the work is spread over time.
-void CGameData::ClearSightSlice(std::uint32_t first) {
+void CGameData::ClearSightSlice(int first) {
     if (first >= MapSize(this)) {
         return;
     }

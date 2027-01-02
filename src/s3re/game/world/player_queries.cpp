@@ -27,7 +27,7 @@ constexpr std::uint32_t kNoPlayer = 0xffffffffu;  // FindTownlessPlayerOfTeam: -
 }  // namespace
 
 // 0x507f10: The first player of a team who takes part and has no place to start yet; kNoPlayer if there is none.
-std::uint32_t CGameData::FindTownlessPlayerOfTeam(std::uint32_t team) {
+int CGameData::FindTownlessPlayerOfTeam(int team) {
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         const Player& record = players[player];
         if (record.active != 0 && record.town_placed == 0 && static_cast<std::uint32_t>(record.team) == team) {
@@ -68,7 +68,7 @@ std::uint32_t SurveyWeight(std::uint32_t index) { return index < 3500 ? 4 : inde
 
 // 0x507f60: Debug output only: how much land and how many resources (trees, stone, coal,...) lie around a player's
 // start position. Probably a leftover from tuning the maps or the computer players.
-void CGameData::LogPlayerLandResources(std::uint32_t player) {
+void CGameData::LogPlayerLandResources(int player) {
     const Player& record = players[player];  // player is not checked
     const auto px = static_cast<std::uint32_t>(record.start_x);
     const auto py = static_cast<std::uint32_t>(record.start_y);

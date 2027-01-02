@@ -38,7 +38,7 @@
 namespace s3re::game {
 
 // The game options' fog value, which decides in which phases of a fading light a cell is redrawn (+0x74).
-std::uint32_t GameConfig::FogSpeed() const { return fog_speed; }
+int GameConfig::FogSpeed() const { return fog_speed; }
 
 namespace prepare_draw_data {
 
@@ -648,7 +648,7 @@ void MilitaryValues(const Frame& f, int selected) {
     const std::uint8_t region = TileAt(world, b.door_x, b.door_y).walk_region;
     auto near = [&](S type) {
         const std::uint16_t first = world->players[b.owner].settler_lists[Value(type)];
-        return static_cast<int>(world->CountListSettlersNear(first, 80, b.x, b.y, region));
+        return world->CountListSettlersNear(first, 80, b.x, b.y, region);
     };
     int swords = near(S::Swordsman1);
     swords += near(S::Swordsman2);

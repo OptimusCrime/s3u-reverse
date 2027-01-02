@@ -48,30 +48,30 @@ const Tile& SettlerTile(CGameData* world, const Settler& settler) {
 }  // namespace
 
 // 0x515850: Counts a player's buildings of one type. Used by mission goals and the AI.
-std::uint32_t CGameData::CountBuildings(std::uint32_t player, std::uint32_t type) {
+int CGameData::CountBuildings(int player, int type) {
     return CountBuildingsWhere(this, [&](const Building& b) { return b.owner == player && Value(b.art) == type; });
 }
 
 // 0x5158a0: Counts a player's finished (not under construction) buildings of one type.
-std::uint32_t CGameData::CountFinishedBuildings(std::uint32_t player, std::uint32_t type) {
+int CGameData::CountFinishedBuildings(int player, int type) {
     return CountBuildingsWhere(
         this, [&](const Building& b) { return b.owner == player && Value(b.art) == type && b.buildup == 0; });
 }
 
 // 0x5159d0: Counts a player's finished buildings of one type that have their worker (a tower: a soldier).
-std::uint32_t CGameData::CountOccupiedBuildings(std::uint32_t player, std::uint32_t type) {
+int CGameData::CountOccupiedBuildings(int player, int type) {
     return CountBuildingsWhere(this, [&](const Building& b) {
         return b.owner == player && Value(b.art) == type && b.buildup == 0 && b.worker != 0;
     });
 }
 
 // 0x515a30: Counts a player's settlers of one type. Used by mission goals and the AI.
-std::uint32_t CGameData::CountSettlers(std::uint32_t player, std::uint32_t type) {
+int CGameData::CountSettlers(int player, int type) {
     return CountSettlersWhere(this, [&](const Settler& s) { return s.owner == player && Value(s.art) == type; });
 }
 
 // 0x515a80: Counts a player's settlers that currently do one job.
-std::uint32_t CGameData::CountSettlersWithJob(std::uint32_t player, std::uint32_t job) {
+int CGameData::CountSettlersWithJob(int player, int job) {
     return CountSettlersWhere(this, [&](const Settler& s) { return s.owner == player && Value(s.job) == job; });
 }
 
@@ -105,12 +105,12 @@ std::uint32_t CountAreaSettlersWhere(CGameData* world, std::uint32_t area, Match
 
 // 0x50e750: How many civilian settlers (not soldiers or special units) of an area's player stand inside the area;
 // probably used by the economy to see how many workers/carriers an area has.
-std::uint32_t CGameData::CountAreaSettlersOfClass0(std::uint32_t area) {
+int CGameData::CountAreaSettlersOfClass0(int area) {
     return CountAreaSettlersWhere(this, area, [](const Settler& s) { return ClassOf(s) == SettlerClass::Civilian; });
 }
 
 // 0x50e820: How many settlers of one type (e.g. carriers) of an area's player stand inside the area.
-std::uint32_t CGameData::CountAreaSettlersOfType(std::uint32_t area, std::uint32_t type) {
+int CGameData::CountAreaSettlersOfType(int area, int type) {
     return CountAreaSettlersWhere(this, area, [&](const Settler& s) { return Value(s.art) == type; });
 }
 

@@ -31,8 +31,8 @@ constexpr std::uint32_t kTimersPerType = 10;
 
 // 0x4fec10: Tells the local player about an event at a place (e.g. an attack, a mine running out), unless the
 // notification level hides it or the same message came from nearby a short while ago.
-void CGameData::NotifyLocalPlayer(std::uint32_t player, Notice notice, std::uint32_t x, std::uint32_t y) {
-    if (static_cast<int>(player) != local_player) {
+void CGameData::NotifyLocalPlayer(int player, Notice notice, int x, int y) {
+    if (player != local_player) {
         return;
     }
     const std::uint32_t type = Value(notice);
@@ -61,8 +61,8 @@ void CGameData::NotifyLocalPlayer(std::uint32_t player, Notice notice, std::uint
             continue;
         }
         list[k].type = static_cast<int>(type);
-        list[k].x = static_cast<int>(x);
-        list[k].y = static_cast<int>(y);
+        list[k].x = x;
+        list[k].y = y;
         switch (notice) {
         case Notice::kUnderAttack:
         case Notice{20}: PushUiFeedback(0x50); break;
@@ -81,8 +81,8 @@ void CGameData::NotifyLocalPlayer(std::uint32_t player, Notice notice, std::uint
     for (std::uint32_t k = 0; k < kTimersPerType; ++k) {
         if (timers[k].countdown == 0) {
             timers[k].countdown = kind.repeat;
-            timers[k].x = static_cast<int>(x);
-            timers[k].y = static_cast<int>(y);
+            timers[k].x = x;
+            timers[k].y = y;
             break;
         }
     }
@@ -105,13 +105,13 @@ constexpr int kMarkerOffsetY = 6;
 
 // 0x4fee90: Shows the oldest message of a notification list: the camera jumps to its place (remembering where it was,
 // for jumping back), a marker appears there, and the message leaves the list.
-void CGameData::GoToNotification(std::uint32_t list) {
+void CGameData::GoToNotification(int list) {
     Notification* const entries = &notifications[0][0] + (list - 1) * kListEntries;
     notification_icon = g_notificationKinds[static_cast<std::uint32_t>(entries[0].type)].icon;
     const std::uint32_t seconds = (g_gameTick - jump_tick) * kTickMilliseconds / 1000u;
     if (jump_return_x == 0 || seconds > kJumpMemorySeconds) {
-        jump_return_x = static_cast<int>(ScreenCenterTileX());
-        jump_return_y = static_cast<int>(ScreenCenterTileY());
+        jump_return_x = ScreenCenterTileX();
+        jump_return_y = ScreenCenterTileY();
     }
     jump_tick = g_gameTick;
     CenterCameraOnTile(entries[0].x, entries[0].y);

@@ -28,7 +28,7 @@ constexpr std::uint32_t kCounterMask = 0x1f;
 }  // namespace
 
 // 0x510470: The health a new settler starts with, by its type (soldiers of one race start a little weaker).
-std::uint16_t CGameData::SettlerStartHealth(std::uint32_t settler) {
+std::uint16_t CGameData::SettlerStartHealth(int settler) {
     const Settler& record = settlers[settler];
     const std::uint32_t type = Value(record.art);
     if (record.race == Race::Amazon) {
@@ -41,7 +41,7 @@ std::uint16_t CGameData::SettlerStartHealth(std::uint32_t settler) {
 
 // 0x50c9e0: Creates a new settler (or ship) of a type for a player on a tile: takes a free settler record, fills in its
 // starting values and puts it on the map.
-std::uint32_t CGameData::CreateSettler(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player) {
+int CGameData::CreateSettler(int x, int y, int type, int player) {
     std::uint32_t settler = 1;
     while (settlers[settler].owner != kFreeSettler) {
         if (settler == kLastSettler) {
@@ -86,7 +86,7 @@ std::uint32_t CGameData::CreateSettler(std::uint32_t x, std::uint32_t y, std::ui
 
 // 0x510440: Clears what a settler is doing (its job, its counter and the building it belongs to), probably when it
 // becomes idle.
-void CGameData::ClearSettlerJob(std::uint32_t settler) {
+void CGameData::ClearSettlerJob(int settler) {
     Settler& record = settlers[settler];
     record.job = SettlerJob::New;
     record.counter = 0;
@@ -94,7 +94,7 @@ void CGameData::ClearSettlerJob(std::uint32_t settler) {
 }
 
 // 0x50e380: Gives a settler back the animation and counter it saved earlier (probably after an interruption).
-void CGameData::RestoreSettlerAnimation(std::uint32_t settler) {
+void CGameData::RestoreSettlerAnimation(int settler) {
     Settler& record = settlers[settler];
     record.animation = record.saved_animation;
     record.counter = record.saved_counter;

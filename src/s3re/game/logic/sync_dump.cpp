@@ -92,7 +92,7 @@ S3RE_METHOD(0x004ff6d0, CGameData::DumpTableToFile);
 
 // Writes one of the world's tables (tiles, areas, trade, players, piles, settlers, buildings) as text to a debug file
 // on drive D:, to find out why the players' games went out of sync.
-void CGameData::DumpTableToFile(const std::uint8_t* start, const std::uint8_t* end, std::uint32_t kind) {
+void CGameData::DumpTableToFile(const std::uint8_t* start, const std::uint8_t* end, int kind) {
     char text[kTextBytes];
     char path[kPathBytes];
     std::memset(text, 0, sizeof(text));

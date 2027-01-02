@@ -247,8 +247,8 @@ struct GameConfig {
 
     std::uint32_t GetSoundFormat() const;
     std::uint32_t NotificationLevel() const;
-    void SetScreenLayout(std::uint32_t layout);
-    std::uint32_t FogSpeed() const;
+    void SetScreenLayout(int layout);
+    int FogSpeed() const;
     void ReadSettings();
 };
 

@@ -55,7 +55,7 @@ void layout::MapEffect::DefaultConstruct() {
 S3RE_METHOD(0x00543830, layout::MapEffect::DefaultConstruct);
 
 // 0x544290: Links a map effect record into the list of a map block; -1 leaves a link as it is.
-void layout::MapEffect::SetLinks(std::uint32_t list, std::uint32_t previous, std::uint32_t next) {
+void layout::MapEffect::SetLinks(int list, int previous, int next) {
     this->list = list;
     if (previous != kKeepLink) {
         this->previous = previous;
@@ -199,7 +199,7 @@ constexpr std::size_t kEffectSlots = sizeof(MapEffectTable::records) / sizeof(Ma
 S3RE_METHOD(0x00545ee0, layout::MapEffectTable::FindFreeSlot);
 
 // 0x545ee0: Finds a free record in the map effect table (reusing freed ones first); 0 when all 4999 are taken.
-std::uint32_t layout::MapEffectTable::FindFreeSlot() {
+int layout::MapEffectTable::FindFreeSlot() {
     const int used = slots_used;
     int slot = 1;  // slot 0 is never used
     for (; slot <= used; ++slot) {
@@ -229,7 +229,7 @@ int layout::MapEffectTable::CellOfPosition(int x, int y) {
 S3RE_METHOD(0x00545df0, layout::MapEffectTable::LinkIntoCell);
 
 // 0x545df0: Puts an effect record at the front of its block's list. Slots and cells are not range-checked.
-void layout::MapEffectTable::LinkIntoCell(std::uint32_t cell, std::uint32_t slot) {
+void layout::MapEffectTable::LinkIntoCell(int cell, int slot) {
     MapEffect& record = records[slot];
     record.SetLinks(cell, 0, cell_heads[cell]);
     if (record.next != 0) {
@@ -324,7 +324,7 @@ void layout::MapEffectTable::SpawnCatapultDestroyed(std::uint32_t tick, const Ef
 }
 
 // 0x544dc0: The sails of a mill turn while the miller grinds; when they start and for how long depends on the race.
-void layout::MapEffectTable::SpawnMillSails(std::uint32_t tick, Race race, std::uint32_t building,
+void layout::MapEffectTable::SpawnMillSails(std::uint32_t tick, Race race, int building,
                                             const EffectPlace& place) {
     static constexpr std::uint32_t kSails[4] = {EffectGraphic(13, 15), EffectGraphic(23, 22), EffectGraphic(33, 21),
                                                 EffectGraphic(43, 20)};
@@ -347,7 +347,7 @@ void layout::MapEffectTable::SpawnDyingUnit(std::uint32_t tick, const EffectPlac
 }
 
 // 0x545860: The Amazons' gong is struck three times, every 20 ticks. Returns how long that takes.
-std::uint32_t layout::MapEffectTable::SpawnGongSounds(std::uint32_t tick, const EffectPlace& place) {
+int layout::MapEffectTable::SpawnGongSounds(std::uint32_t tick, const EffectPlace& place) {
     constexpr std::uint32_t kStrokes = 3;
     constexpr std::uint32_t kInterval = 20;  // ticks
     for (std::uint32_t n = 0; n < kStrokes; ++n) {

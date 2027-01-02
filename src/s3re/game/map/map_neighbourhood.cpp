@@ -31,7 +31,7 @@ constexpr int kNeighbours[6][2] = {{1, 0}, {1, 1}, {0, 1}, {-1, 0}, {-1, -1}, {0
 }  // namespace
 
 // 0x519210: Changes every tile of one terrain type into another. Used by map generation and by GrowTerrain.
-void CGameData::ReplaceTerrainType(std::uint32_t oldType, std::uint32_t newType) {
+void CGameData::ReplaceTerrainType(int oldType, int newType) {
     const auto last = static_cast<int>(map_size) - 1;
     for (int x = 1; x < last; ++x) {
         for (int y = 1; y < last; ++y) {
@@ -45,7 +45,7 @@ void CGameData::ReplaceTerrainType(std::uint32_t oldType, std::uint32_t newType)
 
 // 0x519860: Whether a tile and its six neighbours are all drawn at the lowest brightness, which streams of a generated map
 // need.
-bool CGameData::IsUnshadedAround(std::uint32_t x, std::uint32_t y) {
+bool CGameData::IsUnshadedAround(int x, int y) {
     if (TileAt(this, x, y).shade != 0) {
         return false;
     }
@@ -58,7 +58,7 @@ bool CGameData::IsUnshadedAround(std::uint32_t x, std::uint32_t y) {
 }
 
 // 0x5198d0: Map generation: whether at most two of a tile's neighbours belong to a ridge, so that it can go on there.
-bool CGameData::HasAtMostTwoRidgeNeighbours(std::uint32_t x, std::uint32_t y) {
+bool CGameData::HasAtMostTwoRidgeNeighbours(int x, int y) {
     int count = 0;
     for (const auto& d : kNeighbours) {
         const std::uint8_t terrain = TileAt(this, x + d[0], y + d[1]).terrain;
@@ -70,7 +70,7 @@ bool CGameData::HasAtMostTwoRidgeNeighbours(std::uint32_t x, std::uint32_t y) {
 }
 
 // 0x519960: Map generation: whether no ridge is near, so that one can start here.
-bool CGameData::IsClearOfRidgesNearby(std::uint32_t x, std::uint32_t y) {
+bool CGameData::IsClearOfRidgesNearby(int x, int y) {
     static constexpr int kTiles[10][2] = {{0, 0}, {1, 0},   {-1, 0}, {0, 1},  {0, -1},
                                           {1, 1}, {-1, -1}, {0, 2},  {-1, 1}, {1, 2}};
     for (const auto& d : kTiles) {
@@ -83,7 +83,7 @@ bool CGameData::IsClearOfRidgesNearby(std::uint32_t x, std::uint32_t y) {
 
 // 0x5199e0: Whether a tile is free and no catapult stands on the tiles around it (a catapult covers seven tiles). Used
 // before taking the seven extra tiles of a war machine workshop.
-bool CGameData::IsFreeOfCatapultsNearby(std::uint32_t x, std::uint32_t y) {
+bool CGameData::IsFreeOfCatapultsNearby(int x, int y) {
     if (TileOccupant(this, x, y) != 0) {
         return false;
     }
@@ -103,7 +103,7 @@ bool CGameData::IsFreeOfCatapultsNearby(std::uint32_t x, std::uint32_t y) {
 
 // 0x51b450: Whether a tile and its six neighbours all have the same given terrain. Used by map generation to place
 // things only in the middle of suitable terrain.
-bool CGameData::IsNeighbourhoodTerrain(std::uint32_t x, std::uint32_t y, std::uint32_t terrain) {
+bool CGameData::IsNeighbourhoodTerrain(int x, int y, int terrain) {
     static constexpr int kTiles[7][2] = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}};
     for (const auto& d : kTiles) {
         if (TileAt(this, x + d[0], y + d[1]).terrain != terrain) {
@@ -115,7 +115,7 @@ bool CGameData::IsNeighbourhoodTerrain(std::uint32_t x, std::uint32_t y, std::ui
 
 // 0x51b3c0: Whether all tiles in a given radius around a position are free of objects and not blocked. Used by map
 // generation before placing trees, stones and the like.
-bool CGameData::AreOffsetTilesClear(std::uint32_t x, std::uint32_t y, std::uint32_t count) {
+bool CGameData::AreOffsetTilesClear(int x, int y, int count) {
     for (std::uint32_t i = 0; i < count; ++i) {
         // (not range-checked)
         const auto [nx, ny] = TileAround(this, x, y, i);

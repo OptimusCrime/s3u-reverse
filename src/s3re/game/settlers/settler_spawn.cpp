@@ -75,12 +75,12 @@ constexpr std::uint32_t kAnimationRaces = 4;
 
 // 0x50cb20: Creates a number of new settlers of one type for a player on free land of that player near a place
 // (probably new inhabitants from a residence, or the start settlers).
-void CGameData::SpawnSettlersAround(std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x,
-                                    std::uint32_t y) {
+void CGameData::SpawnSettlersAround(int count, int type, int player, int x,
+                                    int y) {
     std::uint32_t remaining = count;
     for (const MapOffset* offset = offsets; remaining != 0; ++offset) {
-        const auto tx = static_cast<int>(offset->dx + x);
-        const auto ty = static_cast<int>(offset->dy + y);
+        const auto tx = offset->dx + x;
+        const auto ty = offset->dy + y;
         const auto size = static_cast<int>(map_size);
         if (tx < 0 || tx >= size || ty < 0 || ty >= size) {
             continue;
@@ -124,8 +124,8 @@ bool HasSettlerNear(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 // 0x50dc10: Places a map's ships (and other water units) when a map is loaded: creates settlers of one type on free
 // water tiles near a place, none next to another settler.
-void CGameData::SpawnSettlersOnWater(std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x,
-                                     std::uint32_t y) {
+void CGameData::SpawnSettlersOnWater(int count, int type, int player, int x,
+                                     int y) {
     std::uint32_t remaining = count;
     for (std::uint32_t k = 0; remaining != 0 && k != kWaterSpawnOffsets; ++k) {
         const MapOffset& offset = offsets[k];
@@ -142,7 +142,7 @@ void CGameData::SpawnSettlersOnWater(std::uint32_t count, std::uint32_t type, st
 
 // 0x50ccb0: A worker takes its place inside its building: the first free tile of the building's row becomes its spot,
 // and the slot number tells where it is drawn.
-void CGameData::EnterBuildingSlot(std::uint32_t settler) {
+void CGameData::EnterBuildingSlot(int settler) {
     Settler& worker = settlers[settler];
     if ((worker.flags & kSettlerInSlot) != 0) {
         return;
@@ -170,7 +170,7 @@ void CGameData::EnterBuildingSlot(std::uint32_t settler) {
 
 // 0x50dd20: Creates a unit that covers seven tiles: a main settler and six part settlers around it, linked in a chain
 // (the catapult, and probably what the gong workshop makes).
-void CGameData::CreateSevenTileUnit(std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y) {
+void CGameData::CreateSevenTileUnit(int type, int player, int x, int y) {
     const std::uint32_t main = CreateSettler(x, y, type, player);
     settlers[main].slot = kSevenTileMainSlot;
     struct Step {
@@ -188,7 +188,7 @@ void CGameData::CreateSevenTileUnit(std::uint32_t type, std::uint32_t player, st
 
 // 0x50e140: Shows a soldier inside a military building with the animation for its kind of soldier, the building's size
 // and the race.
-void CGameData::SetSoldierAnimationInBuilding(std::uint32_t settler) {
+void CGameData::SetSoldierAnimationInBuilding(int settler) {
     const Settler& soldier = settlers[settler];
     std::uint32_t kind = kSoldierInBuildingAnimation;
     for (std::uint32_t k = 0; k < std::size(kSoldierAnimationOrder); ++k) {
@@ -215,7 +215,7 @@ void CGameData::SetSoldierAnimationInBuilding(std::uint32_t settler) {
 
 // 0x50e320: Prepares the animation a settler goes back to after an interruption (e.g. after a pause in its work): the
 // animation id and its frame count are stored in the saved fields.
-void CGameData::SetSettlerSavedAnimation(std::uint32_t settler, std::uint32_t kind) {
+void CGameData::SetSettlerSavedAnimation(int settler, int kind) {
     Settler& record = settlers[settler];
     // The original reads the table twice.
     record.saved_animation = g_settlerAnimations[Value(record.race) + kind * kAnimationRaces];

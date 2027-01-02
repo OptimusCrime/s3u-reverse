@@ -200,7 +200,7 @@ std::uint16_t MinimapPixel(CGameData* world, const TileRect& rect) {
 
 // 0x4fb520: Redraws one sixty-fourth of the minimap (spread evenly over it) from the current map state: one pixel of every
 // 8 x 8, in an order that jumps about.
-void CGameData::UpdateMinimapSlice(std::uint32_t slice) {
+void CGameData::UpdateMinimapSlice(int slice) {
     const auto width = static_cast<std::uint32_t>(g_minimapWidth);
     const std::uint32_t scale = TilesPerPixel(this);
     g_minimapSliceDirty[slice] = 1;

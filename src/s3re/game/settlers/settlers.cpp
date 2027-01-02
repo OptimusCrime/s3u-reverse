@@ -32,7 +32,7 @@ constexpr std::uint32_t kGroup3 = 3;
 
 // 0x503760: Whether a settler may step onto a tile: it must not be blocked or occupied, and ordinary settlers must stay
 // on their own player's land (soldiers and some others may leave it).
-bool CGameData::CanSettlerEnterTile(std::uint32_t x, std::uint32_t y, std::uint32_t player, std::uint32_t settlerType) {
+bool CGameData::CanSettlerEnterTile(int x, int y, int player, int settlerType) {
     const Tile& tile = TileAt(this, x, y);
     if ((tile.flags & layout::kTileBlocked) != 0 || tile.settler != 0) {
         return false;
@@ -45,7 +45,7 @@ bool CGameData::CanSettlerEnterTile(std::uint32_t x, std::uint32_t y, std::uint3
 
 // 0x5038e0: Sorts a settler into a broad group (for example civilians, soldiers, special units). Probably used to
 // decide which rules apply to it, e.g. how it moves or what it may enter.
-std::uint32_t CGameData::SettlerGroup(std::uint32_t settler) {
+int CGameData::SettlerGroup(int settler) {
     const Settler& record = settlers[settler];
     if (record.art == SettlerType::Catapult) {
         return kGroup3;

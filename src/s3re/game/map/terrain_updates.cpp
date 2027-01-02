@@ -25,7 +25,7 @@ constexpr std::uint32_t kStepY = kTileBytes;
 
 // 0x519670: Recomputes how light the tile and its six neighbours are drawn after the tile's height changed (e.g. while
 // diggers level a building site).
-void CGameData::UpdateShadeAround(std::uint32_t x, std::uint32_t y) {
+void CGameData::UpdateShadeAround(int x, int y) {
     struct Step {
         std::int32_t dx, dy;
     };
@@ -50,7 +50,7 @@ bool IsGrassVariant(std::uint8_t terrain) {
 
 // 0x51ba00: A farmer, rice farmer or winegrower turns a grass tile whose surroundings are all grass into a field
 // (terrain 0x16), making the grass variants around it plain grass.
-void CGameData::MakeFieldTile(std::uint32_t x, std::uint32_t y) {
+void CGameData::MakeFieldTile(int x, int y) {
     const std::uint32_t tile = TileOffset(x, y);
     Tile& centre = TileAtOffset(this, tile);
     if (centre.terrain != kTerrainGrass && !IsGrassVariant(centre.terrain)) {
