@@ -26,12 +26,12 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kCdPromptMode = 2;
-constexpr std::uint32_t kCdPromptFlag = 1;
-constexpr std::uint32_t kOpenMode = 1;
-constexpr std::uint32_t kCommandStartGame = 0x17;      // the command PostCommand sends (probably "start the game")
-constexpr std::uint32_t kUnreadableMapText = 0x9009c;  // raw-ok: a text id, the map selection's
-constexpr std::uint32_t kNewGameLast = 60;             // NewGame's 13th argument
+constexpr int kCdPromptMode = 2;
+constexpr int kCdPromptFlag = 1;
+constexpr int kOpenMode = 1;
+constexpr int kCommandStartGame = 0x17;      // the command PostCommand sends (probably "start the game")
+constexpr int kUnreadableMapText = 0x9009c;  // raw-ok: a text id, the map selection's
+constexpr int kNewGameLast = 60;             // NewGame's 13th argument
 
 // The CD is there (PromptForCD returned a non-empty string).
 bool CdPresent(const CMainMenu* menu) { return !menu->draw_thread->PromptForCD(kCdPromptMode, kCdPromptFlag).empty(); }
@@ -61,7 +61,7 @@ void StartTutorial(CMainMenu* self, containers::Vector<int>& listA, containers::
     }
     std::uint8_t flag = 0;  // never read back
     map->ReadPartySetup(0, listA, listB, &flag);
-    const std::uint32_t race = g_config.HasAmazons();
+    const int race = g_config.HasAmazons();
     tooling::GameSettings_NewGameWithTooling(settings, 0, 0, 0, listA, listB, std::move(map), &g_tutorialMapName, 0, 0,
                                              0, race, 0, kNewGameLast);
     self->Element()->PostCommand(kCommandStartGame, 0);

@@ -28,24 +28,24 @@ using namespace ui::dialog;
 
 constexpr int kNetStateLaunch = 4;
 constexpr int kNetStateLaunchReady = 5;
-constexpr std::uint32_t kTypeOpen = 0;
-constexpr std::uint32_t kTypeHuman = 1;
-constexpr std::uint32_t kTypeComputer = 2;
-constexpr std::uint32_t kTypeClosed = 4;
-constexpr std::uint32_t kTextSelfKick = 0x90029;     // raw-ok: text ids
-constexpr std::uint32_t kTextLadder = 0x90138;       // raw-ok
-constexpr std::uint32_t kTextEconomicWar = 0x9016c;  // raw-ok
-constexpr std::uint32_t kTextConfirmKick = 0x90028;  // raw-ok
-constexpr std::uint32_t kButtonsOk = 1;
-constexpr std::uint32_t kButtonsYesNo = 3;
-constexpr std::uint32_t kAnswerYes = 1;
+constexpr int kTypeOpen = 0;
+constexpr int kTypeHuman = 1;
+constexpr int kTypeComputer = 2;
+constexpr int kTypeClosed = 4;
+constexpr int kTextSelfKick = 0x90029;     // raw-ok: text ids
+constexpr int kTextLadder = 0x90138;       // raw-ok
+constexpr int kTextEconomicWar = 0x9016c;  // raw-ok
+constexpr int kTextConfirmKick = 0x90028;  // raw-ok
+constexpr int kButtonsOk = 1;
+constexpr int kButtonsYesNo = 3;
+constexpr int kAnswerYes = 1;
 
 // A game text in a message box; whether the player answered yes.
-bool Show(CGameLaunchDialog* self, std::uint32_t textId, std::uint32_t buttons = kButtonsOk) {
+bool Show(CGameLaunchDialog* self, int textId, int buttons = kButtonsOk) {
     return self->draw_thread->ShowText(textId, buttons) == kAnswerYes;
 }
 
-void SetPlayerType(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t type) {
+void SetPlayerType(CGameLaunchDialog* self, int row, int type) {
     g_gameSettings.SetPlayerType(self->PlayerIdForRow(row), type);
 }
 
@@ -89,7 +89,7 @@ S3RE_METHOD(0x0048cfd0, CGameLaunchDialog::OnCloseSlotCell);
 // The host clicked the "remove player" cell of a player row: opens the slot of a computer player, or kicks a human
 // player after a confirmation (not oneself; in a ladder game or an economic war an open slot cannot be given a computer
 // player), then tells the lobby.
-void CGameLaunchDialog::OnRemovePlayerCell(ui::CScreenElement*, std::uint32_t row, std::uint32_t) {
+void CGameLaunchDialog::OnRemovePlayerCell(ui::CScreenElement*, int row, int) {
     bool inLobby = false;
     if (!CanChangeSlots(this, inLobby)) {
         return;
@@ -121,7 +121,7 @@ void CGameLaunchDialog::OnRemovePlayerCell(ui::CScreenElement*, std::uint32_t ro
 
 // The host clicked the "close slot" cell of a player row: closes the slot (a human player after a confirmation) or
 // opens a closed one (not oneself, not in a ladder game), then tells the lobby.
-void CGameLaunchDialog::OnCloseSlotCell(ui::CScreenElement*, std::uint32_t row, std::uint32_t) {
+void CGameLaunchDialog::OnCloseSlotCell(ui::CScreenElement*, int row, int) {
     bool inLobby = false;
     if (!CanChangeSlots(this, inLobby)) {
         return;

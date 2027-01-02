@@ -18,17 +18,17 @@ namespace {
 using ui::CScreenElement;
 using ui::CStaticText;
 
-constexpr std::uint32_t kNoFrame = 0xffffffffu;
-constexpr std::uint32_t kCaptionText = 0x900e7;  // raw-ok: a text id
-constexpr std::uint32_t kFont = 0x24;
-constexpr std::uint32_t kCaptionFormat = 0x25;
-constexpr std::uint32_t kCaptionFontType = 7;
-constexpr std::uint32_t kTextFormat = 0x11;
-constexpr std::uint32_t kLabelFormat = 0x15;
-constexpr std::uint32_t kButtonStyle = 0x20004;
-constexpr std::uint32_t kMissionCdGfx = 0x3c0000;  // raw-ok: a graphics id (file << 16 | image)
-constexpr std::uint32_t kAmazonGfx = 0x300002;     // raw-ok: a graphics id (file << 16 | image)
-constexpr std::uint32_t kCloseResult = 1;
+constexpr int kNoFrame = -1;
+constexpr int kCaptionText = 0x900e7;  // raw-ok: a text id
+constexpr int kFont = 0x24;
+constexpr int kCaptionFormat = 0x25;
+constexpr int kCaptionFontType = 7;
+constexpr int kTextFormat = 0x11;
+constexpr int kLabelFormat = 0x15;
+constexpr int kButtonStyle = 0x20004;
+constexpr int kMissionCdGfx = 0x3c0000;  // raw-ok: a graphics id (file << 16 | image)
+constexpr int kAmazonGfx = 0x300002;     // raw-ok: a graphics id (file << 16 | image)
+constexpr int kCloseResult = 1;
 constexpr PixelRect kScreen{0, 0, 800, 600};
 
 // The places, in pixels, shared by a text and the invisible button over it.
@@ -49,7 +49,7 @@ void SetCaption(CStaticText& caption) {
     caption.SetFontType(kCaptionFontType);
 }
 
-void SetTextId(CStaticText& label, std::uint32_t textId) {
+void SetTextId(CStaticText& label, int textId) {
     label.SetTextId(textId);
     label.SetFormat(kLabelFormat);
 }
@@ -117,7 +117,7 @@ void SetUpAmazons(CNationSelectDialog* dialog, gfx::CGraphicsData* graphics) {
 
 // Builds the race selection screen (and, by `mode`, two related pages of the same dialog): its buttons, picture buttons
 // and texts, and picks the background and the children shown for the page.
-CNationSelectDialog::CNationSelectDialog(gfx::CGraphicsData* graphicsData, std::uint32_t page)
+CNationSelectDialog::CNationSelectDialog(gfx::CGraphicsData* graphicsData, int page)
     : CDialog(kScreen, gfx::GfxDword{}),
       mode(page),
       race_picture0(Scaled(81, 24, 118, 118), 0),

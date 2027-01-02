@@ -21,11 +21,11 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kBackgroundImage = 0x2000c;
-constexpr std::uint32_t kTabStyle = 0x20003;
-constexpr std::uint32_t kButtonStyle = 0x20001;
-constexpr std::uint32_t kFont = 0x24;
-constexpr std::uint32_t kDetailText = 0x90094;  // raw-ok: a text id, not a world offset
+constexpr int kBackgroundImage = 0x2000c;
+constexpr int kTabStyle = 0x20003;
+constexpr int kButtonStyle = 0x20001;
+constexpr int kFont = 0x24;
+constexpr int kDetailText = 0x90094;  // raw-ok: a text id, not a world offset
 constexpr int kMinMapSize = 384;
 constexpr int kMaxMapSize = 768;
 constexpr int kMapSizeStep = 64;
@@ -86,7 +86,7 @@ void SetUpSavedPage(CMapSelectDialog* dialog) {
 // 0x480c46: the drop-down lists' entries.
 void FillDropdowns(CMapSelectDialog* dialog, containers::Vector<std::string>& items) {
     items.Clear();
-    for (const std::uint32_t text : g_randomMapSymmetryTexts.get()) {
+    for (const int text : g_randomMapSymmetryTexts.get()) {
         items.Append(dialog->graphics->Text(text));
     }
     dialog->symmetry_dropdown.SetItems(items);
@@ -105,8 +105,7 @@ void FillDropdowns(CMapSelectDialog* dialog, containers::Vector<std::string>& it
 // Builds the "other maps" dialog of the game setup: the map type tabs (random, single, multi, user, saved), the map
 // list, the random-map settings (size, two options, seed) and the saved-game info, with OK and Cancel; fills the list
 // for the first tab.
-CMapSelectDialog::CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
-                                   std::uint32_t showSavedTab)
+CMapSelectDialog::CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, int showSavedTab)
     : CDialog(Scaled(25, 25, 175, 125), graphicsData->GuiImagePointer(kBackgroundImage)),
       owner(drawThread),
       graphics(graphicsData),

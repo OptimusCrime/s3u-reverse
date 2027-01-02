@@ -52,7 +52,7 @@ bool CVScrollBar::OnLButtonDown(Message message) {
     }
     this->position = position;
     if (scroll_functor != nullptr) {
-        scroll_functor->Invoke(Element(), static_cast<std::uint32_t>(position));
+        scroll_functor->Invoke(Element(), position);
     }
     Element()->Invalidate();
     return true;
@@ -63,19 +63,19 @@ bool ui::CAnimatedButton::OnTimer() {
     std::int32_t& state = this->state;
     std::int32_t& countdown = frame;
     auto sequenceOf = [&](int s) {  // the original indexes without a bounds check
-        return static_cast<int>(static_cast<const std::uint32_t*>(sequences)[s]);
+        return sequences[s];
     };
     auto pressedOrChecked = [&] { return IsPressed() || IsChecked(); };
 
     bool restart = false;
-    countdown = static_cast<int>(static_cast<std::uint32_t>(countdown) - 1);
+    countdown = countdown - 1;
     if (countdown < 0) {
         if (state >= 2) {
             state -= 2;
         }
         restart = true;
     }
-    switch (static_cast<std::uint32_t>(state)) {
+    switch (state) {
     case 0:
     case 2:
         if (pressedOrChecked()) {
@@ -102,7 +102,7 @@ bool ui::CAnimatedButton::OnTimer() {
             countdown = kNoSequence;
         } else {
             auto* graphics = Dialog_GraphicsData();
-            countdown = graphics->SequenceFrameCount(static_cast<std::uint32_t>(sequence)) - 1;
+            countdown = graphics->SequenceFrameCount(sequence) - 1;
         }
     }
     Element()->Invalidate();

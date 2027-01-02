@@ -32,7 +32,7 @@ S3RE_METHOD(0x0044aba0, CLobbyDialog::OpenPrivateChat);
 
 // The button for a private chat: invites the player selected in the chat room's list.
 void CLobbyDialog::OnPrivateChatButton(ui::CScreenElement*) {
-    std::uint32_t own;
+    int own;
     {
         const GameLock locked(shared->GetLock());
         own = shared->lobby_client->GetOwnPlayer().id;
@@ -45,7 +45,7 @@ void CLobbyDialog::OnPrivateChatButton(ui::CScreenElement*) {
         ShowMessage(*this, texts::kLobbyChatWithYourself.c_str(), kBoxCancel);
         return;
     }
-    for (const std::uint32_t partner : slot_ids) {
+    for (const int partner : slot_ids) {
         if (partner == selected) {
             return;
         }
@@ -66,7 +66,7 @@ void CLobbyDialog::OnPrivateChatInvite(ui::CScreenElement*) {
     if (messages.empty()) {
         return;
     }
-    const std::uint32_t partner = messages[0].id;
+    const int partner = messages[0].id;
     messages.RemoveAt(0);
     const std::string question =
         players.ValueAt(PlayerIndex(*this, partner)).name + std::string(texts::kLobbyWantsToChat);
@@ -82,7 +82,7 @@ void CLobbyDialog::OnPrivateChatInvite(ui::CScreenElement*) {
 }
 
 // Shows a new private chat in a free place, with "waiting for the answer" when it was accepted (`waiting`).
-void CLobbyDialog::OpenPrivateChat(std::uint32_t partner, std::uint32_t waiting) {
+void CLobbyDialog::OpenPrivateChat(int partner, int waiting) {
     for (int k = 0; k < kSlots; ++k) {
         if (slot_ids[k] == kNone) {
             slot_ids[k] = partner;

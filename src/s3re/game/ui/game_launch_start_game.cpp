@@ -23,21 +23,21 @@ namespace {
 
 using namespace ui::dialog;
 
-constexpr std::uint32_t kCdGame = 10;  // the Settlers III CD
-constexpr std::uint32_t kCdMultiplayer = 11;
-constexpr std::uint32_t kCdAmazons = 13;  // the Amazons add-on's CD
-constexpr std::uint32_t kRandomRace = 0xff;
-constexpr std::uint32_t kPromptRetry = 1;  // PromptForCD's third argument
-constexpr std::uint32_t kCommandStartGame = 10;
+constexpr int kCdGame = 10;  // the Settlers III CD
+constexpr int kCdMultiplayer = 11;
+constexpr int kCdAmazons = 13;  // the Amazons add-on's CD
+constexpr int kRandomRace = 0xff;
+constexpr int kPromptRetry = 1;  // PromptForCD's third argument
+constexpr int kCommandStartGame = 10;
 constexpr int kNetStateStartGame = 6;
 
 // The CD to ask for.
-std::uint32_t RequiredCd() {
+int RequiredCd() {
     if (g_gameSettings.IsMultiplayer()) {
         return kCdMultiplayer;
     }
     bool amazons = false;
-    for (int i = 0; i < static_cast<int>(g_gameSettings.PlayerCount()); ++i) {
+    for (int i = 0; i < g_gameSettings.PlayerCount(); ++i) {
         if (g_gameSettings.PlayerSetup(i)->Race() == static_cast<std::uint32_t>(Race::Amazon)) {
             amazons = true;
         } else if (g_gameSettings.PlayerSetup(i)->Race() == kRandomRace && (g_config.HasAmazons() & 0xff) != 0) {
@@ -57,7 +57,7 @@ void CGameLaunchDialog::OnStartGame(ui::CScreenElement*) {
     if (!CanStartGame()) {
         return;
     }
-    const std::uint32_t cd = RequiredCd();
+    const int cd = RequiredCd();
     DebugLog(texts::kRequiringCdLog, cd);
     if (draw_thread->PromptForCD(cd, kPromptRetry).empty()) {
         return;

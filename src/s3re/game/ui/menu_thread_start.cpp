@@ -36,11 +36,11 @@ namespace {
 using menus::CDrawThread;
 using namespace menus;  // NOLINT: the menu states
 
-constexpr std::uint32_t kLineActualScreen = 5130;
-constexpr std::uint32_t kTimerPeriod = 500;  // ms
+constexpr int kLineActualScreen = 5130;
+constexpr int kTimerPeriod = 500;  // ms
 constexpr int kDefaultCursor = 0;
 
-void VerifyThere(bool there, const GameText& name, std::uint32_t line) {
+void VerifyThere(bool there, const GameText& name, int line) {
     if (!there) {
         Win32_ThrowOutOfMemory(name.c_str(), texts::kNetdialogsFile.c_str(), line);
     }
@@ -96,7 +96,7 @@ void menus::CDrawThread::OnStart() {
     AddWaitables(this);
 
     auto* drawer = dynamic_cast<menus::CDrawer*>(this->drawer.get());
-    drawer->SetCursor(static_cast<std::uint32_t>(kDefaultCursor));
+    drawer->SetCursor(kDefaultCursor);
     DebugLog(texts::kMenuDrawInitDone);
 }
 

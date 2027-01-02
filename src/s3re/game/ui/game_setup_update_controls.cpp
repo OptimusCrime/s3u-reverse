@@ -17,19 +17,19 @@ namespace {
 
 // The dialog.
 
-constexpr std::uint32_t kTextFreeSetup = 0x9008c;  // raw-ok: text id
-constexpr std::uint32_t kTextsSetup1[] = {0x9007f, 0x90080, 0x90081, 0x900ab};
-constexpr std::uint32_t kTextsSetup2[] = {0x90082, 0x90083, 0x90084, 0x90085, 0x90086};
-constexpr std::uint32_t kTextTitleLocked = 0x90047;  // raw-ok: text id
-constexpr std::uint32_t kTextTitle = 0x90048;        // raw-ok: text id
-constexpr std::uint32_t kFrameCell = 0x2000d;
-constexpr std::uint32_t kLineHeight = 0x18;
+constexpr int kTextFreeSetup = 0x9008c;  // raw-ok: text id
+constexpr int kTextsSetup1[] = {0x9007f, 0x90080, 0x90081, 0x900ab};
+constexpr int kTextsSetup2[] = {0x90082, 0x90083, 0x90084, 0x90085, 0x90086};
+constexpr int kTextTitleLocked = 0x90047;  // raw-ok: text id
+constexpr int kTextTitle = 0x90048;        // raw-ok: text id
+constexpr int kFrameCell = 0x2000d;
+constexpr int kLineHeight = 0x18;
 
 // The variants of the chosen kind of team setup.
 containers::Vector<std::string> Variants(CGameSetupDialog* self) {
     containers::Vector<std::string> items;
     const auto append = [&](const auto& ids) {
-        for (const std::uint32_t id : ids) {
+        for (const int id : ids) {
             items.Append(self->graphics->Text(id));
         }
     };
@@ -54,7 +54,7 @@ void FillTeamRow(CGameSetupDialog* self, int team, bool addLine) {
     if (addLine) {
         list->AddLine(kLineHeight, 0u);
     }
-    list->SetCellFrame(self->TeamRow(team), 0u, kFrameCell, static_cast<std::uint32_t>(team * 2), 0u);
+    list->SetCellFrame(self->TeamRow(team), 0u, kFrameCell, team * 2, 0u);
     const int humans = self->humans_per_team.At(team);
     list->SetCellUpDown(self->TeamRow(team), 1u, 1u, self->max_players, humans);
     list->GetCellUpDown(self->TeamRow(team), 1u)->SetEnabled(self->humans_locked == 0);
@@ -86,12 +86,11 @@ void CGameSetupDialog::UpdateControls() {
     team_setup_dropdown.SetEnabled(teams_locked == 0);
     team_variant_dropdown.SetSelection(team_variant);
     team_variant_dropdown.SetEnabled(teams_locked == 0);
-    team_count_updown.SetValue(static_cast<std::uint32_t>(team_count));
+    team_count_updown.SetValue(team_count);
     team_count_updown.SetEnabled(humans_locked == 0);
     const int count = team_count;
-    const auto rounded = static_cast<int>(static_cast<std::uint32_t>(team_count) + max_players - 1u);
-    const int perTeam = rounded / count;  // idiv
-    humans_updown.SetRange(1u, static_cast<std::uint32_t>(perTeam));
+    const int perTeam = (count + max_players - 1) / count;
+    humans_updown.SetRange(1u, perTeam);
     humans_updown.SetValue(humans_default);
     humans_updown.SetEnabled(humans_locked == 0);
     computers_updown.SetRange(0u, humans_default);
@@ -100,9 +99,9 @@ void CGameSetupDialog::UpdateControls() {
     name_edit.SetText(game_name);
 
     // 0x48985a: the team list.
-    const bool rebuild = static_cast<std::uint32_t>(team_count) != static_cast<std::uint32_t>(shown_team_count);
+    const bool rebuild = team_count != shown_team_count;
     if (rebuild) {
-        shown_team_count = static_cast<std::uint32_t>(team_count);
+        shown_team_count = team_count;
         team_list.RemoveAllLines();
     }
     for (int team = 0; team < team_count; ++team) {

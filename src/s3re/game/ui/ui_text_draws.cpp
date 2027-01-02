@@ -19,46 +19,45 @@ namespace {
 using namespace ui::gdi;
 
 // Source lines (dialog.cpp) of GetClippedDC's checks.
-constexpr std::uint32_t kLineClipRegion = 0x194;
-constexpr std::uint32_t kLineSelectClip = 0x197;
-constexpr std::uint32_t kLineDeleteRegion = 0x19a;
+constexpr int kLineClipRegion = 0x194;
+constexpr int kLineSelectClip = 0x197;
+constexpr int kLineDeleteRegion = 0x19a;
 
 // CStaticText::Draw's checks.
-constexpr std::uint32_t kLineStaticBkMode = 0x772;
-constexpr std::uint32_t kLineHighlightFont = 0x778;
-constexpr std::uint32_t kLineHighlightColour = 0x779;
-constexpr std::uint32_t kLinePlainFont = 0x77d;
-constexpr std::uint32_t kLinePlainColour = 0x77e;
-constexpr std::uint32_t kLineTypeFont = 0x783;
-constexpr std::uint32_t kLineHeaderShadow = 0x78e;
-constexpr std::uint32_t kLineTooltipShadow = 0x79c;
-constexpr std::uint32_t kLineTypeColour = 0x7a2;
-constexpr std::uint32_t kLineOwnColour = 0x7a6;
+constexpr int kLineStaticBkMode = 0x772;
+constexpr int kLineHighlightFont = 0x778;
+constexpr int kLineHighlightColour = 0x779;
+constexpr int kLinePlainFont = 0x77d;
+constexpr int kLinePlainColour = 0x77e;
+constexpr int kLineTypeFont = 0x783;
+constexpr int kLineHeaderShadow = 0x78e;
+constexpr int kLineTooltipShadow = 0x79c;
+constexpr int kLineTypeColour = 0x7a2;
+constexpr int kLineOwnColour = 0x7a6;
 
 // Dialog font/colour indices (the font types of the VERIFY texts).
-constexpr std::uint32_t kFontStaticText = 5;
-constexpr std::uint32_t kFontStaticTextSelected = 6;
-constexpr std::uint32_t kFontHeader = 7;
-constexpr std::uint32_t kFontHeaderShadow = 11;
-constexpr std::uint32_t kFontTooltip = 12;
-constexpr std::uint32_t kFontTooltipShadow = 13;
+constexpr int kFontStaticText = 5;
+constexpr int kFontStaticTextSelected = 6;
+constexpr int kFontHeader = 7;
+constexpr int kFontHeaderShadow = 11;
+constexpr int kFontTooltip = 12;
+constexpr int kFontTooltipShadow = 13;
 
 constexpr int kTextInset = 2;
 
 // CTextView::Draw's checks.
-constexpr std::uint32_t kLineViewRegion = 0xaf7;
-constexpr std::uint32_t kLineViewSelectClip = 0xafa;
-constexpr std::uint32_t kLineViewDeleteRegion = 0xafd;
-constexpr std::uint32_t kLineViewBkMode = 0xb00;
-constexpr std::uint32_t kLineViewFont = 0xb03;
-constexpr std::uint32_t kLineViewColour = 0xb04;
+constexpr int kLineViewRegion = 0xaf7;
+constexpr int kLineViewSelectClip = 0xafa;
+constexpr int kLineViewDeleteRegion = 0xafd;
+constexpr int kLineViewBkMode = 0xb00;
+constexpr int kLineViewFont = 0xb03;
+constexpr int kLineViewColour = 0xb04;
 
 constexpr int kWholeText = -1;  // DrawTextA's length: up to the zero
 
 // A clip region of `box` selected into the DC (GetClippedDC's code, with
 // the callers' own lines).
-void SelectClipBox(DeviceContext dc, const PixelRect& box, std::uint32_t lineRegion, std::uint32_t lineSelect,
-                   std::uint32_t lineDelete) {
+void SelectClipBox(DeviceContext dc, const PixelRect& box, int lineRegion, int lineSelect, int lineDelete) {
     void* region = NewDrawingArea(box.left, box.top, box.right, box.bottom);
     if (region == nullptr) {
         ThrowVerify(texts::kRegionNotNull, lineRegion);
@@ -71,13 +70,13 @@ void SelectClipBox(DeviceContext dc, const PixelRect& box, std::uint32_t lineReg
     }
 }  // the text box is this much narrower on each side
 
-void SelectFontChecked(DeviceContext dc, void* font, const char* expression, std::uint32_t line) {
+void SelectFontChecked(DeviceContext dc, void* font, const char* expression, int line) {
     if (UseForDrawing(dc, font) == nullptr) {
         ThrowVerify(expression, line);
     }
 }
 
-void TextColourChecked(DeviceContext dc, std::uint32_t colour, const char* expression, std::uint32_t line) {
+void TextColourChecked(DeviceContext dc, std::uint32_t colour, const char* expression, int line) {
     if (SetTextColour(dc, colour) == kClrInvalid) {
         ThrowVerify(expression, line);
     }
@@ -170,9 +169,8 @@ void ui::CTextView::Draw(framework::CSurface* surface, const PixelRect& clip, co
         SelectFontChecked(dc, Dialog_Font(kFontStaticText), texts::kSelectStaticTextFont, kLineViewFont);
         TextColourChecked(dc, Dialog_Color(kFontStaticText), texts::kStaticTextColor, kLineViewColour);
         const PixelRect& client = this->client;
-        const std::uint32_t scrolled = static_cast<std::uint32_t>(first_line) * static_cast<std::uint32_t>(line_height);
-        PixelRect area{client.left, static_cast<int>(static_cast<std::uint32_t>(client.top) - scrolled), client.right,
-                       client.bottom};
+        const int scrolled = first_line * line_height;
+        PixelRect area{client.left, client.top - scrolled, client.right, client.bottom};
         const auto& text = this->text;
         DrawTextInside(dc, text.c_str(), kWholeText, &area, format);
     }
@@ -181,25 +179,25 @@ void ui::CTextView::Draw(framework::CSurface* surface, const PixelRect& clip, co
 
 namespace {
 
-constexpr std::uint32_t kLineListRegion = 0x9ee;
-constexpr std::uint32_t kLineListSelectClip = 0x9f1;
-constexpr std::uint32_t kLineListDeleteRegion = 0x9f4;
-constexpr std::uint32_t kLineListBkMode = 0x9f7;
-constexpr std::uint32_t kLineSelectedFont = 0x9fe;
-constexpr std::uint32_t kLineSelectedColour = 0x9ff;
-constexpr std::uint32_t kLineItemFont = 0xa03;
-constexpr std::uint32_t kLineItemColour = 0xa04;
-constexpr std::uint32_t kLineItemText = 0xa08;
+constexpr int kLineListRegion = 0x9ee;
+constexpr int kLineListSelectClip = 0x9f1;
+constexpr int kLineListDeleteRegion = 0x9f4;
+constexpr int kLineListBkMode = 0x9f7;
+constexpr int kLineSelectedFont = 0x9fe;
+constexpr int kLineSelectedColour = 0x9ff;
+constexpr int kLineItemFont = 0xa03;
+constexpr int kLineItemColour = 0xa04;
+constexpr int kLineItemText = 0xa08;
 
-constexpr std::uint32_t kFontListBox = 2;
-constexpr std::uint32_t kFontListBoxSelected = 3;
+constexpr int kFontListBox = 2;
+constexpr int kFontListBoxSelected = 3;
 
 }  // namespace
 
 // Draws a list box: its children (the scroll bar), then the visible items, the selected one in its own font and colour.
 void ui::CListBox::Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) {
     // (a list with a fixed range is drawn from its first item)
-    const std::uint32_t first = fixed_range != 0 ? 0 : static_cast<std::uint32_t>(first_visible);
+    const int first = fixed_range != 0 ? 0 : first_visible;
     ui::CScreenElement* const element = Element();
     const PixelRect box = Overlap(text_rect, clip);
     CScreenGroup::Draw(surface, clip, b);
@@ -209,14 +207,16 @@ void ui::CListBox::Draw(framework::CSurface* surface, const PixelRect& clip, con
         if (SetPaperMode(dc, kTransparent) == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineListBkMode);
         }
-        for (std::uint32_t row = 0;; ++row) {
-            const std::uint32_t count = this->items.size();
-            const std::uint32_t rows = static_cast<std::uint32_t>(visible) + 1;
-            const std::uint32_t shown = rows < count - first ? rows : count - first;
+        for (int row = 0;; ++row) {
+            const int count = this->items.size();
+            const int rows = visible + 1;
+            const int rest = count - first;
+            // (a list scrolled past its end: the last item in every row, as in the original)
+            const int shown = rest >= 0 && rest < rows ? rest : rows;
             if (row >= shown) {
                 break;
             }
-            if (row == static_cast<std::uint32_t>(selection) - first) {
+            if (row == selection - first) {
                 SelectFontChecked(dc, Dialog_Font(kFontListBoxSelected), texts::kSelectListBoxSelectedFont,
                                   kLineSelectedFont);
                 TextColourChecked(dc, Dialog_Color(kFontListBoxSelected), texts::kListBoxSelectedTextColor,
@@ -225,11 +225,11 @@ void ui::CListBox::Draw(framework::CSurface* surface, const PixelRect& clip, con
                 SelectFontChecked(dc, Dialog_Font(kFontListBox), texts::kSelectListBoxFontNoScope, kLineItemFont);
                 TextColourChecked(dc, Dialog_Color(kFontListBox), texts::kListBoxTextColor, kLineItemColour);
             }
-            const std::uint32_t length = items.At(static_cast<int>(first + row)).size();
-            const char* text = items.At(static_cast<int>(first + row)).c_str();
+            const int length = items.At(first + row).size();
+            const char* text = items.At(first + row).c_str();
             const PixelRect& itemRect = text_rect;
-            const std::uint32_t y = line_height * row + static_cast<std::uint32_t>(itemRect.top);
-            if (DrawTextAt(dc, itemRect.left, static_cast<int>(y), text, static_cast<int>(length)) == 0) {
+            const int y = line_height * row + itemRect.top;
+            if (DrawTextAt(dc, itemRect.left, y, text, length) == 0) {
                 ThrowVerify(texts::kVerifyRetval, kLineItemText);
             }
         }
@@ -239,20 +239,20 @@ void ui::CListBox::Draw(framework::CSurface* surface, const PixelRect& clip, con
 
 namespace {
 
-constexpr std::uint32_t kLineButtonBkMode = 0x6fa;
-constexpr std::uint32_t kLineButtonFont = 0x6fc;
-constexpr std::uint32_t kLineButtonExtent = 0x6ff;
-constexpr std::uint32_t kLineButtonMetrics = 0x700;
-constexpr std::uint32_t kLineButtonShadowColour = 0x70c;
-constexpr std::uint32_t kLineButtonShadowText = 0x70f;
-constexpr std::uint32_t kLineButtonColour = 0x712;
-constexpr std::uint32_t kLineButtonText = 0x715;
+constexpr int kLineButtonBkMode = 0x6fa;
+constexpr int kLineButtonFont = 0x6fc;
+constexpr int kLineButtonExtent = 0x6ff;
+constexpr int kLineButtonMetrics = 0x700;
+constexpr int kLineButtonShadowColour = 0x70c;
+constexpr int kLineButtonShadowText = 0x70f;
+constexpr int kLineButtonColour = 0x712;
+constexpr int kLineButtonText = 0x715;
 
-constexpr std::uint32_t kFontButtonShadow = 8;
-constexpr std::uint32_t kFontWithoutShadow = 10;  // a text button font drawn without a shadow
-constexpr int kPressedShift = 2;                  // the text moves this far while pressed or checked
+constexpr int kFontButtonShadow = 8;
+constexpr int kFontWithoutShadow = 10;  // a text button font drawn without a shadow
+constexpr int kPressedShift = 2;        // the text moves this far while pressed or checked
 
-void TextOutChecked(DeviceContext dc, int x, int y, const std::string& text, std::uint32_t line) {
+void TextOutChecked(DeviceContext dc, int x, int y, const std::string& text, int line) {
     if (DrawTextAt(dc, x, y, text.c_str(), static_cast<int>(text.size())) == 0) {
         ThrowVerify(texts::kVerifyRetval, line);
     }
@@ -282,10 +282,8 @@ void ui::CTextButton::Draw(framework::CSurface* surface, const PixelRect& area, 
     if (MeasureFont(dc, &metrics) == 0) {
         ThrowVerify(texts::kGetTextMetrics, kLineButtonMetrics);
     }
-    int x = static_cast<int>(static_cast<std::uint32_t>(HalfDifference(area.right - area.left, extent.width)) +
-                             static_cast<std::uint32_t>(area.left));
-    int y = static_cast<int>(static_cast<std::uint32_t>(HalfDifference(area.bottom - area.top, metrics.height)) +
-                             static_cast<std::uint32_t>(area.top));
+    int x = HalfDifference(area.right - area.left, extent.width) + area.left;
+    int y = HalfDifference(area.bottom - area.top, metrics.height) + area.top;
     if (IsPressed() || IsChecked()) {
         x += kPressedShift;
         y += kPressedShift;

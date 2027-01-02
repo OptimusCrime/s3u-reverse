@@ -28,16 +28,16 @@ using framework::CRunningSession;
 // The local CRunningSession.
 constexpr std::uint32_t kFlagAmazons = 1;
 
-constexpr std::uint32_t kTextBusy = 0x900b3;        // raw-ok: a text id
-constexpr std::uint32_t kTextNoGame = 0x90019;      // raw-ok: a text id
-constexpr std::uint32_t kTextOtherBuild = 0x9001a;  // raw-ok: a text id
-constexpr std::uint32_t kTextNoAmazons = 0x9015d;   // raw-ok: a text id
-constexpr std::uint32_t kTextNoName = 0x90070;      // raw-ok: a text id
-constexpr std::uint32_t kNoSelection = 0xffffffffu;
-constexpr std::uint32_t kCdNormal = 8;  // PromptForCD's CD argument
-constexpr std::uint32_t kCdAmazons = 9;
-constexpr int kRequestJoin = 4;            // the requested net state: join a game
-constexpr std::uint32_t kCommandJoin = 9;  // PostCommand's command (probably "continue to the game launch")
+constexpr int kTextBusy = 0x900b3;        // raw-ok: a text id
+constexpr int kTextNoGame = 0x90019;      // raw-ok: a text id
+constexpr int kTextOtherBuild = 0x9001a;  // raw-ok: a text id
+constexpr int kTextNoAmazons = 0x9015d;   // raw-ok: a text id
+constexpr int kTextNoName = 0x90070;      // raw-ok: a text id
+constexpr int kNoSelection = -1;
+constexpr int kCdNormal = 8;  // PromptForCD's CD argument
+constexpr int kCdAmazons = 9;
+constexpr int kRequestJoin = 4;  // the requested net state: join a game
+constexpr int kCommandJoin = 9;  // PostCommand's command (probably "continue to the game launch")
 
 // The name edit's text.
 std::string Name(CConnectionDialog* self) {
@@ -78,7 +78,7 @@ void JoinGame(CConnectionDialog* self, CRunningSession& session) {
         const GameLock locked(self->shared->GetLock());
         TakeSession(self, session);
     }
-    const std::uint32_t selection = self->game_list->GetSelection();
+    const int selection = self->game_list->GetSelection();
     if (selection == kNoSelection) {
         self->draw_thread->ShowText(kTextNoGame);
         return;

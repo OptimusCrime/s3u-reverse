@@ -28,8 +28,8 @@ constexpr int kNoMission = -1;
 constexpr int kMissionSpecialA = 0x61;
 constexpr int kMissionSpecialB = 0x62;
 constexpr int kGroupSize = 24;
-constexpr std::uint32_t kSettlersVideos = 1;  // GetCDVideoDirectory's argument
-constexpr std::uint32_t kAmazonsVideos = 3;
+constexpr int kSettlersVideos = 1;  // GetCDVideoDirectory's argument
+constexpr int kAmazonsVideos = 3;
 
 // The Amazons' campaign video before a mission (none: null).
 const char* AmazonsVideo(int mission) {
@@ -82,7 +82,7 @@ S3RE_METHOD(0x00496190, menus::CDrawThread::OnGameEnded);
 
 // Chooses the menu screen after a game: the lobby logon after a lobby game, the next campaign mission (with its video),
 // or the main menu.
-bool menus::CDrawThread::OnGameEnded(std::uint32_t, std::uint32_t) {
+bool menus::CDrawThread::OnGameEnded(int, int) {
     std::string login;
     std::string password;
     std::uint8_t extra = 0;

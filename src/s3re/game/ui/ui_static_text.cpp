@@ -19,8 +19,8 @@ namespace {
 
 // A label without its own font uses font id 36 (0x24);
 // style 5 (meaning not known) is every new label's.
-constexpr std::uint32_t kDefaultFormat = 36;  // DT_VCENTER | DT_SINGLELINE
-constexpr std::uint32_t kDefaultFontType = 5;
+constexpr int kDefaultFormat = 36;  // DT_VCENTER | DT_SINGLELINE
+constexpr int kDefaultFontType = 5;
 
 }  // namespace
 
@@ -33,8 +33,7 @@ S3RE_METHOD(0x0041c3e0, ui::CStaticText::CStaticText);
 
 // Builds a text label showing a text from the game's text table. Constructor of a text label of the menus (also the
 // tooltip's).
-ui::CStaticText::CStaticText(const PixelRect& place, const std::string& label, std::uint32_t font)
-    : CStaticControl(place) {
+ui::CStaticText::CStaticText(const PixelRect& place, const std::string& label, int font) : CStaticControl(place) {
     has_text_colour = 0;
     text = label;
     highlighted = 0;
@@ -43,7 +42,7 @@ ui::CStaticText::CStaticText(const PixelRect& place, const std::string& label, s
     transparent = 1;
 }
 
-ui::CStaticText::CStaticText(const PixelRect& place, std::uint32_t textId, std::uint32_t font) : CStaticControl(place) {
+ui::CStaticText::CStaticText(const PixelRect& place, int textId, int font) : CStaticControl(place) {
     has_text_colour = 0;
     highlighted = 0;
     format = font != 0 ? font : kDefaultFormat;
@@ -57,7 +56,7 @@ S3RE_METHOD(0x0041c680, ui::CStaticText::CStaticText);
 S3RE_METHOD(0x0041ca60, ui::CStaticText::SetFontType);
 
 // Sets a text label's font type (the Dialog font and colour index; the tooltip uses 0xc).
-void ui::CStaticText::SetFontType(std::uint32_t fontType) { font_type = fontType; }
+void ui::CStaticText::SetFontType(int fontType) { font_type = fontType; }
 
 S3RE_METHOD(0x0041c810, ui::CStaticText::SetText);
 

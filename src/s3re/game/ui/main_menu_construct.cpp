@@ -21,29 +21,29 @@ namespace {
 
 using ui::CTextButton;
 
-constexpr std::uint32_t kBackgroundImage = 0x20005;
-constexpr std::uint32_t kPlainBackground = 0x20006;
-constexpr std::uint32_t kAmazonBackground = 0x300002;    // raw-ok: a graphics id (file << 16 | image)
-constexpr std::uint32_t kAmazonBackground2 = 0x300003;   // raw-ok: a graphics id (file << 16 | image)
-constexpr std::uint32_t kAmazonGfx = 0x300000;           // raw-ok: a graphics id (file << 16 | image)
-constexpr std::uint32_t kGroup61Background = 0x3d0001;   // raw-ok: a graphics id (file << 16 | image)
-constexpr std::uint32_t kGroup61Background2 = 0x3d0002;  // raw-ok: a graphics id (file << 16 | image)
-constexpr std::uint32_t kGroup61Gfx = 0x3d0000;          // raw-ok: a graphics id (file << 16 | image)
-constexpr std::uint32_t kButtonGfx = 0x20000;
-constexpr std::uint32_t kButtonStyle = 10;
-constexpr std::uint32_t kOptionTextOn = 0x90170;   // raw-ok: a text id
-constexpr std::uint32_t kOptionTextOff = 0x90171;  // raw-ok: a text id
+constexpr int kBackgroundImage = 0x20005;
+constexpr int kPlainBackground = 0x20006;
+constexpr int kAmazonBackground = 0x300002;    // raw-ok: a graphics id (file << 16 | image)
+constexpr int kAmazonBackground2 = 0x300003;   // raw-ok: a graphics id (file << 16 | image)
+constexpr int kAmazonGfx = 0x300000;           // raw-ok: a graphics id (file << 16 | image)
+constexpr int kGroup61Background = 0x3d0001;   // raw-ok: a graphics id (file << 16 | image)
+constexpr int kGroup61Background2 = 0x3d0002;  // raw-ok: a graphics id (file << 16 | image)
+constexpr int kGroup61Gfx = 0x3d0000;          // raw-ok: a graphics id (file << 16 | image)
+constexpr int kButtonGfx = 0x20000;
+constexpr int kButtonStyle = 10;
+constexpr int kOptionTextOn = 0x90170;   // raw-ok: a text id
+constexpr int kOptionTextOff = 0x90171;  // raw-ok: a text id
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kStaticTextFlags = 0x24;
-constexpr std::uint32_t kLoadGameResult = 22;
-constexpr std::uint32_t kQuitResult = 1;
+constexpr int kLoadGameResult = 22;
+constexpr int kQuitResult = 1;
 constexpr int kVersionDivisor = 100;
 constexpr PixelRect kScreen{0, 0, 800, 600};
 
 // A menu button's place: 20..63 wide, 8 high from `top` (in units of 4 pixels).
 constexpr PixelRect ButtonAt(int top) { return Scaled(20, top, 63, top + 8); }
 
-bool Flag(std::uint32_t value) { return static_cast<std::uint8_t>(value) != 0; }
+bool Flag(int value) { return static_cast<std::uint8_t>(value) != 0; }
 
 // Every menu button.
 std::array<CTextButton*, 13> Buttons(CMainMenu* menu) {
@@ -55,7 +55,7 @@ std::array<CTextButton*, 13> Buttons(CMainMenu* menu) {
     };
 }
 
-void SetGraphics(CMainMenu* menu, std::uint32_t file) {
+void SetGraphics(CMainMenu* menu, int file) {
     for (CTextButton* const button : Buttons(menu)) {
         button->SetGfxFile(file);
     }
@@ -96,7 +96,7 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
     GameConfig& config = g_config;
     option_button.SetChecked(config.IsNewbie());
     // 0x474818 / 0x474a2c: the option button's text.
-    const std::uint32_t optionText = config.IsNewbie() != 0 ? kOptionTextOn : kOptionTextOff;
+    const int optionText = config.IsNewbie() != 0 ? kOptionTextOn : kOptionTextOff;
     option_button.SetText(graphics->Text(optionText));
 
     // 0x474c4a: the background and the button graphics.

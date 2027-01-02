@@ -23,13 +23,13 @@ namespace {
 
 using namespace ui::dialog;
 
-constexpr std::uint32_t kTextAskLogOn = 0x9010d;  // raw-ok: a text id
-constexpr std::uint32_t kMessageBoxQuestion = 3;
-constexpr std::uint32_t kAnswerYes = 1;
-constexpr std::uint32_t kCommandNameChanged = 2;  // PostCommand's command
+constexpr int kTextAskLogOn = 0x9010d;  // raw-ok: a text id
+constexpr int kMessageBoxQuestion = 3;
+constexpr int kAnswerYes = 1;
+constexpr int kCommandNameChanged = 2;  // PostCommand's command
 
 void AskLogOn(CLogonDialog* self) {
-    const std::uint32_t answer = self->draw_thread->ShowText(kTextAskLogOn, kMessageBoxQuestion);
+    const int answer = self->draw_thread->ShowText(kTextAskLogOn, kMessageBoxQuestion);
     if (answer == kAnswerYes) {
         self->LogOn(self->log_on_button.Element());
     }

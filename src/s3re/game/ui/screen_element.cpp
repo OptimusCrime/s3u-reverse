@@ -104,8 +104,8 @@ void ui::CScreenElement::MoveBy(int dx, int dy) {
 S3RE_METHOD(0x00415800, ui::CScreenElement::ContainsPoint);
 
 // Whether a screen point (16-bit coordinates) lies inside the element.
-bool ui::CScreenElement::ContainsPoint(std::uint32_t x, std::uint32_t y) {
-    const PixelPoint point{static_cast<int>(x & 0xffff), static_cast<int>(y & 0xffff)};
+bool ui::CScreenElement::ContainsPoint(int x, int y) {
+    const PixelPoint point{x & 0xffff, y & 0xffff};
     return PointInside(rect, point);
 }
 
@@ -314,12 +314,12 @@ void* Dialog_PixelFormat(void* out) {
 S3RE_FUNCTION(0x00416880, Dialog_PixelFormat);
 
 // A dialog font by index (font table 0x7a809c).
-void* Dialog_Font(std::uint32_t index) { return g_dialogFonts[index]; }
+void* Dialog_Font(int index) { return g_dialogFonts[index]; }
 
 S3RE_FUNCTION(0x004168a0, Dialog_Font);
 
 // A dialog colour by index (colour table 0x7a8064, 14 entries).
-std::uint32_t Dialog_Color(std::uint32_t index) { return g_dialogColors[index]; }
+std::uint32_t Dialog_Color(int index) { return g_dialogColors[index]; }
 
 S3RE_FUNCTION(0x004168b0, Dialog_Color);
 
@@ -386,7 +386,7 @@ S3RE_METHOD(0x0041c3c0, ui::CStaticControl::CStaticControl);
 
 namespace {
 
-CScreenElement* Child(CScreenGroup* group, std::uint32_t index) { return group->children.At(static_cast<int>(index)); }
+CScreenElement* Child(CScreenGroup* group, int index) { return group->children.At(index); }
 
 }  // namespace
 
@@ -395,7 +395,7 @@ S3RE_METHOD(0x00417be0, ui::CScreenGroup::MakeTransparent);
 // Makes a group and every child transparent.
 void ui::CScreenGroup::MakeTransparent() {
     Element()->CScreenElement::MakeTransparent();
-    for (std::uint32_t i = 0; i < children.size(); ++i) {
+    for (int i = 0; i < children.size(); ++i) {
         Child(this, i)->MakeTransparent();
     }
 }
@@ -404,7 +404,7 @@ S3RE_METHOD(0x00417ab0, ui::CScreenGroup::OnMoved);
 
 // The "moved" handler of a group: moves every child by the same offset. The base's handler (0x45c380) is empty.
 void ui::CScreenGroup::OnMoved(const PixelRect& /*rect*/, PixelPoint delta) {
-    for (std::uint32_t i = 0; i < children.size(); ++i) {
+    for (int i = 0; i < children.size(); ++i) {
         Child(this, i)->MoveBy(delta.x, delta.y);
     }
 }
@@ -415,7 +415,7 @@ S3RE_METHOD(0x00417480, ui::CScreenGroup::Draw);
 // by byte -0x78), then clears the group's "needs redraw" byte.
 void ui::CScreenGroup::Draw(framework::CSurface* surface, const PixelRect& rectA, const PixelRect& rectB) {
     Element()->CScreenElement::Draw(surface, rectA, rectB);
-    for (std::uint32_t i = 0; i < children.size(); ++i) {
+    for (int i = 0; i < children.size(); ++i) {
         const PixelRect visible = Overlap(only_inside != 0 ? rectA : rectB, Child(this, i)->rect);
         Child(this, i)->Draw(surface, visible, rectB);
     }
@@ -448,12 +448,12 @@ bool ui::CScreenGroup::RouteMessage(Message message) {
         return handled;
     case type::kTimer:
     case type::kMouseMove:  // to every child
-        for (std::uint32_t i = 0; i < children.size(); ++i) {
+        for (int i = 0; i < children.size(); ++i) {
             Child(this, i)->RouteMessage(message);
         }
         return handled;
     default:
-        for (std::uint32_t i = 0; i < children.size() && !handled; ++i) {
+        for (int i = 0; i < children.size() && !handled; ++i) {
             if (Child(this, i)->WantsMessage(message)) {
                 handled = Child(this, i)->RouteMessage(message);
             }
@@ -467,7 +467,7 @@ S3RE_METHOD(0x004176b0, ui::CScreenGroup::OnMouseMove);
 // Mouse movement over a group: tracks entering/leaving for the group and each child.
 bool ui::CScreenGroup::OnMouseMove(Message message) {
     Element()->TrackMouse(message);
-    for (std::uint32_t i = 0; i < children.size(); ++i) {
+    for (int i = 0; i < children.size(); ++i) {
         Child(this, i)->TrackMouse(message);
     }
     return false;
@@ -504,7 +504,7 @@ bool ui::CScreen::RouteMessage(Message message) { return CScreenGroup::RouteMess
 
 namespace {
 
-int AbsoluteDifference(std::uint32_t a, std::uint32_t b) {
+int AbsoluteDifference(int a, int b) {
     const std::uint32_t d = a - b;
     const std::uint32_t sign = static_cast<std::uint32_t>(static_cast<int>(d) >> 31);
     return static_cast<int>((d ^ sign) - sign);  // (-2^31 stays negative)
@@ -531,8 +531,8 @@ S3RE_METHOD(0x00418430, ui::CControl::OnMouseMove);
 // closes the tooltip once the mouse has moved more than 50 pixels from where it opened.
 bool ui::CControl::OnMouseMove(Message message) {
     last_move_time = Milliseconds();
-    const std::uint32_t x = message.x;
-    const std::uint32_t y = message.y;
+    const int x = message.x;
+    const int y = message.y;
     mouse_x = x;
     mouse_y = y;
     if (tooltip != nullptr) {
@@ -585,7 +585,7 @@ S3RE_METHOD(0x004177f0, ui::CScreenGroup::OnShow);
 
 // Tells every child of a group that the group is now shown on a screen or removed from it.
 void ui::CScreenGroup::OnShow(bool shown) {
-    for (std::uint32_t i = 0; i < children.size(); ++i) {
+    for (int i = 0; i < children.size(); ++i) {
         Child(this, i)->OnShow(shown);
     }
 }

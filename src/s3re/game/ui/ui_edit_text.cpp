@@ -41,25 +41,25 @@ void Refresh(ui::CEditControl* self) {
     self->Element()->Invalidate();
 }
 
-constexpr std::uint32_t kLineDrawFont = 0x56b;
-constexpr std::uint32_t kLineDrawColour = 0x56c;
-constexpr std::uint32_t kLineDrawBkMode = 0x56f;
-constexpr std::uint32_t kLineCursorExtent = 0x577;
-constexpr std::uint32_t kLinePen = 0x57a;
-constexpr std::uint32_t kLineSelectPen = 0x57b;
-constexpr std::uint32_t kLineMoveTo = 0x57e;
-constexpr std::uint32_t kLineLineTo = 0x581;
+constexpr int kLineDrawFont = 0x56b;
+constexpr int kLineDrawColour = 0x56c;
+constexpr int kLineDrawBkMode = 0x56f;
+constexpr int kLineCursorExtent = 0x577;
+constexpr int kLinePen = 0x57a;
+constexpr int kLineSelectPen = 0x57b;
+constexpr int kLineMoveTo = 0x57e;
+constexpr int kLineLineTo = 0x581;
 constexpr char kPasswordChar = '*';
-constexpr std::uint32_t kEditFormat = 0x24;  // DT_VCENTER | DT_SINGLELINE
-constexpr int kCursorGap = 2;                // the cursor line is this far right of the text before it
+constexpr int kEditFormat = 0x24;  // DT_VCENTER | DT_SINGLELINE
+constexpr int kCursorGap = 2;      // the cursor line is this far right of the text before it
 
-constexpr std::uint32_t kEditFont = 1;
-constexpr std::uint32_t kLineEditFont = 0x528;
-constexpr std::uint32_t kLineExtent = 0x539;
+constexpr int kEditFont = 1;
+constexpr int kLineEditFont = 0x528;
+constexpr int kLineExtent = 0x539;
 constexpr int kScrollStep = 3;  // characters per step
 
 // How many characters of text[first..] fit the width.
-int FittingChars(DeviceContext dc, const std::u16string& text, int width, std::uint32_t first) {
+int FittingChars(DeviceContext dc, const std::u16string& text, int width, int first) {
     const std::u16string visible = text.substr(first);
     const std::string draw = WideToNarrowString(visible);
     if (draw.empty()) {
@@ -98,7 +98,7 @@ void ui::CEditControl::ScrollToCursor() {
         bool again = true;
         while (again) {
             const int width = rect.right - rect.left;
-            const int fit = FittingChars(dc, text, width, static_cast<std::uint32_t>(first));
+            const int fit = FittingChars(dc, text, width, first);
             const int at = cursor();
             int distance = at - first;
             distance = distance < 0 ? -distance : distance;
@@ -119,7 +119,7 @@ void ui::CEditControl::ScrollToCursor() {
 // has the focus.
 void ui::CEditControl::Draw(framework::CSurface* surface, const PixelRect& area, const PixelRect& b) {
     using namespace ui::gdi;
-    const std::u16string visible = text.substr(static_cast<std::uint32_t>(first_visible));
+    const std::u16string visible = text.substr(first_visible);
     const std::string shown = password == 0 ? WideToNarrowString(visible) : std::string(visible.size(), kPasswordChar);
 
     CControl::Draw(surface, area, b);
@@ -137,11 +137,11 @@ void ui::CEditControl::Draw(framework::CSurface* surface, const PixelRect& area,
     DrawTextInside(dc, shown.c_str(), static_cast<int>(shown.size()), const_cast<PixelRect*>(&area), kEditFormat);
 
     if (Element()->has_focus != 0) {
-        const std::uint32_t before = cursor - first_visible;
+        const int before = cursor - first_visible;
         std::string head = shown.substr(0, before);
         PixelSize extent;
-        const std::uint32_t count = cursor - first_visible;
-        const int measured = MeasureText(dc, head.c_str(), static_cast<int>(count), &extent);
+        const int count = cursor - first_visible;
+        const int measured = MeasureText(dc, head.c_str(), count, &extent);
         if (measured == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineCursorExtent);
         }
@@ -152,8 +152,7 @@ void ui::CEditControl::Draw(framework::CSurface* surface, const PixelRect& area,
         if (UseForDrawing(dc, pen) == nullptr) {
             ThrowVerify(texts::kSelectPen, kLineSelectPen);
         }
-        const auto x = static_cast<int>(static_cast<std::uint32_t>(area.left) +
-                                        static_cast<std::uint32_t>(extent.width) + kCursorGap);
+        const int x = area.left + extent.width + kCursorGap;
         if (MovePen(dc, x, area.top, nullptr) == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineMoveTo);
         }

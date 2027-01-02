@@ -19,9 +19,9 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kHuman = 0;        // Dirk::CPlayer::type
-constexpr std::uint32_t kLocalPlayer = 1;  // set by SetupLocalPlayer, reset by SetType
-constexpr std::uint32_t kType3 = 3;        // unknown; keeps the race and the text +0x18 in SetType
+constexpr int kHuman = 0;        // Dirk::CPlayer::type
+constexpr int kLocalPlayer = 1;  // set by SetupLocalPlayer, reset by SetType
+constexpr int kType3 = 3;        // unknown; keeps the race and the text +0x18 in SetType
 constexpr std::uint32_t kNoNetId = 0xffffffff;
 constexpr int kNoTeam = -1;
 
@@ -41,13 +41,13 @@ S3RE_METHOD(0x0049f190, DirkPlayer::AttachNetPlayer);
 
 // Decides which player slot of a new or loaded game is the one played on this computer, gives it a free network id and
 // marks it as the local player (the net player object, if any, is attached to it).
-void GameSettings::SetupLocalPlayer(framework::CPlayer* netPlayer, std::uint32_t clan) {
+void GameSettings::SetupLocalPlayer(framework::CPlayer* netPlayer, int clan) {
     const GameLock locked(&this->lock);
     const auto count = static_cast<int>(player_setups.size());
     int slot = 0;
     if (is_savegame != 0) {
         DebugLog(texts::kSearchingForNetId, local_net_id);
-        while (slot < count && static_cast<std::uint32_t>(net_ids.At(slot)) != local_net_id) {
+        while (slot < count && net_ids.At(slot) != local_net_id) {
             ++slot;
         }
     } else if (by_clan == 0) {
@@ -55,12 +55,12 @@ void GameSettings::SetupLocalPlayer(framework::CPlayer* netPlayer, std::uint32_t
             ++slot;
         }
     } else {
-        const std::uint32_t team = FindTeamForClan(clan);
+        const int team = FindTeamForClan(clan);
         while (slot < count && (player_setups[slot].type != kHuman || player_setups[slot].party != team)) {
             ++slot;
         }
     }
-    const std::uint32_t id = LowestFreeNetId();
+    const int id = LowestFreeNetId();
     local_player_id = id;
     DirkPlayer& setup = player_setups.At(slot);  // (none found: the last one)
     setup.SetType(kLocalPlayer);
@@ -71,16 +71,16 @@ void GameSettings::SetupLocalPlayer(framework::CPlayer* netPlayer, std::uint32_t
 }
 
 // The lowest network id no player setup uses yet (given to the local player).
-std::uint32_t GameSettings::LowestFreeNetId() {
+int GameSettings::LowestFreeNetId() {
     const GameLock locked(&this->lock);
     containers::SortedVector<int> ids;
     for (const DirkPlayer& setup : player_setups) {
         if (setup.player_id != kNoNetId) {
-            ids.Insert(static_cast<int>(setup.player_id));
+            ids.Insert(setup.player_id);
         }
     }
-    std::uint32_t free = 0;
-    while (free < ids.size() && static_cast<std::uint32_t>(ids[free]) == free) {
+    int free = 0;
+    while (free < ids.size() && ids[free] == free) {
         ++free;
     }
     return free;
@@ -88,24 +88,24 @@ std::uint32_t GameSettings::LowestFreeNetId() {
 
 // The party the local player joins in a game set up by clans: the party of the setup with that clan, else the first
 // team without a clan, else -1.
-std::uint32_t GameSettings::FindTeamForClan(std::uint32_t clan) {
+int GameSettings::FindTeamForClan(int clan) {
     for (const DirkPlayer& setup : player_setups) {
-        if (setup.clan == clan && setup.party != static_cast<std::uint32_t>(kNoTeam)) {
+        if (setup.clan == clan && setup.party != kNoTeam) {
             return setup.party;
         }
     }
-    for (std::uint32_t team = 0; team < teams.size(); ++team) {
+    for (int team = 0; team < teams.size(); ++team) {
         if (teams[team].FirstClan() == 0) {
             return team;
         }
     }
-    return static_cast<std::uint32_t>(kNoTeam);
+    return kNoTeam;
 }
 
 // The first clan set among a team's players (0: none), so that a team without one can be offered to a clan.
-std::uint32_t CTeam::FirstClan() {
+int CTeam::FirstClan() {
     for (const int id : player_ids) {
-        const std::uint32_t clan = g_gameSettings.PlayerSetup(id)->clan;
+        const int clan = g_gameSettings.PlayerSetup(id)->clan;
         if (clan != 0) {
             return clan;
         }
@@ -115,7 +115,7 @@ std::uint32_t CTeam::FirstClan() {
 
 // Changes what kind of player a setup slot is (human, the local player, computer, ...); a slot that stops being the
 // local player loses its network identity.
-void DirkPlayer::SetType(std::uint32_t type) {
+void DirkPlayer::SetType(int type) {
     if (this->type == type) {
         return;
     }
@@ -151,8 +151,7 @@ void DirkPlayer::SetType(std::uint32_t type) {
 
 // Connects a player setup slot with a network player (or with none) and gives it its network id; the slot takes the net
 // player's name.
-void DirkPlayer::AttachNetPlayer(std::uint32_t id, std::uint32_t b, s3re::game::framework::CPlayer* netPlayer,
-                                 std::uint32_t flag) {
+void DirkPlayer::AttachNetPlayer(int id, int b, s3re::game::framework::CPlayer* netPlayer, std::uint32_t flag) {
     const framework::CPlayer* const previous = net_player;
     is_local = static_cast<std::uint8_t>(flag);
     id04 = b;

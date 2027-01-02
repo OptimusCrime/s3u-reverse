@@ -13,7 +13,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kMessageText = 0x90159;  // raw-ok: a text id (CGraphicsData::TextAddress)
+constexpr int kMessageText = 0x90159;  // raw-ok: a text id (CGraphicsData::TextAddress)
 
 }  // namespace
 

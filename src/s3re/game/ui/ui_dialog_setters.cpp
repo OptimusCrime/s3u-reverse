@@ -41,30 +41,30 @@ framework::CSurface* ui::CStaticSurface::GetSurface() { return surface.get(); }
 ui::CListBox::ItemVector& ui::CListBox::GetItems() { return items; }
 
 // The selected item of a list box (-1: none).
-std::uint32_t ui::CListBox::GetSelection() { return static_cast<std::uint32_t>(selection); }
+int ui::CListBox::GetSelection() { return selection; }
 
 // The selected item of a dropdown (-1: none): its list's.
-std::uint32_t CDropdown::GetSelection() { return list.GetSelection(); }
+int CDropdown::GetSelection() { return list.GetSelection(); }
 
 // How many lines of a list view fit into its client area.
-std::uint32_t ui::CListView::GetFullyVisibleLineCount() { return static_cast<std::uint32_t>(fully_visible_lines); }
+int ui::CListView::GetFullyVisibleLineCount() { return fully_visible_lines; }
 
 // The number of lines of a list view.
-std::uint32_t ui::CListView::GetLineCount() { return lines.size(); }
+int ui::CListView::GetLineCount() { return lines.size(); }
 
 // The line height a list view uses when a line is added without one.
-std::uint32_t ui::CListView::GetDefaultLineHeight() { return default_line_height; }
+int ui::CListView::GetDefaultLineHeight() { return default_line_height; }
 
 // ---- Setters ----
 
 // Selects the GFX file an image button's frames come from.
-void ui::CImageButton::SetGfxFile(std::uint32_t file) { this->file = file; }
+void ui::CImageButton::SetGfxFile(int file) { this->file = file; }
 
 // Sets a static text's DrawTextA format flags (its alignment).
-void ui::CStaticText::SetFormat(std::uint32_t format) { this->format = format; }
+void ui::CStaticText::SetFormat(int format) { this->format = format; }
 
 // Sets the text id of a list view column's tooltip (the same code sets a map file's error code).
-void ListColumn::SetTooltipTextId(std::uint32_t textId) { tooltip_text = textId; }
+void ListColumn::SetTooltipTextId(int textId) { tooltip_text = textId; }
 
 // The button a dialog clicks on Enter.
 s3re::game::CButton* ui::CDialog::SetDefaultButton(s3re::game::CButton* button) {
@@ -89,20 +89,20 @@ void ui::CStaticText::SetColor(std::uint32_t colour) {
 }
 
 // Changes the GUI image a static image shows.
-void ui::CStaticImage::SetImage(std::uint32_t image) {
+void ui::CStaticImage::SetImage(int image) {
     this->image = image;
     Invalidate();
 }
 
 // Changes the sprite (file, frame) a static frame shows.
-void ui::CStaticFrame::SetFrame(std::uint32_t file, std::uint32_t frame) {
+void ui::CStaticFrame::SetFrame(int file, int frame) {
     this->file = file;
     this->frame = frame;
     Invalidate();
 }
 
 // Changes the palette-indexed image a static frame shows.
-void ui::CStaticColorIndexedFrame::SetFrame(std::uint32_t file, std::uint32_t frame, std::uint32_t colour) {
+void ui::CStaticColorIndexedFrame::SetFrame(int file, int frame, std::uint32_t colour) {
     this->file = file;
     this->frame = frame;
     this->colour = colour;
@@ -110,7 +110,7 @@ void ui::CStaticColorIndexedFrame::SetFrame(std::uint32_t file, std::uint32_t fr
 }
 
 // Sets an image button's GFX file and its normal, pressed and hover frames.
-void ui::CImageButton::SetImages(std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover) {
+void ui::CImageButton::SetImages(int file, int normal, int pressed, int hover) {
     this->file = file;
     this->normal = normal;
     this->pressed = pressed;
@@ -119,7 +119,7 @@ void ui::CImageButton::SetImages(std::uint32_t file, std::uint32_t normal, std::
 }
 
 // Sets a text button's text style.
-void ui::CTextButton::SetStyle(std::uint32_t style) {
+void ui::CTextButton::SetStyle(int style) {
     this->style = style;
     Element()->Invalidate();
 }
@@ -135,7 +135,7 @@ void ui::CScreen::InitDialogs(s3re::game::framework::CSurface* surface, gfx::CGr
 }
 
 // Limits how many lines a text view keeps (older lines are dropped).
-void ui::CTextView::SetMaxLines(std::uint32_t maxLines) {
+void ui::CTextView::SetMaxLines(int maxLines) {
     if (maxLines == max_lines) {
         return;
     }
@@ -151,19 +151,19 @@ void ui::CTextView::Clear() {
 }
 
 // Scrolls a text view so that `line` is its first visible line.
-void ui::CTextView::ScrollTo(std::uint32_t line) {
-    scroll_bar.SetPosition(static_cast<int>(line));
+void ui::CTextView::ScrollTo(int line) {
+    scroll_bar.SetPosition(line);
     Element()->Invalidate();
 }
 
 // Scrolls a list view so that `line` is its top line.
-void ui::CListView::ScrollTo(std::uint32_t line) {
-    scroll_bar.SetPosition(static_cast<int>(line));
+void ui::CListView::ScrollTo(int line) {
+    scroll_bar.SetPosition(line);
     Element()->Invalidate();
 }
 
 // Sets a static text to one of the game's texts (by text id).
-void ui::CStaticText::SetTextId(std::uint32_t textId) {
+void ui::CStaticText::SetTextId(int textId) {
     text = Dialog_GraphicsData()->Text(textId);
     Invalidate();
 }
@@ -188,7 +188,7 @@ void ui::CListView::OnResized(const PixelRect& /*rect*/) { UpdateScrollBar(); }
 
 void RemoveLines(ui::CListView* self) {
     for (auto line = static_cast<int>(self->lines.size() - 1); line >= 0; --line) {
-        self->RemoveLine(static_cast<std::uint32_t>(line));
+        self->RemoveLine(line);
     }
     self->top_line = 0;
     self->selection = -1;
@@ -197,7 +197,7 @@ void RemoveLines(ui::CListView* self) {
 // Removes every column and line of a list view.
 void ui::CListView::Clear() {
     for (auto column = static_cast<int>(columns.size() - 1); column >= 0; --column) {
-        RemoveColumn(static_cast<std::uint32_t>(column));
+        RemoveColumn(column);
     }
     RemoveLines(this);
     LayoutLines();
@@ -211,13 +211,13 @@ void ui::CListView::RemoveAllLines() {
 }
 
 // The control in a list view cell (line, column), creating an empty entry for it if there is none.
-ui::CScreenElement* ui::CListView::GetCell(std::uint32_t line, std::uint32_t column) {
+ui::CScreenElement* ui::CListView::GetCell(int line, int column) {
     return ui::list_view::LookUpCell(this, ui::list_view::CellKey(line, column));
 }
 
 // Scrolls a list box to a line.
-void ui::CListBox::ScrollTo(std::uint32_t line) {
-    scroll_bar.SetPosition(static_cast<int>(line));
+void ui::CListBox::ScrollTo(int line) {
+    scroll_bar.SetPosition(line);
     Element()->Invalidate();
 }
 

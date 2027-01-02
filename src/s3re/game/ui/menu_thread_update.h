@@ -12,7 +12,7 @@ namespace s3re::game {
 
 // One frame of the menu thread: starts a `-map` startup map or plays the intro video when due, dispatches the menu
 // events and queued screen messages, follows a lobby game that is starting, and redraws.
-void MenuDrawThread_Update(menus::CDrawThread* self, std::uint32_t redraw);
+void MenuDrawThread_Update(menus::CDrawThread* self, int redraw);
 
 // True only while Update makes its `-map` startup NewGame call. The --random-map tooling around NewGame
 // (tooling/random_map_start.cpp) recognizes the call by it. Not game state: set and cleared around that one call on the

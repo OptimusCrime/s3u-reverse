@@ -19,12 +19,12 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kCommandLan = 7;  // PostCommand's command (the main menu's result)
-constexpr std::uint32_t kCommandInternet = 8;
-constexpr std::uint32_t kTextNoInternet = 0x900db;  // raw-ok: a text id
+constexpr int kCommandLan = 7;  // PostCommand's command (the main menu's result)
+constexpr int kCommandInternet = 8;
+constexpr int kTextNoInternet = 0x900db;  // raw-ok: a text id
 
 // The serial number check, then the menu's command.
-void StartNetwork(CMainMenu* self, std::uint32_t command) {
+void StartNetwork(CMainMenu* self, int command) {
     if (!self->CheckSerialNumber()) {
         return;
     }

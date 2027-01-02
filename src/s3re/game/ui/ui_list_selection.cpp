@@ -5,6 +5,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -27,45 +28,41 @@ void EnsureVisible(int selection, const int& firstLine, const int& visibleLines,
     }
     const int top = firstLine;
     const int visible = visibleLines;
-    const auto end = static_cast<int>(static_cast<std::uint32_t>(top) + static_cast<std::uint32_t>(visible));
+    const int end = top + visible;
     if (selection >= top && selection < end) {
         return;
     }
     const int margin = visible > kScrollMargin ? kScrollMargin : visible;
-    // The original tests the sign of the wrapped difference.
-    const auto target = static_cast<int>(static_cast<std::uint32_t>(selection) - static_cast<std::uint32_t>(margin));
-    scroll(target < 0 ? 0u : static_cast<std::uint32_t>(target));
+    scroll(std::max(selection - margin, 0));
 }
 
 }  // namespace
 
 // The edit field in a list view cell (null if the cell is another control).
-ui::CEditControl* ui::CListView::GetCellEdit(std::uint32_t line, std::uint32_t column) {
+ui::CEditControl* ui::CListView::GetCellEdit(int line, int column) {
     return CellAs<ui::CEditControl>(this, CellKey(line, column));
 }
 
 // The text in a list view cell (null if the cell is another control).
-ui::CStaticText* ui::CListView::GetCellStaticText(std::uint32_t line, std::uint32_t column) {
+ui::CStaticText* ui::CListView::GetCellStaticText(int line, int column) {
     return CellAs<ui::CStaticText>(this, CellKey(line, column));
 }
 
 // The image button in a list view cell (null if the cell is another control).
-ui::CImageButton* ui::CListView::GetCellImageButton(std::uint32_t line, std::uint32_t column) {
+ui::CImageButton* ui::CListView::GetCellImageButton(int line, int column) {
     return CellAs<ui::CImageButton>(this, CellKey(line, column));
 }
 
 // The sprite frame in a list view cell (null if the cell is another control).
-ui::CStaticFrame* ui::CListView::GetCellStaticFrame(std::uint32_t line, std::uint32_t column) {
+ui::CStaticFrame* ui::CListView::GetCellStaticFrame(int line, int column) {
     return CellAs<ui::CStaticFrame>(this, CellKey(line, column));
 }
 
 // The up-down number field in a list view cell (null if the cell is another control).
-CUpDown* ui::CListView::GetCellUpDown(std::uint32_t line, std::uint32_t column) {
-    return CellAs<CUpDown>(this, CellKey(line, column));
-}
+CUpDown* ui::CListView::GetCellUpDown(int line, int column) { return CellAs<CUpDown>(this, CellKey(line, column)); }
 
 // Selects a line of a list view and optionally scrolls it into view.
-void ui::CListView::SelectLine(std::uint32_t line, std::uint32_t scroll) {
+void ui::CListView::SelectLine(int line, int scroll) {
     SetSelection(line);
     if (static_cast<std::uint8_t>(scroll) != 0) {
         EnsureVisible(selection, top_line, visible_lines, [&](std::uint32_t top) { ScrollTo(top); });
@@ -74,7 +71,7 @@ void ui::CListView::SelectLine(std::uint32_t line, std::uint32_t scroll) {
 }
 
 // Selects an item of a list box (-1: none) and optionally scrolls it into view.
-void ui::CListBox::SetSelection(std::uint32_t index, std::uint32_t ensureVisible) {
+void ui::CListBox::SetSelection(int index, int ensureVisible) {
     selection = index;
     if (static_cast<std::uint8_t>(ensureVisible) != 0) {
         EnsureVisible(selection, first_visible, visible, [&](std::uint32_t top) { ScrollTo(top); });
@@ -83,8 +80,8 @@ void ui::CListBox::SetSelection(std::uint32_t index, std::uint32_t ensureVisible
 }
 
 // Selects the list box item with the given text (none if it isn't there).
-void ui::CListBox::SelectString(const std::string& text, std::uint32_t ensureVisible) {
-    SetSelection(static_cast<std::uint32_t>(items.IndexOf(text)), ensureVisible);  // (kNoSelection: -1)
+void ui::CListBox::SelectString(const std::string& text, int ensureVisible) {
+    SetSelection(items.IndexOf(text), ensureVisible);  // (kNoSelection: -1)
 }
 
 S3RE_METHOD(0x00424eb0, ui::CListView::GetCellEdit);

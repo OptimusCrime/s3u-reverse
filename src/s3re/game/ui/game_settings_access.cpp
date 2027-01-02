@@ -39,13 +39,13 @@ std::string* GameSettings::String18() {
 }
 
 // The id of the local player (saved with the setup).
-std::uint32_t GameSettings::LocalPlayerId() {
+int GameSettings::LocalPlayerId() {
     GameLock lock(&this->lock);
     return local_player_id;
 }
 
 // How many teams the game being set up has.
-std::uint32_t GameSettings::TeamCount() {
+int GameSettings::TeamCount() {
     GameLock lock(&this->lock);
     return teams.size();
 }
@@ -66,7 +66,7 @@ void GameSettings::RequestSlotInfos() {
 bool GameSettings::AreSlotInfosRequested() const { return slot_infos_requested; }
 
 // Random-map chunk 5 (the same layout as in game_settings.cpp).
-constexpr std::uint32_t kRandomMapChunkType = 5;
+constexpr int kRandomMapChunkType = 5;
 
 // Gives the network session the random map's parameters (size, symmetry, seed) and the game's seed.
 RandomMapValues GameSettings::RandomMapParams() const {
@@ -88,11 +88,11 @@ RandomMapValues GameSettings::RandomMapParams() const {
 void GameSettings::DeleteMapFile() { map_file.reset(); }
 
 // A value of the settings the network code reads (unknown).
-std::uint32_t GameSettings::SilenceChoice() { return silence_choice; }
+int GameSettings::SilenceChoice() { return silence_choice; }
 
 // Whether the first player of the setup has been given a party (probably: whether the setup has been filled in).
 bool GameSettings::FirstSetupHasParty() {
-    constexpr std::uint32_t kNoParty = 0xffffffffu;
+    constexpr int kNoParty = -1;
     GameLock lock(&this->lock);
     return !player_setups.empty() && player_setups[0].Party() != kNoParty;
 }

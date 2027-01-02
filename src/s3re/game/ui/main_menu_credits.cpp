@@ -13,9 +13,9 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kCreditsCD = 6;          // PromptForCD's first argument here
-constexpr std::uint32_t kCreditsPromptFlag = 1;  // and its second
-constexpr std::uint32_t kResultCredits = 0x18;   // the menu thread's "open the credits"
+constexpr int kCreditsCD = 6;          // PromptForCD's first argument here
+constexpr int kCreditsPromptFlag = 1;  // and its second
+constexpr int kResultCredits = 0x18;   // the menu thread's "open the credits"
 
 }  // namespace
 

@@ -25,13 +25,13 @@ using namespace ui::dialog;
 
 constexpr int kStateSetup = 4;  // the shared data's states in which races can change
 constexpr int kStateSetupToo = 5;
-constexpr std::uint32_t kTextRaceLocked = 0x900ac;  // raw-ok: a text id
-constexpr std::uint32_t kRandomRace = 0xff;
+constexpr int kTextRaceLocked = 0x900ac;  // raw-ok: a text id
+constexpr int kRandomRace = 0xff;
 
 // The dialog's race buttons and the race each one chooses.
 struct RaceButton {
     ui::CImageButton* button;
-    std::uint32_t race;
+    int race;
 };
 std::array<RaceButton, 5> RaceButtons(CGameLaunchDialog* self) {
     return {{
@@ -43,7 +43,7 @@ std::array<RaceButton, 5> RaceButtons(CGameLaunchDialog* self) {
     }};
 }
 
-std::uint32_t RaceOf(CGameLaunchDialog* self, const ui::CScreenElement* sender) {
+int RaceOf(CGameLaunchDialog* self, const ui::CScreenElement* sender) {
     int state = 0;
     if (self->in_lobby == 0) {
         framework::CLock lock{};  // a Win32::CLock
@@ -53,14 +53,14 @@ std::uint32_t RaceOf(CGameLaunchDialog* self, const ui::CScreenElement* sender) 
     }
     if (self->in_lobby == 0 && state != kStateSetup && state != kStateSetupToo) {
         // x64-ok: no race, as in the original
-        return static_cast<std::uint32_t>(framework::MessageParameterOf(sender));
+        return static_cast<int>(framework::MessageParameterOf(sender));
     }
     for (const RaceButton& button : RaceButtons(self)) {
         if (sender == button.button->Element()) {
             return button.race;
         }
     }
-    return static_cast<std::uint32_t>(framework::MessageParameterOf(sender));  // x64-ok: no race, as in the original
+    return static_cast<int>(framework::MessageParameterOf(sender));  // x64-ok: no race, as in the original
 }
 
 }  // namespace
@@ -73,11 +73,11 @@ void CGameLaunchDialog::OnRaceButton(ui::CScreenElement* sender) {
     if (!g_gameSettings.FirstSetupHasParty()) {
         return;
     }
-    const std::uint32_t race = RaceOf(this, sender);
+    const int race = RaceOf(this, sender);
     if (!g_gameSettings.FirstSetupHasParty()) {
         return;
     }
-    const std::uint32_t local = g_gameSettings.LocalPlayerId();
+    const int local = g_gameSettings.LocalPlayerId();
     if (!g_gameSettings.PlayerSetupById(local)->RaceLocked()) {
         g_gameSettings.PlayerSetupById(local)->SetRequestedRace(race);
         return;

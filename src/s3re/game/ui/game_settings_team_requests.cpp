@@ -20,8 +20,8 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kNoRequest = 0xffffffff;
-constexpr std::uint32_t kOpenSlot = 0;  // a setup of type 0 (human, no player yet)
+constexpr int kNoRequest = -1;
+constexpr int kOpenSlot = 0;  // a setup of type 0 (human, no player yet)
 
 using IdVector = containers::Vector<int>;
 using SortedIdVector = containers::SortedVector<int>;
@@ -35,12 +35,12 @@ public:
 
 private:
     DirkPlayer& Setup(std::uint32_t index) { return self_->player_setups.At(static_cast<int>(index)); }
-    CTeam& Team(std::uint32_t index) { return self_->teams.At(static_cast<int>(index)); }
+    CTeam& Team(int index) { return self_->teams.At(index); }
 
     void CollectRequests();
     void SortByStamp();
     void MovePlayers();
-    void MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32_t request);
+    void MovePlayer(int player, int party, int request);
 
     GameSettings* self_;
     IdVector players_;       // the players who asked for another team
@@ -50,13 +50,13 @@ private:
 
 // 0x4361c4: the players who asked for another team than their own.
 void Resolver::CollectRequests() {
-    for (std::uint32_t i = 0; i < self_->player_setups.size(); ++i) {
+    for (int i = 0; i < self_->player_setups.size(); ++i) {
         const DirkPlayer& setup = self_->player_setups[i];
-        const std::uint32_t request = setup.RequestedParty();
+        const int request = setup.RequestedParty();
         if (request == kNoRequest || request == setup.Party()) {
             continue;
         }
-        players_.Append(static_cast<int>(i));
+        players_.Append(i);
         stamps_.Insert(static_cast<int>(setup.GetRequestStamp()));
         DebugLog(texts::kNetPlayerRequest, i, setup.Party(), request);
     }
@@ -65,10 +65,10 @@ void Resolver::CollectRequests() {
 // The players in the order of their requests.
 void Resolver::SortByStamp() {
     for (const int stamp : stamps_) {
-        for (std::uint32_t k = 0; k < players_.size(); ++k) {
+        for (int k = 0; k < players_.size(); ++k) {
             const int player = players_[k];
-            if (Setup(player).GetRequestStamp() == static_cast<std::uint32_t>(stamp)) {
-                players_.RemoveAt(static_cast<int>(k));
+            if (Setup(player).GetRequestStamp() == stamp) {
+                players_.RemoveAt(k);
                 players_.Append(player);
                 break;
             }
@@ -77,7 +77,7 @@ void Resolver::SortByStamp() {
 }
 
 // The player goes to team `request`.
-void Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32_t request) {
+void Resolver::MovePlayer(int player, int party, int request) {
     DebugLog(texts::kNetPlayerSwitches, player, party, request);
     CTeam& team = Team(request);
     if (team.MissingFreeSlots() < 0) {
@@ -105,20 +105,20 @@ void Resolver::MovePlayers() {
         for (CTeam& team : self_->teams) {
             missing.Append(team.MissingFreeSlots());
         }
-        std::uint32_t i = 0;
+        int i = 0;
         for (; i < players_.size(); ++i) {
-            const std::uint32_t player = players_[i];
-            const std::uint32_t party = Setup(player).Party();
-            const std::uint32_t request = Setup(player).RequestedParty();
-            missing.At(static_cast<int>(party)) -= 1;
-            missing.At(static_cast<int>(request)) += 1;
+            const int player = players_[i];
+            const int party = Setup(player).Party();
+            const int request = Setup(player).RequestedParty();
+            missing.At(party) -= 1;
+            missing.At(request) += 1;
             if (std::none_of(missing.begin(), missing.end(), [](int count) { return count > 0; })) {
                 MovePlayer(player, party, request);
                 break;
             }
         }
         // The moved player is done; when none could move, the first is dropped.
-        players_.RemoveAt(i < players_.size() ? static_cast<int>(i) : 0);
+        players_.RemoveAt(i < players_.size() ? i : 0);
     }
 }
 

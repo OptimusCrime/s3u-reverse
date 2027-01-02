@@ -29,11 +29,11 @@ namespace {
 using namespace ui::dialog;
 using framework::NetworkError;
 
-constexpr std::uint32_t kTextOtherBuild = 0x9016b;  // raw-ok: a text id
-constexpr std::uint32_t kButtonsOk = 1;
-constexpr std::uint32_t kNone = 0xffffffffu;
-constexpr std::uint32_t kScrollTo = 0;
-constexpr std::uint32_t kSelect = 1;
+constexpr int kTextOtherBuild = 0x9016b;  // raw-ok: a text id
+constexpr int kButtonsOk = 1;
+constexpr int kNone = -1;
+constexpr int kScrollTo = 0;
+constexpr int kSelect = 1;
 
 // 0x47e2fc: the connection error, then the flag cleared and the thread woken.
 void ReportError(CConnectionDialog* self, NetworkError error) {
@@ -105,7 +105,7 @@ void FillGames(CConnectionDialog* self) {
 // 0x47eafb: the players and the status text.
 void FillPlayers(CConnectionDialog* self) {
     self->player_list->Clear();
-    for (std::uint32_t i = 0; i < self->shared->players.size(); ++i) {
+    for (int i = 0; i < self->shared->players.size(); ++i) {
         self->player_list->AddItem(*self->shared->players.At(i)->GetName(), kScrollTo);
     }
     const char* const text = self->graphics->TextAddress(self->shared->status_text);

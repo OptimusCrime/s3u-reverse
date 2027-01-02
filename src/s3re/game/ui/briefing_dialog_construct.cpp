@@ -12,12 +12,12 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kOkResult = 2;
-constexpr std::uint32_t kBackResult = 1;
-constexpr std::uint32_t kBackgroundImage = 0x20008;
-constexpr std::uint32_t kOkText = 0x900d1;    // raw-ok: a text id
-constexpr std::uint32_t kBackText = 0x900d2;  // raw-ok: a text id
-constexpr std::uint32_t kButtonStyle = 0x20001;
+constexpr int kOkResult = 2;
+constexpr int kBackResult = 1;
+constexpr int kBackgroundImage = 0x20008;
+constexpr int kOkText = 0x900d1;    // raw-ok: a text id
+constexpr int kBackText = 0x900d2;  // raw-ok: a text id
+constexpr int kButtonStyle = 0x20001;
 constexpr PixelRect kScreen{0, 0, 800, 600};
 
 // A text view's text, scrolled to the top, transparent.

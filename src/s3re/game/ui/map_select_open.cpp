@@ -25,27 +25,27 @@ namespace {
 
 constexpr int kTypeRandom = 0;
 constexpr int kTypeSavedMulti = 4;
-constexpr std::uint32_t kChunkMapInfo = 1;
-constexpr std::uint32_t kChunkPlayers = 2;
-constexpr std::uint32_t kChunkRandomMap = 5;
-constexpr std::uint32_t kRandomChunkSize = 0x94;  // more than RandomMapChunk: probably an older, longer record
-constexpr std::uint32_t kKindRandomMap = 2;       // MapInfoChunk::kind
-constexpr std::uint32_t kRandomMapSlots = 8;
-constexpr std::uint32_t kChunkSaveMapName = 0;
-constexpr std::uint32_t kChunkSavePlayerNames = 1;
-constexpr std::uint32_t kChunkSavePlayers = 0x14;
+constexpr int kChunkMapInfo = 1;
+constexpr int kChunkPlayers = 2;
+constexpr int kChunkRandomMap = 5;
+constexpr int kRandomChunkSize = 0x94;  // more than RandomMapChunk: probably an older, longer record
+constexpr int kKindRandomMap = 2;       // MapInfoChunk::kind
+constexpr int kRandomMapSlots = 8;
+constexpr int kChunkSaveMapName = 0;
+constexpr int kChunkSavePlayerNames = 1;
+constexpr int kChunkSavePlayers = 0x14;
 constexpr std::uint32_t kChunkSaveTime = 0x1a;
-constexpr std::uint32_t kChunkSaveAmazons = 0x1e;
-constexpr std::uint32_t kChunkMapExtra = 0x41;
-constexpr std::uint32_t kResultDone = 0;
-constexpr std::uint32_t kResultUnreadable = 1;
-constexpr std::uint32_t kResultNeedsAmazons = 2;
-constexpr std::uint32_t kReadOnly = 1;
-constexpr std::uint32_t kRaceAmazons = 3;
+constexpr int kChunkSaveAmazons = 0x1e;
+constexpr int kChunkMapExtra = 0x41;
+constexpr int kResultDone = 0;
+constexpr int kResultUnreadable = 1;
+constexpr int kResultNeedsAmazons = 2;
+constexpr int kReadOnly = 1;
+constexpr int kRaceAmazons = 3;
 constexpr std::uint8_t kPlayerKindNone = 4;
 
 template <typename T>
-const T* Chunk(CMapSelectDialog* self, std::uint32_t id) {
+const T* Chunk(CMapSelectDialog* self, int id) {
     return static_cast<const T*>(self->map_file->GetChunk(id, 0u));
 }
 bool AmazonsInstalled() { return static_cast<std::uint8_t>(g_config.HasAmazons()) != 0; }
@@ -65,7 +65,7 @@ void OpenRandom(CMapSelectDialog* self) {
 }
 
 // The saved multiplayer games' tab: opens the file and shows whose game it is.
-std::uint32_t OpenSavedGame(CMapSelectDialog* self) {
+int OpenSavedGame(CMapSelectDialog* self) {
     self->opened_name = self->map_name;
     self->map_file->Close();
     if (self->map_name.empty()) {
@@ -79,7 +79,7 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self) {
     const auto* const amazons = Chunk<fileformats::SaveSetup1EChunk>(self, kChunkSaveAmazons);
     const auto* const header = Chunk<fileformats::SaveHeaderChunk>(self, kChunkSaveMapName);
     const auto* const general = Chunk<fileformats::SaveGeneralChunk>(self, kChunkSavePlayerNames);
-    std::uint32_t result = kResultDone;
+    int result = kResultDone;
     if (players == nullptr || setup == nullptr || header == nullptr || general == nullptr ||
         !fileformats::IsWholeSavegame(*self->map_file)) {
         result = kResultUnreadable;
@@ -115,7 +115,7 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self) {
 }
 
 // The other tabs: opens the map and checks that it can be played.
-std::uint32_t OpenMap(CMapSelectDialog* self) {
+int OpenMap(CMapSelectDialog* self) {
     self->opened_name = self->map_name;
     self->map_file->Close();
     if (self->map_name.empty()) {
@@ -134,9 +134,9 @@ std::uint32_t OpenMap(CMapSelectDialog* self) {
     const auto* const info = Chunk<fileformats::MapInfoChunk>(self, kChunkMapInfo);
     const auto* const players = Chunk<fileformats::MapSlotsChunk>(self, kChunkPlayers);
     const auto* const extra = Chunk<fileformats::ChunkHeader>(self, kChunkMapExtra);
-    std::uint32_t result = kResultDone;
+    int result = kResultDone;
     if (info != nullptr && players != nullptr && extra == nullptr && fileformats::IsWholeMap(*self->map_file)) {
-        for (std::uint32_t i = 0; i < info->slot_count; ++i) {
+        for (int i = 0; i < info->slot_count; ++i) {
             if (players->slots[i].race == kRaceAmazons && !AmazonsInstalled()) {
                 result = kResultNeedsAmazons;
             }
@@ -164,7 +164,7 @@ S3RE_METHOD(0x00483760, CMapSelectDialog::OpenSelectedMap);
 // Opens the map (or saved multiplayer game) chosen in the map selection dialog to show its details: its name, date and
 // players, or the map's information; reports a map that can't be read or needs the Amazons. The random map gets default
 // settings and a new seed.
-std::uint32_t CMapSelectDialog::OpenSelectedMap() {
+int CMapSelectDialog::OpenSelectedMap() {
     if (map_file == nullptr || map_name == opened_name) {
         return kResultDone;
     }

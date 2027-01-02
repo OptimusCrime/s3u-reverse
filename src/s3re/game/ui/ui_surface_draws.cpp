@@ -24,11 +24,11 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
 
-constexpr std::uint32_t kOpaque = 0xff;  // DrawGuiImage's alpha
+constexpr int kOpaque = 0xff;  // DrawGuiImage's alpha
 
-constexpr std::uint32_t kThumbTop = 0x20002;
-constexpr std::uint32_t kThumbMiddle = 0x20003;
-constexpr std::uint32_t kThumbBottom = 0x20004;
+constexpr int kThumbTop = 0x20002;
+constexpr int kThumbMiddle = 0x20003;
+constexpr int kThumbBottom = 0x20004;
 constexpr int kThumbCap = 8;  // the top and bottom images' height
 
 using ddraw::SurfaceDesc;
@@ -42,9 +42,8 @@ void Lock(framework::CSurface* surface, SurfaceDesc* desc) {
 void Unlock(framework::CSurface* surface, const SurfaceDesc& desc) { ddraw::UnlockChecked(surface, desc.surface); }
 
 // One GUI image at `part`'s top-left, clipped to `clip`.
-void DrawPart(SurfaceDesc* desc, const PixelRect& clip, const PixelRect& part, std::uint32_t image) {
-    const gfx::Point16 point =
-        gfx::MakePoint(static_cast<std::uint32_t>(part.left), static_cast<std::uint32_t>(part.top));
+void DrawPart(SurfaceDesc* desc, const PixelRect& clip, const PixelRect& part, int image) {
+    const gfx::Point16 point = gfx::MakePoint(part.left, part.top);
     Dialog_GraphicsData()->GuiImagePointer(image).DrawGuiImage(desc, point, Overlap(clip, part), kOpaque);
 }
 
@@ -103,7 +102,7 @@ void CVScrollBar::Draw(framework::CSurface* surface, const PixelRect& clip, cons
 void ui::CDialog::FillBackground(framework::CSurface* surface, const PixelRect& clip) {
     const int top = Element()->rect.top;
     const int left = Element()->rect.left;
-    const gfx::Point16 point = gfx::MakePoint(static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top));
+    const gfx::Point16 point = gfx::MakePoint(left, top);
     gfx::GfxDword* const image = &background;
     if (!image->IsValid()) {
         CScreenGroup::FillBackground(surface, clip);

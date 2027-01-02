@@ -113,15 +113,15 @@ struct CLobbyDialog : ui::CDialog {
     containers::SortedVector<lobby::Group> groups;         // 0x5de0
     containers::SortedVector<lobby::Player> players;       // 0x5dfc
     containers::Vector<lobby::PrivateChat> private_chats;  // 0x5e18
-    std::uint32_t selection_position;         // 0x5e34 CLobbyManager::GetSelectionPosition (the constructor
+    int selection_position;                   // 0x5e34 CLobbyManager::GetSelectionPosition (the constructor
                                               //        leaves it unwritten, like slot_flags: heap contents)
     std::string group_name;                   // 0x5e38
-    std::uint32_t selected;                   // 0x5e48
-    std::uint32_t first_shown;                // 0x5e4c
-    std::uint32_t shown_offset;               // 0x5e50
+    int selected;                             // 0x5e48
+    int first_shown;                          // 0x5e4c
+    int shown_offset;                         // 0x5e50
     BannerImage banner_image;                 // 0x5e54 the banner shown or being downloaded
     s3re::game::menus::CFTPThread* download;  // 0x5e6c the banner download
-    std::uint32_t slot_ids[3];                // 0x5e70 of the private chats shown
+    int slot_ids[3];                          // 0x5e70 of the private chats shown
     std::uint8_t slot_flags[4];               // 0x5e7c never written by the constructor (nor by the original's): what
                                               //        the heap block held, 0 in a fresh heap (msvc6/game_heap.h)
     // 0x5e80 probably the pending private chat invitations
@@ -156,33 +156,33 @@ struct CLobbyDialog : ui::CDialog {
     void CloseDownloadDialog();
     void CreateGroup(ui::CScreenElement* unused);
     void FillGameList(ui::CListView* list);
-    void JoinGroupAt(ui::CScreenElement* unused, std::uint32_t index);
+    void JoinGroupAt(ui::CScreenElement* unused, int index);
     void LayoutChatZone();
     void LayoutColumns();
     void LoadBanner();
     void OnChatCommandButton(ui::CScreenElement* sender);
-    void OnChatPlayerCell(ui::CScreenElement* a, std::uint32_t index);
-    void OnChatPlayerSelected(ui::CScreenElement* arg1, std::uint32_t index);
-    void OnChatPlayerSelection(ui::CScreenElement* arg1, std::uint32_t index);
+    void OnChatPlayerCell(ui::CScreenElement* a, int index);
+    void OnChatPlayerSelected(ui::CScreenElement* arg1, int index);
+    void OnChatPlayerSelection(ui::CScreenElement* arg1, int index);
     void OnClosePrivateChat(ui::CScreenElement* sender);
     const void* OnEditActivated(ui::CScreenElement* sender);
     void OnExitButton(ui::CScreenElement* arg1);
-    void OnGroupListCell(ui::CScreenElement* arg1, std::uint32_t index);
+    void OnGroupListCell(ui::CScreenElement* arg1, int index);
     void OnIdle(ui::CScreenElement* arg1);
-    void OnJoinGame(ui::CScreenElement* arg1, std::uint32_t index);
+    void OnJoinGame(ui::CScreenElement* arg1, int index);
     void OnLeaveButton(ui::CScreenElement* button);
     void OnMoveSelectionButton(ui::CScreenElement* sender);
     void OnOptionBox(ui::CScreenElement* element);
     void OnPrivateChatButton(ui::CScreenElement* arg1);
     void OnPrivateChatInvite(ui::CScreenElement* arg1);
     void OnPrivateChatSend(ui::CScreenElement* sender);
-    void OnRoomListCell(ui::CScreenElement* arg1, std::uint32_t index);
+    void OnRoomListCell(ui::CScreenElement* arg1, int index);
     void OnSendChat(ui::CScreenElement* arg1);
     void OnZoneButton(ui::CScreenElement* button);
-    void OpenPrivateChat(std::uint32_t player, std::uint32_t waiting);
+    void OpenPrivateChat(int player, int waiting);
     bool ProcessStatusMessages();
     void Refresh(const lobby::ChatMessages& received);
-    void SetZone(std::uint32_t zone);
+    void SetZone(int zone);
     void ShowLobbyMessage(ui::CScreenElement* unused);
     void UpdatePrivateChatSlots();
 };

@@ -21,18 +21,17 @@ namespace s3re::game {
 namespace {
 
 // The credits music's CD tracks.
-constexpr std::uint32_t kCreditsTrack = 12;
-constexpr std::uint32_t kCreditsTrackGroup61 = 10;
+constexpr int kCreditsTrack = 12;
+constexpr int kCreditsTrackGroup61 = 10;
 
-constexpr std::uint32_t kResultBack = 1;  // the result the Cancel button posts
+constexpr int kResultBack = 1;  // the result the Cancel button posts
 
 }  // namespace
 
 // Starts the credits music when the credits screen opens (CD track 12, or 10 with the configuration's graphics group 61
 // flag; probably the edition's own credits track).
 bool CCreditsDialog::OnMciNotify(ui::Message) {
-    const std::uint32_t track =
-        static_cast<std::uint8_t>(g_config.GfxGroup61()) == 0 ? kCreditsTrack : kCreditsTrackGroup61;
+    const int track = static_cast<std::uint8_t>(g_config.GfxGroup61()) == 0 ? kCreditsTrack : kCreditsTrackGroup61;
     g_cdAudio.Play(track, track);
     return true;
 }
@@ -75,7 +74,7 @@ void CGameSetupDialog::OnParentChanged(bool shown) {
 
 // The team list changed: reads the controls and refreshes the allowed game settings (not while the screen fills them
 // itself).
-void CGameSetupDialog::OnTeamListChanged(ui::CScreenElement*, std::uint32_t, std::uint32_t) {
+void CGameSetupDialog::OnTeamListChanged(ui::CScreenElement*, int, int) {
     const std::uint8_t updating = this->updating;
     if (updating != 0) {
         return;
@@ -86,7 +85,7 @@ void CGameSetupDialog::OnTeamListChanged(ui::CScreenElement*, std::uint32_t, std
 }
 
 // The team list's row of a team (the identity).
-std::uint32_t CGameSetupDialog::TeamRow(std::uint32_t team) { return team; }
+int CGameSetupDialog::TeamRow(int team) { return team; }
 
 S3RE_METHOD(0x00492750, CCreditsDialog::OnMciNotify);
 S3RE_METHOD(0x00492790, CCreditsDialog::Draw);

@@ -65,7 +65,7 @@ struct CScreenElement {
     virtual CScreenGroup* GetScreen();                                        // 0x4160d0
     virtual void QueueMessage(Message message);                               // 0x4160f0
 
-    std::uint32_t background;   // 0x04 fill colour (0x1111 after construction)
+    int background;             // 0x04 fill colour (0x1111 after construction)
     PixelRect rect;             // 0x08 screen coordinates
     CScreenGroup* parent;       // 0x18 the container: a CScreenGroup (sub)object
     std::uint8_t has_focus;     // 0x1c
@@ -73,14 +73,14 @@ struct CScreenElement {
     std::uint8_t needs_redraw;  // 0x1e
     std::uint8_t transparent;   // 0x1f no background fill
 
-    bool ContainsPoint(std::uint32_t x, std::uint32_t y);
+    bool ContainsPoint(int x, int y);
     void DrawClipped(framework::CSurface* surface, const PixelRect& clip);
     ddraw::DeviceContext GetClippedDC(framework::CSurface* surface, int left, int top, int right, int bottom);
-    int GetLineHeight(std::uint32_t arg1);
+    int GetLineHeight(int arg1);
     bool IsOffScreen();
     void MoveBy(int dx, int dy);
     bool NeedsRedraw();
-    void PostCommand(std::uint32_t a, std::uint32_t b);
+    void PostCommand(int a, int b);
     int ReleaseDC(framework::CSurface* surface, ddraw::DeviceContext dc);
     void SetRect(const PixelRect& rect);
     void TrackMouse(Message message);
@@ -93,9 +93,9 @@ struct CStaticControl : CScreenElement {
 
 // A static control with a text.
 struct CStaticText : CStaticControl {
-    CStaticText(const PixelRect& place, const std::string& label, std::uint32_t font);  // 0x41c3e0
-    CStaticText(const PixelRect& place, std::uint32_t textId, std::uint32_t font);      // 0x41c680
-    ~CStaticText() noexcept(false) override;                                            // 0x41c580
+    CStaticText(const PixelRect& place, const std::string& label, int font);  // 0x41c3e0
+    CStaticText(const PixelRect& place, int textId, int font);                // 0x41c680
+    ~CStaticText() noexcept(false) override;                                  // 0x41c580
     // 0x41ca70
     void Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
 
@@ -104,17 +104,17 @@ struct CStaticText : CStaticControl {
     std::string text;           // 0x28
     std::uint8_t highlighted;   // 0x38 set to 0; highlighted (CStaticText::SetHighlight 0x41ca20)
     // 0x3c the DrawTextA format of Draw (0x24 = DT_VCENTER | DT_SINGLELINE when 0 is passed).
-    std::uint32_t format;
+    int format;
     // 0x40 the Dialog font and colour index of Draw (the iFontType of the
     // original's VERIFY texts; 5 = static text, 6 its highlighted form, 7 a
     // header with a shadow, 0xc a tooltip with a shadow). Was `style`.
-    std::uint32_t font_type;
+    int font_type;
 
     void SetColor(std::uint32_t colour);
-    void SetFontType(std::uint32_t fontType);
-    void SetFormat(std::uint32_t format);
+    void SetFontType(int fontType);
+    void SetFormat(int format);
     void SetHighlight(bool highlight);
-    void SetTextId(std::uint32_t textId);
+    void SetTextId(int textId);
     void SetText(const std::string& text);
 };
 
@@ -197,16 +197,16 @@ struct CControl : virtual CScreenElement {
     std::string tooltip_text;              // 0x10
     std::unique_ptr<CStaticText> tooltip;  // 0x20 the tooltip object
     std::uint32_t last_move_time;          // 0x24 timeGetTime() of the last mouse movement
-    std::uint32_t mouse_x;                 // 0x28
-    std::uint32_t mouse_y;                 // 0x2c
-    std::uint32_t tooltip_x;               // 0x30 where the mouse was when the tooltip opened
-    std::uint32_t tooltip_y;               // 0x34
+    int mouse_x;                           // 0x28
+    int mouse_y;                           // 0x2c
+    int tooltip_x;                         // 0x30 where the mouse was when the tooltip opened
+    int tooltip_y;                         // 0x34
 
     // The CScreenElement virtual base.
     CScreenElement* Element() const { return const_cast<CScreenElement*>(&static_cast<const CScreenElement&>(*this)); }
 
     void DeleteTooltip();
-    void SetTooltipTextId(std::uint32_t textId);
+    void SetTooltipTextId(int textId);
     void ShowTooltip();
 };
 

@@ -16,13 +16,13 @@ namespace {
 using namespace ui::dialog;
 
 // The controls (elements of the dialog; only passed on as `this`).
-constexpr std::uint32_t kColumnA = 1;
-constexpr std::uint32_t kColumnB = 2;
+constexpr int kColumnA = 1;
+constexpr int kColumnB = 2;
 
-std::uint32_t CellValue(CGameSetupDialog* self, int team, std::uint32_t column) {
-    const std::uint32_t row = self->TeamRow(team);
+int CellValue(CGameSetupDialog* self, int team, int column) {
+    const int row = self->TeamRow(team);
     auto* cell = self->team_list.GetCellUpDown(row, column);
-    return static_cast<std::uint32_t>(cell->GetValue());
+    return cell->GetValue();
 }
 
 }  // namespace
@@ -38,7 +38,7 @@ void CGameSetupDialog::ReadControls() {
     goods_objective = goods_objective_button.IsChecked();
     team_setup = team_setup_dropdown.GetSelection();
     team_variant = team_variant_dropdown.GetSelection();
-    team_count = static_cast<std::uint32_t>(team_count_updown.GetValue());
+    team_count = team_count_updown.GetValue();
     humans_default = static_cast<std::uint32_t>(humans_updown.GetValue());
     computers_default = static_cast<std::uint32_t>(computers_updown.GetValue());
 
@@ -48,8 +48,8 @@ void CGameSetupDialog::ReadControls() {
     humans_per_team.Clear();
     computers_per_team.Clear();
     for (int team = 0; team < shown_team_count; ++team) {
-        humans_per_team.Append(static_cast<int>(CellValue(this, team, kColumnA)));
-        computers_per_team.Append(static_cast<int>(CellValue(this, team, kColumnB)));
+        humans_per_team.Append(CellValue(this, team, kColumnA));
+        computers_per_team.Append(CellValue(this, team, kColumnB));
     }
     const bool either = duel_button.IsChecked() || clan_button.IsChecked();
     ladder = either ? 1 : 0;

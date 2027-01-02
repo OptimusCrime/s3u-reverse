@@ -19,7 +19,7 @@ using namespace ui::gdi;
 constexpr int kNoLimit = -1;
 constexpr int kMeasureHeight = 10000;
 constexpr std::uint32_t kStaticTextFont = 5;
-constexpr std::uint32_t kLineSelectFont = 0xacc;
+constexpr int kLineSelectFont = 0xacc;
 constexpr std::uint32_t kCalcRect = 0x400;  // DT_CALCRECT
 constexpr int kWholeText = -1;              // DrawTextA's length: up to the zero
 
@@ -46,11 +46,8 @@ void ui::CTextView::Reflow() {
         const int height = DrawTextInside(dc, text->c_str(), kWholeText, &box, format | kCalcRect);
         Dialog_Surface()->ReleaseDC(dc);
         const int lineHeight = line_height;
-        // lea eax, [ecx + esi - 1] wraps; idiv is signed.
-        const auto sum =
-            static_cast<int>(static_cast<std::uint32_t>(lineHeight) + static_cast<std::uint32_t>(height) - 1);
-        line_count = sum / lineHeight;
-        const int limit = static_cast<int>(max_lines);
+        line_count = (lineHeight + height - 1) / lineHeight;
+        const int limit = max_lines;
         if (limit == kNoLimit || line_count <= limit) {
             break;
         }

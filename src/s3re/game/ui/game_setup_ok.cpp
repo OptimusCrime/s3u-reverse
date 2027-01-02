@@ -22,10 +22,10 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kPromptSinglePlayer = 10;
-constexpr std::uint32_t kPromptFreeGame = 11;
+constexpr int kPromptSinglePlayer = 10;
+constexpr int kPromptFreeGame = 11;
 constexpr int kNoTeamValue = -1;
-constexpr std::uint32_t kCommandClose = 2;
+constexpr int kCommandClose = 2;
 
 // "Save\Multi": continues a saved multiplayer game; true when it can't be loaded.
 bool LoadSavedGame(const CGameSetupDialog& dialog) {
@@ -34,8 +34,7 @@ bool LoadSavedGame(const CGameSetupDialog& dialog) {
 }
 
 void StartNewGame(CGameSetupDialog& dialog) {
-    const int setup =
-        (dialog.team_setup == 0 && !dialog.team_setups.empty()) ? static_cast<int>(dialog.team_variant) : kNoTeamValue;
+    const int setup = (dialog.team_setup == 0 && !dialog.team_setups.empty()) ? dialog.team_variant : kNoTeamValue;
     const std::string path = dialog.map_folder + texts::kBackslash.c_str() + dialog.map_name;
     tooling::GameSettings_NewGameWithTooling(
         &g_gameSettings, dialog.single_player == 0 ? 1 : 0, dialog.ladder, dialog.by_clan, dialog.humans_per_team,
@@ -65,7 +64,7 @@ void CGameSetupDialog::OnOk(ui::CScreenElement*) {
     }
     ReadControls();
     const GameLock locked(shared->GetLock());
-    const std::uint32_t cd = single_player != 0 ? kPromptSinglePlayer : kPromptFreeGame + (random_amazons != 0 ? 1 : 0);
+    const int cd = single_player != 0 ? kPromptSinglePlayer : kPromptFreeGame + (random_amazons != 0 ? 1 : 0);
     if (draw_thread->PromptForCD(cd, 1u).empty()) {
         return;
     }

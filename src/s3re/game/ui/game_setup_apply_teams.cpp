@@ -16,12 +16,12 @@ namespace {
 
 using namespace ui::dialog;
 
-constexpr std::uint32_t kSetupFree = 0;
-constexpr std::uint32_t kSetupTeams = 1;
-constexpr std::uint32_t kSetupFixed = 2;
+constexpr int kSetupFree = 0;
+constexpr int kSetupTeams = 1;
+constexpr int kSetupFixed = 2;
 
 // The fixed setups' rebuild: A = `count` times `kind`, B = `count` zeros.
-void Rebuild(CGameSetupDialog* self, int kind, std::uint32_t count) {
+void Rebuild(CGameSetupDialog* self, int kind, int count) {
     self->humans_locked = 0;
     self->computers_locked = 0;
     self->humans_default = kind;
@@ -40,8 +40,8 @@ void Rebuild(CGameSetupDialog* self, int kind, std::uint32_t count) {
 // The map's or the chosen setup's teams; false when +0x31c4 is already set
 // (the 0x48a834 exit).
 bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
-    const std::uint32_t setup = self->team_setup;
-    const std::uint32_t variant = self->team_variant;
+    const int setup = self->team_setup;
+    const int variant = self->team_variant;
     containers::Vector<int>& a = self->humans_per_team;
     containers::Vector<int>& b = self->computers_per_team;
     if (setup == kSetupFree && !self->team_setups.empty()) {
@@ -56,7 +56,7 @@ bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
         self->ladder = 0;
         self->by_clan = 0;
         self->goods_objective = 0;
-        self->map_file->ReadPartySetup(static_cast<std::uint32_t>(variant), a, b, &self->computers_locked);
+        self->map_file->ReadPartySetup(variant, a, b, &self->computers_locked);
         self->team_count = a.size();
         self->humans_default = a.At(0);
         self->computers_default = b.At(0);
@@ -85,7 +85,7 @@ bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
         b.Append(0);
         return true;
     }
-    if (setup == kSetupTeams && static_cast<int>(variant) >= 1) {
+    if (setup == kSetupTeams && variant >= 1) {
         // 0x48a381: as many teams as set (2 when none).
         self->humans_locked = 0;
         self->computers_locked = 0;
@@ -96,13 +96,13 @@ bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
         if (self->team_count == 0) {
             self->team_count = 2;
         }
-        for (int i = 0; i < static_cast<int>(static_cast<std::uint32_t>(self->team_count)); ++i) {
+        for (int i = 0; i < self->team_count; ++i) {
             a.Append(1);
             b.Append(0);
         }
         return true;
     }
-    if (setup == kSetupFixed && variant <= 2) {
+    if (setup == kSetupFixed && variant >= 0 && variant <= 2) {
         // 0x48a442 / 0x48a4ea / 0x48a59a: two teams of kind 2, 3, 4.
         Rebuild(self, 2 + variant, 2);
         return true;
@@ -153,8 +153,8 @@ void CGameSetupDialog::ApplyTeamSetup() {
     containers::Vector<int>& a = humans_per_team;
     containers::Vector<int>& b = computers_per_team;
     b.At(0) = std::max(a.At(0) - 1, 0);
-    for (std::uint32_t i = 1; i < b.size(); ++i) {
-        b[i] = a.At(static_cast<int>(i));
+    for (int i = 1; i < b.size(); ++i) {
+        b[i] = a.At(i);
     }
 }
 

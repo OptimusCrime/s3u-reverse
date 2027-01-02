@@ -31,14 +31,14 @@ constexpr int kSlots = 3;
 }  // namespace dlg
 
 // Status message kinds.
-constexpr Dword kKindGroupRequest = 2;
-constexpr Dword kKindMessage = 3;
-constexpr Dword kKindPrivateChat = 4;
-constexpr Dword kKindDisconnected = 6;
-constexpr Dword kValueWrongPassword = 6;
-constexpr Dword kValueChatRefused = 3;
-constexpr Dword kConnectionLostText = 0x900a7;  // raw-ok: a text id
-constexpr Dword kCommandLeave = 1;              // PostCommand(1, 0)
+constexpr int kKindGroupRequest = 2;
+constexpr int kKindMessage = 3;
+constexpr int kKindPrivateChat = 4;
+constexpr int kKindDisconnected = 6;
+constexpr int kValueWrongPassword = 6;
+constexpr int kValueChatRefused = 3;
+constexpr int kConnectionLostText = 0x900a7;  // raw-ok: a text id
+constexpr int kCommandLeave = 1;              // PostCommand(1, 0)
 
 void ShowMessage(CLobbyDialog* self, const char* text) {
     const std::string message = OrEmpty(text);
@@ -61,9 +61,9 @@ bool CLobbyDialog::ProcessStatusMessages() {
     StatusMessage message;
     std::uint8_t result = 1;
     while (TakeMessage(this, &message)) {
-        const Dword kind = message.GetKind();
+        const int kind = message.GetKind();
         if (kind == kKindGroupRequest) {
-            const Dword value = message.GetValue();
+            const int value = message.GetValue();
             if (value == kValueWrongPassword) {
                 ShowMessage(this, texts::kLobbyWrongPassword.c_str());
             } else if (message.GetValue() != 0) {
@@ -74,7 +74,7 @@ bool CLobbyDialog::ProcessStatusMessages() {
                 messages.Append(message);
             }
         } else if (kind == kKindPrivateChat) {
-            const Dword value = message.GetValue();
+            const int value = message.GetValue();
             if (value == kValueChatRefused) {
                 ShowMessage(this, texts::kLobbyChatRefused.c_str());
             } else if (message.GetValue() != 0) {

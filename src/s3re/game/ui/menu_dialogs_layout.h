@@ -45,7 +45,7 @@ namespace s3re::game {
 // CGameSetupDialog: a new game's map, teams and rules.
 struct CGameSetupDialog : ui::CDialog {
     CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                     std::uint32_t singlePlayer);  // 0x484410
+                     int singlePlayer);            // 0x484410
     ~CGameSetupDialog() noexcept(false) override;  // 0x486950
     void OnParentChanged(bool attached) override;  // 0x486e60
 
@@ -97,22 +97,22 @@ struct CGameSetupDialog : ui::CDialog {
     std::uint8_t teams_locked;                                 // 0x31b4 settings fixed by the map or the host
     std::uint8_t humans_locked;                                // 0x31b5 the players-per-team up-down disabled
     std::uint8_t computers_locked;                             // 0x31b6 the computers-per-team up-down disabled
-    std::uint8_t single_player;     // 0x31b7 not a multiplayer game (GameSettings::NewGame gets the opposite)
-    std::uint32_t team_setup;       // 0x31b8 the team setup kind
-    std::uint32_t team_variant;     // 0x31bc
-    std::uint32_t max_players;      // 0x31c0 the map's player limit
-    std::uint8_t ladder;            // 0x31c4 a ladder game (GameSettings +0x2a): the duel or the clan button is checked
-    std::uint8_t by_clan;           // 0x31c5 GameSettings +0x2b
-    std::int32_t team_count;        // 0x31c8
-    std::int32_t shown_team_count;  // 0x31cc the rows of team_list
-    std::uint32_t humans_default;   // 0x31d0 humans per team for all teams
+    std::uint8_t single_player;    // 0x31b7 not a multiplayer game (GameSettings::NewGame gets the opposite)
+    int team_setup;                // 0x31b8 the team setup kind
+    int team_variant;              // 0x31bc
+    int max_players;               // 0x31c0 the map's player limit
+    std::uint8_t ladder;           // 0x31c4 a ladder game (GameSettings +0x2a): the duel or the clan button is checked
+    std::uint8_t by_clan;          // 0x31c5 GameSettings +0x2b
+    int team_count;                // 0x31c8
+    int shown_team_count;          // 0x31cc the rows of team_list
+    std::uint32_t humans_default;  // 0x31d0 humans per team for all teams
     std::uint32_t computers_default;             // 0x31d4
-    std::uint32_t goods_choice;                  // 0x31d8
-    std::uint32_t timeout_choice;                // 0x31dc
+    int goods_choice;                            // 0x31d8
+    int timeout_choice;                          // 0x31dc
     std::uint8_t random_amazons;                 // 0x31e0 random races include the Amazons
     std::uint8_t map_needs_s3;                   // 0x31e1
     std::uint8_t goods_objective;                // 0x31e2 GameSettings +0xcd
-    std::uint32_t ngo_minutes;                   // 0x31e4 the goods objective's time-out
+    int ngo_minutes;                             // 0x31e4 the goods objective's time-out
     containers::Vector<int> humans_per_team;     // 0x31e8 (its growth step at 0x3200)
     containers::Vector<int> computers_per_team;  // 0x3204 (its growth step at 0x321c)
     std::string map_folder;                      // 0x3220
@@ -123,7 +123,7 @@ struct CGameSetupDialog : ui::CDialog {
 
     void ApplyTeamSetup();
     void ReadControls();
-    std::uint32_t TeamRow(std::uint32_t team);
+    int TeamRow(int team);
     void UpdateControls();
     void UpdateGameTypeOptions();
     bool Validate();
@@ -134,14 +134,14 @@ struct CGameSetupDialog : ui::CDialog {
     void OnOk(ui::CScreenElement* arg1);
     void OnPlayersPerTeamChanged(ui::CScreenElement* sender);
     void OnTeamCountChanged(ui::CScreenElement* arg1);
-    void OnTeamListChanged(ui::CScreenElement* arg1, std::uint32_t arg2, std::uint32_t arg3);
-    void OnTeamSetupSelected(ui::CScreenElement* element, std::uint32_t arg2);
+    void OnTeamListChanged(ui::CScreenElement* arg1, int arg2, int arg3);
+    void OnTeamSetupSelected(ui::CScreenElement* element, int arg2);
 };
 
 // CMapSelectDialog: the "other maps" dialog of the game setup.
 struct CMapSelectDialog : ui::CDialog {
     // 0x47fea0
-    CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::uint32_t showSavedTab);
+    CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, int showSavedTab);
     ~CMapSelectDialog() noexcept(false) override;  // 0x4816f0
     // 0x484260
     void Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
@@ -178,7 +178,7 @@ struct CMapSelectDialog : ui::CDialog {
     ui::CDefaultFunctor<CMapSelectDialog> ok_functor;      // 0x25d0
     ui::CDefaultFunctor<CMapSelectDialog> cancel_functor;  // 0x25e8
     ui::CSelectFunctor<CMapSelectDialog> select_functor;   // 0x2600
-    std::int32_t map_type;    // 0x2618 the tab shown: 0 random, 1 single, 2 multi, 3 user, 4 saved multi
+    int map_type;             // 0x2618 the tab shown: 0 random, 1 single, 2 multi, 3 user, 4 saved multi
     std::string directory;    // 0x261c
     std::string map_name;     // 0x262c
     std::uint8_t updating;    // 0x263c
@@ -194,13 +194,13 @@ struct CMapSelectDialog : ui::CDialog {
     // The chosen map, which is the caller's from now on.
     std::unique_ptr<fileformats::CMapFile> GetSelectedMap(std::string& folder, std::string& name,
                                                           std::uint8_t& isType1);
-    std::uint32_t OpenSelectedMap();
+    int OpenSelectedMap();
     void SetCurrentMap(const std::string& directory, const std::string& name,
                        std::unique_ptr<fileformats::CMapFile> map);
     void UpdateMapTypeTabs();
 
     void OnCancel(ui::CScreenElement* arg1);
-    void OnMapSelected(ui::CScreenElement* arg1, std::uint32_t index);
+    void OnMapSelected(ui::CScreenElement* arg1, int index);
     void OnOk(ui::CScreenElement* arg1);
     void OnTabButton(ui::CScreenElement* sender);
 };
@@ -208,7 +208,7 @@ struct CMapSelectDialog : ui::CDialog {
 // CGameLaunchDialog: the waiting room before a multiplayer game.
 struct CGameLaunchDialog : ui::CDialog {
     CGameLaunchDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                      std::uint32_t inLobby);       // 0x48b8d0
+                      int inLobby);                 // 0x48b8d0
     ~CGameLaunchDialog() noexcept(false) override;  // 0x49bcf0
 
     s3re::game::menus::CDrawThread* draw_thread;                 // 0x00c0
@@ -245,20 +245,20 @@ struct CGameLaunchDialog : ui::CDialog {
 
     bool CanStartGame();
     void CheckLobbyConnection();
-    int PlayerIdForRow(std::uint32_t row);
+    int PlayerIdForRow(int row);
     void UpdatePlayerList();
 
     void OnCancel(ui::CScreenElement* arg1);
-    void OnChatCell(ui::CScreenElement* arg1, std::uint32_t row, std::uint32_t cell);
-    void OnCloseSlotCell(ui::CScreenElement* arg1, std::uint32_t row, std::uint32_t arg3);
+    void OnChatCell(ui::CScreenElement* arg1, int row, int cell);
+    void OnCloseSlotCell(ui::CScreenElement* arg1, int row, int arg3);
     CGameLaunchDialog* OnHoverOff(ui::CScreenElement* arg1);
     CGameLaunchDialog* OnHoverOn(ui::CScreenElement* arg1);
     void OnIdle(ui::CScreenElement* arg1);
     void OnRaceButton(ui::CScreenElement* sender);
-    void OnReadyCell(ui::CScreenElement* arg1, std::uint32_t row, std::uint32_t arg3);
-    void OnRemovePlayerCell(ui::CScreenElement* arg1, std::uint32_t row, std::uint32_t arg3);
+    void OnReadyCell(ui::CScreenElement* arg1, int row, int arg3);
+    void OnRemovePlayerCell(ui::CScreenElement* arg1, int row, int arg3);
     void OnStartGame(ui::CScreenElement* arg1);
-    void OnTeamCell(ui::CScreenElement* column, std::uint32_t row, std::uint32_t c);
+    void OnTeamCell(ui::CScreenElement* column, int row, int c);
     void OnWarp(ui::CScreenElement* arg1);
 };
 
@@ -302,7 +302,7 @@ struct CConnectionDialog : ui::CDialog {
     std::unique_ptr<ui::CEditControl> name_edit;
     std::unique_ptr<ui::CEditControl> address_edit;
 
-    void OnGameSelected(ui::CScreenElement* arg1, std::uint32_t index);
+    void OnGameSelected(ui::CScreenElement* arg1, int index);
     void OnIdle(ui::CScreenElement* arg1);
     void OnJoinGame(ui::CScreenElement* sender);
     void OnNewGame(ui::CScreenElement* arg1);

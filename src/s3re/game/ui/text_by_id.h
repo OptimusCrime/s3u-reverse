@@ -13,6 +13,6 @@
 namespace s3re::game {
 
 // The game text with this id.
-inline std::string TextById(std::uint32_t textId) { return Dialog_GraphicsData()->Text(textId); }
+inline std::string TextById(int textId) { return Dialog_GraphicsData()->Text(textId); }
 
 }  // namespace s3re::game

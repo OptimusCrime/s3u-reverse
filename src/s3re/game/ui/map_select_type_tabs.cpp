@@ -16,10 +16,10 @@ namespace {
 
 using namespace ui::dialog;
 
-constexpr std::uint32_t kTypeRandom = 0;
-constexpr std::uint32_t kTypeSavedMulti = 4;
-constexpr std::uint32_t kPictureRandomOrSaved = 0x2000c;  // raw-ok: picture ids
-constexpr std::uint32_t kPictureMaps = 0x2000b;           // raw-ok
+constexpr int kTypeRandom = 0;
+constexpr int kTypeSavedMulti = 4;
+constexpr int kPictureRandomOrSaved = 0x2000c;  // raw-ok: picture ids
+constexpr int kPictureMaps = 0x2000b;           // raw-ok
 
 }  // namespace
 
@@ -29,21 +29,21 @@ S3RE_METHOD(0x00482d00, CMapSelectDialog::UpdateMapTypeTabs);
 // info, names the random map and picks the background picture.
 void CMapSelectDialog::UpdateMapTypeTabs() {
     CButton* const tabs[] = {&tab_random, &tab_single, &tab_multi, &tab_user, &tab_saved};
-    for (std::uint32_t type = 0; type < 5; ++type) {
-        tabs[type]->SetChecked(static_cast<std::uint32_t>(map_type) == type);
+    for (int type = 0; type < 5; ++type) {
+        tabs[type]->SetChecked(map_type == type);
     }
     ui::CScreenElement* const random = random_page.Element();
-    ShowChild(static_cast<std::uint32_t>(map_type) == kTypeRandom, random);
+    ShowChild(map_type == kTypeRandom, random);
     ui::CScreenElement* const saved = saved_page.Element();
-    ShowChild(static_cast<std::uint32_t>(map_type) == kTypeSavedMulti, saved);
+    ShowChild(map_type == kTypeSavedMulti, saved);
 
-    const std::uint32_t type = static_cast<std::uint32_t>(map_type);
+    const int type = map_type;
     if (type == kTypeRandom) {
         map_name = g_randomMapFolder;
         background = graphics->GuiImagePointer(kPictureRandomOrSaved);
         return;
     }
-    const std::uint32_t id = type == kTypeSavedMulti ? kPictureRandomOrSaved : kPictureMaps;
+    const int id = type == kTypeSavedMulti ? kPictureRandomOrSaved : kPictureMaps;
     background = graphics->GuiImagePointer(id);
 }
 

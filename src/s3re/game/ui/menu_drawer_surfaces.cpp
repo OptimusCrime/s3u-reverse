@@ -36,16 +36,16 @@ namespace {
 
 using menus::CDrawer;
 
-constexpr std::uint32_t kLineGetCursorPos = 6471;
-constexpr std::uint32_t kNoLanguage = 0xffffffffu;
-constexpr std::uint32_t kMessageSurfacesChanged = 0x803;
+constexpr int kLineGetCursorPos = 6471;
+constexpr int kNoLanguage = -1;
+constexpr int kMessageSurfacesChanged = 0x803;
 constexpr std::uint32_t kLockTimeout = 5000;  // ms
 constexpr int kCursorWait = 6;
-constexpr std::uint32_t kMouseSurfaceSize = 32;
-constexpr std::uint32_t kMouseHotspot = 10;
-constexpr std::uint32_t kCursorAnimation = 0x20014;  // GFX group 2, animation list 0x14: the cursor images
-constexpr std::uint32_t kFullBrightness = 255;
-constexpr std::uint32_t kWholeSprite = 0x10000;  // DrawSprite's visible fraction (16.16)
+constexpr int kMouseSurfaceSize = 32;
+constexpr int kMouseHotspot = 10;
+constexpr int kCursorAnimation = 0x20014;  // GFX group 2, animation list 0x14: the cursor images
+constexpr int kFullBrightness = 255;
+constexpr int kWholeSprite = 0x10000;  // DrawSprite's visible fraction (16.16)
 
 // The primary surface (cleared, its description read)
 // and the back surface of the same size.
@@ -70,10 +70,10 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
 // The graphics and sound data, the language.
 void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     self->graphics->Open(&desc->pixel_format, g_gameFolder, g_config.GetDetachFlags(), g_gfxGroupSet.get());
-    const std::uint32_t soundFormat = g_config.GetSoundFormat();
+    const int soundFormat = g_config.GetSoundFormat();
     self->sound->Open(static_cast<WindowHandle>(self->window), g_gameFolder, g_config.GetDetachFlags(), soundFormat);
-    std::uint32_t language = self->sound->GetSetNumber();
-    if (language == kNoLanguage || static_cast<int>(language) >= static_cast<int>(self->graphics->LanguageCount())) {
+    int language = self->sound->GetSetNumber();
+    if (language == kNoLanguage || language >= static_cast<int>(self->graphics->LanguageCount())) {
         language = 0;
     }
     g_config.SetLanguage(language);
@@ -83,7 +83,7 @@ void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
 
 // The inner try: frame 0 of the cursor images at (10, 10).
 void DrawCursorImage(CDrawer* self, const ddraw::SurfaceDesc* desc) {
-    const gfx::ClipRect clip{0, 0, static_cast<int>(kMouseSurfaceSize), static_cast<int>(kMouseSurfaceSize)};
+    const gfx::ClipRect clip{0, 0, kMouseSurfaceSize, kMouseSurfaceSize};
     try {
         const gfx::GfxDword cursors = self->graphics->AnimationPointer(kCursorAnimation);
         gfx::GfxDword image{cursors.image + gfx::RecordOf<gfx::ImageList>(cursors)->offsets[0]};
@@ -118,7 +118,7 @@ void SetUpMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
         ThrowGetCursorPosFailed();
     }
     mouse->SetPosition(cursor.x, cursor.y);
-    self->SetCursor(static_cast<std::uint32_t>(kCursorWait));
+    self->SetCursor(kCursorWait);
 }
 
 // Sets the mouse surface up (0x498557); false, with the surface hidden, when that fails.

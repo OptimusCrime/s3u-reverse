@@ -34,12 +34,12 @@ namespace {
 using menus::CDrawThread;
 using namespace menus;  // NOLINT: the menu states
 
-constexpr std::uint32_t kNoDefaultLine = 5473;  // 0x1561
-constexpr std::uint32_t kNoScreenLine = 5478;   // 0x1566
+constexpr int kNoDefaultLine = 5473;  // 0x1561
+constexpr int kNoScreenLine = 5478;   // 0x1566
 
 // OnResultMessage's table (0x4944f4): the handler that gets the result in each
 // menu state 0..22.
-bool ResultOfState(CDrawThread* self, std::uint32_t state, std::uint32_t code, std::uint32_t argument) {
+bool ResultOfState(CDrawThread* self, int state, int code, int argument) {
     switch (state) {
     case kStateMainMenu: return self->OnMainMenuResult(code, argument);
     case kStateConnection: return self->OnConnectionResult(code, argument);
@@ -61,16 +61,16 @@ bool ResultOfState(CDrawThread* self, std::uint32_t state, std::uint32_t code, s
 }
 
 // Result codes (message +0xc).
-constexpr std::uint32_t kResultBack = 1;
-constexpr std::uint32_t kResultStart = 10;
-constexpr std::uint32_t kResultMainMenu = 13;
+constexpr int kResultBack = 1;
+constexpr int kResultStart = 10;
+constexpr int kResultMainMenu = 13;
 
-constexpr std::uint32_t kOriginMainMenu = 0;
-constexpr std::uint32_t kOriginConnection = 2;
+constexpr int kOriginMainMenu = 0;
+constexpr int kOriginConnection = 2;
 
 // Map file chunks of a briefing.
-constexpr std::uint32_t kChunkBriefing = 11;
-constexpr std::uint32_t kChunkBriefingExtra = 12;
+constexpr int kChunkBriefing = 11;
+constexpr int kChunkBriefingExtra = 12;
 
 // Dialog sizes.
 
@@ -79,7 +79,7 @@ std::unique_ptr<ui::CDialog> NewMainMenu(CDrawThread* self) { return NewScreen<C
 // The campaign screen (state 16): the campaign dialog when the mission's CD
 // prompt gives a text (0x4945e1), else the main menu in state 0.
 std::unique_ptr<ui::CDialog> NewCampaignScreen(CDrawThread* self) {
-    const auto mission = static_cast<std::uint32_t>(self->campaign_mission);
+    const auto mission = self->campaign_mission;
     if (!self->PromptForCD(g_config.CampaignMissionCD(mission), 1).empty()) {
         return NewScreen<CCampaignDialog>(self->graphics.get(), self, mission);
     }
@@ -123,15 +123,15 @@ void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, const fileforma
 // A dialog of the menus ended: passes its result to the handler of the screen being shown (or of the message box /
 // modal dialog on top).
 bool menus::CDrawThread::OnCommand(ui::Message message) {
-    const std::uint32_t code = message.command;
-    const std::uint32_t argument = message.argument;
+    const int code = message.command;
+    const int argument = message.argument;
     if (message_box_shown != 0) {
         return OnMessageBoxResult(code, argument);
     }
     if (modal_depth != 0) {
         return OnModalDialogResult(code, argument);
     }
-    const std::uint32_t state = menuState;
+    const int state = menuState;
     if (state == kStateQuit) {
         return true;
     }
@@ -140,7 +140,7 @@ bool menus::CDrawThread::OnCommand(ui::Message message) {
 
 // Switches the menus to another screen: closes the current one and shows the given one (or the default screen of the
 // new menu state).
-void menus::CDrawThread::SetActualScreen(std::uint32_t state, std::unique_ptr<ui::CDialog> screen) {
+void menus::CDrawThread::SetActualScreen(int state, std::unique_ptr<ui::CDialog> screen) {
     menuState = state;
     RemoveChild(ui::ElementOrNull(current_screen.get()));
     current_screen.reset();
@@ -156,7 +156,7 @@ void menus::CDrawThread::SetActualScreen(std::uint32_t state, std::unique_ptr<ui
 
 // The game launch dialog closed: back to where it came from, to the main menu, or start the game (through the map's
 // briefing if it has one).
-bool menus::CDrawThread::OnGameLaunchResult(std::uint32_t code, std::uint32_t) {
+bool menus::CDrawThread::OnGameLaunchResult(int code, int) {
     switch (code) {
     case kResultBack:
         if (lobby_origin == kOriginMainMenu) {
@@ -193,7 +193,7 @@ bool menus::CDrawThread::OnGameLaunchResult(std::uint32_t code, std::uint32_t) {
 
 namespace {
 
-constexpr std::uint32_t kAmazonsVideos = 3;  // GetCDVideoDirectory's argument
+constexpr int kAmazonsVideos = 3;  // GetCDVideoDirectory's argument
 constexpr int kNoMission = -1;
 constexpr int kAmazonsCampaignMission = 98;
 
@@ -222,7 +222,7 @@ void ShowLogon(CDrawThread* self) {
 }
 
 // Codes 10 / 23: start the game when its CD is present.
-void StartIfCD(CDrawThread* self, std::uint32_t cd, int mission) {
+void StartIfCD(CDrawThread* self, int cd, int mission) {
     if (!self->IsCDPresent(cd)) {
         return;
     }
@@ -235,7 +235,7 @@ void StartIfCD(CDrawThread* self, std::uint32_t cd, int mission) {
 
 // A main menu button was chosen: quit, the campaigns, the intro video, a new game, network play, loading a game or the
 // credits.
-bool menus::CDrawThread::OnMainMenuResult(std::uint32_t code, std::uint32_t) {
+bool menus::CDrawThread::OnMainMenuResult(int code, int) {
     switch (code) {
     case kMainQuit:
         menuState = kStateQuit;
@@ -243,7 +243,7 @@ bool menus::CDrawThread::OnMainMenuResult(std::uint32_t code, std::uint32_t) {
         return true;
     case kMainNewCampaign:
     case kMainNewCampaignAlt: {
-        const std::uint32_t variant = code == kMainNewCampaignAlt ? 1 : 0;
+        const int variant = code == kMainNewCampaignAlt ? 1 : 0;
         SetActualScreen(kStateNationSelect, NewScreen<CNationSelectDialog>(graphics.get(), variant));
         return true;
     }

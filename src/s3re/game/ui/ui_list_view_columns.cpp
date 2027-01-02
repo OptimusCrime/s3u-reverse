@@ -20,17 +20,16 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
 
-std::uint32_t InsertColumn(ui::CListView* self, const std::string& caption, std::uint32_t type, std::uint32_t width,
-                           std::uint32_t a) {
-    const std::uint32_t index = self->columns.size();
+int InsertColumn(ui::CListView* self, const std::string& caption, int type, int width, int a) {
+    const int index = self->columns.size();
     self->columns.Append(ListColumn(index, caption, type, width, a));
     return index;
 }
 
 // From the listener on (the common tail).
-void FinishColumn(ui::CListView* self, std::uint32_t index, ui::CellCallback* listener) {
+void FinishColumn(ui::CListView* self, int index, ui::CellCallback* listener) {
     ColumnAt(self, index).click_listener = listener;
-    for (std::uint32_t line = 0; line < self->lines.size(); ++line) {
+    for (int line = 0; line < self->lines.size(); ++line) {
         self->CreateCell(line, index);
     }
     if (self->headers_shown != 0) {
@@ -44,18 +43,17 @@ void FinishColumn(ui::CListView* self, std::uint32_t index, ui::CellCallback* li
 }  // namespace
 
 // Appends a column without a caption to a list view (a cell in every line, its header if headers are shown).
-void ui::CListView::AddColumn(std::uint32_t type, std::uint32_t width, std::uint32_t a,
-                              s3re::game::ui::CellCallback* listener) {
+void ui::CListView::AddColumn(int type, int width, int a, s3re::game::ui::CellCallback* listener) {
     const std::string caption;
-    const std::uint32_t index = InsertColumn(this, caption, type, width, a);
+    const int index = InsertColumn(this, caption, type, width, a);
     FinishColumn(this, index, listener);
 }
 
 // Appends a column with a caption (a text id) to a list view.
-void ui::CListView::AddColumnWithTextId(std::uint32_t textId, std::uint32_t type, std::uint32_t width, std::uint32_t a,
+void ui::CListView::AddColumnWithTextId(int textId, int type, int width, int a,
                                         s3re::game::ui::CellCallback* listener) {
     const std::string caption = Dialog_GraphicsData()->Text(textId);
-    const std::uint32_t index = InsertColumn(this, caption, type, width, a);
+    const int index = InsertColumn(this, caption, type, width, a);
     FinishColumn(this, index, listener);
 }
 

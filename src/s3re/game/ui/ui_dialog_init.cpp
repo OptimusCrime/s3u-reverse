@@ -21,8 +21,8 @@ using namespace ui::gdi;  // NOLINT: Surface, SurfaceGetDC, SurfaceReleaseDC, Th
 constexpr int kLogPixelsY = 90;      // GetDeviceCaps(LOGPIXELSY)
 constexpr int kPenSolid = 0;         // CreatePen(PS_SOLID)
 constexpr int kDefaultGuiFont = 17;  // GetStockObject(DEFAULT_GUI_FONT)
-constexpr std::uint32_t kLineDefaultFont = 0x1e0;
-constexpr std::uint32_t kJapanese = 7;  // GameConfig::Language for SHIFTJIS_CHARSET
+constexpr int kLineDefaultFont = 0x1e0;
+constexpr int kJapanese = 7;  // GameConfig::Language for SHIFTJIS_CHARSET
 constexpr std::uint8_t kShiftJisCharset = 0x80;
 constexpr std::uint8_t kDefaultCharset = 1;
 constexpr int kBold = 700;
@@ -50,9 +50,7 @@ void* CreateFont(const FontDescription* font, void* defaultFont) {
     return handle;
 }
 
-int Scaled(std::uint32_t size, int scale) {
-    return static_cast<int>(size * static_cast<std::uint32_t>(scale)) / kScaleBase;
-}
+int Scaled(int size, int scale) { return size * scale / kScaleBase; }
 
 }  // namespace
 

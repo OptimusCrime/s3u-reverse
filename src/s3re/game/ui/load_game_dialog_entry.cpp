@@ -19,17 +19,17 @@ namespace {
 
 constexpr int kNoEntry = -1;
 constexpr int kCampaignsPerCD = 24;
-constexpr std::uint32_t kFirstCampaignCD = 3;
-constexpr std::uint32_t kSaveGameCD = 7;
-constexpr std::uint32_t kStartCampaign = 3;           // the element command: start the campaign (number)
-constexpr std::uint32_t kGameLoaded = 10;             // the element command: the savegame is loaded
-constexpr std::uint32_t kCannotOpenText = 0x90157;    // raw-ok: a text id ("The saved game could not be opened...")
-constexpr std::uint32_t kWrongVersionText = 0x90158;  // raw-ok: a text id (the second error)
+constexpr int kFirstCampaignCD = 3;
+constexpr int kSaveGameCD = 7;
+constexpr int kStartCampaign = 3;           // the element command: start the campaign (number)
+constexpr int kGameLoaded = 10;             // the element command: the savegame is loaded
+constexpr int kCannotOpenText = 0x90157;    // raw-ok: a text id ("The saved game could not be opened...")
+constexpr int kWrongVersionText = 0x90158;  // raw-ok: a text id (the second error)
 
 // The CD of a campaign mission (0: none).
-std::uint32_t CampaignCD(int mission) {
-    for (std::uint32_t i = 0; i < 3; ++i) {
-        if (mission < kCampaignsPerCD * static_cast<int>(i + 1)) {
+int CampaignCD(int mission) {
+    for (int i = 0; i < 3; ++i) {
+        if (mission < kCampaignsPerCD * (i + 1)) {
             return kFirstCampaignCD + i;
         }
     }
@@ -47,7 +47,7 @@ void CLoadGameDialog::OnEntryChosen(ui::CScreenElement*, int index) {
     }
     if (campaign_tab != 0) {
         const int mission = indices.At(index);
-        const std::uint32_t cd = CampaignCD(mission);
+        const int cd = CampaignCD(mission);
         if (cd != 0 && !draw_thread->PromptForCD(cd, 1).empty()) {
             Element()->PostCommand(kStartCampaign, mission);
         }

@@ -20,10 +20,10 @@ namespace {
 
 using namespace ui::dialog;
 
-constexpr std::uint32_t kColumnTitle = 0x900e6;  // raw-ok: a text id
-constexpr std::uint32_t kColumnWidth = 400;
-constexpr std::uint32_t kColumnHeight = 32;
-constexpr std::uint32_t kAppendRow = 0xffffffffu;
+constexpr int kColumnTitle = 0x900e6;  // raw-ok: a text id
+constexpr int kColumnWidth = 400;
+constexpr int kColumnHeight = 32;
+constexpr int kAppendRow = -1;
 
 constexpr int kMissionsBase = 24;
 constexpr int kMissionsWithCd = 48;
@@ -32,9 +32,9 @@ constexpr int kMissionsWithAmazons = 72;
 // The campaigns: the first mission index after each, its name's text id
 // and the number of its first mission minus one.
 struct Campaign {
-    std::int32_t end;
-    std::uint32_t text;
-    std::int32_t first;
+    int end;
+    int text;
+    int first;
 };
 constexpr Campaign kCampaigns[] = {
     {8, 0x900d7, 0},   {16, 0x900d8, 8},  {24, 0x900d9, 16},  // I. Roman / Egyptian / Asian

@@ -20,9 +20,7 @@ constexpr std::uint8_t kKeyTab = 9;
 constexpr std::uint8_t kKeyEnter = 0x0d;
 constexpr std::uint8_t kKeyEscape = 0x1b;
 
-ui::CScreenElement* ChildAt(ui::ChildVector& children, std::uint32_t index) {
-    return children.At(static_cast<int>(index));
-}
+ui::CScreenElement* ChildAt(ui::ChildVector& children, int index) { return children.At(index); }
 
 ui::CControl* AsControl(ui::CScreenElement* element) { return dynamic_cast<ui::CControl*>(element); }
 
@@ -31,7 +29,7 @@ ui::CControl* AsControl(ui::CScreenElement* element) { return dynamic_cast<ui::C
 // Enables or disables a control group (a list, a dropdown) together with every control in it.
 void ui::CGroupControl::SetEnabled(bool enabled) {
     CControl::SetEnabled(enabled);
-    for (std::uint32_t i = 0; i < children.size(); ++i) {
+    for (int i = 0; i < children.size(); ++i) {
         if (AsControl(ChildAt(this->children, i)) != nullptr) {
             AsControl(ChildAt(this->children, i))->SetEnabled(enabled);
         }
@@ -46,15 +44,16 @@ void MoveFocus(ui::CDialog* self, bool backwards) {
     if (children.empty()) {
         return;
     }
-    std::uint32_t start = 0xffffffffu;
+    constexpr int kNowhere = -1;
+    int start = kNowhere;
     if (self->focus != nullptr) {
-        start = static_cast<std::uint32_t>(children.IndexOf(self->focus));  // (none: 0xffffffff)
+        start = children.IndexOf(self->focus);  // (-1: none)
     }
-    std::uint32_t index = start;
+    int index = start;
     for (;;) {
-        const std::uint32_t count = children.size();
+        const int count = children.size();
         index = (backwards ? count + index - 1 : index + 1) % count;
-        if (index == count - 1 && start == 0xffffffffu) {
+        if (index == count - 1 && start == kNowhere) {
             start = 0;
         }
         if (ChildAt(children, index)->AcceptsFocus()) {

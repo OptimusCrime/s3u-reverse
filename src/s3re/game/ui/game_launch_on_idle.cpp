@@ -34,25 +34,25 @@ using namespace ui::dialog;
 // The shared data (CMenuSharedData).
 
 constexpr int kStateSetup = 4;  // requested states below this end the launch screen
-constexpr std::uint32_t kInvalidGoodsLine = 4508;
+constexpr int kInvalidGoodsLine = 4508;
 
 // Text ids.
-constexpr std::uint32_t kTextHostLeft = 0x9001b;        // raw-ok: a text id
-constexpr std::uint32_t kTextConnectionLost = 0x900a9;  // raw-ok: a text id
-constexpr std::uint32_t kTextKicked = 0x90027;          // raw-ok: a text id
-constexpr std::uint32_t kTextError6 = 0x900ad;          // raw-ok: a text id
-constexpr std::uint32_t kTextError4 = 0x9009c;          // raw-ok: a text id
-constexpr std::uint32_t kTextError8 = 0x9012e;          // raw-ok: a text id
-constexpr std::uint32_t kTextTimeout = 0x900a8;         // raw-ok: a text id
-constexpr std::uint32_t kTextGameFull = 0x900a6;        // raw-ok: a text id
-constexpr std::uint32_t kTextMap = 0x90032;             // raw-ok: a text id
-constexpr std::uint32_t kTextGoods = 0x90039;           // raw-ok: a text id
-constexpr std::uint32_t kGoodsTexts[] = {0x90043, 0x90044, 0x90045, 0x90046};
-constexpr std::uint32_t kTextObjective = 0x90169;       // raw-ok: a text id
-constexpr std::uint32_t kTextByClan = 0x90140;          // raw-ok: a text id
-constexpr std::uint32_t kTextOption2A = 0x9013f;        // raw-ok: a text id
-constexpr std::uint32_t kTextGoodsObjective = 0x90162;  // raw-ok: a text id
-constexpr std::uint32_t kTextOtherObjective = 0x9013e;  // raw-ok: a text id
+constexpr int kTextHostLeft = 0x9001b;        // raw-ok: a text id
+constexpr int kTextConnectionLost = 0x900a9;  // raw-ok: a text id
+constexpr int kTextKicked = 0x90027;          // raw-ok: a text id
+constexpr int kTextError6 = 0x900ad;          // raw-ok: a text id
+constexpr int kTextError4 = 0x9009c;          // raw-ok: a text id
+constexpr int kTextError8 = 0x9012e;          // raw-ok: a text id
+constexpr int kTextTimeout = 0x900a8;         // raw-ok: a text id
+constexpr int kTextGameFull = 0x900a6;        // raw-ok: a text id
+constexpr int kTextMap = 0x90032;             // raw-ok: a text id
+constexpr int kTextGoods = 0x90039;           // raw-ok: a text id
+constexpr int kGoodsTexts[] = {0x90043, 0x90044, 0x90045, 0x90046};
+constexpr int kTextObjective = 0x90169;       // raw-ok: a text id
+constexpr int kTextByClan = 0x90140;          // raw-ok: a text id
+constexpr int kTextOption2A = 0x9013f;        // raw-ok: a text id
+constexpr int kTextGoodsObjective = 0x90162;  // raw-ok: a text id
+constexpr int kTextOtherObjective = 0x9013e;  // raw-ok: a text id
 
 constexpr std::size_t kLabelBufferSize = 2048;  // the original's frame buffer (esp+0x168) is about as large
 constexpr std::size_t kNumberBufferSize = 112;
@@ -62,7 +62,7 @@ constexpr std::size_t kNumberBufferSize = 112;
 using framework::NetworkError;
 
 struct NetStatus {
-    std::int32_t state;
+    int state;
     std::uint8_t errorFlag;
     NetworkError error;
 };
@@ -108,7 +108,7 @@ void ReportError(CGameLaunchDialog* self, NetworkError error) {
     if (error == NetworkError::kCancelled) {
         return;
     }
-    const std::uint32_t id = ErrorTextId(error);
+    const int id = ErrorTextId(error);
     if (id != 0) {
         self->draw_thread->ShowText(id);
         return;
@@ -137,9 +137,9 @@ void AcknowledgeError(CGameLaunchDialog* self) {
 // 0x48edc2: "<map text> <name>_<size>_<symmetry>".
 void ShowRandomMapLabel(CGameLaunchDialog* self) {
     const char* chars = g_gameSettings.MapName().c_str();
-    const std::uint32_t symmetry = g_gameSettings.RandomMapSymmetry();
+    const int symmetry = g_gameSettings.RandomMapSymmetry();
     const char* symmetryText = self->graphics->TextAddress(g_randomMapSymmetryTexts.get()[symmetry]);
-    const std::uint32_t size = g_gameSettings.RandomMapSize();
+    const int size = g_gameSettings.RandomMapSize();
     const char* title = self->graphics->TextAddress(kTextMap);
     char buffer[kLabelBufferSize];
     msvc6::Sprintf(buffer, texts::kRandomMapLabelFormat.c_str(), title, chars, size, symmetryText);
@@ -161,13 +161,13 @@ void ShowMapLabel(CGameLaunchDialog* self) {
 }
 
 // "<title> <value>" on a label.
-void ShowTitledLabel(CGameLaunchDialog* self, ui::CStaticText& label, std::uint32_t titleId, std::uint32_t valueId) {
+void ShowTitledLabel(CGameLaunchDialog* self, ui::CStaticText& label, int titleId, int valueId) {
     label.SetText(self->graphics->Text(titleId) + texts::kSpace.c_str() + self->graphics->TextAddress(valueId));
 }
 
 // 0x48f02a: the start goods.
 void ShowGoodsLabel(CGameLaunchDialog* self) {
-    const std::uint32_t goods = g_gameSettings.StartGoods();
+    const int goods = g_gameSettings.StartGoods();
     if (goods >= sizeof(kGoodsTexts) / sizeof(kGoodsTexts[0])) {
         Win32_ThrowAssertmentFailed(texts::kInvalidResourceType.c_str(), texts::kNetdialogsFile.c_str(),
                                     kInvalidGoodsLine);

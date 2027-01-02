@@ -20,17 +20,17 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kChunkId = 5;
-constexpr std::uint32_t kChunkABase = 0x180;
+constexpr int kChunkId = 5;
+constexpr int kChunkABase = 0x180;
 constexpr int kChunkAShift = 6;
-constexpr std::uint32_t kInvalidDirectoryLine = 2140;
+constexpr int kInvalidDirectoryLine = 2140;
 
-std::uint32_t MapType(const std::string& directory) {
+int MapType(const std::string& directory) {
     if (directory.empty()) {
         return 0;
     }
     const std::string* const types[] = {&g_mapDirSingle, &g_mapDirMulti, &g_mapDirUser, &g_mapDirSavedMulti};
-    for (std::uint32_t i = 0; i < 4; ++i) {
+    for (int i = 0; i < 4; ++i) {
         if (directory == *types[i]) {
             return i + 1;
         }

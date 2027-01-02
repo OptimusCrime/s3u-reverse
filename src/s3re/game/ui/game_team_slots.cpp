@@ -22,7 +22,7 @@ enum SetupType : std::uint32_t {
 
 DirkPlayer* SetupOf(int id) { return g_gameSettings.PlayerSetup(id); }
 
-std::uint32_t TypeOf(int id) { return SetupOf(id)->Type(); }
+int TypeOf(int id) { return SetupOf(id)->Type(); }
 
 bool InRange(int count, int least, int most) { return count >= least && (most == kNoMaximum || count <= most); }
 
@@ -31,7 +31,7 @@ bool InRange(int count, int least, int most) { return count >= least && (most ==
 // How many players a team has too many (below 0: it has free slots): the waiting ones and the taken slots against all
 // slots.
 int CTeam::MissingFreeSlots() {
-    std::uint32_t count = players.size();
+    int count = players.size();
     for (const int id : player_ids) {
         if (TypeOf(id) != kHumanSlot) {
             ++count;
@@ -46,7 +46,7 @@ bool CTeam::FitsPlayerCounts(int minHumans, int maxHumans, int minComputers, int
     int humans = 0;
     int computers = 0;
     for (const int id : player_ids) {
-        const std::uint32_t type = TypeOf(id);
+        const int type = TypeOf(id);
         if (type == kLocalPlayer || type == kHumanSlot) {
             ++humans;
         } else if (type == kComputer) {

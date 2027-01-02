@@ -27,6 +27,6 @@ using game::lobby::Player;
 using game::lobby::PrivateChat;
 using game::lobby::StatusMessage;
 
-constexpr std::uint32_t kAllChars = 0xffffffffu;
+constexpr int kAllChars = -1;
 
 }  // namespace s3re::game::ui::lobby

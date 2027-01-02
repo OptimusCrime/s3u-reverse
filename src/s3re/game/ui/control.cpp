@@ -14,7 +14,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kTooltipDelay = 600;  // ms without mouse movement
+constexpr int kTooltipDelay = 600;  // ms without mouse movement
 
 }  // namespace
 
@@ -38,7 +38,7 @@ bool ui::CControl::OnTimer() {
         const auto offScreen = Element()->IsOffScreen();
         if (offScreen == 0 && tooltip == nullptr) {
             const std::uint32_t now = Milliseconds();
-            if (static_cast<int>(now - last_move_time) >= static_cast<int>(kTooltipDelay)) {
+            if (static_cast<int>(now - last_move_time) >= kTooltipDelay) {
                 ShowTooltip();
             }
         }

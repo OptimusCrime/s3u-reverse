@@ -11,7 +11,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kCloseResult = 2;
+constexpr int kCloseResult = 2;
 constexpr int kPictureStep = 8;
 constexpr PixelRect kScreen{0, 0, 800, 600};
 
@@ -22,7 +22,7 @@ constexpr PixelRect kScreen{0, 0, 800, 600};
 CCampaignEndDialog::CCampaignEndDialog(gfx::CGraphicsData* /*graphicsData*/, menus::CDrawThread* /*drawThread*/,
                                        int pictureNumber)
     : CDialog(kScreen, gfx::GfxDword{}),
-      picture(kScreen, static_cast<std::uint32_t>(g_campaignEndPictures.get()[pictureNumber / kPictureStep])),
+      picture(kScreen, g_campaignEndPictures.get()[pictureNumber / kPictureStep]),
       close_button(kScreen, 0) {
     close_button.command_id = kCloseResult;
     SetCancelButton(&close_button);

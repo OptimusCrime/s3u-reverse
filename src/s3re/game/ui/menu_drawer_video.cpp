@@ -14,19 +14,19 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kKeepGraphics = 1;
-constexpr std::uint32_t kMessageVideoStarts = 0x804;  // to the window thread
+constexpr int kKeepGraphics = 1;
+constexpr int kMessageVideoStarts = 0x804;  // to the window thread
 constexpr int kHiddenCursor = -1;
 
 }  // namespace
 
 // Plays a video in the menus (the intro, the campaign videos): releases the drawer's surfaces, hides the cursor and
 // starts the film; the window is notified when it ends (then StopVideo runs). 0, or the player's error.
-std::uint32_t menus::CDrawer::PlayVideo(const std::string& file) {
+int menus::CDrawer::PlayVideo(const std::string& file) {
     ReleaseSurfaces(kKeepGraphics);
     SendToWindow(window, kMessageVideoStarts, 0, 0);
     SetCursor(kHiddenCursor);
-    const std::uint32_t result = PlayFilm(file, window);
+    const int result = PlayFilm(file, window);
     DebugLog(texts::kMciResultLog, result, file.c_str());
     return result;
 }

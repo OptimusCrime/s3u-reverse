@@ -15,16 +15,16 @@ namespace s3re::game {
 namespace {
 
 using namespace ui::dialog;
-constexpr std::uint32_t kTextNotSynchronized = 0x900af;  // raw-ok: text ids
-constexpr std::uint32_t kTextNotReady = 0x900ae;         // raw-ok
-constexpr std::uint32_t kTextSlotsOpen = 0x900b0;        // raw-ok
+constexpr int kTextNotSynchronized = 0x900af;  // raw-ok: text ids
+constexpr int kTextNotReady = 0x900ae;         // raw-ok
+constexpr int kTextSlotsOpen = 0x900b0;        // raw-ok
 
 // Whether every player is synchronized and ready and has a slot; false after a message.
 bool CheckPlayers(CGameLaunchDialog* self) {
     bool ok = true;
     int i = 0;
     do {
-        if (i >= static_cast<int>(g_gameSettings.PlayerCount())) {
+        if (i >= g_gameSettings.PlayerCount()) {
             break;
         }
         DirkPlayer player(*g_gameSettings.PlayerSetup(i));

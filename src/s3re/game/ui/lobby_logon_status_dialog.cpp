@@ -17,15 +17,15 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kBackground = 0x20010;
-constexpr std::uint32_t kStatusText = 0x9005f;  // raw-ok: text id
+constexpr int kBackground = 0x20010;
+constexpr int kStatusText = 0x9005f;  // raw-ok: text id
 constexpr std::uint32_t kTextFlags = 0x24;
-constexpr std::uint32_t kCancelText = 0x90060;  // raw-ok: text id
-constexpr std::uint32_t kButtonGfx = 0x20001;
-constexpr std::uint32_t kTextFormat = 0x10;
-constexpr std::uint32_t kConnectingText = 0x90061;  // raw-ok: text id
-constexpr std::uint32_t kStateStart = 0;
-constexpr std::uint32_t kStateConnecting = 1;
+constexpr int kCancelText = 0x90060;  // raw-ok: text id
+constexpr int kButtonGfx = 0x20001;
+constexpr int kTextFormat = 0x10;
+constexpr int kConnectingText = 0x90061;  // raw-ok: text id
+constexpr int kStateStart = 0;
+constexpr int kStateConnecting = 1;
 
 }  // namespace
 
@@ -33,8 +33,7 @@ constexpr std::uint32_t kStateConnecting = 1;
 // connection with the player's name.
 CLogonStatusDialog::CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                        MenuSharedData* sharedData, const std::string& nameText,
-                                       const std::string& passwordText, std::uint32_t newPlayer,
-                                       std::uint32_t rememberLogin)
+                                       const std::string& passwordText, int newPlayer, int rememberLogin)
     : CDialog(Scaled(50, 40, 150, 90), graphicsData->GuiImagePointer(kBackground)),
       shared(sharedData),
       graphics(graphicsData),

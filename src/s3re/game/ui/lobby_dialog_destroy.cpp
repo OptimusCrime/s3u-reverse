@@ -17,7 +17,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kStopTimeout = 5000;
+constexpr int kStopTimeout = 5000;
 
 void EmptyLists(CLobbyDialog* dialog) {
     for (auto* const groups : {&dialog->zones, &dialog->channels, &dialog->games, &dialog->groups}) {

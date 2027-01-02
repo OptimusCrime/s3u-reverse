@@ -22,8 +22,8 @@ namespace {
 
 using namespace ui::dialog;
 
-constexpr std::uint32_t kNoGame = 0xffffffffu;
-constexpr std::uint32_t kTextBusy = 0x900b3;  // raw-ok: a text id
+constexpr int kNoGame = -1;
+constexpr int kTextBusy = 0x900b3;  // raw-ok: a text id
 
 }  // namespace
 
@@ -31,14 +31,14 @@ S3RE_METHOD(0x0047ecc0, CConnectionDialog::OnGameSelected);
 
 // A game was clicked in the connection dialog's list of network games: remembers it as the game to join (or none) in
 // the shared menu data and wakes the network thread; while the network side is busy only a message is shown.
-void CConnectionDialog::OnGameSelected(ui::CScreenElement*, std::uint32_t index) {
+void CConnectionDialog::OnGameSelected(ui::CScreenElement*, int index) {
     if (shared->busy != 0) {
         draw_thread->ShowText(kTextBusy);
         return;
     }
     const GameLock locked(shared->GetLock());
     if (index != kNoGame) {
-        shared->session = sessions.ValueAt(static_cast<int>(index));
+        shared->session = sessions.ValueAt(index);
         shared->requested_state = static_cast<int>(MenuNetState::kSessionSelected);
     } else if (shared->requested_state == static_cast<int>(MenuNetState::kSessionSelected)) {
         shared->requested_state = static_cast<int>(MenuNetState::kConnectionOpen);

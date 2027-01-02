@@ -24,9 +24,9 @@ namespace {
 
 using namespace ui::dialog;
 
-constexpr std::uint32_t kNone = 0xffffffffu;
+constexpr int kNone = -1;
 constexpr int kMinLineHeight = 16;
-constexpr std::uint32_t kSeparatorHeight = 4;
+constexpr int kSeparatorHeight = 4;
 
 enum Column : std::uint32_t {
     kName = 0,
@@ -40,29 +40,29 @@ enum Column : std::uint32_t {
 };
 enum Kind : std::uint32_t { kFree = 0, kHuman = 1, kComputer = 2, kClosed = 4 };
 
-constexpr std::uint32_t kTextPlayer = 0x900c1;    // raw-ok: text ids
-constexpr std::uint32_t kTextComputer = 0x90053;  // raw-ok: a text id
-constexpr std::uint32_t kTextFree = 0x90054;      // raw-ok: a text id
-constexpr std::uint32_t kTextClosed = 0x90055;    // raw-ok: a text id
-constexpr std::uint32_t kRaceTexts[] = {0x9002d, 0x9002e, 0x9002f, 0x90155};
-constexpr std::uint32_t kTextRaceOther = 0x90030;  // raw-ok: a text id
+constexpr int kTextPlayer = 0x900c1;    // raw-ok: text ids
+constexpr int kTextComputer = 0x90053;  // raw-ok: a text id
+constexpr int kTextFree = 0x90054;      // raw-ok: a text id
+constexpr int kTextClosed = 0x90055;    // raw-ok: a text id
+constexpr int kRaceTexts[] = {0x9002d, 0x9002e, 0x9002f, 0x90155};
+constexpr int kTextRaceOther = 0x90030;  // raw-ok: a text id
 
-constexpr std::uint32_t kColourImages = 0x2000d;
-constexpr std::uint32_t kPingFrame = 0x2000e;
-constexpr std::uint32_t kStateFrame = 0x2000f;
-constexpr std::uint32_t kReadyImage = 0x20011;
-constexpr std::uint32_t kNotReadyImage = 0x20012;
-constexpr std::uint32_t kHumanImage = 0x20017;
-constexpr std::uint32_t kOtherImage = 0x20013;
-constexpr std::uint32_t kClosedImage = 0x20018;
-constexpr std::uint32_t kOpenImage = 0x20019;
+constexpr int kColourImages = 0x2000d;
+constexpr int kPingFrame = 0x2000e;
+constexpr int kStateFrame = 0x2000f;
+constexpr int kReadyImage = 0x20011;
+constexpr int kNotReadyImage = 0x20012;
+constexpr int kHumanImage = 0x20017;
+constexpr int kOtherImage = 0x20013;
+constexpr int kClosedImage = 0x20018;
+constexpr int kOpenImage = 0x20019;
 
-void SetText(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t column, const char* text) {
+void SetText(CGameLaunchDialog* self, int row, int column, const char* text) {
     const std::string cell = text != nullptr ? std::string(text) : std::string();
     self->player_list.SetCellText(row, column, cell);
 }
 
-void SetNameCell(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t row) {
+void SetNameCell(CGameLaunchDialog* self, DirkPlayer& player, int row) {
     if (player.Type() == kHuman) {
         if (self->in_lobby != 0) {
             SetText(self, row, kName, self->graphics->TextAddress(kTextPlayer));
@@ -85,9 +85,9 @@ void SetNameCell(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t row)
     }
 }
 
-void SetRaceCell(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t row) {
-    std::uint32_t id = kTextRaceOther;
-    for (std::uint32_t race = 0; race < 4; ++race) {
+void SetRaceCell(CGameLaunchDialog* self, DirkPlayer& player, int row) {
+    int id = kTextRaceOther;
+    for (int race = 0; race < 4; ++race) {
         if (player.Race() == race) {
             id = kRaceTexts[race];
             break;
@@ -96,12 +96,12 @@ void SetRaceCell(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t row)
     SetText(self, row, kRaceColumn, self->graphics->TextAddress(id));
 }
 
-void SetFunctors(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t column) {
+void SetFunctors(CGameLaunchDialog* self, int row, int column) {
     self->player_list.GetCellImageButton(row, column)->press_functor = &self->hover_on_functor;
     self->player_list.GetCellImageButton(row, column)->state_functor = &self->hover_off_functor;
 }
 
-void SetOtherCells(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t row) {
+void SetOtherCells(CGameLaunchDialog* self, DirkPlayer& player, int row) {
     auto* list = &self->player_list;
     std::uint32_t colour = kNone;
     if (self->show_colour != 0) {
@@ -115,8 +115,8 @@ void SetOtherCells(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t ro
     }
     SetFunctors(self, row, kColourColumn);
 
-    std::uint32_t frame;
-    std::uint32_t value;
+    int frame;
+    int value;
     if (player.SyncFlags() == 0) {
         value = player.PingBars();
         frame = kPingFrame;
@@ -124,15 +124,15 @@ void SetOtherCells(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t ro
         value = (player.SyncFlags() & 1) != 0 ? 2u : 1u;
         frame = kStateFrame;
     }
-    list->GetCellStaticFrame(row, static_cast<std::uint32_t>(kPing))->SetFrame(frame, value);
+    list->GetCellStaticFrame(row, static_cast<int>(kPing))->SetFrame(frame, value);
 
     std::u16string line = player.ChatLine();
     const std::string narrow = WideToNarrowString(line);
-    list->SetCellText(row, static_cast<std::uint32_t>(kChat), narrow);
-    const auto chat = static_cast<std::uint32_t>(kChat);
+    list->SetCellText(row, static_cast<int>(kChat), narrow);
+    const auto chat = static_cast<int>(kChat);
     list->GetCellEdit(row, chat)->Element()->MakeTransparent();
     list->GetCellEdit(row, chat)->clear_on_delete = 1;
-    const std::uint32_t local = g_gameSettings.LocalPlayerId();
+    const int local = g_gameSettings.LocalPlayerId();
     if (player.PlayerId() == local) {
         list->GetCellEdit(row, chat)->cursor_keys = 0;
         list->GetCellEdit(row, chat)->SetEnabled(true);
@@ -146,29 +146,29 @@ void SetOtherCells(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t ro
     if (self->in_lobby != 0) {
         return;
     }
-    list->SetCellImage(row, static_cast<std::uint32_t>(kReady), player.IsReady() ? kReadyImage : kNotReadyImage);
+    list->SetCellImage(row, static_cast<int>(kReady), player.IsReady() ? kReadyImage : kNotReadyImage);
     SetFunctors(self, row, kReady);
     if (!g_gameSettings.IsHost()) {
         return;
     }
-    list->SetCellImage(row, static_cast<std::uint32_t>(kKick), player.Type() == kHuman ? kHumanImage : kOtherImage);
+    list->SetCellImage(row, static_cast<int>(kKick), player.Type() == kHuman ? kHumanImage : kOtherImage);
     SetFunctors(self, row, kKick);
     if (g_gameSettings.IsSavegame()) {
         return;
     }
-    list->SetCellImage(row, static_cast<std::uint32_t>(kSlot), player.Type() == kClosed ? kClosedImage : kOpenImage);
+    list->SetCellImage(row, static_cast<int>(kSlot), player.Type() == kClosed ? kClosedImage : kOpenImage);
     SetFunctors(self, row, kSlot);
 }
 
 void RebuildRows(CGameLaunchDialog* self) {
     auto* list = &self->player_list;
-    const int wanted = static_cast<int>(g_gameSettings.TeamCount() + g_gameSettings.PlayerCount() - 1);
-    if (static_cast<int>(list->GetLineCount()) == wanted) {
+    const int wanted = g_gameSettings.TeamCount() + g_gameSettings.PlayerCount() - 1;
+    if (list->GetLineCount() == wanted) {
         return;
     }
     list->RemoveAllLines();
-    std::uint32_t team = 0;
-    for (int i = 0; i < static_cast<int>(g_gameSettings.PlayerCount()); ++i) {
+    int team = 0;
+    for (int i = 0; i < g_gameSettings.PlayerCount(); ++i) {
         const DirkPlayer& player = *g_gameSettings.PlayerSetup(i);
         if (player.Party() != kNone && player.Party() != team) {
             list->AddLine(kSeparatorHeight, 1u);
@@ -186,9 +186,9 @@ void RebuildRows(CGameLaunchDialog* self) {
 
 void Fill(CGameLaunchDialog* self) {
     RebuildRows(self);
-    std::uint32_t row = 0;
-    std::uint32_t team = 0;
-    for (int slot = 0; slot < static_cast<int>(g_gameSettings.PlayerCount()); ++slot) {
+    int row = 0;
+    int team = 0;
+    for (int slot = 0; slot < g_gameSettings.PlayerCount(); ++slot) {
         DirkPlayer player(*g_gameSettings.PlayerSetup(slot));
         if (player.Party() != kNone && player.Party() != team) {
             ++team;

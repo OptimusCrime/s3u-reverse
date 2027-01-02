@@ -10,7 +10,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kCommandSinglePlayer = 6;  // probably the dialog result "single player"
+constexpr int kCommandSinglePlayer = 6;  // probably the dialog result "single player"
 
 }  // namespace
 

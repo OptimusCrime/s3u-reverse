@@ -11,16 +11,16 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kNameText = 0x9006d;      // raw-ok: text id
-constexpr std::uint32_t kPasswordText = 0x9006e;  // raw-ok: text id
-constexpr std::uint32_t kRepeatText = 0x9006f;    // raw-ok: text id
-constexpr std::uint32_t kOkText = 0x9006b;        // raw-ok: text id
-constexpr std::uint32_t kCancelText = 0x9006c;    // raw-ok: text id
-constexpr std::uint32_t kBackground = 0x2001b;
+constexpr int kNameText = 0x9006d;      // raw-ok: text id
+constexpr int kPasswordText = 0x9006e;  // raw-ok: text id
+constexpr int kRepeatText = 0x9006f;    // raw-ok: text id
+constexpr int kOkText = 0x9006b;        // raw-ok: text id
+constexpr int kCancelText = 0x9006c;    // raw-ok: text id
+constexpr int kBackground = 0x2001b;
 constexpr std::uint32_t kTextFlags = 0x24;
-constexpr std::uint32_t kButtonGfx = 0x20001;
-constexpr std::uint32_t kMaxLength = 32;
-constexpr std::uint32_t kCancelResult = 1;
+constexpr int kButtonGfx = 0x20001;
+constexpr int kMaxLength = 32;
+constexpr int kCancelResult = 1;
 
 }  // namespace
 

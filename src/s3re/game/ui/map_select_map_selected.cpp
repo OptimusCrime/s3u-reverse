@@ -17,15 +17,15 @@ namespace {
 
 using namespace ui::dialog;
 
-constexpr std::uint32_t kNoMap = 0xffffffffu;
-constexpr std::uint32_t kOpenUnreadable = 1;
-constexpr std::uint32_t kOpenRefused = 2;
-constexpr std::uint32_t kTextUnreadable = 0x9009c;  // raw-ok: a text id
-constexpr std::uint32_t kTextRefused = 0x90156;     // raw-ok: a text id
+constexpr int kNoMap = -1;
+constexpr int kOpenUnreadable = 1;
+constexpr int kOpenRefused = 2;
+constexpr int kTextUnreadable = 0x9009c;  // raw-ok: a text id
+constexpr int kTextRefused = 0x90156;     // raw-ok: a text id
 
 void ClearName(CMapSelectDialog* self) { self->map_name = texts::kEmpty.c_str(); }
 
-void Refuse(CMapSelectDialog* self, std::uint32_t textId) {
+void Refuse(CMapSelectDialog* self, int textId) {
     self->owner->ShowText(textId);
     ClearName(self);
 }
@@ -36,13 +36,13 @@ S3RE_METHOD(0x004833a0, CMapSelectDialog::OnMapSelected);
 
 // A map chosen in the map select dialog's list: remembers its name and opens it; when it can't be used a message says
 // why and the choice is cleared.
-void CMapSelectDialog::OnMapSelected(ui::CScreenElement*, std::uint32_t index) {
+void CMapSelectDialog::OnMapSelected(ui::CScreenElement*, int index) {
     if (index == kNoMap) {
         ClearName(this);
     } else {
-        map_name = file_names.At(static_cast<int>(index));
+        map_name = file_names.At(index);
     }
-    const std::uint32_t result = OpenSelectedMap();
+    const int result = OpenSelectedMap();
     if (result == kOpenUnreadable) {
         Refuse(this, kTextUnreadable);
     } else if (result == kOpenRefused) {

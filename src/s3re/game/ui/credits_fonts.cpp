@@ -12,19 +12,19 @@ namespace s3re::game::credits {
 namespace {
 
 // The source lines of the original's reports.
-constexpr std::uint32_t kLineNoFont = 0x133;
-constexpr std::uint32_t kLineTextExtent = 0x16f;
-constexpr std::uint32_t kLineTextMetrics = 0x170;
+constexpr int kLineNoFont = 0x133;
+constexpr int kLineTextExtent = 0x16f;
+constexpr int kLineTextMetrics = 0x170;
 
 constexpr int kWeightNormal = 400;  // FW_NORMAL
 constexpr int kWeightBold = 700;    // FW_BOLD
-constexpr std::uint32_t kNonAntialiasedQuality = 3;
-constexpr std::uint32_t kVariablePitch = 2;
+constexpr int kNonAntialiasedQuality = 3;
+constexpr int kVariablePitch = 2;
 constexpr int kTransparent = 1;  // SetBkMode
 constexpr int kObjFont = 6;      // GetCurrentObject
 
 struct Size {
-    std::int32_t cx, cy;
+    int cx, cy;
 };
 struct TextMetrics {  // TEXTMETRICA (only the start is read)
     std::int32_t height;
@@ -35,7 +35,7 @@ static_assert(sizeof(TextMetrics) == 0x38);
 
 FontCache g_fonts;
 
-[[noreturn]] void Throw(const GameText& message, std::uint32_t line) {
+[[noreturn]] void Throw(const GameText& message, int line) {
     ThrowCreditsError(message.c_str(), texts::kCreditsTextSource.c_str(), line);
 }
 

@@ -26,29 +26,29 @@ constexpr int kProgressInset = 2;
 int Middle(const PixelRect& rect) { return Plus(rect.top, rect.bottom) / 2; }
 
 // CProgressBar's.
-constexpr std::uint32_t kProgressFont = 0x24;
+constexpr int kProgressFont = 0x24;
 constexpr std::uint32_t kBarColour = 0xe67800;   // raw-ok: a colour (0x00bbggrr), not an offset
 constexpr std::uint32_t kBackColour = 0xc82828;  // raw-ok: a colour
 
 // CUpDown's.
-constexpr std::uint32_t kUpDownFont = 0x26;
-constexpr std::uint32_t kUpImage = 0x2000a;
-constexpr std::uint32_t kDownImage = 0x2000b;
-constexpr std::uint32_t kNoFrame = 0xffffffffu;
+constexpr int kUpDownFont = 0x26;
+constexpr int kUpImage = 0x2000a;
+constexpr int kDownImage = 0x2000b;
+constexpr int kNoFrame = -1;
 
 // CListView's.
-constexpr std::uint32_t kNoLineHeight = 0xffffffffu;
-constexpr std::uint32_t kTextLineHeight = 1;    // GetLineHeight's font for the lines
-constexpr std::uint32_t kHeaderLineHeight = 5;  // and for the headers
-constexpr std::uint32_t kNoHighlightFlag = 1;   // flags bit 0
-constexpr std::uint32_t kHeadersFlag = 4;       // flags bit 2
+constexpr int kNoLineHeight = -1;
+constexpr int kTextLineHeight = 1;             // GetLineHeight's font for the lines
+constexpr int kHeaderLineHeight = 5;           // and for the headers
+constexpr std::uint32_t kNoHighlightFlag = 1;  // flags bit 0
+constexpr std::uint32_t kHeadersFlag = 4;      // flags bit 2
 
 // CVScrollBar's.
-constexpr std::uint32_t kScrollUpImage = 0x20006;
-constexpr std::uint32_t kScrollDownImage = 0x20005;
-constexpr std::uint32_t kScrollImage3 = 0x20007;  // probably the thumb's parts
-constexpr std::uint32_t kScrollImage4 = 0x20008;
-constexpr std::uint32_t kNoBackground = 0xffffffffu;
+constexpr int kScrollUpImage = 0x20006;
+constexpr int kScrollDownImage = 0x20005;
+constexpr int kScrollImage3 = 0x20007;  // probably the thumb's parts
+constexpr int kScrollImage4 = 0x20008;
+constexpr int kNoBackground = -1;
 
 }  // namespace
 
@@ -71,16 +71,16 @@ ui::CProgressBar::CProgressBar(const PixelRect& place)
 }
 
 // Builds a number spinner (a text and up / down buttons) with its range; the value starts at the minimum.
-CUpDown::CUpDown(const PixelRect& place, std::uint32_t minimum, std::uint32_t maximum)
+CUpDown::CUpDown(const PixelRect& place, int minimum, int maximum)
     : CGroupControl(place),
       listener(nullptr),
       text({place.left, place.top, Minus(place.right, kSideButtonWidth), place.bottom}, kNoCaption, kUpDownFont),
       up({Minus(place.right, kSideButtonWidth), place.top, place.right, Middle(place)}, 0, kUpImage, 0, 1, kNoFrame),
       down({Minus(place.right, kSideButtonWidth), Middle(place), place.right, place.bottom}, 0, kDownImage, 0, 1,
            kNoFrame),
-      min(static_cast<int>(minimum)),
-      max(static_cast<int>(maximum)),
-      value(static_cast<int>(minimum)),
+      min(minimum),
+      max(maximum),
+      value(minimum),
       button_callback(this, ui::On<&CUpDown::OnButtonClicked>) {
     up.click_functor = &button_callback;
     down.click_functor = &button_callback;
@@ -91,7 +91,7 @@ CUpDown::CUpDown(const PixelRect& place, std::uint32_t minimum, std::uint32_t ma
 }
 
 // Builds a list view (a table of typed cells with a header row and a scroll bar); no columns or lines yet.
-ui::CListView::CListView(const PixelRect& place, std::uint32_t flags, std::uint32_t lineHeight)
+ui::CListView::CListView(const PixelRect& place, std::uint32_t flags, int lineHeight)
     : CGroupControl(place),
       selection_listener(nullptr),
       activate_listener(nullptr),
@@ -113,10 +113,10 @@ ui::CListView::CListView(const PixelRect& place, std::uint32_t flags, std::uint3
         default_line_height = GetLineHeight(kTextLineHeight);
     }
     if (headers_shown != 0) {
-        const std::uint32_t header = GetLineHeight(kHeaderLineHeight);
+        const int header = GetLineHeight(kHeaderLineHeight);
         header_height = header;
-        const PixelRect placed{Minus(place.right, kSideButtonWidth), Plus(place.top, static_cast<int>(header)),
-                               place.right, place.bottom};
+        const PixelRect placed{Minus(place.right, kSideButtonWidth), Plus(place.top, header), place.right,
+                               place.bottom};
         scroll_bar.Element()->SetRect(placed);
     }
     CScreenGroup::AddChild(header_group.Element());

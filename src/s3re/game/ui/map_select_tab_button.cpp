@@ -16,15 +16,15 @@ namespace {
 
 using namespace ui::dialog;
 
-constexpr std::uint32_t kTypeNone = 0;
-constexpr std::uint32_t kTypeSingle = 1;
-constexpr std::uint32_t kTypeMulti = 2;
-constexpr std::uint32_t kTypeUser = 3;
-constexpr std::uint32_t kTypeSavedMulti = 4;
+constexpr int kTypeNone = 0;
+constexpr int kTypeSingle = 1;
+constexpr int kTypeMulti = 2;
+constexpr int kTypeUser = 3;
+constexpr int kTypeSavedMulti = 4;
 
-void SetDirectory(CMapSelectDialog* self, const std::string& name, std::uint32_t type) {
+void SetDirectory(CMapSelectDialog* self, const std::string& name, int type) {
     self->directory = name;
-    self->map_type = static_cast<int>(type);
+    self->map_type = type;
 }
 
 bool Is(const ui::CScreenElement* sender, const ui::WithElement<ui::CTextButton>& tab) {

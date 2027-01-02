@@ -13,7 +13,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kTypeLocal = 1;  // Dirk::CPlayer::type of the local player(s)
+constexpr int kTypeLocal = 1;  // Dirk::CPlayer::type of the local player(s)
 
 }  // namespace
 
@@ -24,7 +24,7 @@ containers::SortedVector<int> GameSettings::SortedPlayerIdsOfType1() {
     containers::SortedVector<int> ids;
     for (const DirkPlayer& setup : player_setups) {
         if (setup.Type() == kTypeLocal) {
-            ids.Insert(static_cast<int>(setup.PlayerId()));
+            ids.Insert(setup.PlayerId());
         }
     }
     return ids;

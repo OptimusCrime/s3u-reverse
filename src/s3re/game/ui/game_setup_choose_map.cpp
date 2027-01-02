@@ -22,12 +22,12 @@ namespace {
 
 using namespace ui::dialog;
 
-constexpr std::uint32_t kResultOk = 2;
-constexpr std::uint32_t kChunkMapInfo = 1;
-constexpr std::uint32_t kChunkPlayers = 2;
-constexpr std::uint32_t kChunkTeamSetup = 3;
-constexpr std::uint32_t kRaceAmazons = 3;
-constexpr std::uint32_t kCommandCancel = 1;
+constexpr int kResultOk = 2;
+constexpr int kChunkMapInfo = 1;
+constexpr int kChunkPlayers = 2;
+constexpr int kChunkTeamSetup = 3;
+constexpr int kRaceAmazons = 3;
+constexpr int kCommandCancel = 1;
 
 // The team setup dictionary's pair: the index and the name.
 
@@ -43,7 +43,7 @@ void ReadPlayers(CGameSetupDialog* self) {
     if (players == nullptr) {
         return;
     }
-    for (int i = 0; i < static_cast<int>(self->max_players); ++i) {
+    for (int i = 0; i < self->max_players; ++i) {
         if (players->slots[i].race == kRaceAmazons) {
             self->map_needs_s3 = 1;
         }
@@ -54,13 +54,13 @@ void ReadPlayers(CGameSetupDialog* self) {
 // The map's own team setups: their names.
 void ReadTeamSetups(CGameSetupDialog* self) {
     self->team_setups.Clear();
-    for (std::uint32_t index = 0;; ++index) {
+    for (int index = 0;; ++index) {
         const auto* const chunk =
             static_cast<const fileformats::MapTeamSetupChunk*>(self->map_file->GetChunk(kChunkTeamSetup, index));
         if (chunk == nullptr) {
             break;
         }
-        self->team_setups.ValueOf(static_cast<int>(index)) = chunk->name;
+        self->team_setups.ValueOf(index) = chunk->name;
         self->map_file->ReleaseChunk(kChunkTeamSetup, index);
     }
 }
@@ -81,7 +81,7 @@ void ApplyChosenMap(CGameSetupDialog* self) {
 }
 
 std::unique_ptr<CMapSelectDialog> NewMapSelectDialog(CGameSetupDialog* self) {
-    const std::uint32_t singlePlayer = self->single_player == 0 ? 1u : 0u;
+    const int singlePlayer = self->single_player == 0 ? 1u : 0u;
     return std::make_unique<CMapSelectDialog>(self->graphics, self->draw_thread, singlePlayer);
 }
 
@@ -95,7 +95,7 @@ void CGameSetupDialog::OnChooseMap(const ui::CScreenElement* sender) {
     ReadControls();
     const std::unique_ptr<CMapSelectDialog> dialog = NewMapSelectDialog(this);
     dialog->SetCurrentMap(map_folder, map_name, std::move(map_file));
-    const std::uint32_t result = draw_thread->RunModalDialog(dialog.get());
+    const int result = draw_thread->RunModalDialog(dialog.get());
     map_file = dialog->GetSelectedMap(map_folder, map_name, teams_locked);
     if (result == kResultOk) {
         if (IsSavedMultiFolder(this)) {

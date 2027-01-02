@@ -17,17 +17,17 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kBackgroundImage = 0x20008;
-constexpr std::uint32_t kButtonStyle = 0x20001;
-constexpr std::uint32_t kStartText = 0x900d1;  // raw-ok: a text id
-constexpr std::uint32_t kBackText = 0x900d2;   // raw-ok: a text id
-constexpr std::uint32_t kBackResult = 1;
+constexpr int kBackgroundImage = 0x20008;
+constexpr int kButtonStyle = 0x20001;
+constexpr int kStartText = 0x900d1;  // raw-ok: a text id
+constexpr int kBackText = 0x900d2;   // raw-ok: a text id
+constexpr int kBackResult = 1;
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
-constexpr std::uint32_t kNoPicture = 0xffffffffu;
-constexpr int kGroupSize = 24;                      // missions per campaign group (0..23, 24..47, 48..71)
-constexpr std::uint32_t kFramePictureA = 0x3c0001;  // raw-ok: a picture id
-constexpr std::uint32_t kFramePictureB = 0x300003;  // raw-ok: a picture id
-constexpr std::uint32_t kFramePictureOther = 0x2002d;
+constexpr int kNoPicture = -1;
+constexpr int kGroupSize = 24;            // missions per campaign group (0..23, 24..47, 48..71)
+constexpr int kFramePictureA = 0x3c0001;  // raw-ok: a picture id
+constexpr int kFramePictureB = 0x300003;  // raw-ok: a picture id
+constexpr int kFramePictureOther = 0x2002d;
 constexpr PixelRect kScreen{0, 0, 800, 600};
 
 // Whether the mission belongs to the `group`-th 24 missions.
@@ -35,8 +35,8 @@ bool InGroup(int mission, int group) { return mission >= group * kGroupSize && m
 
 // One text view's text, scrolled to the top, transparent. The missions
 // 24..47 have the text in the configured variant.
-void FillView(CCampaignDialog* dialog, ui::CTextView& view, std::uint32_t textId) {
-    const std::uint32_t variant = InGroup(dialog->mission, 1) ? g_config.Language() : kAnyVariant;
+void FillView(CCampaignDialog* dialog, ui::CTextView& view, int textId) {
+    const int variant = InGroup(dialog->mission, 1) ? g_config.Language() : kAnyVariant;
     view.SetText(OrEmpty(dialog->graphics->TextAddress(textId, variant)));
     view.ScrollTo(0);
     view.Element()->MakeTransparent();
@@ -45,11 +45,11 @@ void FillView(CCampaignDialog* dialog, ui::CTextView& view, std::uint32_t textId
 // 0x4792c3: the campaign's picture.
 void SetPicture(ui::CStaticFrame& frame, int mission) {
     if (InGroup(mission, 1)) {
-        frame.SetFrame(kFramePictureA, static_cast<std::uint32_t>(mission - kGroupSize));
+        frame.SetFrame(kFramePictureA, mission - kGroupSize);
     } else if (InGroup(mission, 2)) {
-        frame.SetFrame(kFramePictureB, static_cast<std::uint32_t>(mission - 2 * kGroupSize));
+        frame.SetFrame(kFramePictureB, mission - 2 * kGroupSize);
     } else {
-        frame.SetFrame(kFramePictureOther, static_cast<std::uint32_t>(mission));
+        frame.SetFrame(kFramePictureOther, mission);
     }
 }
 
@@ -65,7 +65,7 @@ void PlayBriefing(CCampaignDialog* dialog) {
     }
     GameConfig& config = g_config;
     const auto kind = static_cast<int>(config.CampaignMissionCD(dialog->mission));
-    const auto index = static_cast<std::uint32_t>(config.PathIndexForFileKind(kind));
+    const auto index = config.PathIndexForFileKind(kind);
     const std::string file = config.PathString(index) + g_missionBriefingAudio.get()[dialog->mission];
     Menus_PlayBriefingAudio(file);
 }

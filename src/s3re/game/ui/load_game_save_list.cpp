@@ -27,24 +27,24 @@ namespace {
 
 using namespace ui::dialog;
 constexpr std::uint32_t kTextBytes = 0x800;
-constexpr std::uint32_t kOpenMode = 5;
-constexpr std::uint32_t kHeaderChunk = 0;
+constexpr int kOpenMode = 5;
+constexpr int kHeaderChunk = 0;
 constexpr int kMinimumVersion = 150;
 
 constexpr int kNoMission = -1;
 constexpr int kMission98 = 98;
-constexpr std::uint32_t kTextMission98 = 0x900ef;  // raw-ok: text ids
-constexpr std::uint32_t kColumnDate = 0x900e5;     // raw-ok
-constexpr std::uint32_t kColumnName = 0x900e6;     // raw-ok
-constexpr std::uint32_t kColumnWidth = 200;
-constexpr std::uint32_t kAppendRow = 0xffffffffu;
+constexpr int kTextMission98 = 0x900ef;  // raw-ok: text ids
+constexpr int kColumnDate = 0x900e5;     // raw-ok
+constexpr int kColumnName = 0x900e6;     // raw-ok
+constexpr int kColumnWidth = 200;
+constexpr int kAppendRow = -1;
 
 // The campaigns: the first mission index after each, its name's text id
 // and the number of its first mission minus one (as in FillCampaignList).
 struct Campaign {
-    std::int32_t end;
-    std::uint32_t text;
-    std::int32_t first;
+    int end;
+    int text;
+    int first;
 };
 constexpr Campaign kCampaigns[] = {
     {8, 0x900d7, 0},   {16, 0x900d8, 8},  {24, 0x900d9, 16},  // I. Roman / Egyptian / Asian
@@ -54,7 +54,7 @@ constexpr Campaign kCampaigns[] = {
 
 using fileformats::SaveHeaderChunk;
 
-const SaveHeaderChunk& Header(CLoadGameDialog* self, std::uint32_t i) { return self->chunks.At(static_cast<int>(i)); }
+const SaveHeaderChunk& Header(CLoadGameDialog* self, int i) { return self->chunks.At(i); }
 
 // One save file: its header chunk and its name kept when the version fits.
 void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const std::string& folder, const char* fileName) {
@@ -71,12 +71,12 @@ void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const std::
     mapFile->Close();
 }
 
-void SetCell(CLoadGameDialog* self, std::uint32_t row, std::uint32_t column, const char* text) {
+void SetCell(CLoadGameDialog* self, int row, int column, const char* text) {
     self->list.SetCellText(row, column, OrEmpty(text));
 }
 
 // Cell 1's mission label into `buffer` (unchanged from mission 72 on).
-void FormatMission(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
+void FormatMission(CLoadGameDialog* self, int row, char* buffer) {
     for (const Campaign& campaign : kCampaigns) {
         if (Header(self, row).mission_minus_one < campaign.end) {
             const SaveHeaderChunk& header = Header(self, row);
@@ -88,7 +88,7 @@ void FormatMission(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
     }
 }
 
-void FillRow(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
+void FillRow(CLoadGameDialog* self, int row, char* buffer) {
     self->list.AddLine(kAppendRow, 0u);
     SetCell(self, row, 0, msvc6::DateAndTime(Header(self, row).save_time).c_str());
     if (Header(self, row).mission_minus_one == kNoMission) {
@@ -131,7 +131,7 @@ void CLoadGameDialog::FillSaveGameList() {
     list->Clear();
     list->AddColumnWithTextId(kColumnDate, 0u, kColumnWidth, 0u, nullptr);
     list->AddColumnWithTextId(kColumnName, 0u, kColumnWidth, 0u, nullptr);
-    for (std::uint32_t row = 0; row < chunks.size(); ++row) {
+    for (int row = 0; row < chunks.size(); ++row) {
         FillRow(this, row, buffer);
     }
     list->ScrollTo(0u);

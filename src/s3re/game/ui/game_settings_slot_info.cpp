@@ -12,21 +12,21 @@ namespace {
 constexpr int kNoParty = -1;
 
 // Adds teams until `party` is a valid team index, then puts the slot into it.
-void JoinTeam(GameSettings* self, std::uint32_t party, std::uint32_t slot) {
+void JoinTeam(GameSettings* self, int party, int slot) {
     TeamVector& teams = self->teams;
     while (party >= teams.size()) {
         teams.Insert(CTeam(static_cast<int>(teams.size())));
     }
-    teams[party].AddPlayerId(static_cast<int>(slot));
+    teams[party].AddPlayerId(slot);
 }
 
 }  // namespace
 
 // Applies one player slot's settings received from the network host to the game settings (team, type, race, colour, the
 // net player), probably while the multiplayer game setup is being negotiated.
-void GameSettings::ApplySlotInfo(const SlotInfo& info, framework::CPlayer* netPlayer, std::uint32_t isLocal) {
+void GameSettings::ApplySlotInfo(const SlotInfo& info, framework::CPlayer* netPlayer, int isLocal) {
     DirkPlayer& setup = player_setups.At(info.slot);
-    if (static_cast<int>(setup.Party()) == kNoParty) {
+    if (setup.Party() == kNoParty) {
         JoinTeam(this, info.party, info.slot);
     }
     setup.Set(info.type, 0, info.party, info.race, info.byte09, info.a, info.b, info.c, info.colour);

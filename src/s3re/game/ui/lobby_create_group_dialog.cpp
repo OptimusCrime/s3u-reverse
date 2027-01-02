@@ -11,21 +11,21 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kNameText = 0x90024;         // raw-ok: text id
-constexpr std::uint32_t kDescriptionText = 0x90025;  // raw-ok: text id
-constexpr std::uint32_t kPasswordText = 0x90026;     // raw-ok: text id
-constexpr std::uint32_t kOkText = 0x90021;           // raw-ok: text id
-constexpr std::uint32_t kCancelText = 0x90022;       // raw-ok: text id
-constexpr std::uint32_t kThirdText = 0x90023;        // raw-ok: text id
-constexpr std::uint32_t kBackground = 0x2001a;
+constexpr int kNameText = 0x90024;         // raw-ok: text id
+constexpr int kDescriptionText = 0x90025;  // raw-ok: text id
+constexpr int kPasswordText = 0x90026;     // raw-ok: text id
+constexpr int kOkText = 0x90021;           // raw-ok: text id
+constexpr int kCancelText = 0x90022;       // raw-ok: text id
+constexpr int kThirdText = 0x90023;        // raw-ok: text id
+constexpr int kBackground = 0x2001a;
 constexpr std::uint32_t kTextFlags = 0x24;
-constexpr std::uint32_t kButtonGfx = 0x20001;
-constexpr std::uint32_t kNameLength = 20;
-constexpr std::uint32_t kDescriptionLength = 50;
-constexpr std::uint32_t kPasswordLength = 30;
-constexpr std::uint32_t kCancelResult = 1;
+constexpr int kButtonGfx = 0x20001;
+constexpr int kNameLength = 20;
+constexpr int kDescriptionLength = 50;
+constexpr int kPasswordLength = 30;
+constexpr int kCancelResult = 1;
 
-void LimitLength(ui::CEditControl& edit, std::uint32_t length) {
+void LimitLength(ui::CEditControl& edit, int length) {
     edit.SetMaxLength(length);
     edit.Element()->MakeTransparent();
 }

@@ -17,14 +17,14 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kBackgroundImage = 0x2000f;
-constexpr std::uint32_t kFrameImage = 0x2000d;
-constexpr std::uint32_t kWonText = 0x900cf;        // raw-ok: a text id
-constexpr std::uint32_t kLostText = 0x900d0;       // raw-ok: a text id
-constexpr std::uint32_t kOtherText = 0x900f0;      // raw-ok: a text id
-constexpr std::uint32_t kFirstStatText = 0x900c4;  // raw-ok: a text id (0x900c4..0x900cb)
-constexpr std::uint32_t kCloseResult = 2;
-constexpr std::uint32_t kTitleFont = 0x24;
+constexpr int kBackgroundImage = 0x2000f;
+constexpr int kFrameImage = 0x2000d;
+constexpr int kWonText = 0x900cf;        // raw-ok: a text id
+constexpr int kLostText = 0x900d0;       // raw-ok: a text id
+constexpr int kOtherText = 0x900f0;      // raw-ok: a text id
+constexpr int kFirstStatText = 0x900c4;  // raw-ok: a text id (0x900c4..0x900cb)
+constexpr int kCloseResult = 2;
+constexpr int kTitleFont = 0x24;
 constexpr std::uint32_t kListFlags = 4;
 constexpr int kStatistics = 9;
 constexpr int kPlayers = 20;
@@ -32,17 +32,17 @@ constexpr int kMinLineHeight = 20;
 constexpr int kLinePadding = 4;
 constexpr PixelRect kScreen{0, 0, 800, 600};
 
-using Statistics = std::array<std::uint32_t, kStatistics>;
+using Statistics = std::array<int, kStatistics>;
 
 // The nine statistics shown: +0x20..+0x40 of the player's record.
-std::uint32_t Statistic(PlayerInfo& info, int k) { return static_cast<std::uint32_t>(info.stats.words()[2 + k]); }
+int Statistic(PlayerInfo& info, int k) { return info.stats.words()[2 + k]; }
 
 // The list's line height.
-std::uint32_t LineHeight(ui::CScreenElement* element) {
-    return static_cast<std::uint32_t>(std::max(element->GetLineHeight(1) + kLinePadding, kMinLineHeight));
+int LineHeight(ui::CScreenElement* element) {
+    return std::max(element->GetLineHeight(1) + kLinePadding, kMinLineHeight);
 }
 
-std::uint32_t OutcomeText(int outcome) { return outcome == 1 ? kWonText : outcome == 0 ? kLostText : kOtherText; }
+int OutcomeText(int outcome) { return outcome == 1 ? kWonText : outcome == 0 ? kLostText : kOtherText; }
 
 void AddColumns(ui::CListView& list) {
     list.AddColumn(0, 16, 0, nullptr);
@@ -50,13 +50,13 @@ void AddColumns(ui::CListView& list) {
     list.AddColumn(5, 24, 0, nullptr);
     list.AddColumnWithTextId(kFirstStatText - 2, 0, 112, 0, nullptr);
     list.AddColumnWithTextId(kFirstStatText - 1, 7, 80, 0, nullptr);
-    for (std::uint32_t i = 0; i < 8; ++i) {
+    for (int i = 0; i < 8; ++i) {
         list.AddColumnWithTextId(kFirstStatText + i, 7, 64, 0, nullptr);
     }
 }
 
 // 0x491d39: the largest value of each statistic over the players with a row
-// (unsigned, at least 1).
+// (at least 1; they only count up).
 Statistics Maxima() {
     Statistics maxima;
     maxima.fill(1);
@@ -77,7 +77,7 @@ void AddPlayer(CGameStatsDialog* dialog, PlayerInfo& info, const Statistics& max
     ui::CListView& list = dialog->list;
     const int rows = info.rank;
     const int row = rows - 1;
-    while (static_cast<int>(list.GetLineCount()) < rows) {
+    while (list.GetLineCount() < rows) {
         list.AddLine(LineHeight(dialog->Element()), 0);
     }
     char number[1024];

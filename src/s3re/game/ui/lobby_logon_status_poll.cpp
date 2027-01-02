@@ -35,53 +35,51 @@ namespace poll {
 // CLogonStatusDialog::state.
 enum State : std::int32_t { kLoggingOn = 1, kListingServers = 2, kConnecting = 3, kConnected = 4 };
 
-constexpr std::uint32_t kWaitKind = 8;  // App::WaitTime(8): the log-on timeout
-constexpr std::uint32_t kBoxOk = 1;     // ShowMessageBox kinds
+constexpr int kWaitKind = 8;         // App::WaitTime(8): the log-on timeout
+constexpr std::uint32_t kBoxOk = 1;  // ShowMessageBox kinds
 constexpr std::uint32_t kBoxYesNo = 3;
-constexpr std::uint32_t kAnswerYes = 1;
-constexpr std::uint32_t kCloseCommand = 1;
-constexpr std::uint32_t kConnectedCommand = 2;
+constexpr int kAnswerYes = 1;
+constexpr int kCloseCommand = 1;
+constexpr int kConnectedCommand = 2;
 // Text ids (CGraphicsData::TextAddress).
-constexpr std::uint32_t kTextTimeout = 0x90062;        // raw-ok: a text id
-constexpr std::uint32_t kTextLoggedOn = 0x90061;       // raw-ok: a text id
-constexpr std::uint32_t kTextDownload = 0x90064;       // raw-ok: a text id
-constexpr std::uint32_t kTextError10 = 0x90065;        // raw-ok: a text id
-constexpr std::uint32_t kTextError6 = 0x90066;         // raw-ok: a text id
-constexpr std::uint32_t kTextError7 = 0x900b2;         // raw-ok: a text id
-constexpr std::uint32_t kTextServersListed = 0x90063;  // raw-ok: a text id
-constexpr std::uint32_t kTextConnected = 0x90068;      // raw-ok: a text id
-constexpr std::uint32_t kTextRefusedNew = 0x9009f;     // raw-ok: a text id
-constexpr std::uint32_t kTextRefused = 0x90069;        // raw-ok: a text id
-constexpr std::uint32_t kTextResult8 = 0x90017;        // raw-ok: a text id
-constexpr std::uint32_t kTextResult7 = 0x9009d;        // raw-ok: a text id
-constexpr std::uint32_t kTextResult9 = 0x9009e;        // raw-ok: a text id
-constexpr std::uint32_t kTextResult10 = 0x900ee;       // raw-ok: a text id
-constexpr std::uint32_t kTextResult11 = 0x900f3;       // raw-ok: a text id
-constexpr std::uint32_t kTextResult12 = 0x90139;       // raw-ok: a text id
-constexpr std::uint32_t kTextOtherResult = 0x9006a;    // raw-ok: a text id
+constexpr int kTextTimeout = 0x90062;        // raw-ok: a text id
+constexpr int kTextLoggedOn = 0x90061;       // raw-ok: a text id
+constexpr int kTextDownload = 0x90064;       // raw-ok: a text id
+constexpr int kTextError10 = 0x90065;        // raw-ok: a text id
+constexpr int kTextError6 = 0x90066;         // raw-ok: a text id
+constexpr int kTextError7 = 0x900b2;         // raw-ok: a text id
+constexpr int kTextServersListed = 0x90063;  // raw-ok: a text id
+constexpr int kTextConnected = 0x90068;      // raw-ok: a text id
+constexpr int kTextRefusedNew = 0x9009f;     // raw-ok: a text id
+constexpr int kTextRefused = 0x90069;        // raw-ok: a text id
+constexpr int kTextResult8 = 0x90017;        // raw-ok: a text id
+constexpr int kTextResult7 = 0x9009d;        // raw-ok: a text id
+constexpr int kTextResult9 = 0x9009e;        // raw-ok: a text id
+constexpr int kTextResult10 = 0x900ee;       // raw-ok: a text id
+constexpr int kTextResult11 = 0x900f3;       // raw-ok: a text id
+constexpr int kTextResult12 = 0x90139;       // raw-ok: a text id
+constexpr int kTextOtherResult = 0x9006a;    // raw-ok: a text id
 // CLobbyClientError codes the catch blocks handle.
-constexpr std::uint32_t kErrorCode10 = 10;
-constexpr std::uint32_t kErrorCode6 = 6;
-constexpr std::uint32_t kErrorCode7 = 7;
-constexpr std::uint32_t kErrorCodeServerList = 0x1e;
+constexpr int kErrorCode10 = 10;
+constexpr int kErrorCode6 = 6;
+constexpr int kErrorCode7 = 7;
+constexpr int kErrorCodeServerList = 0x1e;
 }  // namespace poll
 
 lobby::LobbyClient* Client(CLogonStatusDialog* self) { return self->shared->lobby_client; }
 
 // A message box with text `id`. Returns the answer.
-std::uint32_t ShowMessage(CLogonStatusDialog* self, std::uint32_t id, std::uint32_t kind) {
-    return self->draw_thread->ShowText(id, kind);
-}
+int ShowMessage(CLogonStatusDialog* self, int id, int kind) { return self->draw_thread->ShowText(id, kind); }
 
 // The status text shows text `id` (a string by value).
-void SetStatusText(CLogonStatusDialog* self, std::uint32_t id) { self->status_text.SetText(self->graphics->Text(id)); }
+void SetStatusText(CLogonStatusDialog* self, int id) { self->status_text.SetText(self->graphics->Text(id)); }
 
-int State(const CLogonStatusDialog* self) { return static_cast<int>(self->state); }
+int State(const CLogonStatusDialog* self) { return self->state; }
 
 // --- the catch blocks ---
 
 // The codes state 1 handles; an error with another one goes on.
-bool IsLogonCode(std::uint32_t code) {
+bool IsLogonCode(int code) {
     return code == poll::kErrorCode10 || code == poll::kErrorCode6 || code == poll::kErrorCode7;
 }
 
@@ -137,10 +135,10 @@ void LogOn(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
 }
 
 // State 1's catch block.
-void LogOnFailed(CLogonStatusDialog* self, std::uint32_t code) {
-    const std::uint32_t id = code == poll::kErrorCode10  ? poll::kTextError10
-                             : code == poll::kErrorCode6 ? poll::kTextError6
-                                                         : poll::kTextError7;
+void LogOnFailed(CLogonStatusDialog* self, int code) {
+    const int id = code == poll::kErrorCode10  ? poll::kTextError10
+                   : code == poll::kErrorCode6 ? poll::kTextError6
+                                               : poll::kTextError7;
     ShowMessage(self, id, poll::kBoxOk);
     self->Close(poll::kCloseCommand);
 }
@@ -149,7 +147,7 @@ void TryLogOn(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
     try {
         LogOn(self, infos);
     } catch (const lobby::CLobbyClientError& error) {
-        const std::uint32_t code = error.GetCode();
+        const int code = error.GetCode();
         if (!IsLogonCode(code)) {
             throw;
         }
@@ -185,8 +183,8 @@ void TryListServers(CLogonStatusDialog* self) {
 void Connect(CLogonStatusDialog* self) {
     const std::string* const server = &self->servers.At(0);
     const std::uint8_t newPlayer = self->new_player;
-    const std::uint32_t result = Client(self)->LogonToServer(server, newPlayer, self->remember);
-    std::uint32_t id = 0;
+    const int result = Client(self)->LogonToServer(server, newPlayer, self->remember);
+    int id = 0;
     switch (result) {
     case 0: {
         self->state = poll::kConnected;

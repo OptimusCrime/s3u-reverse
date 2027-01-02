@@ -44,7 +44,7 @@ void ui::CScreenGroup::PushModal(ui::CScreenElement* element) {
 }
 
 // Sends a command notification (a type 0x40 message with two values) up to the screen's message queue.
-void ui::CScreenElement::PostCommand(std::uint32_t a, std::uint32_t b) {
+void ui::CScreenElement::PostCommand(int a, int b) {
     ui::Message message;
     message.type = ui::message_type::kCommand;
     message.command = a;

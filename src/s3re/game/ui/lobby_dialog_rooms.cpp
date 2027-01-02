@@ -17,22 +17,22 @@ using namespace ui::lobby_pages;
 
 namespace {
 
-constexpr std::uint32_t kLeaveState = 0xffffffffu;  // CLobbyManager::ChangeState: back
-constexpr std::uint32_t kNoState = 0x400000;        // raw-ok: a state there isn't
+constexpr int kLeaveState = -1;     // CLobbyManager::ChangeState: back
+constexpr int kNoState = 0x400000;  // raw-ok: a state there isn't
 
 constexpr std::uint32_t kGroupFlagPassword = 0x1000;
 
-constexpr std::uint32_t kTextRoomFull = 0x90089;  // raw-ok: text ids
-constexpr std::uint32_t kTextPassword = 0x90088;  // raw-ok
-constexpr std::uint32_t kTextNoZone = 0x9008a;    // raw-ok
-constexpr std::uint32_t kTextCantMove = 0x9008b;  // raw-ok
-constexpr std::uint32_t kTextBusy = 0x900b3;      // raw-ok
-constexpr std::uint32_t kPasswordBox = 7;         // AskInMessageBox's buttons
-constexpr std::uint32_t kCreateRoom = 2;          // RunModalDialog's result: create
-constexpr std::uint32_t kCommandCreateGame = 12;  // PostCommand
+constexpr int kTextRoomFull = 0x90089;  // raw-ok: text ids
+constexpr int kTextPassword = 0x90088;  // raw-ok
+constexpr int kTextNoZone = 0x9008a;    // raw-ok
+constexpr int kTextCantMove = 0x9008b;  // raw-ok
+constexpr int kTextBusy = 0x900b3;      // raw-ok
+constexpr int kPasswordBox = 7;         // AskInMessageBox's buttons
+constexpr int kCreateRoom = 2;          // RunModalDialog's result: create
+constexpr int kCommandCreateGame = 12;  // PostCommand
 constexpr int kInvalidSenderLine = 1675;
 
-void ChangeState(CLobbyDialog& dialog, std::uint32_t state) {
+void ChangeState(CLobbyDialog& dialog, int state) {
     const game::lobby::Group none;
     const std::string noPassword;
     dialog.shared->lobby_manager->ChangeState(state, none, noPassword);
@@ -52,9 +52,8 @@ S3RE_METHOD(0x00447f00, CLobbyDialog::SetZone);
 
 // A button of the side menu: goes to its page.
 void CLobbyDialog::OnZoneButton(ui::CScreenElement* button) {
-    constexpr std::uint32_t kStates[] = {LobbyState::kLobby, LobbyState::kZones, LobbyState::kGameList,
-                                         LobbyState::kInfo};
-    std::uint32_t state = kNoState;
+    constexpr int kStates[] = {LobbyState::kLobby, LobbyState::kZones, LobbyState::kGameList, LobbyState::kInfo};
+    int state = kNoState;
     for (int k = 0; k < 4; ++k) {
         if (button == zone_buttons[k].Element()) {
             state = kStates[k];
@@ -75,31 +74,31 @@ void CLobbyDialog::OnLeaveButton(ui::CScreenElement*) {
 }
 
 // A click in the list of zones: joins the zone, so that its chat rooms are listed.
-void CLobbyDialog::OnRoomListCell(ui::CScreenElement*, std::uint32_t index) {
+void CLobbyDialog::OnRoomListCell(ui::CScreenElement*, int index) {
     if (index != kNone) {
         const GameLock locked(shared->GetLock());
-        const game::lobby::Group zone = zones.ValueAt(static_cast<int>(index));
+        const game::lobby::Group zone = zones.ValueAt(index);
         const std::string noPassword;
         shared->lobby_manager->JoinStateGroup(zone, noPassword);
     }
 }
 
 // A click in the info page's list: shows that subject's texts.
-void CLobbyDialog::OnGroupListCell(ui::CScreenElement*, std::uint32_t index) {
+void CLobbyDialog::OnGroupListCell(ui::CScreenElement*, int index) {
     if (index != kNone) {
         const GameLock locked(shared->GetLock());
-        const game::lobby::Group subject = groups.ValueAt(static_cast<int>(index));
+        const game::lobby::Group subject = groups.ValueAt(index);
         const std::string noPassword;
         shared->lobby_manager->JoinStateGroup(subject, noPassword);
     }
 }
 
 // A click in the list of chat rooms: enters the room, after asking for its password if it has one.
-void CLobbyDialog::JoinGroupAt(ui::CScreenElement*, std::uint32_t index) {
+void CLobbyDialog::JoinGroupAt(ui::CScreenElement*, int index) {
     if (index == kNone) {
         return;
     }
-    const game::lobby::Group room = channels.ValueAt(static_cast<int>(index));
+    const game::lobby::Group room = channels.ValueAt(index);
     if ((room.settings80 & 1) != 0) {
         ShowMessage(*this, TextOf(*this, kTextRoomFull));
         return;
@@ -113,7 +112,7 @@ void CLobbyDialog::JoinGroupAt(ui::CScreenElement*, std::uint32_t index) {
     }
     const GameLock locked(shared->GetLock());
     // (the list may have changed while the password was typed)
-    const game::lobby::Group now = channels.ValueAt(static_cast<int>(index));
+    const game::lobby::Group now = channels.ValueAt(index);
     shared->lobby_manager->ChangeState(LobbyState::kChat, now, password);
 }
 
@@ -155,10 +154,10 @@ void CLobbyDialog::ShowLobbyMessage(ui::CScreenElement*) {
 
 // The info page's arrows: to the previous, next or last text.
 void CLobbyDialog::OnMoveSelectionButton(ui::CScreenElement* sender) {
-    const std::uint32_t direction = sender == previous_button.Element() ? 1u
-                                    : sender == next_button.Element()   ? 2u
-                                    : sender == last_button.Element()   ? 4u
-                                                                        : 0u;
+    const int direction = sender == previous_button.Element() ? 1u
+                          : sender == next_button.Element()   ? 2u
+                          : sender == last_button.Element()   ? 4u
+                                                              : 0u;
     if (direction == 0) {
         Win32_ThrowAssertmentFailed(texts::kInvalidSender, texts::kLobbyDialogsFile, kInvalidSenderLine);
     }
@@ -171,7 +170,7 @@ void CLobbyDialog::OnMoveSelectionButton(ui::CScreenElement* sender) {
 }
 
 // Shows the page of the lobby's state and presses its button in the side menu.
-void CLobbyDialog::SetZone(std::uint32_t state) {
+void CLobbyDialog::SetZone(int state) {
     const auto chatShown = [this] {
         ui::CScreenElement* const page = chat_page.Element();
         return children.Contains(page);
@@ -190,7 +189,7 @@ void CLobbyDialog::SetZone(std::uint32_t state) {
         chat_edit.SetText(empty);
     }
     const auto press = [](CImageButton& button, bool pressed) {
-        constexpr std::uint32_t kImages = 0x2002b;  // raw-ok: a picture's id
+        constexpr int kImages = 0x2002b;  // raw-ok: a picture's id
         button.SetImages(kImages, pressed ? 1u : 0u, 1u, 0xffffffffu);
     };
     press(zone_buttons[0], state == LobbyState::kLobby);

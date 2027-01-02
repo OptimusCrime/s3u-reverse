@@ -18,20 +18,18 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kBackgroundImage = 0x2000e;
-constexpr std::uint32_t kImagePictures[] = {0x2001c, 0x2001d, 0x2001e, 0x2001f, 0x300001};  // raw-ok: picture ids
-constexpr std::uint32_t kImageTooltips[] = {0x900fd, 0x900fe, 0x900ff, 0x90100, 0x90154};   // raw-ok: text ids
-constexpr std::uint32_t kButtonStyle = 0x20001;
-constexpr std::uint32_t kFont = 0x24;
+constexpr int kBackgroundImage = 0x2000e;
+constexpr int kImagePictures[] = {0x2001c, 0x2001d, 0x2001e, 0x2001f, 0x300001};  // raw-ok: picture ids
+constexpr int kImageTooltips[] = {0x900fd, 0x900fe, 0x900ff, 0x90100, 0x90154};   // raw-ok: text ids
+constexpr int kButtonStyle = 0x20001;
+constexpr int kFont = 0x24;
 constexpr std::uint32_t kListFlags = 5;
-constexpr std::uint32_t kNoFrame = 0xffffffffu;
+constexpr int kNoFrame = -1;
 constexpr int kMinLineHeight = 16;
 constexpr PixelRect kScreen{0, 0, 800, 600};
 
 // The player list's line height.
-std::uint32_t LineHeight(ui::CScreenElement* element) {
-    return static_cast<std::uint32_t>(std::max(element->GetLineHeight(1), kMinLineHeight));
-}
+int LineHeight(ui::CScreenElement* element) { return std::max(element->GetLineHeight(1), kMinLineHeight); }
 
 // The place of a race's button.
 constexpr PixelRect RacePlace(int race) { return Scaled(5 + 15 * race, 5, 17 + 15 * race, 17); }
@@ -97,7 +95,7 @@ void SetUpButtons(CGameLaunchDialog* dialog) {
 // Builds the multiplayer game launch screen: the player list with its columns (depending on lobby, host and savegame),
 // the race buttons, cancel / warp / start buttons and captions, then fills the player list.
 CGameLaunchDialog::CGameLaunchDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
-                                     MenuSharedData* sharedData, std::uint32_t inLobby)
+                                     MenuSharedData* sharedData, int inLobby)
     : CDialog(kScreen, graphicsData->GuiImagePointer(kBackgroundImage)),
       draw_thread(drawThread),
       shared(sharedData),

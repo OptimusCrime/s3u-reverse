@@ -7,6 +7,6 @@
 
 namespace s3re::game::ui {
 
-bool CheckMapChecksum(const std::string& mapName, std::uint32_t checksum, std::uint32_t kind);
+bool CheckMapChecksum(const std::string& mapName, std::uint32_t checksum, int kind);
 
 }  // namespace s3re::game::ui

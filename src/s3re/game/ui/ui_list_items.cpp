@@ -8,6 +8,7 @@
 #include "registration.h"
 #include "msvc6/format.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -20,27 +21,27 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, Slot, CallAt, InlineIndex, the vector offsets
 
-constexpr std::uint32_t kNoMaximum = 0xffffffffu;
-constexpr std::uint32_t kNoSelection = 0xffffffffu;
-constexpr int kScrollMargin = 2;              // lines kept visible above an item scrolled to
-constexpr std::uint32_t kLineHeightFont = 2;  // CScreenElement::GetLineHeight's font of the dropdown
-constexpr std::uint32_t kEmptyListLines = 3;  // the drop list's height without items
+constexpr int kNoMaximum = -1;
+constexpr int kNoSelection = -1;
+constexpr int kScrollMargin = 2;    // lines kept visible above an item scrolled to
+constexpr int kLineHeightFont = 2;  // CScreenElement::GetLineHeight's font of the dropdown
+constexpr int kEmptyListLines = 3;  // the drop list's height without items
 constexpr std::size_t kTextBufferSize = 1024;
 
 // Unless the range is fixed, the range follows the item count; then the
 // scroll bar's SetRange.
-void UpdateRange(ui::CListBox* self, std::uint32_t position) {
+void UpdateRange(ui::CListBox* self, int position) {
     if (self->fixed_range == 0) {
         self->range = static_cast<int>(self->items.size());
     }
-    self->scroll_bar.SetRange(static_cast<int>(position), self->range, self->visible);
+    self->scroll_bar.SetRange(position, self->range, self->visible);
 }
 
 }  // namespace
 
 // Replaces a list box's items (map lists, player lists), dropping the oldest beyond its maximum; clears the selection.
 void ui::CListBox::SetItems(const ItemVector& items) {
-    selection = static_cast<int>(kNoSelection);
+    selection = kNoSelection;
     if (&this->items != &items) {
         this->items = items;
     }
@@ -55,33 +56,31 @@ void ui::CListBox::SetItems(const ItemVector& items) {
 
 // Appends an item to a list box (chat lines, messages), dropping the oldest beyond its maximum, and optionally scrolls
 // it into view.
-void ui::CListBox::AddItem(const std::string& item, std::uint32_t scrollTo) {
+void ui::CListBox::AddItem(const std::string& item, int scrollTo) {
     auto index = static_cast<int>(items.size());
     items.Append(item);
-    const std::uint32_t maximum = max_items;
+    const int maximum = max_items;
     if (maximum != kNoMaximum && items.size() > maximum) {
         items.RemoveAt(0);
         --index;
     }
-    UpdateRange(this, static_cast<std::uint32_t>(first_visible));
+    UpdateRange(this, first_visible);
     if (static_cast<std::uint8_t>(scrollTo) != 0) {
         const int position = first_visible;
         const int page = visible;
-        const auto end = static_cast<int>(static_cast<std::uint32_t>(position) + static_cast<std::uint32_t>(page));
+        const int end = position + page;
         if (index < position || index >= end) {
             const int margin = page > kScrollMargin ? kScrollMargin : page;
-            const auto target =
-                static_cast<int>(static_cast<std::uint32_t>(index) - static_cast<std::uint32_t>(margin));
-            ScrollTo(target < 0 ? 0u : static_cast<std::uint32_t>(target));
+            ScrollTo(std::max(index - margin, 0));
         }
     }
     UpdateLayout();
 }
 
 // Selects an entry of a dropdown (map size, race, ...) and shows it in its field.
-void CDropdown::SetSelection(std::uint32_t index) {
+void CDropdown::SetSelection(int index) {
     list.SetSelection(index, 1);
-    edit.SetText(list.GetItems().At(static_cast<int>(list.GetSelection())));
+    edit.SetText(list.GetItems().At(list.GetSelection()));
 }
 
 // Fills a dropdown's list and shows its first entry (or nothing).
@@ -89,22 +88,22 @@ void CDropdown::SetItems(const ui::CListBox::ItemVector& items) {
     list.SetItems(items);
     list.listener = &list_callback;
     arrow.click_functor = &arrow_callback;
-    const std::uint32_t count = items.size();
+    const int count = items.size();
     if (count != 0) {
-        const std::uint32_t height = Element()->GetLineHeight(kLineHeightFont);
-        list_height = static_cast<int>(height * count);
+        const int height = Element()->GetLineHeight(kLineHeightFont);
+        list_height = height * count;
         edit.SetText(items[0]);
         list.SetSelection(0, 1);
         return;
     }
     const std::string empty = texts::kEmpty.c_str();
     edit.SetText(empty);
-    const std::uint32_t height = Element()->GetLineHeight(kLineHeightFont);
-    list_height = static_cast<int>(height * kEmptyListLines);
+    const int height = Element()->GetLineHeight(kLineHeightFont);
+    list_height = height * kEmptyListLines;
 }
 
 // Shows a progress bar's value (and its number); the bar fills value / maximum.
-void ui::CProgressBar::SetProgress(std::uint32_t maximum, std::uint32_t value) {
+void ui::CProgressBar::SetProgress(int maximum, int value) {
     this->value = value;
     this->maximum = maximum;
     char buffer[kTextBufferSize];

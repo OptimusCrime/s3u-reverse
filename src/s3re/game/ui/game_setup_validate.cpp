@@ -23,23 +23,23 @@ namespace s3re::game {
 namespace {
 
 using namespace ui::dialog;
-constexpr std::uint32_t kTextMapNeedsS3 = 0x9016f;      // raw-ok: text ids
-constexpr std::uint32_t kTextNoTeamSetups = 0x90095;    // raw-ok
-constexpr std::uint32_t kTextDefaultName = 0x90035;     // raw-ok
-constexpr std::uint32_t kTextNoGameName = 0x9002b;      // raw-ok
-constexpr std::uint32_t kTextTooManyPlayers = 0x9002a;  // raw-ok
-constexpr std::uint32_t kTextLadderMap = 0x90134;       // raw-ok
-constexpr std::uint32_t kTextLadderTeams = 0x90135;     // raw-ok
-constexpr std::uint32_t kTextLadderEven = 0x90136;      // raw-ok
-constexpr std::uint32_t kTextLadderNoAi = 0x90137;      // raw-ok
-constexpr std::uint32_t kTextLadderTwo = 0x90153;       // raw-ok
-constexpr std::uint32_t kTextLadderNoEcoWar = 0x90167;  // raw-ok
-constexpr std::uint32_t kTextEconomicWar = 0x9016a;     // raw-ok
+constexpr int kTextMapNeedsS3 = 0x9016f;      // raw-ok: text ids
+constexpr int kTextNoTeamSetups = 0x90095;    // raw-ok
+constexpr int kTextDefaultName = 0x90035;     // raw-ok
+constexpr int kTextNoGameName = 0x9002b;      // raw-ok
+constexpr int kTextTooManyPlayers = 0x9002a;  // raw-ok
+constexpr int kTextLadderMap = 0x90134;       // raw-ok
+constexpr int kTextLadderTeams = 0x90135;     // raw-ok
+constexpr int kTextLadderEven = 0x90136;      // raw-ok
+constexpr int kTextLadderNoAi = 0x90137;      // raw-ok
+constexpr int kTextLadderTwo = 0x90153;       // raw-ok
+constexpr int kTextLadderNoEcoWar = 0x90167;  // raw-ok
+constexpr int kTextEconomicWar = 0x9016a;     // raw-ok
 
 constexpr int kComputerCountLine = 3764;
-constexpr std::uint32_t kLadderTeamCount = 2;
+constexpr int kLadderTeamCount = 2;
 constexpr int kLadderMinimumPerTeam = 2;
-constexpr std::uint32_t kKnownMapKind = 1;  // CheckMapChecksum's kind: the known maps
+constexpr int kKnownMapKind = 1;  // CheckMapChecksum's kind: the known maps
 
 int Sum(const containers::Vector<int>& values) { return std::accumulate(values.begin(), values.end(), 0); }
 
@@ -76,7 +76,7 @@ bool CheckLadder(CGameSetupDialog* self) {
     if (self->map_folder == saved) {
         return true;
     }
-    std::uint32_t text = 0;
+    int text = 0;
     containers::Vector<int>& humans = self->humans_per_team;
     containers::Vector<int>& computers = self->computers_per_team;
     if (LadderMapRejected(self)) {
@@ -149,7 +149,7 @@ bool CGameSetupDialog::Validate() {
         ok = false;
     }
     const int humans = Sum(humans_per_team);
-    if (humans > static_cast<int>(max_players)) {
+    if (humans > max_players) {
         draw_thread->ShowText(kTextTooManyPlayers);
         return false;
     }

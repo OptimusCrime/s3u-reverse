@@ -22,8 +22,8 @@ namespace {
 
 using namespace ui::dialog;
 
-constexpr std::uint32_t kTextBusy = 0x900b3;  // raw-ok: a text id
-constexpr int kRequestedState = 1;            // probably "close / pick a connection"
+constexpr int kTextBusy = 0x900b3;  // raw-ok: a text id
+constexpr int kRequestedState = 1;  // probably "close / pick a connection"
 
 // The part under the lock.
 void SelectConnection(CConnectionDialog* self) {

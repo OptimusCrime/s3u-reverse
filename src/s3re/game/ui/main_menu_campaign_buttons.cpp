@@ -17,14 +17,14 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kCdCampaign = 3;  // PromptForCD's CD argument per button
-constexpr std::uint32_t kCdMissionCd = 4;
-constexpr std::uint32_t kCdAmazons = 5;
-constexpr std::uint32_t kCdPromptFlag = 1;
-constexpr std::uint32_t kCommandCampaign = 3;  // PostCommand's command per button (probably the dialog result)
-constexpr std::uint32_t kCommandMissionCd = 4;
-constexpr std::uint32_t kCommandAmazons = 5;
-constexpr std::uint32_t kTextNeedsMissionCd = 0x9016e;  // raw-ok: a text id
+constexpr int kCdCampaign = 3;  // PromptForCD's CD argument per button
+constexpr int kCdMissionCd = 4;
+constexpr int kCdAmazons = 5;
+constexpr int kCdPromptFlag = 1;
+constexpr int kCommandCampaign = 3;  // PostCommand's command per button (probably the dialog result)
+constexpr int kCommandMissionCd = 4;
+constexpr int kCommandAmazons = 5;
+constexpr int kTextNeedsMissionCd = 0x9016e;  // raw-ok: a text id
 
 // A button's CScreenElement (null for a null button), which the sender is
 // compared with.
@@ -32,10 +32,10 @@ const ui::CScreenElement* ElementOf(const ui::WithElement<ui::CTextButton>& butt
     return ui::ElementOrNull(&button);
 }
 
-void Post(const CMainMenu* menu, std::uint32_t command) { menu->Element()->PostCommand(command, 0); }
+void Post(const CMainMenu* menu, int command) { menu->Element()->PostCommand(command, 0); }
 
 // Asks for the CD, checks the serial number, then goes on.
-void StartWithCd(CMainMenu* self, std::uint32_t which, std::uint32_t command) {
+void StartWithCd(CMainMenu* self, int which, int command) {
     if (!self->draw_thread->PromptForCD(which, kCdPromptFlag).empty() && self->CheckSerialNumber()) {
         Post(self, command);
     }

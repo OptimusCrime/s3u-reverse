@@ -11,19 +11,19 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kBackgroundImage = 0x20012;
-constexpr std::uint32_t kButtonStyle = 0x20001;
-constexpr std::uint32_t kLoadText = 0x900d6;          // raw-ok: a text id
-constexpr std::uint32_t kTitleText = 0x900e8;         // raw-ok: a text id
-constexpr std::uint32_t kSavedGamesText = 0x90125;    // raw-ok: a text id
-constexpr std::uint32_t kCampaignsText = 0x90124;     // raw-ok: a text id
-constexpr std::uint32_t kNameColumnText = 0x900e5;    // raw-ok: a text id
-constexpr std::uint32_t kSecondColumnText = 0x900e6;  // raw-ok: a text id
-constexpr std::uint32_t kListTooltip = 0x9010e;       // raw-ok: a text id
-constexpr std::uint32_t kLoadResult = 1;
-constexpr std::uint32_t kTitleFont = 0x24;
+constexpr int kBackgroundImage = 0x20012;
+constexpr int kButtonStyle = 0x20001;
+constexpr int kLoadText = 0x900d6;          // raw-ok: a text id
+constexpr int kTitleText = 0x900e8;         // raw-ok: a text id
+constexpr int kSavedGamesText = 0x90125;    // raw-ok: a text id
+constexpr int kCampaignsText = 0x90124;     // raw-ok: a text id
+constexpr int kNameColumnText = 0x900e5;    // raw-ok: a text id
+constexpr int kSecondColumnText = 0x900e6;  // raw-ok: a text id
+constexpr int kListTooltip = 0x9010e;       // raw-ok: a text id
+constexpr int kLoadResult = 1;
+constexpr int kTitleFont = 0x24;
 constexpr std::uint32_t kListFlags = 4;
-constexpr std::uint32_t kDefaultLineHeight = 0xffffffffu;
+constexpr int kDefaultLineHeight = -1;
 
 }  // namespace
 

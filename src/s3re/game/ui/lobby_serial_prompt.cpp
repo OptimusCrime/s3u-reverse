@@ -18,11 +18,11 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kPromptText = 0x90004;   // raw-ok: a text id (CGraphicsData::TextAddress)
-constexpr std::uint32_t kInvalidText = 0x90017;  // raw-ok: a text id
-constexpr std::uint32_t kInputFlags = 15;        // AskInMessageBox's third argument
-constexpr std::uint32_t kInputOk = 1;            // AskInMessageBox's result for OK
-constexpr std::uint32_t kCancelCommand = 1;      // PostCommand(1, 0)
+constexpr int kPromptText = 0x90004;       // raw-ok: a text id (CGraphicsData::TextAddress)
+constexpr int kInvalidText = 0x90017;      // raw-ok: a text id
+constexpr std::uint32_t kInputFlags = 15;  // AskInMessageBox's third argument
+constexpr int kInputOk = 1;                // AskInMessageBox's result for OK
+constexpr int kCancelCommand = 1;          // PostCommand(1, 0)
 
 // Asks for the serial until a valid one is entered (stored) or the prompt
 // is cancelled (the stored serial cleared, the answer "").
@@ -62,7 +62,7 @@ std::string CLogonDialog::AskSerial() {
 
 namespace {
 
-constexpr std::uint32_t kCloseCommand = 1;  // PostCommand(1, 0)
+constexpr int kCloseCommand = 1;  // PostCommand(1, 0)
 
 }  // namespace
 

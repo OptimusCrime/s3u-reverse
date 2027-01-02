@@ -18,10 +18,10 @@ namespace {
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
 
 constexpr int kClientInset = 4;
-constexpr std::uint32_t kDefaultHeight = 0xffffffffu;  // AddLine's "use the default line height"
+constexpr int kDefaultHeight = -1;  // AddLine's "use the default line height"
 
 // Shows or hides a line's cells.
-void ShowLine(ui::CListView* self, std::uint32_t shown, const ListLine& line) {
+void ShowLine(ui::CListView* self, int shown, const ListLine& line) {
     self->ShowChild(shown, line.cells == nullptr ? nullptr : line.cells->Element());
 }
 
@@ -42,13 +42,13 @@ void ui::CListView::LayoutLines() {
 
     PixelRect r{0, 0, 0, 0};
     const auto topLine = [&] { return static_cast<std::uint32_t>(top_line); };
-    for (std::uint32_t line = 0; line < (topLine() < lines.size() ? topLine() : lines.size()); ++line) {
+    for (int line = 0; line < (topLine() < lines.size() ? topLine() : lines.size()); ++line) {
         LineAt(this, line).y = r.top;
         LineAt(this, line).cells->Element()->SetRect(r);
         ShowLine(this, 0, LineAt(this, line));
     }
 
-    std::uint32_t line = topLine();
+    int line = topLine();
     r = PixelRect{client.left, client.top, client.right, client.top};
     auto& visible = visible_lines;
     visible = 0;
@@ -73,26 +73,24 @@ void ui::CListView::LayoutLines() {
 
     const int bottom = client.bottom;
     if (r.bottom < bottom) {
-        const auto height = static_cast<int>(default_line_height);
-        const auto rest =
-            static_cast<int>(static_cast<std::uint32_t>(bottom) - static_cast<std::uint32_t>(r.bottom) - 1);
+        const auto height = default_line_height;
+        const int rest = bottom - r.bottom - 1;
         const int more = rest / height + 1;
-        visible = static_cast<int>(static_cast<std::uint32_t>(visible) + static_cast<std::uint32_t>(more));
-        r.bottom = static_cast<int>(static_cast<std::uint32_t>(r.bottom) +
-                                    static_cast<std::uint32_t>(more) * static_cast<std::uint32_t>(height));
+        visible += more;
+        r.bottom += more * height;
     }
     fully_visible_lines = r.bottom <= bottom ? visible : visible - 1;
     UpdateScrollBar();
 }
 
 // Appends a line to a list view (with a cell for every column) and lays the view out again.
-void ui::CListView::AddLine(std::uint32_t height, std::uint32_t flag) {
+void ui::CListView::AddLine(int height, std::uint32_t flag) {
     if (height == kDefaultHeight) {
         height = default_line_height;
     }
-    const std::uint32_t newLine = this->lines.size();
+    const int newLine = this->lines.size();
     lines.Append(ListLine(newLine, height, flag));
-    for (std::uint32_t column = 0; column < columns.size(); ++column) {
+    for (int column = 0; column < columns.size(); ++column) {
         CreateCell(newLine, column);
     }
     LayoutLines();

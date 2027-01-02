@@ -17,28 +17,28 @@ namespace s3re::game {
 namespace {
 
 constexpr int kNoMaximum = -1;
-constexpr std::uint32_t kTypeHuman = 0;
-constexpr std::uint32_t kTypeLocal = 1;
-constexpr std::uint32_t kTypeComputer = 2;
+constexpr int kTypeHuman = 0;
+constexpr int kTypeLocal = 1;
+constexpr int kTypeComputer = 2;
 
 // TeamLayoutKind's results.
 namespace team_layout {
-constexpr std::uint32_t kPairsWithOption = 0x1;
-constexpr std::uint32_t kSinglesOrNone = 0x2;
-constexpr std::uint32_t kPairs = 0x4;
-constexpr std::uint32_t kTwoTwo = 0x8;
-constexpr std::uint32_t kThreeFour = 0x10;
-constexpr std::uint32_t kFiveUp = 0x20;
-constexpr std::uint32_t kAllOneUp = 0x40;
-constexpr std::uint32_t kSplit = 0x80;
-constexpr std::uint32_t kOther = 0x100;
+constexpr int kPairsWithOption = 0x1;
+constexpr int kSinglesOrNone = 0x2;
+constexpr int kPairs = 0x4;
+constexpr int kTwoTwo = 0x8;
+constexpr int kThreeFour = 0x10;
+constexpr int kFiveUp = 0x20;
+constexpr int kAllOneUp = 0x40;
+constexpr int kSplit = 0x80;
+constexpr int kOther = 0x100;
 }  // namespace team_layout
 
 }  // namespace
 
 // Classifies how the players are split into teams (probably which team modes the game launch dialog and the lobby can
 // offer).
-std::uint32_t GameSettings::TeamLayoutKind() {
+int GameSettings::TeamLayoutKind() {
     // Whether every team has as many people as given, and no computer player.
     const auto everyTeam = [this](int least, int most) {
         return std::all_of(teams.begin(), teams.end(),
@@ -73,13 +73,13 @@ std::uint32_t GameSettings::TeamLayoutKind() {
 
 // Changes the type of one player slot (human, computer, open...) from the game launch dialog, telling the network code
 // when the local player leaves its slot.
-void GameSettings::SetPlayerType(int index, std::uint32_t type) {
-    constexpr std::uint32_t kLocal = 1;
+void GameSettings::SetPlayerType(int index, int type) {
+    constexpr int kLocal = 1;
     GameLock lock(&this->lock);
-    const std::uint32_t current = player_setups.At(index).Type();
+    const int current = player_setups.At(index).Type();
     if (current != type) {
         if (current == kLocal) {
-            const std::uint32_t netId = player_setups.At(index).PlayerId();
+            const int netId = player_setups.At(index).PlayerId();
             net_session->KillPlayer(netId, 0);
         }
         player_setups.At(index).SetType(type);
@@ -91,19 +91,18 @@ void GameSettings::SetPlayerType(int index, std::uint32_t type) {
 }
 
 // How many human players (the local one included) the game being set up has.
-std::uint32_t GameSettings::HumanPlayerCount() {
+int GameSettings::HumanPlayerCount() {
     const GameLock locked(&this->lock);
-    return static_cast<std::uint32_t>(std::count_if(
-        player_setups.begin(), player_setups.end(),
-        [](const DirkPlayer& setup) { return setup.Type() == kTypeHuman || setup.Type() == kTypeLocal; }));
+    return static_cast<int>(std::count_if(player_setups.begin(), player_setups.end(), [](const DirkPlayer& setup) {
+        return setup.Type() == kTypeHuman || setup.Type() == kTypeLocal;
+    }));
 }
 
 // How many computer players the game being set up has.
-std::uint32_t GameSettings::ComputerPlayerCount() {
+int GameSettings::ComputerPlayerCount() {
     const GameLock locked(&this->lock);
-    return static_cast<std::uint32_t>(
-        std::count_if(player_setups.begin(), player_setups.end(),
-                      [](const DirkPlayer& setup) { return setup.Type() == kTypeComputer; }));
+    return static_cast<int>(std::count_if(player_setups.begin(), player_setups.end(),
+                                          [](const DirkPlayer& setup) { return setup.Type() == kTypeComputer; }));
 }
 
 // Gives one team of the game being set up (the game launch dialog's player rows).

@@ -16,7 +16,7 @@
 
 namespace s3re::game::ui::list_view {
 
-constexpr std::uint32_t kNoLine = 0xffffffffu;  // the selection / a hit test's "none"
+constexpr int kNoLine = -1;  // the selection / a hit test's "none"
 
 // Column types (re/ui_classes.md).
 enum ColumnType : std::uint32_t {
@@ -31,10 +31,10 @@ enum ColumnType : std::uint32_t {
     kColorIndexedFrameColumn = 8,
 };
 
-inline ListColumn& ColumnAt(CListView* view, std::uint32_t index) { return view->columns.At(static_cast<int>(index)); }
-inline ListLine& LineAt(CListView* view, std::uint32_t index) { return view->lines.At(static_cast<int>(index)); }
+inline ListColumn& ColumnAt(CListView* view, int index) { return view->columns.At(index); }
+inline ListLine& LineAt(CListView* view, int index) { return view->lines.At(index); }
 
-inline std::uint32_t CellKey(std::uint32_t line, std::uint32_t column) { return (line << 16) + column; }
+inline std::uint32_t CellKey(std::uint32_t line, int column) { return (line << 16) + column; }
 
 // The cell's place in the dictionary; a missing one is made, without a cell.
 inline std::unique_ptr<CScreenElement>& CellSlot(CListView* view, std::uint32_t key) {

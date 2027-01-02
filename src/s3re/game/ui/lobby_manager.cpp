@@ -24,23 +24,23 @@ using ui::LobbyState;
 namespace {
 
 // The server's groups with a fixed id. (The options' ids: kFirstOption.)
-constexpr std::uint32_t kLobbyGroupId = 1;
-constexpr std::uint32_t kZonesGroupId = 2;
-constexpr std::uint32_t kGameListGroupId = 3;
-constexpr std::uint32_t kInfoGroupId = 4;
-constexpr std::uint32_t kPrivateRoomsGroupId = 5;
+constexpr int kLobbyGroupId = 1;
+constexpr int kZonesGroupId = 2;
+constexpr int kGameListGroupId = 3;
+constexpr int kInfoGroupId = 4;
+constexpr int kPrivateRoomsGroupId = 5;
 
-constexpr std::uint32_t kFirstOption = 30;  // bit k of the option mask: group 30 + k
+constexpr int kFirstOption = 30;  // bit k of the option mask: group 30 + k
 constexpr int kOptionBits = 9;
 
 constexpr std::uint32_t kGroupFlagLinked = 0x400;  // a game's flags
 constexpr std::uint32_t kGroupFlagReady = 0x1000;
 
-constexpr std::uint32_t kPreviousState = 0xffffffffu;  // EnterState: back from the current one
+constexpr int kPreviousState = -1;  // EnterState: back from the current one
 
 // The connection's timeout (ms) before and in a game.
-constexpr std::uint32_t kLobbyTimeout = 60000;
-constexpr std::uint32_t kGameTimeout = 600000;
+constexpr int kLobbyTimeout = 60000;
+constexpr int kGameTimeout = 600000;
 
 // UpdateGroup: which fields are sent.
 constexpr std::uint32_t kUpdateFlags = 12;
@@ -50,7 +50,7 @@ constexpr std::uint32_t kUpdateFlagsAndData = 0x50;
 constexpr std::uint32_t kFlagsOpenRoom = 0x300073;      // raw-ok: flag bits, not an offset
 constexpr std::uint32_t kFlagsPasswordRoom = 0x301073;  // raw-ok: flag bits
 constexpr std::uint32_t kFlagsGame = 0x840401;          // raw-ok: flag bits
-constexpr std::uint32_t kAnyPlayers = 0xffffffffu;
+constexpr int kAnyPlayers = -1;
 
 // The lines of the ASSERTs.
 constexpr int kEnterStateLine = 181;
@@ -61,7 +61,7 @@ constexpr int kInvalidDirectionLine = 0x3b8;
 const std::string kNoText;
 
 // A group known by its id only, as the server is asked for it.
-lobby::Group GroupWithId(std::uint32_t id) {
+lobby::Group GroupWithId(int id) {
     lobby::Group group;
     group.id = id;
     return group;
@@ -112,7 +112,7 @@ CLobbyManager::~CLobbyManager() noexcept(false) = default;
 // ---- States and their groups ----------------------------------------------
 
 // Starts the lobby for a player: joins the lobby's own group, unless the lobby is only shown again (`offline`).
-void CLobbyManager::Start(const std::string& playerName, std::uint32_t value, bool offline) {
+void CLobbyManager::Start(const std::string& playerName, int value, bool offline) {
     player_name = playerName;
     language = value;
     if (offline) {
@@ -159,7 +159,7 @@ void CLobbyManager::ResetSelection() {
 }
 
 // Goes from the lobby's current state to another one.
-void CLobbyManager::ChangeState(std::uint32_t newState, const lobby::Group& group, const std::string& password) {
+void CLobbyManager::ChangeState(int newState, const lobby::Group& group, const std::string& password) {
     if (suspended != 0 || newState == state) {
         return;
     }
@@ -168,7 +168,7 @@ void CLobbyManager::ChangeState(std::uint32_t newState, const lobby::Group& grou
 }
 
 // Enters a state of the lobby: joins its groups. `group` is the chat room or game to go to, with its password.
-void CLobbyManager::EnterState(std::uint32_t newState, const lobby::Group& group, const std::string& password) {
+void CLobbyManager::EnterState(int newState, const lobby::Group& group, const std::string& password) {
     if (newState != kPreviousState) {
         state = newState;
     } else {
@@ -224,7 +224,7 @@ void CLobbyManager::EnterState(std::uint32_t newState, const lobby::Group& group
 }
 
 // Leaves a state of the lobby: leaves its groups.
-void CLobbyManager::LeaveState(std::uint32_t oldState) {
+void CLobbyManager::LeaveState(int oldState) {
     switch (oldState) {
     case LobbyState::kLobby:
         ResetSelection();
@@ -280,7 +280,7 @@ void CLobbyManager::JoinStateGroup(const lobby::Group& group, const std::string&
 }
 
 // A copy of one of the current state's groups: the main one (0), the first (1) or the second (2) of the inner ones.
-lobby::Group CLobbyManager::GetStateGroup(std::uint32_t which) {
+lobby::Group CLobbyManager::GetStateGroup(int which) {
     switch (state) {
     case LobbyState::kLobby: return lobby_group;
     case LobbyState::kZones: return which == 1 ? group13c : which == 2 ? group258 : chat_group;
@@ -330,8 +330,7 @@ void CLobbyManager::CreateChatGroup(const std::string& name, const std::string& 
 
 // Announces a game the player opens, in the chat room or the first chosen option's list, and goes to it.
 void CLobbyManager::HostGame(std::uint32_t optionMask, const std::string& name, const framework::Guid* guid,
-                             const std::string& map, std::uint32_t humans, std::uint32_t computers, std::uint32_t teams,
-                             std::uint32_t mode, bool amazons) {
+                             const std::string& map, int humans, int computers, int teams, int mode, bool amazons) {
     lobby::CLMGameDescription description(&map, teams, computers, mode != 0 ? 1u : 0u);
     lobby::Group parent;
     switch (state) {
@@ -344,9 +343,8 @@ void CLobbyManager::HostGame(std::uint32_t optionMask, const std::string& name, 
     }
     framework::CMemoryBlock* const data = description.GetData();
     client->CreateGameGroup(&parent, &name, &kNoText, kFlagsGame, &kNoText, humans, guid, mode,
-                            net::OwnNetworkBuild()[0], net::OwnNetworkBuild()[1],
-                            static_cast<std::uint32_t>(g_versionNumber.get()), amazons ? 1u : 0u, data->GetData(),
-                            data->Size());
+                            net::OwnNetworkBuild()[0], net::OwnNetworkBuild()[1], g_versionNumber.get(),
+                            amazons ? 1u : 0u, data->GetData(), data->Size());
     game_groups.Clear();
     game_groups.Insert(parent);
     const lobby::Group none;
@@ -356,8 +354,7 @@ void CLobbyManager::HostGame(std::uint32_t optionMask, const std::string& name, 
 }
 
 // Tells the lobby server the hosted game's new settings.
-void CLobbyManager::UpdateGameGroup(const std::string& map, std::uint32_t humans, std::uint32_t computers,
-                                    std::uint32_t teams, std::uint32_t ladder) {
+void CLobbyManager::UpdateGameGroup(const std::string& map, int humans, int computers, int teams, int ladder) {
     lobby::CLMGameDescription description(&map, teams, computers, ladder);
     const lobby::GroupRecord unchanged;
     framework::CMemoryBlock* const data = description.GetData();
@@ -393,7 +390,7 @@ void CLobbyManager::UnlinkGameGroups() {
 
 // Sends the game's status (players, map...) to the lobby server for the game group.
 void CLobbyManager::SendGameStatus(const std::string& map, const lobby::GameStatuses& players, std::uint32_t flags,
-                                   std::uint32_t winner, std::uint32_t tick) {
+                                   int winner, std::uint32_t tick) {
     client->SendGameStatus(&game_group, &map, players, flags, winner, tick);
 }
 
@@ -422,7 +419,7 @@ void CLobbyManager::SetOptionMask(std::uint32_t mask) {
 }
 
 // Joins or leaves the group of one of the game list's options.
-void CLobbyManager::SetOption(bool on, std::uint32_t id) {
+void CLobbyManager::SetOption(bool on, int id) {
     const lobby::Group option = GroupWithId(id);
     int index = zone_groups.IndexOf(option);
     if ((index >= 0) == on) {
@@ -452,7 +449,7 @@ lobby::Groups CLobbyManager::MergeGroupLists() {
 // ---- The selected text (lobby and info pages) ---------------------------------
 
 // The position of a text's id in `entries`, -1: not there.
-int CLobbyManager::FindEntry(std::uint32_t key) { return entries.IndexOf(key); }
+int CLobbyManager::FindEntry(int key) { return entries.IndexOf(key); }
 
 // The selected text, or null: none selected or not received yet.
 const CLobbyManager::Entry* CLobbyManager::SelectedEntry() {
@@ -465,10 +462,10 @@ const CLobbyManager::Entry* CLobbyManager::SelectedEntry() {
 
 // Goes to the text before or after the selected one or to the last; one that isn't received yet is selected when it
 // arrives.
-void CLobbyManager::MoveSelection(std::uint32_t direction) {
+void CLobbyManager::MoveSelection(int direction) {
     enum Direction : std::uint32_t { kUp = 1, kDown = 2, kToLast = 4 };
-    const int current = selected_key != -1 ? FindEntry(static_cast<std::uint32_t>(selected_key)) : selected_index;
-    std::uint32_t key = 0;  // (the original leaves it unset at either end)
+    const int current = selected_key != -1 ? FindEntry(selected_key) : selected_index;
+    int key = 0;  // (the original leaves it unset at either end)
     switch (direction) {
     case kDown:
         if (static_cast<std::uint32_t>(current + 1) < entries.size()) {
@@ -485,7 +482,7 @@ void CLobbyManager::MoveSelection(std::uint32_t direction) {
     }
     // (The original looks for the text selected until now, not for the new one.)
     if (!texts.contains(entries.ValueAt(selected_index))) {
-        selected_key = static_cast<int>(key);
+        selected_key = key;
         return;
     }
     selected_index = FindEntry(key);
@@ -493,8 +490,8 @@ void CLobbyManager::MoveSelection(std::uint32_t direction) {
 }
 
 // Which ways the selection can move (MoveSelection's directions).
-std::uint32_t CLobbyManager::GetSelectionPosition() {
-    const int index = selected_key != -1 ? FindEntry(static_cast<std::uint32_t>(selected_key)) : selected_index;
+int CLobbyManager::GetSelectionPosition() {
+    const int index = selected_key != -1 ? FindEntry(selected_key) : selected_index;
     if (index == -1) {
         return 0;
     }
@@ -514,7 +511,7 @@ bool CLobbyManager::FindSelectedEntry() { return selected_index == -1 || Selecte
 
 // The selection's position and the number of texts.
 CLobbyManager::Selection CLobbyManager::GetSelection() const {
-    return {static_cast<std::uint32_t>(selected_index), entries.size()};
+    return {selected_index, static_cast<int>(entries.size())};
 }
 
 // The selected text's title.

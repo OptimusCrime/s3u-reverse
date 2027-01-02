@@ -32,7 +32,7 @@ void ui::CEditControl::SetTextW(const std::u16string& text) {
 
 // Sets how many characters an edit field takes (player names, the logon dialog); a longer text keeps its last
 // characters.
-void ui::CEditControl::SetMaxLength(std::uint32_t n) {
+void ui::CEditControl::SetMaxLength(int n) {
     std::uint32_t& maximum = max_length;
     if (maximum == n) {
         return;

@@ -19,20 +19,20 @@ namespace {
 
 constexpr int kStateSetup = 4;  // the shared data's states in which teams can change
 constexpr int kStateSetupToo = 5;
-constexpr std::uint32_t kTextHost = 0x900b1;      // raw-ok: a text id
-constexpr std::uint32_t kTextSavegame = 0x9012a;  // raw-ok: a text id
-constexpr std::uint32_t kTextOption2A = 0x90144;  // raw-ok: a text id
-constexpr std::uint32_t kNoPlayer = 0xFFFFFFFFu;  // PlayerIdForRow: no player in the row
+constexpr int kTextHost = 0x900b1;      // raw-ok: a text id
+constexpr int kTextSavegame = 0x9012a;  // raw-ok: a text id
+constexpr int kTextOption2A = 0x90144;  // raw-ok: a text id
+constexpr int kNoPlayer = -1;           // PlayerIdForRow: no player in the row
 
 // The local player joins the row's player's team (leaving "ready" when the
 // team changes).
-void JoinTeamOfRow(CGameLaunchDialog* self, std::uint32_t row) {
-    const std::uint32_t id = static_cast<std::uint32_t>(self->PlayerIdForRow(row));
+void JoinTeamOfRow(CGameLaunchDialog* self, int row) {
+    const int id = self->PlayerIdForRow(row);
     if (id == kNoPlayer) {
         return;
     }
-    const std::uint32_t local = g_gameSettings.LocalPlayerId();
-    const std::uint32_t team = g_gameSettings.PlayerSetup(id)->Party();
+    const int local = g_gameSettings.LocalPlayerId();
+    const int team = g_gameSettings.PlayerSetup(id)->Party();
     if (g_gameSettings.PlayerSetupById(local)->Party() != team) {
         g_gameSettings.PlayerSetupById(local)->SetReady(false);
     }
@@ -43,7 +43,7 @@ void JoinTeamOfRow(CGameLaunchDialog* self, std::uint32_t row) {
 
 // A click on a player's team cell in the game launch dialog: the local player asks to join that player's team, unless
 // the game's settings don't allow team changes (host, savegame, fixed teams: then a message says so).
-void CGameLaunchDialog::OnTeamCell(ui::CScreenElement* /*column*/, std::uint32_t row, std::uint32_t /*c*/) {
+void CGameLaunchDialog::OnTeamCell(ui::CScreenElement* /*column*/, int row, int /*c*/) {
     if (!g_gameSettings.FirstSetupHasParty()) {
         return;
     }

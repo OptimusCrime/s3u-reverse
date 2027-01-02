@@ -18,9 +18,9 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kTextPrompt = 0x90004;   // raw-ok: a text id ("Please enter your ... serial number")
-constexpr std::uint32_t kTextInvalid = 0x90017;  // raw-ok: a text id
-constexpr std::uint32_t kSerialLength = 15;      // the input box's maximum length
+constexpr int kTextPrompt = 0x90004;   // raw-ok: a text id ("Please enter your ... serial number")
+constexpr int kTextInvalid = 0x90017;  // raw-ok: a text id
+constexpr int kSerialLength = 15;      // the input box's maximum length
 constexpr std::uint32_t kBoxOk = 1;
 
 bool Valid(const std::string& serial) { return static_cast<std::uint8_t>(g_config.IsValidSerial(&serial)) != 0; }

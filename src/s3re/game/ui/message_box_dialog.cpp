@@ -17,14 +17,14 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kCancelResult = 2;
-constexpr std::uint32_t kBoxImage = 0x20010;    // GUI group 2, frame 16
-constexpr std::uint32_t kInputImage = 0x20011;  // GUI group 2, frame 17
-constexpr std::uint32_t kOkText = 0x90078;      // raw-ok: a text id (group 9, text 0x78), not an offset
-constexpr std::uint32_t kCancelText = 0x90079;  // raw-ok: a text id
-constexpr std::uint32_t kButtonFile = 0x20001;
-constexpr std::uint32_t kTextFont = 0x24;
-constexpr std::uint32_t kTextFormat = 16;
+constexpr int kCancelResult = 2;
+constexpr std::uint32_t kBoxImage = 0x20010;  // GUI group 2, frame 16
+constexpr int kInputImage = 0x20011;          // GUI group 2, frame 17
+constexpr int kOkText = 0x90078;              // raw-ok: a text id (group 9, text 0x78), not an offset
+constexpr int kCancelText = 0x90079;          // raw-ok: a text id
+constexpr int kButtonFile = 0x20001;
+constexpr int kTextFont = 0x24;
+constexpr int kTextFormat = 16;
 
 enum : std::uint32_t {
     kFlagOk = 1,
@@ -36,7 +36,7 @@ enum : std::uint32_t {
 };
 
 // Reports that there was no memory for an object.
-void CheckMemory(bool allocated, const GameText& expression, std::uint32_t line) {
+void CheckMemory(bool allocated, const GameText& expression, int line) {
     if (!allocated) {
         Win32_ThrowOutOfMemory(expression, texts::kNetdialogsFile, line);
     }

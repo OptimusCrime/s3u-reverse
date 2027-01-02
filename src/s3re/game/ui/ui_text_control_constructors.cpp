@@ -38,7 +38,7 @@ namespace {
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
 
 constexpr int kSideButtonWidth = 12;  // the scroll bars' and the arrow's width
-constexpr std::uint32_t kNoFrame = 0xffffffffu;
+constexpr int kNoFrame = -1;
 
 // Where a text view or list box has its scroll bar and a dropdown its arrow.
 PixelRect ScrollBarPlace(const PixelRect& rect) {
@@ -51,12 +51,12 @@ framework::CDirectDraw* DialogDirectDraw() { return Dialog_Surface()->owner; }
 framework::CGameDrawer* GameDrawer() { return dynamic_cast<framework::CGameDrawer*>(DialogDirectDraw()); }
 
 // CEditControl's.
-constexpr std::uint32_t kNone = 0xffffffffu;
+constexpr int kNone = -1;
 
 // CTextView's.
-constexpr std::uint32_t kWrappedFormat = 0x2810;    // DT_WORDBREAK | DT_NOPREFIX | DT_EDITCONTROL
-constexpr std::uint32_t kSingleLineFormat = 0x810;  // DT_NOPREFIX | DT_EDITCONTROL
-constexpr std::uint32_t kTextViewLineFont = 5;      // GetLineHeight's argument
+constexpr int kWrappedFormat = 0x2810;    // DT_WORDBREAK | DT_NOPREFIX | DT_EDITCONTROL
+constexpr int kSingleLineFormat = 0x810;  // DT_NOPREFIX | DT_EDITCONTROL
+constexpr int kTextViewLineFont = 5;      // GetLineHeight's argument
 constexpr int kTextInset = 4;
 
 // CListBox's.
@@ -64,13 +64,13 @@ constexpr int kNoSelection = -1;
 constexpr std::uint32_t kFixedRangeFlag = 1;
 constexpr std::uint32_t kNoScrollBarFlag = 2;
 constexpr std::uint32_t kDisabledFlag = 4;
-constexpr std::uint32_t kListBoxFont = 2;  // Dialog::Font(2), iFontTypeListBox
-constexpr std::uint32_t kLineSelectFont = 0x933;
-constexpr std::uint32_t kLineTextMetrics = 0x934;
+constexpr int kListBoxFont = 2;  // Dialog::Font(2), iFontTypeListBox
+constexpr int kLineSelectFont = 0x933;
+constexpr int kLineTextMetrics = 0x934;
 
 // CDropdown's.
 constexpr int kFieldArrowGap = 14;
-constexpr std::uint32_t kArrowImage = 0x20009;
+constexpr int kArrowImage = 0x20009;
 constexpr int kListLeftInset = 4;
 constexpr int kListTopGap = 2;
 constexpr int kListRightInset = 10;
@@ -85,8 +85,7 @@ ui::CStaticSurface::CStaticSurface(const PixelRect& place)
     : CStaticControl(place), surface(std::make_unique<framework::COffscreenSurface>()) {
     framework::CDirectDraw* const directDraw = DialogDirectDraw();
     surface->SetDirectDraw(directDraw);
-    surface->Create(static_cast<std::uint32_t>(Minus(place.right, place.left)),
-                    static_cast<std::uint32_t>(Minus(place.bottom, place.top)));
+    surface->Create(Minus(place.right, place.left), Minus(place.bottom, place.top));
     GameDrawer()->AddSurface(surface.get());
     surface->Fill(nullptr, 0);
 }
@@ -165,13 +164,13 @@ ui::CListBox::CListBox(PixelRect place, std::uint32_t flags)
     if (MeasureFont(dc, &metrics) == 0) {
         ThrowVerify(texts::kGetTextMetrics, kLineTextMetrics);
     }
-    text_height = static_cast<std::uint32_t>(metrics.descent + metrics.ascent);
-    line_height = static_cast<std::uint32_t>(metrics.external_leading) + text_height;
+    text_height = metrics.descent + metrics.ascent;
+    line_height = metrics.external_leading + text_height;
     ddraw::ReleaseDCChecked(Dialog_Surface(), dc);
 
     text_rect.bottom = Minus(place.bottom, kTextInset);
     text_rect.top = Plus(place.top, kTextInset);
-    visible = Minus(Minus(text_rect.bottom, text_rect.top), 1) / static_cast<int>(line_height);
+    visible = Minus(Minus(text_rect.bottom, text_rect.top), 1) / line_height;
     scroll_bar.SetRange(first_visible, range, visible);
     UpdateLayout();
 }

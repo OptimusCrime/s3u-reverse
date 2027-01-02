@@ -14,7 +14,7 @@ namespace s3re::game {
 // failure calls CoCreateGuid again and throws its result through
 // Win32::ThrowHResult ("error check", GameParams.cpp, `line`) with a copy of
 // "" as the message (NewGame line 171, LoadSaveGame line 495).
-void CreateGameGuid(GameSettings* self, std::uint32_t line);
+void CreateGameGuid(GameSettings* self, int line);
 
 // The arguments are described in re/game_setup.md.
 

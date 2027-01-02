@@ -21,8 +21,8 @@ constexpr int kStartFrameTime = 25;
 constexpr double kSpeed = -1.0;  // pixels per tick (up)
 
 // The source lines of the original's reports.
-constexpr std::uint32_t kLineMergeOverflow = 0x2c;
-constexpr std::uint32_t kLineLeftOverflow = 0x51;
+constexpr int kLineMergeOverflow = 0x2c;
+constexpr int kLineLeftOverflow = 0x51;
 
 bool Is(std::string_view token, const GameText& tag) { return token == tag.c_str(); }
 

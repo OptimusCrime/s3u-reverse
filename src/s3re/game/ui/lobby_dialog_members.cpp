@@ -25,17 +25,17 @@ using namespace ui;
 namespace {
 
 namespace logon_status {
-constexpr std::uint32_t kClosedTextId = 0x9005f;  // raw-ok: a text id (CGraphicsData::TextAddress)
-constexpr std::uint32_t kModalResult2 = 2;
-constexpr std::uint32_t kCommandAfterResult2 = 11;
-constexpr std::uint32_t kCommandOtherwise = 1;
+constexpr int kClosedTextId = 0x9005f;  // raw-ok: a text id (CGraphicsData::TextAddress)
+constexpr int kModalResult2 = 2;
+constexpr int kCommandAfterResult2 = 11;
+constexpr int kCommandOtherwise = 1;
 }  // namespace logon_status
 
 }  // namespace
 
 // Ends the lobby log-on status dialog: disconnects from the lobby, passes the result on as a command and shows the
 // closing text.
-void CLogonStatusDialog::Close(std::uint32_t command) {
+void CLogonStatusDialog::Close(int command) {
     state = -1;
     shared->DisconnectFromLobby();
     DebugLog(texts::kSurvived);
@@ -52,7 +52,7 @@ void CLogonStatusDialog::Close(std::uint32_t command) {
 // outcome.
 void CLogonStatusDialog::RunDownloadDialog() {
     const auto dialog = std::make_unique<CDownloadDialog>(graphics, draw_thread, shared);
-    const std::uint32_t result = draw_thread->RunModalDialog(dialog.get());
+    const int result = draw_thread->RunModalDialog(dialog.get());
     Close(result == logon_status::kModalResult2 ? logon_status::kCommandAfterResult2 : logon_status::kCommandOtherwise);
 }
 

@@ -24,11 +24,11 @@ namespace {
 
 using namespace ui::dialog;
 
-constexpr std::uint32_t kTextBusy = 0x900b3;          // raw-ok: a text id
-constexpr std::uint32_t kTextNoConnection = 0x90018;  // raw-ok: a text id
-constexpr std::uint32_t kTextNoName = 0x90070;        // raw-ok: a text id
-constexpr std::uint32_t kNoSelection = 0xffffffffu;
-constexpr std::uint32_t kCommandNewGame = 12;  // PostCommand's command: probably "continue to the game setup"
+constexpr int kTextBusy = 0x900b3;          // raw-ok: a text id
+constexpr int kTextNoConnection = 0x90018;  // raw-ok: a text id
+constexpr int kTextNoName = 0x90070;        // raw-ok: a text id
+constexpr int kNoSelection = -1;
+constexpr int kCommandNewGame = 12;  // PostCommand's command: probably "continue to the game setup"
 
 void OpenConnection(CConnectionDialog* self, const std::string& address) {
     self->shared->RequestOpenConnection(&address);
@@ -58,7 +58,7 @@ void CConnectionDialog::OnSearchGames(ui::CScreenElement*) {
         draw_thread->ShowText(kTextBusy);
         return;
     }
-    const std::uint32_t selection = provider_list->GetSelection();
+    const int selection = provider_list->GetSelection();
     if (selection == kNoSelection) {
         draw_thread->ShowText(kTextNoConnection);
         return;
@@ -74,7 +74,7 @@ void CConnectionDialog::OnNewGame(ui::CScreenElement*) {
         draw_thread->ShowText(kTextBusy);
         return;
     }
-    const std::uint32_t selection = provider_list->GetSelection();
+    const int selection = provider_list->GetSelection();
     if (selection == kNoSelection) {
         draw_thread->ShowText(kTextNoConnection);
         return;

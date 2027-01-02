@@ -24,10 +24,10 @@ namespace {
 
 using gfx::Point16;
 
-constexpr std::uint32_t kOpaque = 0xff;          // the draws' alpha (or palette) argument
-constexpr std::uint32_t kSpriteScale = 0x10000;  // DrawSprite's last argument (1.0 in 16.16, probably)
+constexpr int kOpaque = 0xff;          // the draws' alpha (or palette) argument
+constexpr int kSpriteScale = 0x10000;  // DrawSprite's last argument (1.0 in 16.16, probably)
 constexpr int kNone = -1;
-constexpr std::uint32_t kNoPicture = 0xffffffff;  // the same, as the controls keep it
+constexpr int kNoPicture = -1;  // the same, as the controls keep it
 
 using gfx::SurfaceDesc;
 using ui::CAnimatedButton;
@@ -78,7 +78,7 @@ void GuardedBody(ControlDrawState<Control>& state, void (*body)(ControlDrawState
 
 // The sprite of frame `frame` of animation `file`, drawn (CStaticFrame,
 // CImageButton).
-void DrawAnimationFrame(DrawState& state, std::uint32_t file, int frame) {
+void DrawAnimationFrame(DrawState& state, int file, int frame) {
     state.sprite = gfx::FrameOf(Dialog_GraphicsData()->AnimationPointer(file), frame);
     state.sprite.DrawSprite(&state.desc, &state.point, state.clip, kOpaque, kSpriteScale);
 }
@@ -92,25 +92,23 @@ void EndStatic(DrawState& state, ui::CScreenElement* element, const PixelRect& b
 }
 
 void StaticImageBody(ControlDrawState<CStaticImage>& state) {
-    const auto image = static_cast<int>(state.control->image);
+    const auto image = state.control->image;
     if (image == kNone) {
         state.nothingDrawn = true;
         return;
     }
-    Dialog_GraphicsData()
-        ->GuiImagePointer(static_cast<std::uint32_t>(image))
-        .DrawGuiImage(&state.desc, state.point, *state.clip, kOpaque);
+    Dialog_GraphicsData()->GuiImagePointer(image).DrawGuiImage(&state.desc, state.point, *state.clip, kOpaque);
 }
 
 void StaticFrameBody(ControlDrawState<CStaticFrame>& state) {
     const CStaticFrame& picture = *state.control;
-    const auto file = static_cast<int>(picture.file);
-    const auto frame = static_cast<int>(picture.frame);
+    const auto file = picture.file;
+    const auto frame = picture.frame;
     if (file == kNone || frame == kNone) {
         state.nothingDrawn = true;
         return;
     }
-    DrawAnimationFrame(state, static_cast<std::uint32_t>(file), frame);
+    DrawAnimationFrame(state, file, frame);
 }
 
 void ColorIndexedFrameBody(ControlDrawState<CStaticColorIndexedFrame>& state) {
@@ -123,8 +121,8 @@ void ColorIndexedFrameBody(ControlDrawState<CStaticColorIndexedFrame>& state) {
 
 void AnimatedButtonBody(ControlDrawState<CAnimatedButton>& state) {
     const CAnimatedButton& button = *state.control;
-    const std::uint32_t sequence = button.sequences[static_cast<int>(button.state)];
-    const std::uint32_t frame = button.frame;
+    const int sequence = button.sequences[button.state];
+    const int frame = button.frame;
     if (sequence == kNoPicture || frame == kNoPicture) {
         state.nothingDrawn = true;
         return;
@@ -140,16 +138,16 @@ bool PressedOrChecked(CButton& button) { return button.IsPressed() || button.IsC
 void ImageButtonBody(ControlDrawState<CImageButton>& state) {
     CImageButton& button = *state.control;
     if (PressedOrChecked(button) && button.file != kNoPicture && button.pressed != kNoPicture) {
-        DrawAnimationFrame(state, button.file, static_cast<int>(button.pressed));
+        DrawAnimationFrame(state, button.file, button.pressed);
         return;
     }
     if (!PressedOrChecked(button) && button.Element()->mouse_inside != 0 && button.file != kNoPicture &&
         button.hover != kNoPicture) {
-        DrawAnimationFrame(state, button.file, static_cast<int>(button.hover));
+        DrawAnimationFrame(state, button.file, button.hover);
         return;
     }
     if (!PressedOrChecked(button) && button.file != kNoPicture && button.normal != kNoPicture) {
-        DrawAnimationFrame(state, button.file, static_cast<int>(button.normal));
+        DrawAnimationFrame(state, button.file, button.normal);
         return;
     }
     state.nothingDrawn = true;

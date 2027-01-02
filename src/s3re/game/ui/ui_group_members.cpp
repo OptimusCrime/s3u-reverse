@@ -92,9 +92,8 @@ void ui::CListBox::Clear() {
 void ui::CListBox::OnResized(const PixelRect& rect) {
     text_rect.top = rect.top + kResizedMargin;
     text_rect.bottom = rect.bottom - kResizedMargin;
-    const auto height =
-        static_cast<int>(static_cast<std::uint32_t>(text_rect.bottom) - static_cast<std::uint32_t>(text_rect.top) - 1);
-    visible = height / static_cast<int>(line_height);
+    const int height = text_rect.bottom - text_rect.top - 1;
+    visible = height / line_height;
     UpdateLayout();
 }
 
@@ -102,7 +101,7 @@ namespace {
 
 // The image buttons' hover redraw: unless there is no hover image.
 void InvalidateIfHoverImage(CImageButton* button) {
-    if (static_cast<int>(button->hover) != kNoHoverImage) {
+    if (button->hover != kNoHoverImage) {
         button->Element()->Invalidate();
     }
 }

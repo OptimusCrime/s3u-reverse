@@ -15,13 +15,13 @@ namespace s3re::game {
 namespace {
 
 constexpr PixelRect kScreen{0, 0, 800, 600};
-constexpr std::uint32_t kBackground = 0x20013;
+constexpr int kBackground = 0x20013;
 constexpr std::uint32_t kTextFlags = 0x24;
-constexpr std::uint32_t kButtonGfx = 0x20001;
-constexpr std::uint32_t kMaxLength = 32;
-constexpr std::uint32_t kRememberTooltip = 0x9013d;  // raw-ok: text id
-constexpr std::uint32_t kTitleFormat = 0x25;
-constexpr std::uint32_t kTitleFont = 7;
+constexpr int kButtonGfx = 0x20001;
+constexpr int kMaxLength = 32;
+constexpr int kRememberTooltip = 0x9013d;  // raw-ok: text id
+constexpr int kTitleFormat = 0x25;
+constexpr int kTitleFont = 7;
 
 // The user name of the last log-on.
 const std::string& StoredLoginName() { return *g_config.PlayerName(); }
@@ -31,8 +31,8 @@ const std::string& StoredLoginName() { return *g_config.PlayerName(); }
 // Builds the internet lobby's log-on dialog (name, password, "remember me", log-on and two other buttons), filled in
 // from the configuration or, when asked to, from the caller's name and password.
 CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                           std::uint32_t askFirstLogon, std::uint32_t fillIn, const std::string& nameText,
-                           const std::string& passwordText, std::uint32_t remember)
+                           int askFirstLogon, int fillIn, const std::string& nameText, const std::string& passwordText,
+                           int remember)
     : CDialog(kScreen, graphicsData->GuiImagePointer(kBackground)),
       shared(sharedData),
       graphics(graphicsData),

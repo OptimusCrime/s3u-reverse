@@ -32,9 +32,9 @@ namespace s3re::game {
 // CLogonDialog: name and password for the lobby.
 struct CLogonDialog : ui::CDialog {
     CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                 std::uint32_t askFirstLogon, std::uint32_t fillIn, const std::string& nameText,
-                 const std::string& passwordText, std::uint32_t remember);  // 0x438d70
-    ~CLogonDialog() noexcept(false) override;                               // 0x44f340
+                 int askFirstLogon, int fillIn, const std::string& nameText, const std::string& passwordText,
+                 int remember);                // 0x438d70
+    ~CLogonDialog() noexcept(false) override;  // 0x44f340
 
     s3re::game::MenuSharedData* shared;               // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;         // 0x00c4
@@ -68,14 +68,14 @@ struct CLogonDialog : ui::CDialog {
 // CLogonStatusDialog: "connecting ..."; logs on step by step.
 struct CLogonStatusDialog : ui::CDialog {
     CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                       const std::string& nameText, const std::string& passwordText, std::uint32_t newPlayer,
-                       std::uint32_t rememberLogin);  // 0x43a5a0
-    ~CLogonStatusDialog() noexcept(false) override;   // 0x44f780
+                       const std::string& nameText, const std::string& passwordText, int newPlayer,
+                       int rememberLogin);           // 0x43a5a0
+    ~CLogonStatusDialog() noexcept(false) override;  // 0x44f780
 
     s3re::game::MenuSharedData* shared;                      // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;                // 0x00c4
     s3re::game::menus::CDrawThread* draw_thread;             // 0x00c8
-    std::uint32_t state;                                     // 0x00cc OnPoll's step
+    int state;                                               // 0x00cc OnPoll's step
     std::uint32_t state_time;                                // 0x00d0 timeGetTime() when the step began
     containers::SortedVector<std::string> servers;           // 0x00d4 the lobby servers' names
     std::uint8_t new_player;                                 // 0x00f0
@@ -87,7 +87,7 @@ struct CLogonStatusDialog : ui::CDialog {
     ui::CDefaultFunctor<CLogonStatusDialog> poll_functor;    // 0x01f0
     ui::CDefaultFunctor<CLogonStatusDialog> cancel_functor;  // 0x0208
 
-    void Close(std::uint32_t command);
+    void Close(int command);
     void OnCancel(ui::CScreenElement* arg1);
     void OnPoll(ui::CScreenElement* unused);
     void RunDownloadDialog();

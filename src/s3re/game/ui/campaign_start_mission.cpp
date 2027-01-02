@@ -26,16 +26,16 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kCdPromptFlag = 1;
-constexpr std::uint32_t kOpenMode = 1;
-constexpr std::uint32_t kCommandNoCd = 1;              // PostCommand(1, 0): no CD, back
-constexpr std::uint32_t kCommandStartMission = 2;      // PostCommand(2, 0): the mission is set up
-constexpr std::uint32_t kUnreadableMapText = 0x9009c;  // raw-ok: a text id, the map selection's
-constexpr std::uint32_t kNewGameLast = 60;             // NewGame's 13th argument
+constexpr int kCdPromptFlag = 1;
+constexpr int kOpenMode = 1;
+constexpr int kCommandNoCd = 1;              // PostCommand(1, 0): no CD, back
+constexpr int kCommandStartMission = 2;      // PostCommand(2, 0): the mission is set up
+constexpr int kUnreadableMapText = 0x9009c;  // raw-ok: a text id, the map selection's
+constexpr int kNewGameLast = 60;             // NewGame's 13th argument
 
-void PostToElement(CCampaignDialog* dialog, std::uint32_t command) { dialog->Element()->PostCommand(command, 0); }
+void PostToElement(CCampaignDialog* dialog, int command) { dialog->Element()->PostCommand(command, 0); }
 
-std::uint32_t MissionCd(int mission) { return g_config.CampaignMissionCD(mission); }
+int MissionCd(int mission) { return g_config.CampaignMissionCD(mission); }
 
 // The mission's CD is there (PromptForCD returned a non-empty string).
 bool CdPresent(const CCampaignDialog* dialog) {
@@ -55,7 +55,7 @@ void OpenMissionMap(fileformats::CMapFile* map, int mission) {
 void StartGame(GameSettings* settings, std::unique_ptr<fileformats::CMapFile> map, int mission,
                containers::Vector<int>& listA, containers::Vector<int>& listB) {
     const std::string name(MissionMapName(mission));
-    const std::uint32_t race = g_config.HasAmazons();
+    const int race = g_config.HasAmazons();
     tooling::GameSettings_NewGameWithTooling(settings, 0, 0, 0, listA, listB, std::move(map), &name, 0, 0, 0, race, 0,
                                              kNewGameLast);
 }

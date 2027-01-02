@@ -6,6 +6,7 @@
 #include "game/ui/ui_control_fields.h"
 #include "registration.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -64,7 +65,7 @@ void ui::CTextView::OnResized(const PixelRect& rect) {
         return;
     }
     const int target = lines - visible_lines + kEndOvershoot;
-    ScrollTo(target < 0 ? 0u : static_cast<std::uint32_t>(target));
+    ScrollTo(std::max(target, 0));
 }
 
 // Selects the list box item that was clicked and tells the listener.
@@ -79,12 +80,12 @@ bool ui::CListBox::OnLButtonDown(Message message) {
         return false;
     }
     std::int32_t& selection = this->selection;
-    selection = (y - text_rect.top) / static_cast<int>(line_height) + first_visible;
-    if (static_cast<std::uint32_t>(selection) >= items.size()) {
+    selection = (y - text_rect.top) / line_height + first_visible;
+    if (selection >= static_cast<int>(items.size())) {
         selection = -1;
     }
     if (listener != nullptr) {
-        listener->Invoke(Element(), static_cast<std::uint32_t>(selection));
+        listener->Invoke(Element(), selection);
     }
     Element()->Invalidate();
     return true;

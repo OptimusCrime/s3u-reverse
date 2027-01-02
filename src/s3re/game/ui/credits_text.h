@@ -24,7 +24,7 @@ namespace s3re::game::credits {
 struct CreditsError {};
 
 // Tells the debugger of the error and throws it. (credits_view.cpp; 0x59e7d0)
-[[noreturn]] void ThrowCreditsError(const char* message, const char* file, std::uint32_t line);
+[[noreturn]] void ThrowCreditsError(const char* message, const char* file, int line);
 
 // TextStyle::flags
 inline constexpr std::uint32_t kBold = 1;
@@ -38,7 +38,7 @@ struct TextStyle {
 
     const char* face;
     std::uint32_t flags = 0;
-    std::int32_t height = 12;
+    int height = 12;
     std::uint32_t color = 0xff;  // a COLORREF
 };
 
@@ -63,11 +63,11 @@ private:
 // One piece of text with its position, size and style ("TextStueck").
 struct TextPiece {
     std::string text;
-    std::int32_t x = 0;
-    std::int32_t y = 0;
-    std::int32_t width = 0;
-    std::int32_t height = 0;
-    std::int32_t ascent = 0;  // of the font above the baseline
+    int x = 0;
+    int y = 0;
+    int width = 0;
+    int height = 0;
+    int ascent = 0;  // of the font above the baseline
     TextStyle style;
     void* font = nullptr;
 
@@ -102,17 +102,17 @@ private:
 
     std::vector<TextPiece> pieces_;
     std::size_t lineStart_ = 0;  // the current line's first piece
-    std::int32_t x_ = 0;         // the pen
-    std::int32_t y_;
-    std::int32_t lineHeight_ = 0;  // the highest piece of the line
-    std::int32_t lineAscent_ = 0;  // the largest ascent of the line
-    TextStyle current_;            // of the next piece
-    TextStyle defaults_;           // at the start
+    int x_ = 0;                  // the pen
+    int y_;
+    int lineHeight_ = 0;  // the highest piece of the line
+    int lineAscent_ = 0;  // the largest ascent of the line
+    TextStyle current_;   // of the next piece
+    TextStyle defaults_;  // at the start
     bool inBody_ = false;
-    std::int32_t frameTime_;
-    std::int32_t indent_ = 0;  // <LEFT=n>: x of a new line
-    bool centering_ = false;   // inside <CENTER>
-    bool separate_ = false;    // the next piece isn't joined to the last one
+    int frameTime_;
+    int indent_ = 0;          // <LEFT=n>: x of a new line
+    bool centering_ = false;  // inside <CENTER>
+    bool separate_ = false;   // the next piece isn't joined to the last one
 };
 
 // Cuts the file into blank runs and tokens (cmy_scanning.cpp).
@@ -150,7 +150,7 @@ private:
 
     std::unique_ptr<const TextLayout> layout_;
     double offset_ = 0.0;
-    std::int32_t next_;  // the time of the next tick
+    int next_;  // the time of the next tick
 };
 
 // The credits dialog's view: the text on the dialog's surface.
@@ -164,8 +164,8 @@ public:
 private:
     framework::CSurface* surface_ = nullptr;
     std::unique_ptr<Scroller> scroller_;
-    std::int32_t width_ = 0;  // the surface's
-    std::int32_t height_ = 0;
+    int width_ = 0;  // the surface's
+    int height_ = 0;
 };
 
 }  // namespace s3re::game::credits

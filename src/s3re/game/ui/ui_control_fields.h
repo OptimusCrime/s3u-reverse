@@ -20,9 +20,9 @@ namespace s3re::game {
 
 // A control that can be clicked.
 struct CButton : ui::CControl {
-    CButton(PixelRect place, std::uint32_t isToggle);  // 0x41a830
-    ~CButton() noexcept(false) override;               // 0x41a900
-    void KillFocus() override;                         // 0x41aa40
+    CButton(PixelRect place, int isToggle);  // 0x41a830
+    ~CButton() noexcept(false) override;     // 0x41a900
+    void KillFocus() override;               // 0x41aa40
     // A plain button draws nothing (a shared empty function), not even
     // CControl's background.
     void Draw(framework::CSurface* /*surface*/, const PixelRect& /*a*/, const PixelRect& /*b*/) override {}  // 0x41abd0
@@ -33,7 +33,7 @@ struct CButton : ui::CControl {
     ui::SenderCallback* click_functor;  // 0x38 the listener notified on a click
     ui::SenderCallback* press_functor;  // 0x3c called when the button is pressed
     ui::SenderCallback* state_functor;  // 0x40 called when the pressed state ends
-    std::uint32_t command_id;           // 0x44 posted as a type-0x40 message
+    int command_id;                     // 0x44 posted as a type-0x40 message
     std::uint8_t toggle;                // 0x48 a toggle button
     std::uint8_t pressed;               // 0x49
     std::uint8_t checked;               // 0x4a
@@ -46,44 +46,44 @@ struct CButton : ui::CControl {
 };
 
 struct ListColumn {  // CListView::CColumn
-    static constexpr std::uint32_t kNoIndex = 0xffffffffu;
+    static constexpr int kNoIndex = -1;
 
     ListColumn() = default;  // 0x4274a0
-    ListColumn(std::uint32_t index, const std::string& text, std::uint32_t type, std::uint32_t width,
-               std::uint32_t image);  // 0x4274c0: with its header text
+    ListColumn(int index, const std::string& text, int type, int width,
+               int image);  // 0x4274c0: with its header text
     // It takes the header over (0x4275a0, 0x427600).
     ListColumn(ListColumn&& other) noexcept;
     ListColumn& operator=(ListColumn&& other) noexcept;
     ~ListColumn();  // 0x4275e0
     bool operator==(const ListColumn& other) const { return index == other.index; }
 
-    std::uint32_t index = kNoIndex;              // 0x00
-    std::uint32_t type = 0;                      // 0x04 cell type
-    std::int32_t width = 0;                      // 0x08
-    std::uint32_t image = 0;                     // 0x0c the cells' font or image
-    std::uint32_t tooltip_text = 0;              // 0x10 text id
-    std::int32_t x = 0;                          // 0x14
+    int index = kNoIndex;                        // 0x00
+    int type = 0;                                // 0x04 cell type
+    int width = 0;                               // 0x08
+    int image = 0;                               // 0x0c the cells' font or image
+    int tooltip_text = 0;                        // 0x10 text id
+    int x = 0;                                   // 0x14
     ui::CellCallback* click_listener = nullptr;  // 0x18
     std::unique_ptr<ui::CScreenElement> header;  // 0x1c the header CStaticText
 
-    void SetPosition(std::uint32_t x, std::uint32_t y, std::uint32_t height);
-    void SetTooltipTextId(std::uint32_t textId);
+    void SetPosition(int x, int y, int height);
+    void SetTooltipTextId(int textId);
 };
 
 struct ListLine {  // CListView::CLine
-    static constexpr std::uint32_t kNoIndex = 0xffffffffu;
+    static constexpr int kNoIndex = -1;
 
-    ListLine() = default;                                                         // 0x4276b0
-    ListLine(std::uint32_t index, std::uint32_t height, std::uint32_t isHidden);  // 0x4276d0: with an empty group
+    ListLine() = default;                           // 0x4276b0
+    ListLine(int index, int height, int isHidden);  // 0x4276d0: with an empty group
     // It takes the group over (0x4277a0, 0x427800).
     ListLine(ListLine&& other) noexcept;
     ListLine& operator=(ListLine&& other) noexcept;
     ~ListLine();  // 0x4277d0
     bool operator==(const ListLine& other) const { return index == other.index; }
 
-    std::uint32_t index = kNoIndex;           // 0x00
-    std::int32_t height = 0;                  // 0x04
-    std::int32_t y = 0;                       // 0x08
+    int index = kNoIndex;                     // 0x00
+    int height = 0;                           // 0x04
+    int y = 0;                                // 0x08
     std::uint8_t hidden = 0;                  // 0x0c not shown and cannot be selected
     std::unique_ptr<ui::CScreenGroup> cells;  // 0x10 the group holding the line's cells
 };

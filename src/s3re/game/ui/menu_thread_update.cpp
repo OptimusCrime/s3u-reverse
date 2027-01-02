@@ -46,26 +46,26 @@ using menus::CDrawThread;
 using namespace menus;  // NOLINT: the menu states
 using namespace ui::dialog;
 
-constexpr std::uint32_t kExitStart = 1;  // ExitMenus codes
-constexpr std::uint32_t kExitCancel = 2;
+constexpr int kExitStart = 1;  // ExitMenus codes
+constexpr int kExitCancel = 2;
 
-constexpr std::uint32_t kSpecialChunk = 0x40;  // a map with this chunk starts as mission 0x61
+constexpr int kSpecialChunk = 0x40;  // a map with this chunk starts as mission 0x61
 constexpr int kSpecialMission = 0x61;
 constexpr int kNoMission = -1;
-constexpr std::uint32_t kStartMapCD = 14;             // PromptForCD's CD for the startup map
-constexpr std::uint32_t kIntroCD = 1;                 // and for the intro video
-constexpr std::uint32_t kAnyCd = 0xffffffffu;         // in GameConfig::cd_copies
-constexpr std::uint32_t kGoodsObjectiveMinutes = 60;  // NewGame's last argument
-constexpr std::uint32_t kIntroVideoDirectory = 0;     // GetCDVideoDirectory's argument
-constexpr std::uint32_t kWaitKindMenu = 6;            // App::WaitTime's kind
-constexpr std::uint8_t kEventCodeIgnored = 0x10;      // dropped when GameConfig::IsFairVersion
-constexpr std::uint8_t kEventCodeTick = 0x30;         // sent on the timer / shared data's event
-constexpr std::uint32_t kNetStateGameStarts = 6;
+constexpr int kStartMapCD = 14;                   // PromptForCD's CD for the startup map
+constexpr int kIntroCD = 1;                       // and for the intro video
+constexpr int kAnyCd = -1;                        // in GameConfig::cd_copies
+constexpr int kGoodsObjectiveMinutes = 60;        // NewGame's last argument
+constexpr int kIntroVideoDirectory = 0;           // GetCDVideoDirectory's argument
+constexpr int kWaitKindMenu = 6;                  // App::WaitTime's kind
+constexpr std::uint8_t kEventCodeIgnored = 0x10;  // dropped when GameConfig::IsFairVersion
+constexpr std::uint8_t kEventCodeTick = 0x30;     // sent on the timer / shared data's event
+constexpr int kNetStateGameStarts = 6;
 
 using Event = ui::Message;  // a menu event / message (its code: `type`)
 
 // Whether a CD path was chosen.
-bool PromptForCD(CDrawThread* self, std::uint32_t cd) { return !self->PromptForCD(cd, 1).empty(); }
+bool PromptForCD(CDrawThread* self, int cd) { return !self->PromptForCD(cd, 1).empty(); }
 
 using IntVector = containers::Vector<int>;
 
@@ -91,12 +91,12 @@ void StartStartupMap(CDrawThread* self) {
 
     // Every player is a computer but the human in party 0.
     computers.At(0) = players.At(0) - 1;
-    for (std::uint32_t party = 1; party < players.size(); ++party) {
-        computers.At(static_cast<int>(party)) = players[party];
+    for (int party = 1; party < players.size(); ++party) {
+        computers.At(party) = players[party];
     }
 
     const std::string* const mapName = &g_config.StartMap();
-    const std::uint32_t amazons = g_config.HasAmazons();
+    const int amazons = g_config.HasAmazons();
     g_inStartupMapNewGame = true;  // tooling only (IsStartupMapNewGameCall)
     tooling::GameSettings_NewGameWithTooling(&g_gameSettings, 0, 0, 0, players, computers, std::move(mapFile), mapName,
                                              0, 0, 0, amazons, 0, kGoodsObjectiveMinutes);
@@ -193,7 +193,7 @@ int menus::CDrawThread::Draw(int fullRedraw) {
     return 0;
 }
 
-void MenuDrawThread_Update(CDrawThread* self, std::uint32_t redraw) {
+void MenuDrawThread_Update(CDrawThread* self, int redraw) {
     if (self->menuState == kStateStartupMap && self->message_box_shown == 0) {
         StartStartupMap(self);
     }

@@ -17,10 +17,10 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kTextMessageSet = 0x90172;    // raw-ok: a text id
-constexpr std::uint32_t kTextLabelSet = 0x90170;      // raw-ok: a text id
-constexpr std::uint32_t kTextMessageClear = 0x90173;  // raw-ok: a text id
-constexpr std::uint32_t kTextLabelClear = 0x90171;    // raw-ok: a text id
+constexpr int kTextMessageSet = 0x90172;    // raw-ok: a text id
+constexpr int kTextLabelSet = 0x90170;      // raw-ok: a text id
+constexpr int kTextMessageClear = 0x90173;  // raw-ok: a text id
+constexpr int kTextLabelClear = 0x90171;    // raw-ok: a text id
 
 }  // namespace
 

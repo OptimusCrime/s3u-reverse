@@ -29,30 +29,30 @@ using fileformats::SaveChunk;
 
 namespace {
 
-constexpr std::uint32_t kLoaded = 0;
-constexpr std::uint32_t kUnreadable = 1;
-constexpr std::uint32_t kNeedsAmazons = 2;
+constexpr int kLoaded = 0;
+constexpr int kUnreadable = 1;
+constexpr int kNeedsAmazons = 2;
 
 constexpr std::uint32_t kGuidErrorLine = 495;  // 0x1ef
-constexpr std::uint32_t kNoValue = 0xffffffff;
+constexpr int kNoValue = -1;
 
 // chunk 0x14 record types and the setup types they become
 constexpr std::uint8_t kSavedLocalPlayer = 1;  // -> 0 (human)
 constexpr std::uint8_t kSavedType3 = 3;        // -> 2 (computer)
-constexpr std::uint32_t kHuman = 0;
-constexpr std::uint32_t kComputer = 2;
+constexpr int kHuman = 0;
+constexpr int kComputer = 2;
 
 template <typename Chunk>
 const Chunk* GetChunk(CMapFile* file, SaveChunk type) {
-    return static_cast<const Chunk*>(file->GetChunk(static_cast<std::uint32_t>(type), 0));
+    return static_cast<const Chunk*>(file->GetChunk(static_cast<int>(type), 0));
 }
 
-void ReleaseChunk(CMapFile* file, SaveChunk type) { file->ReleaseChunk(static_cast<std::uint32_t>(type), 0); }
+void ReleaseChunk(CMapFile* file, SaveChunk type) { file->ReleaseChunk(static_cast<int>(type), 0); }
 
 }  // namespace
 
 // Without chunk 0x1a: a new GUID; a failure throws (as in NewGame).
-void CreateGameGuid(GameSettings* self, std::uint32_t line) {
+void CreateGameGuid(GameSettings* self, int line) {
     if (NewUniqueNumber(&self->game_guid) >= 0) {
         return;
     }
@@ -97,23 +97,23 @@ void TakeGameValues(GameSettings* self, const fileformats::SaveSetup1AChunk* gam
 // One record of chunk 0x14.
 void TakePlayerRecord(GameSettings* self, const fileformats::SavedPlayerSetup& stored) {
     const fileformats::SavedPlayerSetup record = stored;
-    const std::uint32_t netId = record.player_id;
-    const std::uint32_t slot = record.index;
-    const std::uint32_t party = record.party;
+    const int netId = record.player_id;
+    const int slot = record.index;
+    const int party = record.party;
     const std::uint8_t savedType = record.type;
     TeamVector& teams = self->teams;
     while (party >= teams.size()) {
         teams.Insert(CTeam(static_cast<int>(teams.size())));
     }
-    self->net_ids.Append(static_cast<int>(netId));
-    teams[party].AddPlayerId(static_cast<int>(slot));
-    std::uint32_t type = savedType;
+    self->net_ids.Append(netId);
+    teams[party].AddPlayerId(slot);
+    int type = savedType;
     if (savedType == kSavedLocalPlayer) {
         type = kHuman;
     } else if (savedType == kSavedType3) {
         type = kComputer;
     }
-    DirkPlayer& setup = self->player_setups.At(static_cast<int>(slot));
+    DirkPlayer& setup = self->player_setups.At(slot);
     setup.Set(type, type == kComputer ? 1 : 0, party, record.race, 1, record.saved_values[0], record.saved_values[1],
               record.saved_values[2], record.zero_a);
     setup.LogSlot();
@@ -129,7 +129,7 @@ void TakePlayers(GameSettings* self, const fileformats::SaveSetupPlayersChunk* c
 }
 
 // The loading proper; the result.
-std::uint32_t ReadSetup(GameSettings* self, std::uint32_t multiplayer) {
+int ReadSetup(GameSettings* self, int multiplayer) {
     CMapFile* file = self->map_file.get();
     self->local_player_id = kNoValue;
     self->multiplayer = static_cast<std::uint8_t>(multiplayer);
@@ -183,11 +183,11 @@ S3RE_METHOD(0x004318d0, GameSettings::IsMultiplayer);
 
 // The first step of loading a savegame: opens the file and takes the game's setup from it (map name, players, teams,
 // network ids, options), so that the game can then be started from it.
-std::uint32_t GameSettings::LoadSaveGame(const std::string& path, std::uint32_t multiplayer) {
+int GameSettings::LoadSaveGame(const std::string& path, int multiplayer) {
     is_savegame = 1;
     map_file = std::make_unique<CMapFile>(0);
     map_file->Open(&path, fileformats::kOpenRead);
-    std::uint32_t result = kUnreadable;
+    int result = kUnreadable;
     if (static_cast<int>(map_file->GetError()) >= 0 && fileformats::IsWholeSavegame(*map_file)) {
         result = ReadSetup(this, multiplayer);
     }
@@ -195,8 +195,8 @@ std::uint32_t GameSettings::LoadSaveGame(const std::string& path, std::uint32_t 
         map_file->Close();
         map_file.reset();
     }
-    for (std::uint32_t i = 0; i < net_ids.size(); ++i) {
-        const auto id = static_cast<std::uint32_t>(net_ids[i]);
+    for (int i = 0; i < net_ids.size(); ++i) {
+        const auto id = net_ids[i];
         DebugLog(texts::kNetMapping, id, i);
     }
     return result;

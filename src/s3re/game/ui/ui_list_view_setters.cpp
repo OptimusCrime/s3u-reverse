@@ -23,13 +23,13 @@ constexpr std::uint32_t kNextLineKey = 0x10000;  // the key step from one line t
 
 // The message of the element handlers (5 dwords by value): ui::Message,
 
-void HighlightLine(ui::CListView* self, std::uint32_t column, std::uint32_t on) {
-    CellAs<ui::CStaticText>(self, CellKey(static_cast<std::uint32_t>(self->selection), column))->SetHighlight(on);
+void HighlightLine(ui::CListView* self, int column, int on) {
+    CellAs<ui::CStaticText>(self, CellKey(self->selection, column))->SetHighlight(on);
 }
 
 // The first line under y (the line count if none).
-std::uint32_t LineUnder(ui::CListView* self, int y) {
-    std::uint32_t line = 0;
+int LineUnder(ui::CListView* self, int y) {
+    int line = 0;
     for (; line < self->lines.size(); ++line) {
         if (y < LineAt(self, line).y) {
             continue;
@@ -44,7 +44,7 @@ std::uint32_t LineUnder(ui::CListView* self, int y) {
 }
 
 // Whether the hit column's type (bare, twice) is 0 or 1.
-bool IsStaticColumn(ui::CListView* self, std::uint32_t column) {
+bool IsStaticColumn(ui::CListView* self, int column) {
     if (ColumnAt(self, column).type == kStaticTextColumn) {
         return true;
     }
@@ -54,7 +54,7 @@ bool IsStaticColumn(ui::CListView* self, std::uint32_t column) {
 }  // namespace
 
 // Sets the text of a list view cell (a text button, an edit field or a text label, by the column's type).
-void ui::CListView::SetCellText(std::uint32_t line, std::uint32_t column, const std::string& text) {
+void ui::CListView::SetCellText(int line, int column, const std::string& text) {
     const std::uint32_t key = CellKey(line, column);
     if (ColumnAt(this, column).type == kTextImageButtonColumn) {
         CellAs<ui::CTextButton>(this, key)->SetText(text);
@@ -69,7 +69,7 @@ void ui::CListView::SetCellText(std::uint32_t line, std::uint32_t column, const 
 }
 
 // Sets the image of a list view cell (an image or an image button).
-void ui::CListView::SetCellImage(std::uint32_t line, std::uint32_t column, std::uint32_t image) {
+void ui::CListView::SetCellImage(int line, int column, int image) {
     const std::uint32_t key = CellKey(line, column);
     if (ColumnAt(this, column).type == kStaticImageColumn) {
         CellAs<ui::CStaticImage>(this, key)->SetImage(image);
@@ -81,8 +81,7 @@ void ui::CListView::SetCellImage(std::uint32_t line, std::uint32_t column, std::
 }
 
 // Sets the frame (probably its colours) of a frame cell of a list view.
-void ui::CListView::SetCellFrame(std::uint32_t line, std::uint32_t column, std::uint32_t a, std::uint32_t b,
-                                 std::uint32_t c) {
+void ui::CListView::SetCellFrame(int line, int column, int a, int b, int c) {
     const std::uint32_t key = CellKey(line, column);
     if (ColumnAt(this, column).type == kStaticFrameColumn) {
         CellAs<ui::CStaticFrame>(this, key)->SetFrame(a, b);
@@ -94,9 +93,9 @@ void ui::CListView::SetCellFrame(std::uint32_t line, std::uint32_t column, std::
 }
 
 // Selects a list view line (highlights its text cells) and tells the selection listener.
-void ui::CListView::SetSelection(std::uint32_t line) {
-    if (static_cast<std::uint32_t>(selection) != kNoLine) {
-        for (std::uint32_t column = 0; column < columns.size(); ++column) {
+void ui::CListView::SetSelection(int line) {
+    if (selection != kNoLine) {
+        for (int column = 0; column < columns.size(); ++column) {
             if (ColumnAt(this, column).type == kStaticTextColumn) {
                 HighlightLine(this, column, 0);
             }
@@ -105,9 +104,9 @@ void ui::CListView::SetSelection(std::uint32_t line) {
     if (line != kNoLine && LineAt(this, line).hidden != 0) {
         line = kNoLine;
     }
-    selection = static_cast<int>(line);
+    selection = line;
     if (no_highlight == 0 && line != kNoLine) {
-        for (std::uint32_t column = 0; column < columns.size(); ++column) {
+        for (int column = 0; column < columns.size(); ++column) {
             if (ColumnAt(this, column).type == kStaticTextColumn) {
                 HighlightLine(this, column, 1);
             }
@@ -115,19 +114,19 @@ void ui::CListView::SetSelection(std::uint32_t line) {
     }
     ui::IndexCallback* const listener = selection_listener;
     if (listener != nullptr) {
-        listener->Invoke(Element(), static_cast<std::uint32_t>(selection));
+        listener->Invoke(Element(), selection);
     }
 }
 
 // Called when a cell of a list view is clicked: tells the list view's and the column's click listeners which line and
 // column it was.
 void ui::CListView::OnCellClicked(ui::CScreenElement* cell) {
-    std::uint32_t line = kNoLine;
-    std::uint32_t column = kNoLine;
+    int line = kNoLine;
+    int column = kNoLine;
     for (const auto& [key, element] : cells) {
         if (element.get() == cell) {
-            line = static_cast<std::uint32_t>(key >> 16);
-            column = static_cast<std::uint32_t>(key) & kKeyColumnMask;
+            line = key >> 16;
+            column = key & kKeyColumnMask;
             break;
         }
     }
@@ -142,12 +141,12 @@ void ui::CListView::OnCellClicked(ui::CScreenElement* cell) {
 
 // Places every cell of a list view at its column and line.
 void ui::CListView::LayoutCells() {
-    for (std::uint32_t line = 0; line < lines.size(); ++line) {
+    for (int line = 0; line < lines.size(); ++line) {
         PixelRect rect;
         rect.top = LineAt(this, line).y;
         const ListLine& entry = LineAt(this, line);
         rect.bottom = LineAt(this, line).height + entry.y;
-        for (std::uint32_t column = 0; column < columns.size(); ++column) {
+        for (int column = 0; column < columns.size(); ++column) {
             rect.left = ColumnAt(this, column).x;
             rect.right = ColumnAt(this, column).width + ColumnAt(this, column).x;
             LookUpCell(this, CellKey(line, column))->SetRect(rect);
@@ -164,12 +163,12 @@ bool ui::CListView::OnLButtonDown(ui::Message message) {
     if (!PointInside(client, PixelPoint{x, y})) {
         return false;
     }
-    const std::uint32_t line = LineUnder(this, y);
+    const int line = LineUnder(this, y);
     if (line >= lines.size()) {
         SetSelection(kNoLine);
         return false;
     }
-    std::uint32_t column = 0;
+    int column = 0;
     for (; column < columns.size(); ++column) {
         if (x < ColumnAt(this, column).x) {
             continue;
@@ -195,7 +194,7 @@ bool ui::CListView::OnRButtonDown(ui::Message message) {
     if (!PointInside(client, PixelPoint{x, y})) {
         return result;
     }
-    const std::uint32_t line = LineUnder(this, y);
+    const int line = LineUnder(this, y);
     if (line >= lines.size()) {
         ui::IndexCallback* const listener = activate_listener;
         if (listener != nullptr) {
@@ -203,7 +202,7 @@ bool ui::CListView::OnRButtonDown(ui::Message message) {
         }
         return result;
     }
-    std::uint32_t column = 0;
+    int column = 0;
     for (; column < columns.size(); ++column) {
         if (x < ColumnAt(this, column).x) {
             continue;
@@ -223,33 +222,33 @@ bool ui::CListView::OnRButtonDown(ui::Message message) {
 }
 
 // Removes a column from a list view (its cells too) and lays the rest out again.
-void ui::CListView::RemoveColumn(std::uint32_t column) {
+void ui::CListView::RemoveColumn(int column) {
     std::uint32_t key = column;
-    for (std::uint32_t line = 0; line < lines.size(); ++line, key += kNextLineKey) {
+    for (int line = 0; line < lines.size(); ++line, key += kNextLineKey) {
         cells.Remove(static_cast<int>(key));
     }
-    columns.RemoveAt(static_cast<int>(column));
+    columns.RemoveAt(column);
     LayoutColumns();
     LayoutCells();
 }
 
 // Removes a line from a list view (its cells too), fixes the top line and the selection, and lays the rest out again.
-void ui::CListView::RemoveLine(std::uint32_t line) {
+void ui::CListView::RemoveLine(int line) {
     std::uint32_t key = line << 16;
-    for (std::uint32_t column = 0; column < columns.size(); ++column, ++key) {
+    for (int column = 0; column < columns.size(); ++column, ++key) {
         cells.Remove(static_cast<int>(key));
     }
     auto& top = top_line;
-    if (top == static_cast<int>(line)) {
-        const auto above = static_cast<int>(static_cast<std::uint32_t>(top) - 1);
+    if (top == line) {
+        const int above = top - 1;
         top = above > 0 ? above : 0;
     }
-    if (selection >= static_cast<int>(line)) {
+    if (selection >= line) {
         selection = kNoLine;
     }
     ui::CScreenGroup* const cells = LineAt(this, line).cells.get();
     RemoveChild(cells == nullptr ? nullptr : cells->Element());
-    lines.RemoveAt(static_cast<int>(line));
+    lines.RemoveAt(line);
     LayoutLines();
     LayoutCells();
 }

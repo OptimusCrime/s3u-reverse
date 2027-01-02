@@ -42,44 +42,44 @@ struct CDialog : CGroupControl {
 
 // A button drawn from the GUI images.
 struct CImageButton : CButton {
-    CImageButton(const PixelRect& place, std::uint32_t isToggle, std::uint32_t gfxFile, std::uint32_t normalFrame,
-                 std::uint32_t pressedFrame, std::uint32_t hoverFrame);  // 0x41abe0
+    CImageButton(const PixelRect& place, int isToggle, int gfxFile, int normalFrame, int pressedFrame,
+                 int hoverFrame);  // 0x41abe0
     // 0x41ad70
     void Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
     void OnMouseEnter(Message message) override;  // 0x41acf0
     void OnMouseLeave(Message message) override;  // 0x41ad30
 
-    std::uint32_t file;     // 0x4c
-    std::uint32_t normal;   // 0x50 frames, -1 = none
-    std::uint32_t pressed;  // 0x54
-    std::uint32_t hover;    // 0x58
+    int file;     // 0x4c
+    int normal;   // 0x50 frames, -1 = none
+    int pressed;  // 0x54
+    int hover;    // 0x58
 
-    void SetGfxFile(std::uint32_t file);
-    void SetImages(std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover);
+    void SetGfxFile(int file);
+    void SetImages(int file, int normal, int pressed, int hover);
 };
 
 // A button that cycles through its images.
 struct CAnimatedButton : CButton {
-    CAnimatedButton(const PixelRect& place, std::uint32_t isToggle, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                    std::uint32_t d);  // 0x41b0a0
+    CAnimatedButton(const PixelRect& place, int isToggle, int a, int b, int c,
+                    int d);  // 0x41b0a0
     // 0x41b2b0
     void Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
     bool OnTimer() override;  // 0x41b1b0
 
-    std::int32_t state;          // 0x4c the current sequence: 0 idle, 1 pressed, 2 / 3 the changes to them
-    std::int32_t frame;          // 0x50 the frame shown, counting down; -1: none
-    std::uint32_t sequences[4];  // 0x54 GFX sequence ids by state, -1 = none
+    int state;         // 0x4c the current sequence: 0 idle, 1 pressed, 2 / 3 the changes to them
+    int frame;         // 0x50 the frame shown, counting down; -1: none
+    int sequences[4];  // 0x54 GFX sequence ids by state, -1 = none
 };
 
 // The static controls without a text: an element and what it draws.
 struct CStaticImage : CStaticControl {
-    CStaticImage(const PixelRect& place, std::uint32_t picture);  // 0x41d7a0
+    CStaticImage(const PixelRect& place, int picture);  // 0x41d7a0
     // 0x41d7d0
     void Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
 
-    std::uint32_t image;  // 0x20
+    int image;  // 0x20
 
-    void SetImage(std::uint32_t image);
+    void SetImage(int image);
 };
 struct CStaticSurface : CStaticControl {
     explicit CStaticSurface(const PixelRect& place);  // 0x41dd60
@@ -92,26 +92,26 @@ struct CStaticSurface : CStaticControl {
     framework::CSurface* GetSurface();
 };
 struct CStaticFrame : CStaticControl {
-    CStaticFrame(const PixelRect& place, std::uint32_t gfxFile, std::uint32_t gfxFrame);  // 0x41d960
+    CStaticFrame(const PixelRect& place, int gfxFile, int gfxFrame);  // 0x41d960
     // 0x41d9e0
     void Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
 
-    std::uint32_t file;   // 0x20 the GFX file
-    std::uint32_t frame;  // 0x24
+    int file;   // 0x20 the GFX file
+    int frame;  // 0x24
 
-    void SetFrame(std::uint32_t file, std::uint32_t frame);
+    void SetFrame(int file, int frame);
 };
 struct CStaticColorIndexedFrame : CStaticControl {
-    CStaticColorIndexedFrame(const PixelRect& place, std::uint32_t gfxFile, std::uint32_t gfxFrame,
-                             std::uint32_t palette);  // 0x41db90
+    CStaticColorIndexedFrame(const PixelRect& place, int gfxFile, int gfxFrame,
+                             int palette);  // 0x41db90
     // 0x41dbe0
     void Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
 
-    std::uint32_t file;    // 0x20
-    std::uint32_t frame;   // 0x24
+    int file;              // 0x20
+    int frame;             // 0x24
     std::uint32_t colour;  // 0x28 probably which palette
 
-    void SetFrame(std::uint32_t file, std::uint32_t frame, std::uint32_t colour);
+    void SetFrame(int file, int frame, std::uint32_t colour);
 };
 
 }  // namespace s3re::game::ui
@@ -138,11 +138,11 @@ struct CVScrollBar : ui::CGroupControl {
     Button buttons[4];                  // 0x0b8 images 0x20006, 0x20005 (the two children), 0x20007, 0x20008
     ui::CDefaultFunctor<CVScrollBar> button_callback;  // 0x2b8 calls OnButtonClicked
     PixelRect track;                                   // 0x2d0 between the two buttons
-    std::int32_t range;                                // 0x2e0
-    std::int32_t position;                             // 0x2e4
-    std::int32_t page;                                 // 0x2e8 the visible part
+    int range;                                         // 0x2e0
+    int position;                                      // 0x2e4
+    int page;                                          // 0x2e8 the visible part
 
-    std::uint32_t GetPosition() const;
+    int GetPosition() const;
     void ScrollBy(int delta);
     void SetPosition(int position);
     void SetRange(int position, int range, int page);
@@ -164,10 +164,10 @@ struct CProgressBar : CGroupControl {
     CStaticText text;           // 0x0b4
     std::uint32_t bar_colour;   // 0x0f8
     std::uint32_t back_colour;  // 0x0fc
-    std::uint32_t value;        // 0x100
-    std::uint32_t maximum;      // 0x104
+    int value;                  // 0x100
+    int maximum;                // 0x104
 
-    void SetProgress(std::uint32_t maximum, std::uint32_t value);
+    void SetProgress(int maximum, int value);
 };
 
 // CListBox: a list of texts with a scroll bar.
@@ -191,28 +191,28 @@ struct CListBox : CGroupControl {
     std::uint8_t fixed_range;                          // 0x3f0
     std::uint8_t scroll_bar_allowed;                   // 0x3f1
     std::uint8_t pad3f2[2];
-    std::uint32_t line_height;   // 0x3f4
-    std::uint32_t text_height;   // 0x3f8
-    PixelRect text_rect;         // 0x3fc
-    std::int32_t range;          // 0x40c
-    std::int32_t first_visible;  // 0x410
-    std::int32_t visible;        // 0x414
-    std::int32_t selection;      // 0x418 -1 = none
-    std::uint32_t max_items;     // 0x41c
-    ItemVector items;            // 0x420
+    int line_height;      // 0x3f4
+    int text_height;      // 0x3f8
+    PixelRect text_rect;  // 0x3fc
+    int range;            // 0x40c
+    int first_visible;    // 0x410
+    int visible;          // 0x414
+    int selection;        // 0x418 -1 = none
+    int max_items;        // 0x41c
+    ItemVector items;     // 0x420
     std::uint8_t pad43c[4];
 
-    void AddItem(const std::string& item, std::uint32_t scrollTo);
+    void AddItem(const std::string& item, int scrollTo);
     void Clear();
     ItemVector& GetItems();
-    std::uint32_t GetSelection();
-    void SelectString(const std::string& text, std::uint32_t ensureVisible);
+    int GetSelection();
+    void SelectString(const std::string& text, int ensureVisible);
     void SetItems(const ItemVector& items);
-    void SetSelection(std::uint32_t index, std::uint32_t ensureVisible);
+    void SetSelection(int index, int ensureVisible);
     void UpdateLayout();
 
-    void OnScrollBarMoved(ui::CScreenElement* arg1, std::uint32_t position);
-    void ScrollTo(std::uint32_t line);
+    void OnScrollBarMoved(ui::CScreenElement* arg1, int position);
+    void ScrollTo(int line);
 };
 
 // CTextView: several lines of text with a scroll bar.
@@ -230,33 +230,33 @@ struct CTextView : CGroupControl {
     ui::WithElement<CVScrollBar> scroll_bar;            // 0x0c0
     ui::CScrollFunctor<ui::CTextView> scroll_callback;  // 0x3d8 calls OnScrollBarMoved
     PixelRect client;                                   // 0x3f0
-    std::int32_t first_line;                            // 0x400
-    std::int32_t visible_lines;                         // 0x404
-    std::int32_t line_count;                            // 0x408
-    std::int32_t line_height;                           // 0x40c
+    int first_line;                                     // 0x400
+    int visible_lines;                                  // 0x404
+    int line_count;                                     // 0x408
+    int line_height;                                    // 0x40c
     std::string text;                                   // 0x410
-    std::uint32_t max_lines;                            // 0x420 0xffffffff = no limit
+    int max_lines;                                      // 0x420 0xffffffff = no limit
     std::uint8_t word_wrap;                             // 0x424
     std::uint8_t pad425[3];
     std::uint32_t format;  // 0x428 DrawTextA's
     std::uint8_t pad42c[4];
 
-    void AppendLine(const std::string& line, std::uint32_t scroll);
+    void AppendLine(const std::string& line, int scroll);
     void Clear();
     std::string GetText();
     void Reflow();
-    void SetMaxLines(std::uint32_t maxLines);
+    void SetMaxLines(int maxLines);
     void SetText(const std::string& text);
     void UpdateLayout();
 
-    void OnScrollBarMoved(ui::CScreenElement* arg1, std::uint32_t line);
-    void ScrollTo(std::uint32_t line);
+    void OnScrollBarMoved(ui::CScreenElement* arg1, int line);
+    void ScrollTo(int line);
 };
 
 // CListView: a table with typed cells.
 struct CListView : CGroupControl {
-    CListView(const PixelRect& place, std::uint32_t flags, std::uint32_t lineHeight);  // 0x423540
-    ~CListView() noexcept(false) override;                                             // 0x423870
+    CListView(const PixelRect& place, std::uint32_t flags, int lineHeight);  // 0x423540
+    ~CListView() noexcept(false) override;                                   // 0x423870
     // 0x4267c0
     void Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
     // 0x4273f0
@@ -273,12 +273,12 @@ struct CListView : CGroupControl {
     ColumnVector columns;                                                         // 0x0c8
     LineVector lines;                                                             // 0x0e4
     containers::Dictionary<std::int32_t, std::unique_ptr<CScreenElement>> cells;  // 0x100 key: line << 16 | column
-    std::int32_t header_height;                                                   // 0x180
-    std::uint32_t default_line_height;                                            // 0x184
-    std::int32_t visible_lines;                                                   // 0x188
-    std::int32_t fully_visible_lines;                                             // 0x18c
-    std::int32_t top_line;                                                        // 0x190
-    std::int32_t selection;                                                       // 0x194 -1 = none
+    int header_height;                                                            // 0x180
+    int default_line_height;                                                      // 0x184
+    int visible_lines;                                                            // 0x188
+    int fully_visible_lines;                                                      // 0x18c
+    int top_line;                                                                 // 0x190
+    int selection;                                                                // 0x194 -1 = none
     ui::WithElement<CVScrollBar> scroll_bar;                                      // 0x198
     ui::CScrollFunctor<ui::CListView> scroll_callback;                            // 0x4b0 calls OnScrollBarMoved
     ui::CDefaultFunctor<ui::CListView> cell_callback;                             // 0x4c8 calls OnCellClicked
@@ -290,43 +290,41 @@ struct CListView : CGroupControl {
     ui::WithElement<CScreenGroup> header_group;  // 0x4f4
     std::uint8_t pad594[4];
 
-    void AddColumn(std::uint32_t type, std::uint32_t width, std::uint32_t a, CellCallback* listener);
-    void AddColumnWithTextId(std::uint32_t textId, std::uint32_t type, std::uint32_t width, std::uint32_t a,
-                             CellCallback* listener);
-    void AddLine(std::uint32_t height, std::uint32_t flag);
+    void AddColumn(int type, int width, int a, CellCallback* listener);
+    void AddColumnWithTextId(int textId, int type, int width, int a, CellCallback* listener);
+    void AddLine(int height, std::uint32_t flag);
     void Clear();
-    void CreateCell(std::uint32_t line, std::uint32_t column);
-    CScreenElement* GetCell(std::uint32_t line, std::uint32_t column);
-    CEditControl* GetCellEdit(std::uint32_t line, std::uint32_t column);
-    CImageButton* GetCellImageButton(std::uint32_t line, std::uint32_t column);
-    CStaticFrame* GetCellStaticFrame(std::uint32_t line, std::uint32_t column);
-    CStaticText* GetCellStaticText(std::uint32_t line, std::uint32_t column);
-    CUpDown* GetCellUpDown(std::uint32_t line, std::uint32_t column);
-    std::uint32_t GetDefaultLineHeight();
-    std::uint32_t GetFullyVisibleLineCount();
-    std::uint32_t GetHeaderHeight() const;
-    std::uint32_t GetLineCount();
+    void CreateCell(int line, int column);
+    CScreenElement* GetCell(int line, int column);
+    CEditControl* GetCellEdit(int line, int column);
+    CImageButton* GetCellImageButton(int line, int column);
+    CStaticFrame* GetCellStaticFrame(int line, int column);
+    CStaticText* GetCellStaticText(int line, int column);
+    CUpDown* GetCellUpDown(int line, int column);
+    int GetDefaultLineHeight();
+    int GetFullyVisibleLineCount();
+    int GetHeaderHeight() const;
+    int GetLineCount();
     void LayoutCells();
     void LayoutColumns();
     void LayoutLines();
     void RemoveAllLines();
-    void RemoveColumn(std::uint32_t column);
-    void RemoveLine(std::uint32_t line);
-    void SelectLine(std::uint32_t line, std::uint32_t scroll);
-    void SetCellFrame(std::uint32_t line, std::uint32_t column, std::uint32_t a, std::uint32_t b, std::uint32_t c);
-    void SetCellImage(std::uint32_t line, std::uint32_t column, std::uint32_t image);
-    void SetCellProgress(std::uint32_t line, std::uint32_t column, std::uint32_t maximum, std::uint32_t value);
-    void SetCellText(std::uint32_t line, std::uint32_t column, const std::string& text);
-    void SetCellTextColor(std::uint32_t line, std::uint32_t column, std::uint32_t colour);
-    void SetCellUpDown(std::uint32_t line, std::uint32_t column, std::uint32_t minimum, std::uint32_t maximum,
-                       std::uint32_t value);
-    void SetColumnTooltip(std::uint32_t column, std::uint32_t textId);
-    void SetSelection(std::uint32_t line);
+    void RemoveColumn(int column);
+    void RemoveLine(int line);
+    void SelectLine(int line, int scroll);
+    void SetCellFrame(int line, int column, int a, int b, int c);
+    void SetCellImage(int line, int column, int image);
+    void SetCellProgress(int line, int column, int maximum, int value);
+    void SetCellText(int line, int column, const std::string& text);
+    void SetCellTextColor(int line, int column, std::uint32_t colour);
+    void SetCellUpDown(int line, int column, int minimum, int maximum, int value);
+    void SetColumnTooltip(int column, int textId);
+    void SetSelection(int line);
     void UpdateScrollBar();
 
     void OnCellClicked(CScreenElement* cell);
-    void OnScrollBarMoved(ui::CScreenElement* arg1, std::uint32_t top);
-    void ScrollTo(std::uint32_t line);
+    void OnScrollBarMoved(ui::CScreenElement* arg1, int top);
+    void ScrollTo(int line);
 };
 
 // A line of text the player can edit.
@@ -348,7 +346,7 @@ struct CEditControl : CControl {
     std::uint8_t password;               // 0x47 shown as '*'
     std::uint8_t clear_on_delete;        // 0x48 Delete clears the whole text
     std::u16string text;                 // 0x4c
-    std::int32_t first_visible;          // 0x5c
+    int first_visible;                   // 0x5c
     std::uint32_t cursor;                // 0x60
     std::uint32_t max_length;            // 0x68
 
@@ -356,25 +354,25 @@ struct CEditControl : CControl {
     std::u16string GetTextW();
     void NotifyRejectedChar();
     void ScrollToCursor();
-    void SetMaxLength(std::uint32_t n);
+    void SetMaxLength(int n);
     void SetText(const std::string& text);
     void SetTextW(const std::u16string& text);
 };
 
 // An image button with a text on it.
 struct CTextButton : CImageButton {
-    CTextButton(const PixelRect& place, const std::string& label, std::uint32_t isToggle,
-                std::uint32_t gfxFile);  // 0x41b470
+    CTextButton(const PixelRect& place, const std::string& label, int isToggle,
+                int gfxFile);  // 0x41b470
     // 0x41b640
-    CTextButton(const PixelRect& place, std::uint32_t textId, std::uint32_t isToggle, std::uint32_t gfxFile);
+    CTextButton(const PixelRect& place, int textId, int isToggle, int gfxFile);
     ~CTextButton() noexcept(false) override;  // 0x42ab70
     // 0x41b980
     void Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
 
-    std::string text;     // 0x5c
-    std::uint32_t style;  // 0x6c
+    std::string text;  // 0x5c
+    int style;         // 0x6c
 
-    void SetStyle(std::uint32_t style);
+    void SetStyle(int style);
     void SetText(const std::string& text);
 };
 
@@ -384,17 +382,17 @@ namespace s3re::game {
 
 // CUpDown: a number with two buttons.
 struct CUpDown : ui::CGroupControl {
-    CUpDown(const PixelRect& place, std::uint32_t minimum, std::uint32_t maximum);  // 0x422830
-    ~CUpDown() noexcept(false) override;                                            // 0x42b100
-    void OnResized(const PixelRect& rect) override;                                 // 0x422d90
+    CUpDown(const PixelRect& place, int minimum, int maximum);  // 0x422830
+    ~CUpDown() noexcept(false) override;                        // 0x42b100
+    void OnResized(const PixelRect& rect) override;             // 0x422d90
 
     ui::SenderCallback* listener;                  // 0x0b4 told about a new value
     ui::CStaticText text;                          // 0x0b8 the value
     ui::WithElement<ui::CImageButton> up;          // 0x0fc image 0x2000a
     ui::WithElement<ui::CImageButton> down;        // 0x17c image 0x2000b
-    std::int32_t min;                              // 0x1fc
-    std::int32_t max;                              // 0x200
-    std::int32_t value;                            // 0x204
+    int min;                                       // 0x1fc
+    int max;                                       // 0x200
+    int value;                                     // 0x204
     ui::CDefaultFunctor<CUpDown> button_callback;  // 0x208 calls OnButtonClicked
 
     int GetValue();
@@ -426,14 +424,14 @@ struct CDropdown : ui::CGroupControl {
     ui::CSelectFunctor<CDropdown> list_callback;    // 0x648 calls OnListSelect
     std::uint8_t open;                              // 0x660 the list is shown
     std::uint8_t pad661[3];
-    std::int32_t list_height;  // 0x664
+    int list_height;  // 0x664
 
     void SetItems(const ui::CListBox::ItemVector& items);
-    void SetSelection(std::uint32_t index);
+    void SetSelection(int index);
 
     void OnArrowClicked(ui::CScreenElement* arg1);
-    void OnListSelect(ui::CScreenElement* list, std::uint32_t index);
-    std::uint32_t GetSelection();
+    void OnListSelect(ui::CScreenElement* list, int index);
+    int GetSelection();
 };
 
 }  // namespace s3re::game

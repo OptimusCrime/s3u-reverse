@@ -20,7 +20,7 @@ namespace s3re::game {
 // The complete object also constructs the CScreen's virtual base. Everything
 // is destroyed again when the timer can't be made.
 menus::CDrawThread::CDrawThread(MessageQueue* eventQueue, framework::CDirectDraw* directDraw,
-                                MenuSharedData* sharedData, std::uint32_t firstState)
+                                MenuSharedData* sharedData, int firstState)
     : event_queue(eventQueue),
       direct_draw(directDraw),
       shared(sharedData),

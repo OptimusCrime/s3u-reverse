@@ -74,10 +74,10 @@ struct CMainMenu : ui::CDialog {
 // CNationSelectDialog: the choice of a race or of a campaign, as pictures.
 struct CNationSelectDialog : ui::CDialog {
     // 0x476f10
-    CNationSelectDialog(gfx::CGraphicsData* graphicsData, std::uint32_t page);
+    CNationSelectDialog(gfx::CGraphicsData* graphicsData, int page);
     ~CNationSelectDialog() noexcept(false) override;  // 0x49ad10
 
-    std::uint32_t mode;                 // 0x00c0 0 a race, 1 and 2 a campaign
+    int mode;                           // 0x00c0 0 a race, 1 and 2 a campaign
     CButton race_picture0;              // 0x00c4 mode 0
     CButton race_picture1;              // 0x0134 mode 0
     CButton race_picture2;              // 0x01a4 mode 0
@@ -116,7 +116,7 @@ struct CCampaignDialog : ui::CDialog {
 
     s3re::game::menus::CDrawThread* draw_thread;         // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;            // 0x00c4
-    std::int32_t mission;                                // 0x00c8
+    int mission;                                         // 0x00c8
     ui::CTextView briefing_view;                         // 0x00d0
     ui::CTextView goals_view;                            // 0x0528 probably the goals
     ui::CStaticFrame frame;                              // 0x097c

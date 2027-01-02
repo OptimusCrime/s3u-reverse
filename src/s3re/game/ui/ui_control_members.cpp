@@ -35,10 +35,10 @@ namespace {
 
 using Message = ui::Message;
 
-constexpr std::uint32_t kScrollArrowHeight = 12;  // the scroll bar's arrow buttons
-constexpr int kDropButtonWidth = 12;              // the dropdown's and up-down's buttons
-constexpr int kDropFieldGap = 14;                 // the dropdown's field ends 14 before the right edge
-constexpr int kDropListOverhang = 4;              // the drop list reaches 4 left of the field
+constexpr int kScrollArrowHeight = 12;  // the scroll bar's arrow buttons
+constexpr int kDropButtonWidth = 12;    // the dropdown's and up-down's buttons
+constexpr int kDropFieldGap = 14;       // the dropdown's field ends 14 before the right edge
+constexpr int kDropListOverhang = 4;    // the drop list reaches 4 left of the field
 constexpr int kDropListRightInset = 10;
 constexpr int kDropListTop = 2;  // below the field
 constexpr int kDropListBottom = 40;
@@ -60,7 +60,7 @@ void ui::CControl::Draw(framework::CSurface* surface, const PixelRect& a, const 
 void ui::CControl::SetEnabled(bool enabled) { disabled = enabled ? 0 : 1; }
 
 // Sets the text id of a control's tooltip (0: none).
-void ui::CControl::SetTooltipTextId(std::uint32_t textId) {
+void ui::CControl::SetTooltipTextId(int textId) {
     if (textId == 0) {
         tooltip_text.clear();
         return;
@@ -97,33 +97,32 @@ void CDropdown::MakeTransparent() {
 }
 
 // The height of a list view's header row (0 when hidden).
-std::uint32_t ui::CListView::GetHeaderHeight() const { return headers_shown != 0 ? header_height : 0; }
+int ui::CListView::GetHeaderHeight() const { return headers_shown != 0 ? header_height : 0; }
 
 // Places a list view column (and its header text) at x.
-void ListColumn::SetPosition(std::uint32_t x, std::uint32_t y, std::uint32_t height) {
+void ListColumn::SetPosition(int x, int y, int height) {
     this->x = x;
     if (header == nullptr) {
         return;
     }
     PixelRect rect;
-    rect.left = static_cast<int>(x);
-    rect.top = static_cast<int>(y);
-    rect.right = static_cast<int>(width + x);
-    rect.bottom = static_cast<int>(y + height);
+    rect.left = x;
+    rect.top = y;
+    rect.right = width + x;
+    rect.bottom = y + height;
     header->SetRect(rect);
 }
 
 // Constructors of the static picture controls (a GUI image, a GFX frame, a colour-indexed frame).
-ui::CStaticImage::CStaticImage(const PixelRect& place, std::uint32_t picture) : CStaticControl(place), image(picture) {}
-ui::CStaticFrame::CStaticFrame(const PixelRect& place, std::uint32_t gfxFile, std::uint32_t gfxFrame)
+ui::CStaticImage::CStaticImage(const PixelRect& place, int picture) : CStaticControl(place), image(picture) {}
+ui::CStaticFrame::CStaticFrame(const PixelRect& place, int gfxFile, int gfxFrame)
     : CStaticControl(place), file(gfxFile), frame(gfxFrame) {}
-ui::CStaticColorIndexedFrame::CStaticColorIndexedFrame(const PixelRect& place, std::uint32_t gfxFile,
-                                                       std::uint32_t gfxFrame, std::uint32_t palette)
+ui::CStaticColorIndexedFrame::CStaticColorIndexedFrame(const PixelRect& place, int gfxFile, int gfxFrame, int palette)
     : CStaticControl(place), file(gfxFile), frame(gfxFrame), colour(palette) {}
 
 // A vertical scroll bar was resized: places its arrow buttons at the ends and the track between them.
 void CVScrollBar::OnResized(const PixelRect& rect) {
-    const int arrow = static_cast<int>(kScrollArrowHeight);
+    const int arrow = kScrollArrowHeight;
     PlaceMember(buttons[0].button.Element(), rect.left, rect.top, rect.right, rect.top + arrow);
     PlaceMember(buttons[1].button.Element(), rect.left, rect.bottom - arrow, rect.right, rect.bottom);
     PixelRect& track = this->track;

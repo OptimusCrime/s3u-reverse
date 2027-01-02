@@ -16,11 +16,11 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kCloseResult = 1;
-constexpr std::uint32_t kBackgroundImage = 0x2001d;  // GUI group 2, frame 29
+constexpr int kCloseResult = 1;
+constexpr int kBackgroundImage = 0x2001d;  // GUI group 2, frame 29
 constexpr PixelRect kScreen{0, 0, 800, 600};
-constexpr std::uint32_t kTrackWithGroup61 = 10;  // CD track when GFX group 61 is the second table
-constexpr std::uint32_t kTrackDefault = 12;
+constexpr int kTrackWithGroup61 = 10;  // CD track when GFX group 61 is the second table
+constexpr int kTrackDefault = 12;
 
 }  // namespace
 
@@ -35,7 +35,7 @@ CCreditsDialog::CCreditsDialog(gfx::CGraphicsData* graphics)
     CScreenGroup::AddChild(close_button.Element());
     // 0x492556: the credits music.
     const bool group61 = (g_config.GfxGroup61() & 0xff) != 0;
-    const std::uint32_t track = group61 ? kTrackWithGroup61 : kTrackDefault;
+    const int track = group61 ? kTrackWithGroup61 : kTrackDefault;
     g_cdAudio.Play(track, track);
 }
 

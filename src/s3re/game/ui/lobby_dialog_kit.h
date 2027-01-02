@@ -17,27 +17,25 @@
 
 namespace s3re::game::ui::lobby_pages {
 
-constexpr std::uint32_t kNone = 0xffffffffu;  // no line, no player, no private chat
+constexpr int kNone = -1;  // no line, no player, no private chat
 
 // ShowMessageBox's buttons and answers.
 constexpr std::uint32_t kBoxOk = 1;
 constexpr std::uint32_t kBoxCancel = 2;  // probably
 constexpr std::uint32_t kBoxYesNo = 3;   // probably
-constexpr std::uint32_t kAnswerYes = 1;
+constexpr int kAnswerYes = 1;
 
-inline const char* TextOf(const CLobbyDialog& dialog, std::uint32_t id) { return dialog.graphics->TextAddress(id); }
+inline const char* TextOf(const CLobbyDialog& dialog, int id) { return dialog.graphics->TextAddress(id); }
 
 inline std::string TextOf(CEditControl& edit) {
     std::string text = edit.GetText();
     return text;
 }
 
-inline std::uint32_t ShowMessage(CLobbyDialog& dialog, const std::string& text, std::uint32_t buttons = kBoxOk) {
+inline int ShowMessage(CLobbyDialog& dialog, const std::string& text, int buttons = kBoxOk) {
     return dialog.menu_thread->ShowMessageBox(text, buttons);
 }
 
-inline int PlayerIndex(CLobbyDialog& dialog, std::uint32_t id) {
-    return dialog.players.IndexOf(game::lobby::Player(id));
-}
+inline int PlayerIndex(CLobbyDialog& dialog, int id) { return dialog.players.IndexOf(game::lobby::Player(id)); }
 
 }  // namespace s3re::game::ui::lobby_pages

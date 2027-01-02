@@ -16,11 +16,11 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kMessageVideoEnded = 0x804;  // to the window thread
-constexpr std::uint32_t kBlock = 1;                  // SMTO_BLOCK
-constexpr std::uint32_t kAbortIfHung = 2;            // SMTO_ABORTIFHUNG
+constexpr int kMessageVideoEnded = 0x804;  // to the window thread
+constexpr std::uint32_t kBlock = 1;        // SMTO_BLOCK
+constexpr std::uint32_t kAbortIfHung = 2;  // SMTO_ABORTIFHUNG
 constexpr std::uint32_t kSendFlags = kBlock | kAbortIfHung;
-constexpr std::uint32_t kSendTimeout = 10000;  // milliseconds
+constexpr int kSendTimeout = 10000;  // milliseconds
 constexpr int kDefaultCursor = 0;
 
 }  // namespace

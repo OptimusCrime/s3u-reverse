@@ -21,22 +21,22 @@ using namespace ui::lobby_pages;
 namespace {
 
 // What GetStateGroup returns.
-constexpr std::uint32_t kGroupMain = 0;
-constexpr std::uint32_t kGroupFirst = 1;
-constexpr std::uint32_t kGroupSecond = 2;
+constexpr int kGroupMain = 0;
+constexpr int kGroupFirst = 1;
+constexpr int kGroupSecond = 2;
 
-constexpr std::uint32_t kTextNoSubject = 0x90059;  // raw-ok: text ids
-constexpr std::uint32_t kTextLoading = 0x9005a;    // raw-ok
-constexpr std::uint32_t kTextEmpty = 0x9005b;      // raw-ok
-constexpr std::uint32_t kTextPosition1 = 0x9005c;  // raw-ok
-constexpr std::uint32_t kTextPosition2 = 0x9005d;  // raw-ok
-constexpr std::uint32_t kTextPosition3 = 0x9005e;  // raw-ok
+constexpr int kTextNoSubject = 0x90059;  // raw-ok: text ids
+constexpr int kTextLoading = 0x9005a;    // raw-ok
+constexpr int kTextEmpty = 0x9005b;      // raw-ok
+constexpr int kTextPosition1 = 0x9005c;  // raw-ok
+constexpr int kTextPosition2 = 0x9005d;  // raw-ok
+constexpr int kTextPosition3 = 0x9005e;  // raw-ok
 constexpr std::uint32_t kRed = 0xff;
 
 // What the dialog takes from the lobby manager for one refresh.
 struct News {
     std::uint32_t error = 0;
-    std::uint32_t state = 0;
+    int state = 0;
     game::lobby::ChatMessages messages;
     game::lobby::Group zone;  // the chosen one
     std::string title;        // the selected text
@@ -107,8 +107,8 @@ void ShowLines(CTextView& view, const game::lobby::TextVector& lines) {
 
 void ShowServerNumbers(CLobbyDialog& dialog, const std::array<std::uint32_t, 6>& numbers) {
     struct Cell {
-        std::uint32_t line;
-        std::uint32_t column;
+        int line;
+        int column;
     };
     constexpr Cell kCells[6] = {{2, 2}, {4, 2}, {5, 2}, {2, 1}, {4, 1}, {5, 1}};
     for (int k = 0; k < 6; ++k) {
@@ -164,14 +164,14 @@ void ShowWelcomePage(CLobbyDialog& dialog, News& news) {
 void ShowZonesPage(CLobbyDialog& dialog, const game::lobby::Group& chosen) {
     CListView& zones = dialog.zone_list;
     zones.RemoveAllLines();
-    std::uint32_t line = 0;
+    int line = 0;
     for (const game::lobby::Group& zone : dialog.zones) {
         zones.AddLine(kNone, 0);
         zones.SetCellText(line, 0, zone.name);
         zones.SetCellText(line, 1, zone.description);
         ++line;
     }
-    zones.SelectLine(static_cast<std::uint32_t>(dialog.zones.IndexOf(chosen)), 1);
+    zones.SelectLine(dialog.zones.IndexOf(chosen), 1);
 
     CListView& rooms = dialog.channel_list;
     rooms.RemoveAllLines();
@@ -185,7 +185,7 @@ void ShowZonesPage(CLobbyDialog& dialog, const game::lobby::Group& chosen) {
         rooms.SetCellText(line, 1, players);
         rooms.SetCellText(line, 2, room.description);
         if ((room.settings80 & 1) != 0) {
-            for (std::uint32_t column = 0; column < 3; ++column) {
+            for (int column = 0; column < 3; ++column) {
                 rooms.SetCellTextColor(line, column, kRed);
             }
         }
@@ -200,11 +200,11 @@ void ShowZonesPage(CLobbyDialog& dialog, const game::lobby::Group& chosen) {
 void FillSubjects(CListBox& list, const game::lobby::Groups& subjects) {
     std::string selected;
     if (list.GetSelection() != kNone) {
-        selected = list.GetItems().At(static_cast<int>(list.GetSelection()));
+        selected = list.GetItems().At(list.GetSelection());
     }
     list.Clear();
-    std::uint32_t line = 0;
-    std::uint32_t selectedLine = kNone;
+    int line = 0;
+    int selectedLine = kNone;
     for (const game::lobby::Group& subject : subjects) {
         list.AddItem(subject.name, 0);
         if (selectedLine == kNone && subject.name == selected) {

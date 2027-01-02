@@ -11,13 +11,12 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kNoFrame = 0xffffffffu;
+constexpr int kNoFrame = -1;
 
 }  // namespace
 
 // Shows the first sequence's last frame.
-ui::CAnimatedButton::CAnimatedButton(const PixelRect& place, std::uint32_t isToggle, std::uint32_t a, std::uint32_t b,
-                                     std::uint32_t c, std::uint32_t d)
+ui::CAnimatedButton::CAnimatedButton(const PixelRect& place, int isToggle, int a, int b, int c, int d)
     : CButton(place, isToggle) {
     state = 0;
     frame = 0;
@@ -25,7 +24,7 @@ ui::CAnimatedButton::CAnimatedButton(const PixelRect& place, std::uint32_t isTog
     sequences[1] = b;
     sequences[2] = d;  // (swapped in the original)
     sequences[3] = c;
-    const std::uint32_t sequence = sequences[state];
+    const int sequence = sequences[state];
     if (sequence == kNoFrame) {
         frame = kNoFrame;
         return;

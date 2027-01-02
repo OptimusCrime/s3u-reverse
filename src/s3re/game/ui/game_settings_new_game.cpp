@@ -26,65 +26,65 @@ namespace {
 using fileformats::CMapFile;
 
 constexpr std::uint32_t kGuidErrorLine = 171;  // 0xab
-constexpr std::uint32_t kDefaultStartPositions = 20;
+constexpr int kDefaultStartPositions = 20;
 constexpr int kNoSetup = -1;
-constexpr std::uint32_t kUnset = 0xffffffff;
-constexpr std::uint32_t kRandomRace = 0xff;
-constexpr std::uint32_t kHuman = 0;
-constexpr std::uint32_t kComputer = 2;
+constexpr int kUnset = -1;
+constexpr int kRandomRace = 0xff;
+constexpr int kHuman = 0;
+constexpr int kComputer = 2;
 
 // The map file's chunks NewGame reads.
-constexpr std::uint32_t kChunkMapInfo = 1;
-constexpr std::uint32_t kChunkStartPositions = 2;
-constexpr std::uint32_t kChunkSetups = 3;
+constexpr int kChunkMapInfo = 1;
+constexpr int kChunkStartPositions = 2;
+constexpr int kChunkSetups = 3;
 
 template <typename Chunk>
-const Chunk* GetChunk(CMapFile* file, std::uint32_t type, std::uint32_t subIndex) {
+const Chunk* GetChunk(CMapFile* file, int type, int subIndex) {
     return static_cast<const Chunk*>(file->GetChunk(type, subIndex));
 }
 
 // The start-position values a player setup gets.
 struct StartValues {
-    std::uint32_t race;
-    std::uint32_t slot;  // Set's sixth argument: the chunk-3 slot, the start position or -1
-    std::uint32_t valueC;
-    std::uint32_t value10;
+    int race;
+    int slot;  // Set's sixth argument: the chunk-3 slot, the start position or -1
+    int valueC;
+    int value10;
     std::uint32_t colour;
 };
 
-StartValues FromStartPosition(const fileformats::MapSlotsChunk* positions, std::uint32_t index, std::uint32_t colour) {
+StartValues FromStartPosition(const fileformats::MapSlotsChunk* positions, int index, std::uint32_t colour) {
     const fileformats::MapSlotRecord& entry = positions->slots[index];
-    return {entry.race, index, entry.start_x, entry.start_y, colour};
+    return StartValues(entry.race, index, entry.start_x, entry.start_y, colour);
 }
 
 // The state of NewGame's loops.
 struct NewGameState {
     GameSettings* self;
-    std::uint32_t multiplayer;
+    int multiplayer;
     const containers::Vector<int>& players;
     const containers::Vector<int>& computers;
-    std::int32_t total;                            // the sum of the players per party
-    std::uint32_t startPositions;                  // chunk 1 +0xc, or 20
+    int total;                                     // the sum of the players per party
+    int startPositions;                            // chunk 1 +0xc, or 20
     const fileformats::MapSlotsChunk* positions;   // chunk 2
     const fileformats::MapTeamSetupChunk* setups;  // chunk 3 entry setupIndex (or null)
     containers::SortedVector<int> taken;           // the start positions taken so far (sorted)
 };
 
 // The type of party p's player i from the two vectors.
-std::uint32_t TypeFromCounts(NewGameState& s, int party, int player) {
+int TypeFromCounts(NewGameState& s, int party, int player) {
     const int players = s.players.ValueAt(party);
     const int computers = s.computers.ValueAt(party);
     return player >= players - computers ? kComputer : kHuman;
 }
 
 // A random start position nobody has taken yet, then taken.
-std::uint32_t TakeRandomStartPosition(NewGameState& s) {
+int TakeRandomStartPosition(NewGameState& s) {
     int position = 0;
     do {
-        position = msvc6::Rand() % static_cast<int>(s.startPositions);
+        position = msvc6::Rand() % s.startPositions;
     } while (s.taken.Contains(position));
     s.taken.Insert(position);
-    return static_cast<std::uint32_t>(position);
+    return position;
 }
 
 // The next chunk-3 slot of `party` from `search` on.
@@ -99,7 +99,7 @@ int FindSetupSlot(const NewGameState& s, int search, int party) {
 void AddPlayer(NewGameState& s, CTeam& team, int party, int player, int& search) {
     GameSettings* self = s.self;
     DirkPlayer setup;
-    std::uint32_t type = kUnset;
+    int type = kUnset;
     if ((s.multiplayer & 0xff) == 0 || s.setups == nullptr) {
         type = TypeFromCounts(s, party, player);
     }
@@ -112,24 +112,23 @@ void AddPlayer(NewGameState& s, CTeam& team, int party, int player, int& search)
             const std::uint8_t setupType = s.setups->slots[search].type;
             type = setupType == kComputer ? kComputer : kHuman;
         }
-        const auto slot = static_cast<std::uint32_t>(search);
+        const auto slot = search;
         values = FromStartPosition(s.positions, slot, slot);
         ++search;
     } else {
-        const std::uint32_t position = TakeRandomStartPosition(s);
+        const int position = TakeRandomStartPosition(s);
         values = FromStartPosition(s.positions, position, position);
     }
-    setup.Set(type, 0, static_cast<std::uint32_t>(party), values.race, values.race != kRandomRace ? 1 : 0, values.slot,
-              values.valueC, values.value10, values.colour);
+    setup.Set(type, 0, party, values.race, values.race != kRandomRace ? 1 : 0, values.slot, values.valueC,
+              values.value10, values.colour);
     self->player_setups.Append(setup);
     team.AddPlayerId(static_cast<int>(self->player_setups.size() - 1));
 }
 
 // The game's settings.
-void StoreOptions(GameSettings* self, std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan,
-                  std::unique_ptr<CMapFile> mapFile, const std::string* mapName, std::uint32_t startGoods,
-                  std::uint32_t silenceChoice, std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective,
-                  std::uint32_t ngoTimeout) {
+void StoreOptions(GameSettings* self, int multiplayer, int option2a, int byClan, std::unique_ptr<CMapFile> mapFile,
+                  const std::string* mapName, int startGoods, int silenceChoice, int randomRaceAmazons,
+                  int goodsObjective, int ngoTimeout) {
     self->is_host = 1;
     self->map_file = std::move(mapFile);
     self->multiplayer = static_cast<std::uint8_t>(multiplayer);
@@ -150,12 +149,10 @@ void StoreOptions(GameSettings* self, std::uint32_t multiplayer, std::uint32_t o
 
 // Sets up the game about to start from the menus' choices: the map, the options, and one player setup per player of
 // each party (human or computer, start position from the map or a random free one), grouped into teams.
-void GameSettings::NewGame(std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan,
-                           const containers::Vector<int>& playersPerParty,
+void GameSettings::NewGame(int multiplayer, int option2a, int byClan, const containers::Vector<int>& playersPerParty,
                            const containers::Vector<int>& computersPerParty, std::unique_ptr<CMapFile> mapFile,
-                           const std::string* mapName, int setupIndex, std::uint32_t startGoods,
-                           std::uint32_t silenceChoice, std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective,
-                           std::uint32_t ngoTimeout) {
+                           const std::string* mapName, int setupIndex, int startGoods, int silenceChoice,
+                           int randomRaceAmazons, int goodsObjective, int ngoTimeout) {
     GameLock lock(&this->lock);
     NewGameState s{this, multiplayer, playersPerParty, computersPerParty, 0, kDefaultStartPositions, nullptr, nullptr};
     DebugLog(texts::kGameParamGameSetup);
@@ -175,12 +172,11 @@ void GameSettings::NewGame(std::uint32_t multiplayer, std::uint32_t option2a, st
     }
     s.positions = GetChunk<fileformats::MapSlotsChunk>(map_file.get(), kChunkStartPositions, 0);
     if (setupIndex != kNoSetup) {
-        s.setups = GetChunk<fileformats::MapTeamSetupChunk>(map_file.get(), kChunkSetups,
-                                                            static_cast<std::uint32_t>(setupIndex));
+        s.setups = GetChunk<fileformats::MapTeamSetupChunk>(map_file.get(), kChunkSetups, setupIndex);
     }
 
-    for (std::uint32_t p = 0; p < playersPerParty.size(); ++p) {
-        const auto party = static_cast<int>(p);
+    for (int p = 0; p < playersPerParty.size(); ++p) {
+        const auto party = p;
         CTeam team(party);
         int search = 0;
         for (int i = 0; i < playersPerParty[p]; ++i) {

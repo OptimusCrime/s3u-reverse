@@ -16,18 +16,18 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kMapTypeTyped1 = 1;  // the type *isType1 reports
-constexpr std::uint32_t kMapTypeRandom = 2;  // a random map: the random-map chunk is added
+constexpr int kMapTypeTyped1 = 1;  // the type *isType1 reports
+constexpr int kMapTypeRandom = 2;  // a random map: the random-map chunk is added
 constexpr std::uint16_t kRandomMapChunk = 5;
-constexpr std::uint32_t kRandomMapChunkSize = 0x18;
-constexpr std::uint32_t kSetupChunk = 1;
+constexpr int kRandomMapChunkSize = 0x18;
+constexpr int kSetupChunk = 1;
 constexpr int kSizeBase = 6;  // map size = (selection + 6) * 64
 constexpr std::uint32_t kSizeShift = 6;
-constexpr std::uint32_t kMinSize = 32;
+constexpr int kMinSize = 32;
 constexpr std::uint32_t kAreaShift = 14;
-constexpr std::uint32_t kMaxSlots = 20;
+constexpr int kMaxSlots = 20;
 
-int Selection(CDropdown* combo) { return static_cast<int>(combo->GetSelection()); }
+int Selection(CDropdown* combo) { return combo->GetSelection(); }
 
 }  // namespace
 
@@ -50,8 +50,8 @@ std::unique_ptr<fileformats::CMapFile> CMapSelectDialog::GetSelectedMap(std::str
         std::string text = seed_edit.GetText();
         chunk.seed = msvc6::NumberOf(text.c_str());
         map_file->AddChunk(kRandomMapChunk, 0, &chunk);
-        const std::uint32_t edge = chunk.map_size - kMinSize;
-        const std::uint32_t value = ((edge * edge) >> kAreaShift) + 1;
+        const int edge = chunk.map_size - kMinSize;
+        const int value = ((edge * edge) >> kAreaShift) + 1;
         map_info.slot_count = value < kMaxSlots ? value : kMaxSlots;
         map_file->AddChunk(kSetupChunk, 0, &map_info);
     }

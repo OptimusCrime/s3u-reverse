@@ -25,12 +25,12 @@ namespace s3re::game {
 namespace {
 
 namespace dld {
-constexpr std::uint32_t kBackground = 0x20010;
-constexpr std::uint32_t kButtonTextId = 0x90073;  // raw-ok: text id
-constexpr std::uint32_t kTextId = 0x90074;        // raw-ok: text id
-constexpr std::uint32_t kButtonGfx = 0x20001;
+constexpr int kBackground = 0x20010;
+constexpr int kButtonTextId = 0x90073;  // raw-ok: text id
+constexpr int kTextId = 0x90074;        // raw-ok: text id
+constexpr int kButtonGfx = 0x20001;
 constexpr std::uint32_t kTextFlags = 0x24;
-constexpr std::uint32_t kTextFormat = 0x10;
+constexpr int kTextFormat = 0x10;
 }  // namespace dld
 
 // The thread that downloads the patch files.

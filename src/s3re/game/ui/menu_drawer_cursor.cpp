@@ -22,12 +22,12 @@ namespace {
 
 using menus::CDrawer;
 
-constexpr std::uint32_t kCursorAnimation = 0x20014;  // GFX group 2, animation list 0x14: the cursor images
-constexpr int kCursorSize = 32;                      // the clip rectangle of the cursor image
-constexpr std::uint32_t kFullBrightness = 255;
-constexpr std::uint32_t kWholeSprite = 0x10000;  // DrawSprite's visible fraction (16.16)
+constexpr int kCursorAnimation = 0x20014;  // GFX group 2, animation list 0x14: the cursor images
+constexpr int kCursorSize = 32;            // the clip rectangle of the cursor image
+constexpr int kFullBrightness = 255;
+constexpr int kWholeSprite = 0x10000;  // DrawSprite's visible fraction (16.16)
 constexpr int kNoCursor = -1;
-constexpr std::uint32_t kMessageSetCursor = 0x802;  // to the window: wParam = cursor resource
+constexpr int kMessageSetCursor = 0x802;  // to the window: wParam = cursor resource
 
 // The try block: the image drawn at its negated offset.
 void DrawCursorImage(CDrawer* self, gfx::GfxDword* image, const ddraw::SurfaceDesc* desc) {
@@ -62,7 +62,7 @@ void DrawSoftwareCursor(CDrawer* self, int cursor) {
 
 // The Windows cursor, set by the window's thread.
 void PostWindowsCursor(CDrawer* self, int cursor) {
-    std::uint32_t resource = static_cast<std::uint32_t>(cursor);
+    int resource = cursor;
     if (cursor != kNoCursor) {
         const CursorResource* const table = g_menuCursorResources.get();
         std::size_t index = 0;

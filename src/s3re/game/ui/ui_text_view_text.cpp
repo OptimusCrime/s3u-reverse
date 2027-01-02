@@ -6,6 +6,7 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -30,7 +31,7 @@ void ReflowAndRange(ui::CTextView* self) {
 // ScrollTo(max(0, count - shown + 4)).
 void ScrollToEnd(ui::CTextView* self) {
     const int target = Plus(Minus(self->line_count, self->visible_lines), kScrollExtra);
-    self->ScrollTo(target < 0 ? 0u : static_cast<std::uint32_t>(target));
+    self->ScrollTo(std::max(target, 0));
 }
 
 bool PastShownLines(ui::CTextView* self) { return self->line_count >= Plus(self->first_line, self->visible_lines); }
@@ -48,7 +49,7 @@ void ui::CTextView::SetText(const std::string& text) {
 }
 
 // Appends a line to a text view (the lobby chat) and keeps following the end when it was shown.
-void ui::CTextView::AppendLine(const std::string& line, std::uint32_t scroll) {
+void ui::CTextView::AppendLine(const std::string& line, int scroll) {
     const bool endShown = Minus(line_count, first_line) < visible_lines;
     std::string& text = this->text;
     text += line;

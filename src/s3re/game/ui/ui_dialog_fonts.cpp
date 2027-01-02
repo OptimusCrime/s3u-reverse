@@ -12,14 +12,14 @@ namespace {
 
 using namespace ui::gdi;
 
-constexpr std::uint32_t kLineHeightFont = 2;  // the list box font (iFontTypeListBox)
-constexpr std::uint32_t kLineSelectListBoxFont = 0x25e;
-constexpr std::uint32_t kLineTextMetrics = 0x260;
+constexpr int kLineHeightFont = 2;  // the list box font (iFontTypeListBox)
+constexpr int kLineSelectListBoxFont = 0x25e;
+constexpr int kLineTextMetrics = 0x260;
 
 }  // namespace
 
 // The height of one line of list box text (rows of text views, list views and the game launch dialog).
-int ui::CScreenElement::GetLineHeight(std::uint32_t) {
+int ui::CScreenElement::GetLineHeight(int) {
     DeviceContext dc = nullptr;
     ddraw::GetDCChecked(Dialog_Surface(), &dc);
     if (UseForDrawing(dc, Dialog_Font(kLineHeightFont)) == nullptr) {

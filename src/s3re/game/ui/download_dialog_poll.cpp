@@ -21,20 +21,20 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kDoneCommand = 2;    // PostCommand(2, 0): downloaded
-constexpr std::uint32_t kFailedCommand = 1;  // PostCommand(1, 0): after the error message
+constexpr int kDoneCommand = 2;    // PostCommand(2, 0): downloaded
+constexpr int kFailedCommand = 1;  // PostCommand(1, 0): after the error message
 constexpr std::size_t kLineBytes = 0x400;
 
 // Text ids (CGraphicsData::TextAddress).
-constexpr std::uint32_t kTextProgress = 0x90075;         // raw-ok: text ids
-constexpr std::uint32_t kTextOf = 0x90076;               // raw-ok
-constexpr std::uint32_t kTextUnit = 0x90077;             // raw-ok
-constexpr std::uint32_t kTextCannotConnect = 0x900bb;    // raw-ok
-constexpr std::uint32_t kTextResponse = 0x900bc;         // raw-ok
-constexpr std::uint32_t kTextTimeout = 0x900bd;          // raw-ok
-constexpr std::uint32_t kTextConnectionLost = 0x900be;   // raw-ok
-constexpr std::uint32_t kTextNameNotResolved = 0x900bf;  // raw-ok
-constexpr std::uint32_t kTextModuleNotFound = 0x900f1;   // raw-ok
+constexpr int kTextProgress = 0x90075;         // raw-ok: text ids
+constexpr int kTextOf = 0x90076;               // raw-ok
+constexpr int kTextUnit = 0x90077;             // raw-ok
+constexpr int kTextCannotConnect = 0x900bb;    // raw-ok
+constexpr int kTextResponse = 0x900bc;         // raw-ok
+constexpr int kTextTimeout = 0x900bd;          // raw-ok
+constexpr int kTextConnectionLost = 0x900be;   // raw-ok
+constexpr int kTextNameNotResolved = 0x900bf;  // raw-ok
+constexpr int kTextModuleNotFound = 0x900f1;   // raw-ok
 
 // WinINet / Win32 error codes (HRESULTs as the FTP thread stores them).
 constexpr std::uint32_t kErrorCannotConnect = 0x80072efd;      // ERROR_INTERNET_CANNOT_CONNECT
@@ -51,9 +51,9 @@ std::uint32_t Error(CDownloadDialog* dialog) { return dialog->thread->GetError()
 
 void SetProgressLine(CDownloadDialog* dialog) {
     const char* unit = dialog->graphics->TextAddress(kTextUnit);
-    const std::uint32_t total = dialog->shared->patch_offered;  // probably the download's size
+    const int total = dialog->shared->patch_offered;  // probably the download's size
     const char* of = dialog->graphics->TextAddress(kTextOf);
-    const std::uint32_t position = dialog->thread->Position();
+    const int position = dialog->thread->Position();
     const char* progress = dialog->graphics->TextAddress(kTextProgress);
     char line[kLineBytes];
     msvc6::Sprintf(line, texts::kDownloadProgressFormat.c_str(), progress, position, of, total, unit);
@@ -65,7 +65,7 @@ void SetProgressLine(CDownloadDialog* dialog) {
 std::string ErrorMessage(CDownloadDialog* dialog) {
     struct ByChars {
         std::uint32_t code;
-        std::uint32_t text;
+        int text;
     };
     static constexpr ByChars kByChars[] = {{kErrorCannotConnect, kTextCannotConnect},
                                            {kErrorConnectionReset, kTextConnectionLost},
@@ -76,7 +76,7 @@ std::string ErrorMessage(CDownloadDialog* dialog) {
             return dialog->graphics->Text(entry.text);
         }
     }
-    std::uint32_t text = 0;
+    int text = 0;
     if (Error(dialog) == kErrorIncorrectPassword || Error(dialog) == kErrorIncorrectUser) {
         text = kTextTimeout;
     } else if (Error(dialog) == kErrorExtended) {

@@ -18,13 +18,13 @@ using namespace ui::list_view;  // NOLINT: the list view's access helpers
 
 // dialog.cpp lines of the out-of-memory checks.
 
-constexpr std::uint32_t kNone = 0xffffffffu;  // the constructors' "no image / colour" arguments
-constexpr std::uint32_t kTextButtonStyle = 0x20001;
+constexpr int kNone = -1;  // the constructors' "no image / colour" arguments
+constexpr int kTextButtonStyle = 0x20001;
 
 // The tail of the edit field and the image button (shared in the original):
 // both are controls that tell the list view of a click.
 ui::CScreenElement* FinishControl(ui::CListView* self, ui::CControl* control, ui::SenderCallback*& listener,
-                                  std::uint32_t column) {
+                                  int column) {
     listener = &self->cell_callback;
     control->SetTooltipTextId(ColumnAt(self, column).tooltip_text);
     return control == nullptr ? nullptr : control->Element();
@@ -33,7 +33,7 @@ ui::CScreenElement* FinishControl(ui::CListView* self, ui::CControl* control, ui
 }  // namespace
 
 // Creates the control of one list view cell (by its column's type), places it and adds it to its line.
-void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
+void ui::CListView::CreateCell(int line, int column) {
     const PixelRect& client = this->client;
     PixelRect rect;
     if (column == 0) {

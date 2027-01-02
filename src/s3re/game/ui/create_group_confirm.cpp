@@ -16,12 +16,12 @@ namespace s3re::game {
 namespace {
 
 // Text ids (CGraphicsData::TextAddress).
-constexpr std::uint32_t kEmptyNameText = 0x90020;         // raw-ok: a text id
-constexpr std::uint32_t kEmptyPlayerNameText = 0x90070;   // raw-ok: a text id
-constexpr std::uint32_t kEmptyPasswordText = 0x90071;     // raw-ok: a text id
-constexpr std::uint32_t kPasswordMismatchText = 0x90072;  // raw-ok: a text id
+constexpr int kEmptyNameText = 0x90020;         // raw-ok: a text id
+constexpr int kEmptyPlayerNameText = 0x90070;   // raw-ok: a text id
+constexpr int kEmptyPasswordText = 0x90071;     // raw-ok: a text id
+constexpr int kPasswordMismatchText = 0x90072;  // raw-ok: a text id
 
-constexpr std::uint32_t kConfirmCommand = 2;  // PostCommand(2, 0): the dialog's OK result
+constexpr int kConfirmCommand = 2;  // PostCommand(2, 0): the dialog's OK result
 
 }  // namespace
 

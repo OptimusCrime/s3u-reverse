@@ -24,11 +24,11 @@ constexpr int kDownButton = 1;
 // The list box's and text view's callback: the new first line, the listener
 // told, the control redrawn.
 template <typename Control>
-void OnScrolled(Control* control, int& first, std::uint32_t value) {
-    if (static_cast<std::uint32_t>(first) == value) {
+void OnScrolled(Control* control, int& first, int value) {
+    if (first == value) {
         return;
     }
-    first = static_cast<int>(value);
+    first = value;
     if (control->scroll_listener != nullptr) {
         control->scroll_listener->Invoke(control->Element(), value);
     }
@@ -50,22 +50,20 @@ void CVScrollBar::OnButtonClicked(const ui::CScreenElement* sender) {
 }
 
 // A list box follows its scroll bar: the new first visible item, its listener told, redrawn.
-void ui::CListBox::OnScrollBarMoved(ui::CScreenElement*, std::uint32_t position) {
-    OnScrolled(this, first_visible, position);
-}
+void ui::CListBox::OnScrollBarMoved(ui::CScreenElement*, int position) { OnScrolled(this, first_visible, position); }
 
 // A text view follows its scroll bar: the new first visible line, its listener told, redrawn.
-void ui::CTextView::OnScrollBarMoved(ui::CScreenElement*, std::uint32_t line) { OnScrolled(this, first_line, line); }
+void ui::CTextView::OnScrollBarMoved(ui::CScreenElement*, int line) { OnScrolled(this, first_line, line); }
 
 // A list view follows its scroll bar: the new top line, the lines and cells laid out again, its listener told.
-void ui::CListView::OnScrollBarMoved(ui::CScreenElement*, std::uint32_t top) {
-    top_line = static_cast<int>(top);
+void ui::CListView::OnScrollBarMoved(ui::CScreenElement*, int top) {
+    top_line = top;
     LayoutLines();
     LayoutCells();
     if (scroll_listener == nullptr) {
         return;
     }
-    scroll_listener->Invoke(Element(), static_cast<std::uint32_t>(top_line));
+    scroll_listener->Invoke(Element(), top_line);
 }
 
 S3RE_METHOD(0x0041e410, CVScrollBar::OnButtonClicked);

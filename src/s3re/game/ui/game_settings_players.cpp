@@ -26,7 +26,7 @@ using fileformats::SaveChunk;
 namespace {
 
 // One record of chunk 0x14 from the local copy of a player setup.
-void FillSavedPlayer(fileformats::SavedPlayerSetup& record, const DirkPlayer& setup, std::uint32_t index) {
+void FillSavedPlayer(fileformats::SavedPlayerSetup& record, const DirkPlayer& setup, int index) {
     record.zero = 0;
     record.player_id = static_cast<std::uint8_t>(setup.player_id);
     record.index = static_cast<std::uint8_t>(index);
@@ -35,7 +35,7 @@ void FillSavedPlayer(fileformats::SavedPlayerSetup& record, const DirkPlayer& se
     record.race = static_cast<std::uint8_t>(setup.race);
     record.race_locked = setup.race_locked;
     record.zero_a = 0;
-    for (std::uint32_t k = 0; k < 3; ++k) {
+    for (int k = 0; k < 3; ++k) {
         record.saved_values[k] = setup.saved_values[k];
     }
 }
@@ -47,7 +47,7 @@ void InitChunkHeader(Chunk& chunk, SaveChunk type) {
 }
 
 void WriteChunk(CMapFile* file, SaveChunk type, const fileformats::ChunkHeader* chunk) {
-    file->WriteChunk(static_cast<std::uint32_t>(type), 0, chunk);
+    file->WriteChunk(static_cast<int>(type), 0, chunk);
 }
 
 }  // namespace
@@ -98,9 +98,8 @@ DirkPlayer& DirkPlayer::operator=(const DirkPlayer& from) {
 
 // Fills in a player setup when the game settings are built, loaded or received (type, team, race, start position and
 // colour).
-void DirkPlayer::Set(std::uint32_t newType, std::uint32_t newSlotLocked, std::uint32_t newParty, std::uint32_t newRace,
-                     std::uint32_t newRaceLocked, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                     std::uint32_t newColour) {
+void DirkPlayer::Set(int newType, int newSlotLocked, int newParty, std::uint32_t newRace, std::uint32_t newRaceLocked,
+                     int a, int b, int c, std::uint32_t newColour) {
     tooling::ApplyHumanRaceOverride(newType, newParty, newRace, newRaceLocked);
     slot_locked = static_cast<std::uint8_t>(newSlotLocked);
     type = newType;
@@ -135,23 +134,23 @@ DirkPlayer* GameSettings::PlayerSetup(int index) {
     return &player_setups.At(index);
 }
 
-int GameSettings::SetupIndexOf(std::uint32_t id) {
-    for (std::uint32_t i = 0; i < player_setups.size(); ++i) {
+int GameSettings::SetupIndexOf(int id) {
+    for (int i = 0; i < player_setups.size(); ++i) {
         if (player_setups[i].player_id == id) {
-            return static_cast<int>(i);
+            return i;
         }
     }
     return -1;
 }
 
 // Finds the setup of the player with a network id (the first setup when there is none).
-DirkPlayer* GameSettings::PlayerSetupById(std::uint32_t id) {
+DirkPlayer* GameSettings::PlayerSetupById(int id) {
     const GameLock locked(&this->lock);
     return &player_setups.At(SetupIndexOf(id));
 }
 
 // Whether a player with this network id is in the game setup.
-bool GameSettings::HasPlayerId(std::uint32_t id) {
+bool GameSettings::HasPlayerId(int id) {
     const GameLock locked(&this->lock);
     return SetupIndexOf(id) >= 0;
 }
@@ -164,7 +163,7 @@ void GameSettings::SaveSetup(CMapFile* file, std::uint32_t tick, std::uint32_t s
     std::memset(&players, 0, sizeof(players));
     InitChunkHeader(players, SaveChunk::SetupPlayers);
     players.count = player_setups.size();
-    for (std::uint32_t i = 0; i < std::min<std::uint32_t>(player_setups.size(), fileformats::kSavedPlayerSetups); ++i) {
+    for (int i = 0; i < std::min<std::uint32_t>(player_setups.size(), fileformats::kSavedPlayerSetups); ++i) {
         FillSavedPlayer(players.players[i], player_setups[i], i);
     }
     WriteChunk(file, SaveChunk::SetupPlayers, &players);
@@ -174,7 +173,7 @@ void GameSettings::SaveSetup(CMapFile* file, std::uint32_t tick, std::uint32_t s
     std::memset(&setup1A, 0, sizeof(setup1A));
     InitChunkHeader(setup1A, SaveChunk::Setup1A);
     setup1A.local_player_id = local_player_id;
-    for (std::uint32_t k = 0; k < 4; ++k) {
+    for (int k = 0; k < 4; ++k) {
         setup1A.game_guid[k] = game_guid[k];
     }
     setup1A.tick = tick;

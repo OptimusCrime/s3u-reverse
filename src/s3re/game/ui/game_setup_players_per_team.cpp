@@ -37,7 +37,7 @@ void UpdateSecondRow(CGameSetupDialog* self, int row) {
         row == 0 ? std::min<int>(self->computers_default, self->humans_default - 1) : self->computers_default;
 }
 
-int LineCount(CGameSetupDialog* self) { return static_cast<int>(self->team_list.GetLineCount()); }
+int LineCount(CGameSetupDialog* self) { return self->team_list.GetLineCount(); }
 
 }  // namespace
 

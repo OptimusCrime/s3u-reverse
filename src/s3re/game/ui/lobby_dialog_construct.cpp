@@ -26,15 +26,15 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kBackground = 0x20013;  // GUI picture
-constexpr std::uint32_t kStyle = 0x20003;
-constexpr std::uint32_t kMenuStyle = 0x2002b;
-constexpr std::uint32_t kButtonGfx = 0x20001;
-constexpr std::uint32_t kPageButtonGfx = 0x20002;
-constexpr std::uint32_t kSendGfx = 0x20016;
-constexpr std::uint32_t kCloseGfx = 0x2001b;
-constexpr std::uint32_t kAll = 0xffffffffu;
-constexpr std::uint32_t kFont = 0x24;
+constexpr int kBackground = 0x20013;  // GUI picture
+constexpr int kStyle = 0x20003;
+constexpr int kMenuStyle = 0x2002b;
+constexpr int kButtonGfx = 0x20001;
+constexpr int kPageButtonGfx = 0x20002;
+constexpr int kSendGfx = 0x20016;
+constexpr int kCloseGfx = 0x2001b;
+constexpr int kAll = -1;
+constexpr int kFont = 0x24;
 
 // The game list's five columns.
 void AddGameColumns(ui::CListView& list) {
@@ -43,7 +43,7 @@ void AddGameColumns(ui::CListView& list) {
     list.AddColumnWithTextId(0x900deu, 0u, 0x28u, 0x21u, nullptr);
     list.AddColumnWithTextId(0x900dfu, 0u, 0x50u, 0x21u, nullptr);
     list.AddColumn(0u, 0x30u, 0u, nullptr);
-    for (std::uint32_t column = 0; column < 5; ++column) {
+    for (int column = 0; column < 5; ++column) {
         list.SetColumnTooltip(column, 0x90110u);
     }
 }
@@ -51,12 +51,12 @@ void AddGameColumns(ui::CListView& list) {
 // The status list's texts.
 void FillStatusList(gfx::CGraphicsData* graphics, ui::CListView& list) {
     static constexpr struct {
-        std::uint32_t id, row, column;
+        int id, row, column;
     } kTitles[] = {{0x900b4, 0, 1}, {0x900b5, 0, 2}, {0x900b6, 2, 0}, {0x900b7, 4, 0}, {0x900b8, 5, 0}};
     for (const auto& title : kTitles) {
         list.SetCellText(title.row, title.column, graphics->Text(title.id));
     }
-    static constexpr std::uint32_t kFormatted[][2] = {{0, 1}, {0, 2}, {2, 1}, {2, 2}, {4, 1}, {4, 2}, {5, 1}, {5, 2}};
+    static constexpr int kFormatted[][2] = {{0, 1}, {0, 2}, {2, 1}, {2, 2}, {4, 1}, {4, 2}, {5, 1}, {5, 2}};
     for (const auto& cell : kFormatted) {
         list.GetCellStaticText(cell[0], cell[1])->SetFormat(0x25u);
     }
@@ -296,7 +296,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
         filter_buttons[k].SetChecked(checked);
     }
     for (std::size_t k = 0; k < std::size(kFilterBits); ++k) {
-        filter_buttons[k].SetTooltipTextId(static_cast<std::uint32_t>(0x90102 + k));
+        filter_buttons[k].SetTooltipTextId(static_cast<int>(0x90102 + k));
     }
     all_button.SetTooltipTextId(0x9010bu);
     none_button.SetTooltipTextId(0x9010cu);

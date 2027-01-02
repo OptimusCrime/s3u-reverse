@@ -23,12 +23,12 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kTabNoPreview1 = 0;  // tabs without a preview (probably: none / random)
-constexpr std::uint32_t kTabNoPreview2 = 4;
+constexpr int kTabNoPreview1 = 0;  // tabs without a preview (probably: none / random)
+constexpr int kTabNoPreview2 = 4;
 
-constexpr std::uint32_t kPreviewChunk = 4;
-constexpr std::uint32_t kPreviewWidth = 256;  // 0x100
-constexpr int kBriefingSize = 160;            // the briefing's scaled preview (0xa0)
+constexpr int kPreviewChunk = 4;
+constexpr int kPreviewWidth = 256;  // 0x100
+constexpr int kBriefingSize = 160;  // the briefing's scaled preview (0xa0)
 
 constexpr std::uint32_t kRed565 = 0xf800;  // a 16-bit RGB565 surface's red mask
 
@@ -62,7 +62,7 @@ S3RE_METHOD(0x0047a0c0, CBriefingDialog::Draw);
 void CMapSelectDialog::Draw(framework::CSurface* surface, const PixelRect& a, const PixelRect& b) {
     PixelRect rect = ScaledRect(kMapSelectRect);
     CScreenGroup::Draw(surface, a, b);
-    const auto tab = static_cast<std::uint32_t>(map_type);
+    const auto tab = map_type;
     if (tab == kTabNoPreview1 || tab == kTabNoPreview2) {
         return;
     }
@@ -71,7 +71,7 @@ void CMapSelectDialog::Draw(framework::CSurface* surface, const PixelRect& a, co
         ddraw::SurfaceDesc desc;
         surface->Lock(&rect, &desc, 0);
         const auto* pixels = chunk->pixels;
-        const int size = static_cast<int>(kPreviewWidth);
+        const int size = kPreviewWidth;
         for (int x = 0; x < size; ++x) {
             for (int y = 0; y < size; ++y) {
                 *DiamondPixel(desc, x, y, size) = Convert(pixels[y * size + x], desc);
@@ -92,7 +92,7 @@ void CBriefingDialog::Draw(framework::CSurface* surface, const PixelRect& a, con
     surface->Lock(&rect, &desc, 0);
     if (chunk != nullptr && chunk->width == kPreviewWidth) {
         const auto* pixels = chunk->pixels;
-        const int source = static_cast<int>(kPreviewWidth);
+        const int source = kPreviewWidth;
         for (int y = 0; y < kBriefingSize; ++y) {
             const int row = y * source / kBriefingSize;
             for (int x = 0; x < kBriefingSize; ++x) {

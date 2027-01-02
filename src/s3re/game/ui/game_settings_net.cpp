@@ -12,7 +12,7 @@ namespace s3re::game {
 void GameSettings::ClearSlotInfosRequested() { slot_infos_requested = 0; }
 
 // The local player's network id.
-std::uint32_t GameSettings::LocalNetId() { return local_net_id; }
+int GameSettings::LocalNetId() { return local_net_id; }
 
 S3RE_METHOD(0x004373b0, GameSettings::ClearSlotInfosRequested);
 S3RE_METHOD(0x004373f0, GameSettings::LocalNetId);

@@ -21,14 +21,14 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kModalOk = 2;
-constexpr std::uint32_t kModalCancel = 1;
+constexpr int kModalOk = 2;
+constexpr int kModalCancel = 1;
 
 void LogOnBody(CLogonDialog* d, const ui::CScreenElement* sender) {
     d->name = d->name_edit.GetText();
     d->password = d->password_edit.GetText();
     const std::string serial = d->AskSerial();
-    const std::uint32_t remember = d->remember_box.IsChecked();
+    const int remember = d->remember_box.IsChecked();
     if (serial.empty()) {
         return;
     }
@@ -45,7 +45,7 @@ void LogOnBody(CLogonDialog* d, const ui::CScreenElement* sender) {
     }
     g_config.SetPlayerName(&d->name);
     g_config.SetClanFlag(remember);
-    std::uint32_t result = 0;
+    int result = 0;
     {
         const auto dialog = std::make_unique<CLogonStatusDialog>(d->graphics, d->draw_thread, d->shared, d->name,
                                                                  d->password, newPlayer ? 1u : 0u, remember);

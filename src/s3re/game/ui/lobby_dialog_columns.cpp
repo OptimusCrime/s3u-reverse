@@ -18,7 +18,7 @@ using namespace ui;
 namespace {
 
 namespace cols {
-constexpr std::uint32_t kNoList = 0xffffffffu;
+constexpr int kNoList = -1;
 constexpr int kWidthUnits = 56;  // (56 - count) * 3 / count
 constexpr int kLeft = 30;        // the first column's left edge
 constexpr int kGap = 3;          // between columns
@@ -29,7 +29,7 @@ constexpr int kBarBottom = 145;
 }  // namespace cols
 
 namespace chat {
-constexpr std::uint32_t kMaxRows = 5;
+constexpr int kMaxRows = 5;
 }  // namespace chat
 
 // One part's rectangle, in the lobby's units of 4.
@@ -57,7 +57,7 @@ ColumnParts PartsOf(CLobbyDialog* self, int column) {
 // are set, splits the width among them and places each column's parts.
 void CLobbyDialog::LayoutColumns() {
     int count = 0;
-    for (const std::uint32_t id : slot_ids) {
+    for (const int id : slot_ids) {
         if (id != cols::kNoList) {
             ++count;
         }
@@ -66,7 +66,7 @@ void CLobbyDialog::LayoutColumns() {
         const int width = (cols::kWidthUnits - count) * 3 / count;
         auto* group = &spare_page;
         for (int column = 0; column < 3; ++column) {
-            const std::uint32_t show = count >= column + 1 ? 1u : 0u;
+            const int show = count >= column + 1 ? 1u : 0u;
             const ColumnParts parts = PartsOf(this, column);
             for (ui::CScreenElement* const part : {parts.view, parts.edit, parts.send_button, parts.close_button}) {
                 group->ShowChild(show, part);
@@ -104,24 +104,24 @@ void CLobbyDialog::LayoutChatZone() {
     show(1, &splitter_v);
 
     // The list on top.
-    std::uint32_t top = 0;
-    const std::uint32_t count = games.size();
+    int top = 0;
+    const int count = games.size();
     if (count == 0) {
         show(0, room_game_list.Element());
         show(0, &splitter_h);
     } else {
-        const std::uint32_t rows = count > chat::kMaxRows ? chat::kMaxRows : count;
-        const std::uint32_t lines = room_game_list.GetDefaultLineHeight() * rows;
-        const std::uint32_t size = (lines + room_game_list.GetHeaderHeight() + 11) >> 2;
+        const int rows = count > chat::kMaxRows ? chat::kMaxRows : count;
+        const int lines = room_game_list.GetDefaultLineHeight() * rows;
+        const int size = (lines + room_game_list.GetHeaderHeight() + 11) >> 2;
         top = size + 4;
         show(1, room_game_list.Element());
         show(1, &splitter_h);
-        PlacePart(room_game_list.Element(), 30, 15, 195, static_cast<int>(size + 15));
-        PlacePart(&splitter_h, 30, static_cast<int>(size + 15), 195, static_cast<int>(top + 15));
+        PlacePart(room_game_list.Element(), 30, 15, 195, size + 15);
+        PlacePart(&splitter_h, 30, size + 15, 195, top + 15);
     }
 
     // The chat area.
-    const int y = static_cast<int>(top + 15);
+    const int y = top + 15;
     const int bottom = !private_chats.empty() ? 70 : 135;
     const int bar = bottom - 6;
     PlacePart(&splitter_v, 145, y, 150, bottom);

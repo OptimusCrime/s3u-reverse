@@ -93,8 +93,8 @@ BannerPicture::Result BannerPicture::Decode(const std::vector<std::uint8_t>& fil
     if (pixels == nullptr) {
         return Result::kBroken;
     }
-    width = static_cast<std::uint32_t>(columns);
-    height = static_cast<std::uint32_t>(rows);
+    width = columns;
+    height = rows;
     return Result::kRead;
 }
 

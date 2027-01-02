@@ -17,33 +17,31 @@ using namespace ui::lobby_pages;
 
 namespace {
 
-constexpr std::uint32_t kTextNoGames = 0x9016d;        // raw-ok: text ids
-constexpr std::uint32_t kTextNoGamesJoined = 0x9001f;  // raw-ok
-constexpr std::uint32_t kTextAmazons = 0x9016b;        // raw-ok; behind the name of an Amazons game
-constexpr std::uint32_t kTextNeedsAmazons = 0x9015d;   // raw-ok
-constexpr std::uint32_t kTextGameFull = 0x900a6;       // raw-ok (probably)
-constexpr std::uint32_t kTextNeedsPlayerId = 0x90139;  // raw-ok
-constexpr std::uint32_t kTextBusy = 0x900b3;           // raw-ok
-constexpr std::uint32_t kTextWrongVersion = 0x9001a;   // raw-ok
+constexpr int kTextNoGames = 0x9016d;        // raw-ok: text ids
+constexpr int kTextNoGamesJoined = 0x9001f;  // raw-ok
+constexpr int kTextAmazons = 0x9016b;        // raw-ok; behind the name of an Amazons game
+constexpr int kTextNeedsAmazons = 0x9015d;   // raw-ok
+constexpr int kTextGameFull = 0x900a6;       // raw-ok (probably)
+constexpr int kTextNeedsPlayerId = 0x90139;  // raw-ok
+constexpr int kTextBusy = 0x900b3;           // raw-ok
+constexpr int kTextWrongVersion = 0x9001a;   // raw-ok
 
 constexpr std::uint32_t kRed = 0xff;
 constexpr std::uint32_t kAmazonsGame = 1;  // bit 0 of a game's flags
-constexpr std::uint32_t kLeague = 1;       // GroupRecord::league
-constexpr std::uint32_t kClanLeague = 2;
-constexpr std::uint32_t kCdNormal = 15;  // PromptForCD's kinds
-constexpr std::uint32_t kCdAmazons = 16;
-constexpr std::uint32_t kCommandJoined = 9;  // PostCommand
+constexpr int kLeague = 1;                 // GroupRecord::league
+constexpr int kClanLeague = 2;
+constexpr int kCdNormal = 15;  // PromptForCD's kinds
+constexpr int kCdAmazons = 16;
+constexpr int kCommandJoined = 9;  // PostCommand
 
 constexpr int kOptions = 9;
-constexpr std::uint32_t kAllOptions = 0x1ff;
+constexpr int kAllOptions = 0x1ff;
 
 bool SameVersion(const game::lobby::GroupRecord& game) { return net::SameNetworkBuild(game.build); }
 
-void SetCell(CListView& list, std::uint32_t line, std::uint32_t column, const std::string& text) {
-    list.SetCellText(line, column, text);
-}
+void SetCell(CListView& list, int line, int column, const std::string& text) { list.SetCellText(line, column, text); }
 
-void AddGame(CLobbyDialog& dialog, CListView& list, std::uint32_t line, game::lobby::Group& game) {
+void AddGame(CLobbyDialog& dialog, CListView& list, int line, game::lobby::Group& game) {
     game::lobby::CLMGameDescription description(game.user_data.GetData(), game.user_data.Size());
     list.AddLine(kNone, 0);
     char buffer[1024];
@@ -74,7 +72,7 @@ void AddGame(CLobbyDialog& dialog, CListView& list, std::uint32_t line, game::lo
 }
 
 // Why the player can't join the game (a text id), 0: they can.
-std::uint32_t ReasonNotToJoin(CLobbyDialog& dialog, const game::lobby::Group& game, bool busy) {
+int ReasonNotToJoin(CLobbyDialog& dialog, const game::lobby::Group& game, bool busy) {
     if (!SameVersion(game.entry)) {
         return kTextWrongVersion;
     }
@@ -98,24 +96,24 @@ S3RE_METHOD(0x0044aeb0, CLobbyDialog::FillGameList);
 
 // Fills a list of games: name, map, teams, players and league; keeps the place it is scrolled to.
 void CLobbyDialog::FillGameList(ui::CListView* list) {
-    const auto oldTop = static_cast<int>(list->scroll_bar.GetPosition());
+    const auto oldTop = list->scroll_bar.GetPosition();
     list->RemoveAllLines();
     if (games.empty()) {
         const bool joined = shared->lobby_manager->GetStateGroup(0).IsJoined();
         list->AddLine(kNone, 0);
         SetCell(*list, 0, 0, TextOf(*this, joined ? kTextNoGamesJoined : kTextNoGames));
     } else {
-        std::uint32_t line = 0;
+        int line = 0;
         for (game::lobby::Group& game : games) {
             AddGame(*this, *list, line++, game);
         }
     }
-    const auto lastTop = static_cast<int>(list->GetLineCount()) - static_cast<int>(list->GetFullyVisibleLineCount());
-    list->ScrollTo(static_cast<std::uint32_t>(std::max(std::min(oldTop, lastTop), 0)));
+    const auto lastTop = list->GetLineCount() - list->GetFullyVisibleLineCount();
+    list->ScrollTo(std::max(std::min(oldTop, lastTop), 0));
 }
 
 // A click on a game in one of the lists: joins it, or says why not; asks for the CD first.
-void CLobbyDialog::OnJoinGame(ui::CScreenElement*, std::uint32_t index) {
+void CLobbyDialog::OnJoinGame(ui::CScreenElement*, int index) {
     if (index == kNone || games.empty()) {
         return;
     }
@@ -123,10 +121,10 @@ void CLobbyDialog::OnJoinGame(ui::CScreenElement*, std::uint32_t index) {
     bool busy;
     {
         const GameLock locked(shared->GetLock());
-        game = games.ValueAt(static_cast<int>(index));
+        game = games.ValueAt(index);
         busy = shared->busy != 0;
     }
-    if (const std::uint32_t reason = ReasonNotToJoin(*this, game, busy); reason != 0) {
+    if (const int reason = ReasonNotToJoin(*this, game, busy); reason != 0) {
         ShowMessage(*this, TextOf(*this, reason));
         return;
     }

@@ -14,17 +14,17 @@ using ui::LobbyState;
 
 namespace {
 
-constexpr std::uint32_t kWelcomeTextId = 0x91;  // the next one for all languages but German
+constexpr int kWelcomeTextId = 0x91;  // the next one for all languages but German
 constexpr int kLanguages = 7;
 
 // What a status message is about.
-constexpr std::uint32_t kGroupAnswered = 1;  // (value 0: refused)
-constexpr std::uint32_t kGroupClosed = 2;
-constexpr std::uint32_t kDisconnected = 6;
+constexpr int kGroupAnswered = 1;  // (value 0: refused)
+constexpr int kGroupClosed = 2;
+constexpr int kDisconnected = 6;
 
 const std::string kNoText;
 
-lobby::Group GroupWithId(std::uint32_t id) {
+lobby::Group GroupWithId(int id) {
     lobby::Group group;
     group.id = id;
     return group;
@@ -39,7 +39,7 @@ S3RE_METHOD(0x004532f0, CLobbyManager::Update);
 // Brings one of the manager's groups up to date from the lobby client's list.
 void CLobbyManager::RefreshGroupFromVector(lobby::Groups& groups, lobby::Group& group) {
     if (const int index = group.IsValid() ? groups.IndexOf(group) : -1; index >= 0) {
-        group = groups[static_cast<std::uint32_t>(index)];
+        group = groups[index];
     }
 }
 
@@ -86,7 +86,7 @@ void CLobbyManager::UpdateMessageThemes(lobby::Groups& groups) {
     RefreshGroupFromVector(groups, group824);
     RefreshGroupFromVector(groups, group940);
     if (group824.IsValid() && !group940.IsValid() && !group824.groups.empty()) {
-        const auto wanted = static_cast<int>(language);
+        const auto wanted = language;
         lobby::Group english;
         for (const lobby::Group& theme : group824.groups) {
             if (wanted >= 0 && wanted < kLanguages && theme.name == themes[wanted]) {
@@ -100,7 +100,7 @@ void CLobbyManager::UpdateMessageThemes(lobby::Groups& groups) {
             SwitchGroup(english, &group940, kNoText);
         }
     }
-    std::uint32_t key = selected_index != -1 ? entries.ValueAt(selected_index) : 0;
+    int key = selected_index != -1 ? entries.ValueAt(selected_index) : 0;
     RefreshGroupFromVector(groups, group_a5c);
     entries = group_a5c.text_ids;
     if (selected_index != -1) {
@@ -114,7 +114,7 @@ void CLobbyManager::UpdateMessageThemes(lobby::Groups& groups) {
         return;
     }
     if (selected_key != -1) {
-        selected_index = FindEntry(static_cast<std::uint32_t>(selected_key));
+        selected_index = FindEntry(selected_key);
         selected_key = -1;
     }
     selection_changed = 1;

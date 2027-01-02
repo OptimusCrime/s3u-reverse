@@ -41,7 +41,7 @@ bool MatchesPrefix(const std::string& mapName, const std::string& pattern, std::
 
 // Checks whether a map may be used in a network game: its name matches one of the known folder patterns (kind 0) or a
 // known map with the expected checksum (kind 1).
-bool CheckMapChecksum(const std::string& mapName, std::uint32_t checksum, std::uint32_t kind) {
+bool CheckMapChecksum(const std::string& mapName, std::uint32_t checksum, int kind) {
     bool found = false;
     for (std::size_t i = 0; !found && i < kKnownMapCount; ++i) {
         const KnownMapEntry& entry = g_knownMaps.get()[i];

@@ -15,7 +15,7 @@ using namespace ui::lobby_pages;
 
 namespace {
 
-constexpr std::uint32_t kTextChatRoom = 0x900f4;   // raw-ok: a text id
+constexpr int kTextChatRoom = 0x900f4;             // raw-ok: a text id
 constexpr std::uint32_t kGreen = 0xff00;           // raw-ok: colours
 constexpr std::uint32_t kBlueByteBlue = 0xff3300;  // raw-ok
 
@@ -31,7 +31,7 @@ bool IsCommandForPlayer(const std::string& typed) {
 void FillPlayers(CLobbyDialog& dialog) {
     CListView& list = dialog.player_list;
     list.RemoveAllLines();
-    std::uint32_t line = 0;
+    int line = 0;
     for (const game::lobby::Player& player : dialog.players) {
         list.AddLine(kNone, 0);
         list.SetCellText(line, 0, player.name);
@@ -46,22 +46,21 @@ void FillPlayers(CLobbyDialog& dialog) {
 }
 
 // Selects the player selected before and shows them at the same height.
-void PlacePlayerSelection(CLobbyDialog& dialog, std::uint32_t selected, std::uint32_t firstShown,
-                          std::uint32_t shownOffset) {
+void PlacePlayerSelection(CLobbyDialog& dialog, int selected, int firstShown, int shownOffset) {
     CListView& list = dialog.player_list;
     const int line = PlayerIndex(dialog, selected);
     const auto count = static_cast<int>(dialog.players.size());
-    const auto visible = static_cast<int>(list.GetFullyVisibleLineCount());
+    const auto visible = list.GetFullyVisibleLineCount();
     int top = 0;
     if (count >= visible) {
         top = PlayerIndex(dialog, firstShown);
         if (top == -1) {
-            top = std::max(line - static_cast<int>(shownOffset), 0);
+            top = std::max(line - shownOffset, 0);
         }
         top = std::min(top, count - visible);
     }
-    list.ScrollTo(static_cast<std::uint32_t>(top));
-    list.SelectLine(static_cast<std::uint32_t>(line), 1);
+    list.ScrollTo(top);
+    list.SelectLine(line, 1);
 }
 
 void AppendMessage(CLobbyDialog& dialog, const game::lobby::ChatMessage& message) {
@@ -105,11 +104,11 @@ void CLobbyDialog::OnSendChat(ui::CScreenElement*) {
 
 // A click on a player in the chat room's list: the name is appended to the chat line, after a whisper command
 // ("/whisper ", "/w ", "/msg ") with a colon behind it.
-void CLobbyDialog::OnChatPlayerCell(ui::CScreenElement*, std::uint32_t index) {
+void CLobbyDialog::OnChatPlayerCell(ui::CScreenElement*, int index) {
     if (index == kNone) {
         return;
     }
-    std::string text = TextOf(chat_edit) + std::string(texts::kSpace) + players.ValueAt(static_cast<int>(index)).name;
+    std::string text = TextOf(chat_edit) + std::string(texts::kSpace) + players.ValueAt(index).name;
     if (IsCommandForPlayer(text)) {
         text = text + std::string(texts::kColonSpace);
     }
@@ -119,12 +118,12 @@ void CLobbyDialog::OnChatPlayerCell(ui::CScreenElement*, std::uint32_t index) {
 }
 
 // A double click on a player in the chat room's list: starts a whisper to them.
-void CLobbyDialog::OnChatPlayerSelected(ui::CScreenElement*, std::uint32_t index) {
+void CLobbyDialog::OnChatPlayerSelected(ui::CScreenElement*, int index) {
     if (index == kNone) {
         return;
     }
     const std::string text =
-        std::string(texts::kChatWhisper) + players.ValueAt(static_cast<int>(index)).name + std::string(texts::kColon);
+        std::string(texts::kChatWhisper) + players.ValueAt(index).name + std::string(texts::kColon);
     chat_edit.SetText(text);
     player_list.SelectLine(kNone, 1);
     chat_edit.Element()->SetFocus(nullptr);
@@ -132,17 +131,17 @@ void CLobbyDialog::OnChatPlayerSelected(ui::CScreenElement*, std::uint32_t index
 
 // The chat room's player list was scrolled: keeps which player is at the top and how far below the selected one is, for
 // Refresh.
-void CLobbyDialog::OnChatPlayerSelection(ui::CScreenElement*, std::uint32_t top) {
+void CLobbyDialog::OnChatPlayerSelection(ui::CScreenElement*, int top) {
     if (players.empty()) {
         shown_offset = 0;
         first_shown = kNone;
         selected = kNone;
         return;
     }
-    first_shown = players.ValueAt(static_cast<int>(top)).id;
+    first_shown = players.ValueAt(top).id;
     if (selected != kNone) {
         const int line = PlayerIndex(*this, selected);
-        shown_offset = line == -1 ? 0 : static_cast<std::uint32_t>(line) - top;
+        shown_offset = line == -1 ? 0 : line - top;
     }
 }
 
@@ -167,9 +166,9 @@ void CLobbyDialog::OnChatCommandButton(ui::CScreenElement* sender) {
 // Shows what is new in the chat room: its title, players, games, private chats and messages.
 void CLobbyDialog::Refresh(const game::lobby::ChatMessages& received) {
     // (Filling the list changes them.)
-    const std::uint32_t oldSelected = selected;
-    const std::uint32_t oldFirstShown = first_shown;
-    const std::uint32_t oldShownOffset = shown_offset;
+    const int oldSelected = selected;
+    const int oldFirstShown = first_shown;
+    const int oldShownOffset = shown_offset;
     LayoutChatZone();
     title.SetText(std::string(TextOf(*this, kTextChatRoom)) + std::string(texts::kSpace) + group_name);
     FillPlayers(*this);

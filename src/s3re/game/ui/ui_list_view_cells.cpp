@@ -23,19 +23,17 @@ constexpr int kClientRightWithBar = 16;  // the client's right edge, inset from 
 }  // namespace
 
 // Sets the range and value of the up-down field in a list view cell.
-void ui::CListView::SetCellUpDown(std::uint32_t line, std::uint32_t column, std::uint32_t minimum,
-                                  std::uint32_t maximum, std::uint32_t value) {
+void ui::CListView::SetCellUpDown(int line, int column, int minimum, int maximum, int value) {
     if (ColumnAt(this, column).type != kUpDownColumn) {
         return;
     }
     auto* const spinner = CellAs<CUpDown>(this, CellKey(line, column));
-    spinner->SetRange(static_cast<int>(minimum), static_cast<int>(maximum));
-    spinner->SetValue(static_cast<int>(value));
+    spinner->SetRange(minimum, maximum);
+    spinner->SetValue(value);
 }
 
 // Sets the progress shown in a list view cell (e.g. a player's loading progress).
-void ui::CListView::SetCellProgress(std::uint32_t line, std::uint32_t column, std::uint32_t maximum,
-                                    std::uint32_t value) {
+void ui::CListView::SetCellProgress(int line, int column, int maximum, int value) {
     if (ColumnAt(this, column).type != kProgressColumn) {
         return;
     }
@@ -43,10 +41,10 @@ void ui::CListView::SetCellProgress(std::uint32_t line, std::uint32_t column, st
 }
 
 // Gives a list view column (its header and every cell) a tooltip text.
-void ui::CListView::SetColumnTooltip(std::uint32_t column, std::uint32_t textId) {
+void ui::CListView::SetColumnTooltip(int column, int textId) {
     ColumnAt(this, column).SetTooltipTextId(textId);
     std::uint32_t key = column;
-    for (std::uint32_t line = 0; line < lines.size(); ++line, key += 0x10000) {
+    for (int line = 0; line < lines.size(); ++line, key += 0x10000) {
         CellAs<ui::CControl>(this, key)->SetTooltipTextId(textId);
     }
 }
@@ -75,13 +73,13 @@ void ui::CListView::LayoutColumns() {
     if (x > client.right) {
         return;
     }
-    for (std::uint32_t i = 0; i < columns.size(); ++i) {
+    for (int i = 0; i < columns.size(); ++i) {
         const int start = x;
         x += ColumnAt(this, i).width;
         ListColumn& column = ColumnAt(this, i);
-        const auto height = static_cast<std::uint32_t>(header_height);
+        const auto height = header_height;
         const int top = Element()->rect.top;
-        column.SetPosition(static_cast<std::uint32_t>(start), static_cast<std::uint32_t>(top), height);
+        column.SetPosition(start, top, height);
         if (x > client.right) {
             break;
         }
@@ -89,7 +87,7 @@ void ui::CListView::LayoutColumns() {
 }
 
 // Sets the text colour of a list view cell (not for the column types 2 and 4).
-void ui::CListView::SetCellTextColor(std::uint32_t line, std::uint32_t column, std::uint32_t colour) {
+void ui::CListView::SetCellTextColor(int line, int column, std::uint32_t colour) {
     if (ColumnAt(this, column).type == kTextImageButtonColumn) {
         return;
     }

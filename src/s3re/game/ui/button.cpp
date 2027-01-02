@@ -10,7 +10,7 @@
 namespace s3re::game {
 
 // Builds a button: not pressed, no listeners.
-CButton::CButton(PixelRect place, std::uint32_t isToggle) : CControl(place) {
+CButton::CButton(PixelRect place, int isToggle) : CControl(place) {
     click_functor = nullptr;
     press_functor = nullptr;
     state_functor = nullptr;

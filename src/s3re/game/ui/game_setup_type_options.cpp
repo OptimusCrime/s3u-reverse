@@ -10,8 +10,8 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kProbeKind = 2;
-constexpr std::uint32_t kProbeIndex = 4;
+constexpr int kProbeKind = 2;
+constexpr int kProbeIndex = 4;
 constexpr int kTwoTeams = 2;
 
 }  // namespace

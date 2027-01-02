@@ -25,12 +25,12 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kChunkGame = 0x1a;  // the savegame's game values (fileformats/savegame_chunks.h)
-constexpr std::uint32_t kChunkMapInfo = 1;
-constexpr std::uint32_t kChunkRandomMap = 5;
-constexpr std::uint32_t kRandomMapKind = 2;  // chunk 1's kind of a random map (re/game_setup.md)
-constexpr std::uint32_t kMaxStartPositions = 20;
-constexpr std::uint32_t kRandomMapSizeBase = 32;
+constexpr int kChunkGame = 0x1a;  // the savegame's game values (fileformats/savegame_chunks.h)
+constexpr int kChunkMapInfo = 1;
+constexpr int kChunkRandomMap = 5;
+constexpr int kRandomMapKind = 2;  // chunk 1's kind of a random map (re/game_setup.md)
+constexpr int kMaxStartPositions = 20;
+constexpr int kRandomMapSizeBase = 32;
 
 // The savegame's chunk 0x1a as RemoteSetup reads it (SaveSetup1AChunk).
 using GameChunk = fileformats::SaveSetup1AChunk;
@@ -73,8 +73,7 @@ bool OpenSavegame(GameSettings* self) {
 
 // A random map: a memory-only file with
 // chunks 1 and 5.
-void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry,
-                   std::uint32_t seed) {
+void MakeRandomMap(GameSettings* self, int mapSize, int field0c, int symmetry, std::uint32_t seed) {
     self->map_file->SetMemoryOnly();
     MapInfoChunk info{};
     info.key = kChunkMapInfo;
@@ -119,15 +118,14 @@ S3RE_METHOD(0x004322e0, GameSettings::RemoteSetup);
 // On a client of a network game, takes the game setup the host sent (map or savegame, options, the number of players)
 // into the game settings and opens the same map file (or the saved game, or builds the same random map); false when the
 // file is missing, differs or is damaged (the original's looks at the first two alone: docs/known_differences.md).
-bool GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
-                               const std::string* mapName, std::uint32_t checksum, std::uint32_t startGoods,
-                               std::uint32_t seed, std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry,
-                               std::uint32_t mapSeed, std::uint32_t savegame, const std::uint32_t* guid,
-                               std::uint32_t counter, std::uint32_t savedSeed, std::uint32_t silenceChoice,
-                               std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
+bool GameSettings::RemoteSetup(int playerCount, int option2a, int byClan, const std::string* mapName,
+                               std::uint32_t checksum, int startGoods, std::uint32_t seed, int mapSize, int field0c,
+                               int symmetry, int mapSeed, std::uint32_t savegame, const std::uint32_t* guid,
+                               int counter, int savedSeed, int silenceChoice, std::uint32_t amazons, int goodsObjective,
+                               int ngoTimeout) {
     const GameLock locked(&this->lock);
     DebugLog(texts::kNetRemoteSetupMap, mapName->c_str());
-    const std::uint32_t amazonsByte = amazons & 0xff;
+    const int amazonsByte = amazons & 0xff;
     DebugLog(texts::kNetRemoteSetupAmazons, amazonsByte);
     multiplayer = 1;
     is_host = 0;
@@ -157,7 +155,7 @@ bool GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a
         failed = OpenMap(this, checksum);
     }
 
-    for (auto n = static_cast<int>(playerCount); n > 0; --n) {
+    for (auto n = playerCount; n > 0; --n) {
         player_setups.Append(DirkPlayer());
     }
 

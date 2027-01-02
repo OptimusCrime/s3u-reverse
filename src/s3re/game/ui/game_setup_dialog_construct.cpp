@@ -23,18 +23,18 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kBackgroundImage = 0x2000d;
-constexpr std::uint32_t kChooseMapPicture = 0x20015;
-constexpr std::uint32_t kButtonStyle = 0x20001;
-constexpr std::uint32_t kFont = 0x24;
-constexpr std::uint32_t kTitleFont = 7;
-constexpr std::uint32_t kTitleFormat = 0x25;
-constexpr std::uint32_t kNoFrame = 0xffffffffu;
-constexpr std::uint32_t kNameMaxLength = 32;
-constexpr std::uint32_t kDefaultTimeout = 2;
-constexpr std::uint32_t kDefaultNgoMinutes = 60;
-constexpr std::uint32_t kInitialTeamCount = 2;
-constexpr std::uint32_t kUpDownMax = 20;
+constexpr int kBackgroundImage = 0x2000d;
+constexpr int kChooseMapPicture = 0x20015;
+constexpr int kButtonStyle = 0x20001;
+constexpr int kFont = 0x24;
+constexpr int kTitleFont = 7;
+constexpr int kTitleFormat = 0x25;
+constexpr int kNoFrame = -1;
+constexpr int kNameMaxLength = 32;
+constexpr int kDefaultTimeout = 2;
+constexpr int kDefaultNgoMinutes = 60;
+constexpr int kInitialTeamCount = 2;
+constexpr int kUpDownMax = 20;
 constexpr PixelRect kScreen{0, 0, 800, 600};
 
 // The game name gets "' game" after an 's', else "'s game" (0x485162).
@@ -47,7 +47,7 @@ void AppendGameSuffix(std::string& name) {
 // emptied, unless it is new.
 void AddItems(const CGameSetupDialog* dialog, containers::Vector<std::string>& items,
               std::initializer_list<std::uint32_t> textIds) {
-    for (const std::uint32_t id : textIds) {
+    for (const int id : textIds) {
         items.Append(dialog->graphics->Text(id));
     }
 }
@@ -145,7 +145,7 @@ void AddMultiplayerControls(CGameSetupDialog* dialog) {
 // counts, the game type and Amazons buttons and the team list, then applies the default team setup and updates the
 // controls.
 CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
-                                   MenuSharedData* sharedData, std::uint32_t singlePlayer)
+                                   MenuSharedData* sharedData, int singlePlayer)
     : CDialog(kScreen, graphicsData->GuiImagePointer(kBackgroundImage)),
       draw_thread(drawThread),
       shared(sharedData),

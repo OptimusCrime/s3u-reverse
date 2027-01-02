@@ -19,12 +19,12 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kAssertLine = 6254;
-constexpr std::uint32_t kMessageButtons = 3;
-constexpr std::uint32_t kMessageOk = 1;
+constexpr int kAssertLine = 6254;
+constexpr int kMessageButtons = 3;
+constexpr int kMessageOk = 1;
 constexpr int kAmazonsCD = 3;
-constexpr std::uint32_t kProtectCookie = 0x95;
-constexpr std::uint32_t kEmbeddedCheckFailedText = 0x9015f;  // raw-ok: a text id
+constexpr int kProtectCookie = 0x95;
+constexpr int kEmbeddedCheckFailedText = 0x9015f;  // raw-ok: a text id
 
 // The CD indices of GameConfig::PathIndexForFileKind (negative: any of a
 // set).
@@ -33,7 +33,7 @@ constexpr int kAnyCDOrAmazons = -2;
 constexpr int kAnyGoldCD = -3;  // Gold Edition CD 1 or 2
 
 // The original's local strings (frame offsets after the prologue).
-std::uint32_t InsertCDText(int which) {
+int InsertCDText(int which) {
     switch (which) {
     case 0:
     case 4: return 0x900b9;
@@ -55,9 +55,7 @@ std::uint32_t InsertCDText(int which) {
 bool FindCD(int index) { return static_cast<std::uint8_t>(g_config.FindCDByValue(index)) != 0; }
 
 // A message with OK and Cancel; true: cancelled.
-bool Cancelled(menus::CDrawThread* self, std::uint32_t textId) {
-    return self->ShowText(textId, kMessageButtons) != kMessageOk;
-}
+bool Cancelled(menus::CDrawThread* self, int textId) { return self->ShowText(textId, kMessageButtons) != kMessageOk; }
 
 // The first of these CDs that is there.
 bool FindAnyCD(std::initializer_list<std::int32_t> cds, int& which) {
@@ -113,9 +111,9 @@ S3RE_METHOD(0x00497040, menus::CDrawThread::PromptForCD);
 // Makes sure the CD a file kind needs is in a drive: looks for it, asks the player to insert it until it is found or
 // the player cancels, runs the embedded copy protection check for the Amazons CD, and returns the CD's path (empty when
 // cancelled).
-std::string menus::CDrawThread::PromptForCD(std::uint32_t fileKind, std::uint32_t embeddedCheck) {
-    int which = static_cast<int>(g_config.PathIndexForFileKind(fileKind));
-    const std::uint32_t insertText = InsertCDText(which);
+std::string menus::CDrawThread::PromptForCD(int fileKind, int embeddedCheck) {
+    int which = g_config.PathIndexForFileKind(fileKind);
+    const int insertText = InsertCDText(which);
     bool found = false;
     bool cancelled = false;
     while (!found && !cancelled) {
@@ -124,19 +122,19 @@ std::string menus::CDrawThread::PromptForCD(std::uint32_t fileKind, std::uint32_
             cancelled = Cancelled(this, insertText);
             continue;
         }
-        DebugLog(texts::kCdCheck1, which, static_cast<std::uint32_t>(amazons_cd_checked));
+        DebugLog(texts::kCdCheck1, which, amazons_cd_checked);
         if (which == kAmazonsCD && amazons_cd_checked == 0 && static_cast<std::uint8_t>(embeddedCheck) != 0) {
             // The Amazons' CD is checked by ProtectCD, once.
             DebugLog(texts::kCdCheck2, which, 0);
             found = ProtectCD_RunEmbeddedCheck(g_amazonsCdMarker.c_str(), kProtectCookie) != 0;
-            const std::uint32_t foundFlag = found ? 1u : 0u;
-            DebugLog(texts::kCdCheck3, kAmazonsCD, static_cast<std::uint32_t>(amazons_cd_checked), foundFlag);
+            const int foundFlag = found ? 1 : 0;
+            DebugLog(texts::kCdCheck3, kAmazonsCD, amazons_cd_checked, foundFlag);
             if (found) {
                 amazons_cd_checked = 1;
             } else {
                 cancelled = Cancelled(this, kEmbeddedCheckFailedText);
             }
-            DebugLog(texts::kCdCheck4, kAmazonsCD, static_cast<std::uint32_t>(amazons_cd_checked), foundFlag);
+            DebugLog(texts::kCdCheck4, kAmazonsCD, amazons_cd_checked, foundFlag);
         }
     }
     for (std::uint32_t& index : g_config.cd_copies) {

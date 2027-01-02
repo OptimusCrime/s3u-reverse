@@ -48,7 +48,7 @@ S3RE_METHOD(0x0049fbc0, DirkPlayer::ReadNetPlayerData);
 
 namespace {
 
-constexpr std::uint32_t kTypeHuman = 0;
+constexpr int kTypeHuman = 0;
 
 }  // namespace
 

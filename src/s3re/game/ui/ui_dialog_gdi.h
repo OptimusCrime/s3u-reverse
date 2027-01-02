@@ -18,7 +18,7 @@ namespace s3re::game {
 void Win32_ThrowWin32Error(const char* text, const char* file, int line, std::uint32_t error,
                            const std::string* location);
 // ui/ui_dialog_fonts.cpp
-std::uint32_t Dialog_Color(std::uint32_t index);
+std::uint32_t Dialog_Color(int index);
 }  // namespace s3re::game
 
 namespace s3re::game::ui::gdi {
@@ -32,7 +32,7 @@ using ddraw::kWasStillDrawing;
 using framework::CSurface;
 
 // VERIFY failed: throws.
-inline void ThrowVerify(const char* expression, std::uint32_t line) {
+inline void ThrowVerify(const char* expression, int line) {
     std::string message;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression, texts::kDialogFile, line, error, &message);

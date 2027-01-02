@@ -18,7 +18,7 @@ using namespace ui;
 
 namespace {
 
-constexpr std::uint32_t kStopTimeout = 5000;
+constexpr int kStopTimeout = 5000;
 
 }  // namespace
 

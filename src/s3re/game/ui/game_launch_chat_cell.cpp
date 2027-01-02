@@ -20,17 +20,17 @@ namespace {
 
 using namespace ui::dialog;
 
-constexpr std::uint32_t kNetStateLaunch = 4;
-constexpr std::uint32_t kNetStateLaunchReady = 5;
-constexpr std::uint32_t kKeyClear = 0;
-constexpr std::uint32_t kKeyBackspace = 8;
+constexpr int kNetStateLaunch = 4;
+constexpr int kNetStateLaunchReady = 5;
+constexpr int kKeyClear = 0;
+constexpr int kKeyBackspace = 8;
 
 DirkPlayer* LocalSetup() {
-    const std::uint32_t id = g_gameSettings.LocalPlayerId();
+    const int id = g_gameSettings.LocalPlayerId();
     return g_gameSettings.PlayerSetupById(id);
 }
 
-void TypeKey(std::uint32_t key) {
+void TypeKey(int key) {
     auto* setup = LocalSetup();
     setup->TypeChatKey(key);
 }
@@ -41,14 +41,14 @@ S3RE_METHOD(0x0048d620, CGameLaunchDialog::OnChatCell);
 
 // The player typed into the chat cell of the game launch list: sends the new characters (or a backspace, or a clear) as
 // chat keys of the local player and puts the resulting chat line back into the cell.
-void CGameLaunchDialog::OnChatCell(ui::CScreenElement*, std::uint32_t row, std::uint32_t cell) {
+void CGameLaunchDialog::OnChatCell(ui::CScreenElement*, int row, int cell) {
     if (!g_gameSettings.FirstSetupHasParty()) {
         return;
     }
-    std::uint32_t netState = 0;
+    int netState = 0;
     {
         const GameLock locked(shared->GetLock());
-        netState = static_cast<std::uint32_t>(shared->net_state);
+        netState = shared->net_state;
     }
     if (netState != kNetStateLaunch && netState != kNetStateLaunchReady) {
         return;

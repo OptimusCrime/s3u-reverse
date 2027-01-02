@@ -18,22 +18,22 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kBackgroundImage = 0x20009;
-constexpr std::uint32_t kPicture = 0x2000a;
-constexpr std::uint32_t kButtonStyle = 0x20001;
-constexpr std::uint32_t kTitleText = 0x900e4;  // raw-ok: a text id
-constexpr std::uint32_t kTitleFont = 0x25;
-constexpr std::uint32_t kFont = 0x24;
+constexpr int kBackgroundImage = 0x20009;
+constexpr int kPicture = 0x2000a;
+constexpr int kButtonStyle = 0x20001;
+constexpr int kTitleText = 0x900e4;  // raw-ok: a text id
+constexpr int kTitleFont = 0x25;
+constexpr int kFont = 0x24;
 constexpr std::uint32_t kPlayerListFlags = 4;
-constexpr std::uint32_t kCancelResult = 1;
-constexpr std::uint32_t kNameLength = 32;
+constexpr int kCancelResult = 1;
+constexpr int kNameLength = 32;
 constexpr PixelRect kScreen{0, 0, 800, 600};
 
 // A button or label with one of the game's texts; null without memory.
-std::unique_ptr<ui::CTextButton> NewButton(gfx::CGraphicsData* graphics, std::uint32_t textId, PixelRect place) {
+std::unique_ptr<ui::CTextButton> NewButton(gfx::CGraphicsData* graphics, int textId, PixelRect place) {
     return std::make_unique<ui::CTextButton>(place, graphics->Text(textId), 0, kButtonStyle);
 }
-std::unique_ptr<ui::CStaticText> NewLabel(gfx::CGraphicsData* graphics, std::uint32_t textId, PixelRect place) {
+std::unique_ptr<ui::CStaticText> NewLabel(gfx::CGraphicsData* graphics, int textId, PixelRect place) {
     return std::make_unique<ui::CStaticText>(place, graphics->Text(textId), kFont);
 }
 

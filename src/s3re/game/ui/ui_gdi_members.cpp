@@ -26,9 +26,9 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kTooltipFont = 12;        // Dialog::Font index for measuring
-constexpr std::uint32_t kTooltipTextFont = 0x20;  // the CStaticText's font argument
-constexpr std::uint32_t kTooltipStyle = 0xc;
+constexpr int kTooltipFont = 12;        // Dialog::Font index for measuring
+constexpr int kTooltipTextFont = 0x20;  // the CStaticText's font argument
+constexpr int kTooltipStyle = 0xc;
 constexpr int kTooltipPadding = 5;      // added to the text width
 constexpr int kTooltipBelowMouse = 30;  // the box starts this far below the mouse
 
@@ -85,8 +85,8 @@ void ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRect& clip,
     ddraw::PixelFormat format;
     Dialog_PixelFormat(&format);
     const bool rgb565 = format.red_mask == kRed565 && format.green_mask == kGreen565 && format.blue_mask == kBlue565;
-    const std::uint32_t background = PackColour(back_colour, rgb565);
-    const std::uint32_t bar = PackColour(bar_colour, rgb565);
+    const int background = PackColour(back_colour, rgb565);
+    const int bar = PackColour(bar_colour, rgb565);
 
     box.left += 2;
     box.top += 1;
@@ -100,7 +100,7 @@ void ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRect& clip,
     box.top += 1;
     box.right -= 1;
     box.bottom -= 1;
-    const int maximum = static_cast<int>(this->maximum);
+    const int maximum = this->maximum;
     if (maximum != 0) {
         // (the product wraps around at 32 bits)
         const auto scaled = static_cast<int>(static_cast<std::uint32_t>(box.right - box.left) * value);
@@ -136,8 +136,8 @@ void ui::CControl::ShowTooltip() {
     ddraw::ReleaseDCChecked(Dialog_Surface(), dc);
 
     // The box below the mouse, kept inside the screen.
-    const auto mouseX = static_cast<int>(mouse_x);
-    const auto mouseY = static_cast<int>(mouse_y);
+    const auto mouseX = mouse_x;
+    const auto mouseY = mouse_y;
     tooltip_x = mouse_x;
     tooltip_y = mouse_y;
     const int width = size.width + kTooltipPadding;

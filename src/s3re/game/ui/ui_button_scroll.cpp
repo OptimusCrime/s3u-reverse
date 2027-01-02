@@ -124,7 +124,7 @@ namespace {
 // The scroll functor with the new position, then Invalidate.
 void ScrollChanged(CVScrollBar* bar, int position) {
     if (bar->scroll_functor != nullptr) {
-        bar->scroll_functor->Invoke(bar->Element(), static_cast<std::uint32_t>(position));
+        bar->scroll_functor->Invoke(bar->Element(), position);
     }
     bar->Element()->Invalidate();
 }
@@ -168,7 +168,7 @@ void CVScrollBar::SetRange(int position, int range, int page) {
 }
 
 // A scroll bar's position.
-std::uint32_t CVScrollBar::GetPosition() const { return static_cast<std::uint32_t>(position); }
+int CVScrollBar::GetPosition() const { return position; }
 
 // The dropdown's arrow was clicked: opens the list below the field or closes it.
 void CDropdown::OnArrowClicked(ui::CScreenElement*) {

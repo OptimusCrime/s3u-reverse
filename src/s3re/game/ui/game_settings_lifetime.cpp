@@ -17,7 +17,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kNoPlayer = 0xffffffffu;
+constexpr int kNoPlayer = -1;
 
 }  // namespace
 

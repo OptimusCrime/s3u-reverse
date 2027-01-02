@@ -23,15 +23,15 @@ namespace {
 
 using framework::GameFile;
 
-constexpr std::uint32_t kObjFont = 6;
+constexpr int kObjFont = 6;
 // The source lines of the original's reports.
-constexpr std::uint32_t kLineFileMissing = 0x15;
-constexpr std::uint32_t kLineReadError = 0x1c;
-constexpr std::uint32_t kLineTokenize = 0x1ad;
+constexpr int kLineFileMissing = 0x15;
+constexpr int kLineReadError = 0x1c;
+constexpr int kLineTokenize = 0x1ad;
 
 int Now() { return static_cast<int>(MillisecondsSinceStart()); }  // cmy::impuls::Now 0x59f2b0
 
-void Report(const GameText& what, const std::string& message, const char* file, std::uint32_t line) {
+void Report(const GameText& what, const std::string& message, const char* file, int line) {
     TellDebugger((what.c_str() + message + file + ' ' + std::to_string(line) + '\n').c_str());
 }
 
@@ -57,7 +57,7 @@ private:
 S3RE_METHOD(0x005a3fc0, CreditsView::Init);
 S3RE_METHOD(0x005a4160, CreditsView::Draw);
 
-void ThrowCreditsError(const char* message, const char* file, std::uint32_t line) {
+void ThrowCreditsError(const char* message, const char* file, int line) {
     Report(texts::kCreatingException, message, file, line);
     throw CreditsError{};
 }

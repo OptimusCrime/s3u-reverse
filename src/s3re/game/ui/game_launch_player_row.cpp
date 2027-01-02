@@ -19,12 +19,15 @@ constexpr int kNoPlayer = -1;
 
 // Finds the player shown in a given row of the game launch dialog's player list (-1 for a team row), for the cell
 // handlers that remove a player, close a slot or chat.
-int CGameLaunchDialog::PlayerIdForRow(std::uint32_t row) {
+int CGameLaunchDialog::PlayerIdForRow(int row) {
+    if (row < 0) {
+        return kNoPlayer;
+    }
     GameSettings& settings = g_gameSettings;
-    std::uint32_t first = 0;  // the team's first row; a separator after each team
-    for (int team = 0; team < static_cast<int>(settings.TeamCount()); ++team) {
+    int first = 0;  // the team's first row; a separator after each team
+    for (int team = 0; team < settings.TeamCount(); ++team) {
         const containers::SortedVector<int>& ids = settings.TeamAt(team)->player_ids;
-        const std::uint32_t end = ids.size() + first;
+        const int end = ids.size() + first;
         if (end == row) {
             return kNoPlayer;
         }

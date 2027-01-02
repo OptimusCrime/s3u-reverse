@@ -23,17 +23,17 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kResultBack = 1;           // PostCommand: the dialog's Cancel result
-constexpr std::uint32_t kResultOk = 2;             // PostCommand: the dialog's OK result
-constexpr std::uint32_t kExpandedImage = 0x2001b;  // the create-group dialog's background after the third button
-constexpr std::uint32_t kNoSelection = 0xFFFFFFFFu;
-constexpr std::uint32_t kNoPlayer = 0xFFFFFFFFu;
-constexpr std::uint32_t kNoPartner = 0xFFFFFFFFu;  // a private chat slot without a partner
-constexpr int kInvalidSenderLine = 1645;           // LobbyDialogs.cpp
-constexpr int kSharedStateHosting = 4;             // CMenuSharedData +8 states that allow the ready toggle (probably
-constexpr int kSharedStateInGame = 5;              // the session's open / joined states)
+constexpr int kResultBack = 1;           // PostCommand: the dialog's Cancel result
+constexpr int kResultOk = 2;             // PostCommand: the dialog's OK result
+constexpr int kExpandedImage = 0x2001b;  // the create-group dialog's background after the third button
+constexpr int kNoSelection = -1;
+constexpr int kNoPlayer = -1;
+constexpr int kNoPartner = -1;            // a private chat slot without a partner
+constexpr int kInvalidSenderLine = 1645;  // LobbyDialogs.cpp
+constexpr int kSharedStateHosting = 4;    // CMenuSharedData +8 states that allow the ready toggle (probably
+constexpr int kSharedStateInGame = 5;     // the session's open / joined states)
 
-void PostResult(const ui::CDialog* self, std::uint32_t result) { self->Element()->PostCommand(result, 0); }
+void PostResult(const ui::CDialog* self, int result) { self->Element()->PostCommand(result, 0); }
 
 }  // namespace
 
@@ -81,7 +81,7 @@ const void* CLobbyDialog::OnEditActivated(ui::CScreenElement* sender) {
 // One of the lobby's private chat windows is closed (its button): the lobby client ends the chat with that partner.
 void CLobbyDialog::OnClosePrivateChat(s3re::game::ui::CScreenElement* sender) {
     ui::CScreenElement* element = nullptr;
-    std::uint32_t partner = kNoPartner;
+    int partner = kNoPartner;
     bool found = false;
     for (std::size_t k = 0; k < std::size(private_send_buttons) && !found; ++k) {
         element = private_send_buttons[k].Element();
@@ -137,7 +137,7 @@ s3re::game::CGameLaunchDialog* CGameLaunchDialog::OnHoverOff(ui::CScreenElement*
 }
 
 // A click into the launch screen's Ready column: the host toggles its own ready flag while the session is open.
-void CGameLaunchDialog::OnReadyCell(ui::CScreenElement*, std::uint32_t row, std::uint32_t) {
+void CGameLaunchDialog::OnReadyCell(ui::CScreenElement*, int row, int) {
     auto* settings = &g_gameSettings;
     if (!settings->FirstSetupHasParty()) {
         return;
@@ -150,12 +150,12 @@ void CGameLaunchDialog::OnReadyCell(ui::CScreenElement*, std::uint32_t row, std:
     if (state != kSharedStateHosting && state != kSharedStateInGame) {
         return;
     }
-    const std::uint32_t player = static_cast<std::uint32_t>(PlayerIdForRow(row));
+    const int player = PlayerIdForRow(row);
     if (player == kNoPlayer) {
         return;
     }
-    const std::uint32_t owner = settings->PlayerSetup(player)->PlayerId();
-    const std::uint32_t local = settings->LocalPlayerId();
+    const int owner = settings->PlayerSetup(player)->PlayerId();
+    const int local = settings->LocalPlayerId();
     if (owner != local) {
         return;
     }
