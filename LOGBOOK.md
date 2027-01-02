@@ -45,7 +45,6 @@ Linux) in their documents and the archive.
 - **`std::int32_t` is `int`** where it is only a number (the program byte for byte the same).
 - **Checked on the merged state, Windows:** 621 unit tests, 46 games. On the branch: unit tests and network games on Linux (direct, three through the relay, the encrypted lobby; all end with code 0),
   the password not found on the wire, GitHub's Linux and macOS. **Not checked:** anything of it with a window on Windows, eight players, two real computers, `check_lan_systems.py`, the Docker file.
-- **Small thing left:** a server that is full only closes the connection, and our log then wrongly speaks of an older server.
 
 ### 2027-01-01 (114): every network game crashed at its end; the relay is a setting; the rest of the clean-up
 - **Fault of ours, on `main` from 09:40 to 21:00:** every network game ended with a crash (f7c886b8b). The list of what a thread waits for deleted what was in it, and the network thread no longer emptied

@@ -335,5 +335,31 @@ TEST(SecureConnection, AServerThatSaysNothingOrSomethingElseIsGivenUp) {
     EXPECT_NE(result.problem.find("no encrypted connection"), std::string::npos) << result.problem;
 }
 
+// What a server does that has no room for another player (tools/lobby_server).
+TEST(SecureConnection, AServerThatClosesAtOnceMayBeFull) {
+    const Network network;
+    const Socket full = Socket::Tcp();
+    ASSERT_TRUE(full.Bind({kThisComputer, 0}) && full.Listen());
+    std::thread server([&] {
+        NetAddress from;
+        for (int tries = 0; tries < 5000; ++tries) {
+            Socket socket = full.Accept(&from);
+            if (socket.valid()) {
+                // Our first message is taken: bytes left unread would make it a reset.
+                char bytes[1024];
+                for (int wait = 0; wait < 1000 && socket.Receive(bytes, sizeof(bytes)) == 0; ++wait) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                }
+                return;  // closes it
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+    });
+    const SecureResult result = ConnectSecurely(full.Address(), kPatience, std::nullopt);
+    server.join();
+    EXPECT_FALSE(result.connection.valid());
+    EXPECT_NE(result.problem.find("may be full"), std::string::npos) << result.problem;
+}
+
 }  // namespace
 }  // namespace s3re::platform

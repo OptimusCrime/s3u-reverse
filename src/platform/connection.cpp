@@ -230,7 +230,10 @@ SecureResult ConnectSecurely(const NetAddress& address, int milliseconds, const 
         }
         if (done != MBEDTLS_ERR_SSL_WANT_READ && done != MBEDTLS_ERR_SSL_WANT_WRITE) {
             result.problem =
-                Problem("it offers no encrypted connection that we can use: an older server, or none of ours", done);
+                done == MBEDTLS_ERR_SSL_CONN_EOF
+                    ? "it closed the connection at once: it may be full, or no server of ours"
+                    : Problem("it offers no encrypted connection that we can use: an older server, or none of ours",
+                              done);
             return result;
         }
         const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(end - Clock::now()).count();
