@@ -8,7 +8,8 @@
 //
 //   s3re --settings [Name=value ...]  shows or changes the settings without a menu (settings_command.h)
 //
-//   s3re --network-relay HOST[:PORT]  network games through a relay (launch_options.h)
+//   s3re --network-relay HOST[:PORT][#FINGERPRINT]  network games through a relay (launch_options.h)
+//   s3re --lobby-server HOST[:PORT][#FINGERPRINT]   another lobby for internet games
 //
 // The other options are the same environment variables as everywhere (S3RE_LOAD_SAVE,
 // S3RE_SEED, S3RE_EXIT_AFTER_TICKS, ...).

@@ -12,21 +12,23 @@ import (
 
 	"s3re/lobbyserver/messages"
 	"s3re/lobbyserver/protocol"
+	"s3re/lobbyserver/secure"
 	"s3re/lobbyserver/testclient"
 )
 
 func main() {
 	index := flag.String("index", "127.0.0.1:3344", "the server's index address")
+	key := flag.String("key", "", "the fingerprint of the server's key")
 	password := flag.String("password", "", "the account's password")
 	seconds := flag.Int("seconds", 60, "how long to wait")
 	flag.Parse()
-	if err := run(*index, *password, time.Duration(*seconds)*time.Second); err != nil {
+	if err := run(*index, *key, *password, time.Duration(*seconds)*time.Second); err != nil {
 		fmt.Fprintln(os.Stderr, "partner:", err)
 		os.Exit(1)
 	}
 }
 
-func run(index, password string, wait time.Duration) error {
+func run(index, key, password string, wait time.Duration) error {
 	addr, err := netip.ParseAddrPort(index)
 	if err != nil {
 		return err
@@ -34,10 +36,11 @@ func run(index, password string, wait time.Duration) error {
 	if !addr.Addr().IsLoopback() {
 		return fmt.Errorf("only on this computer")
 	}
-	c, err := testclient.New()
+	server, err := secure.ParseFingerprint(key)
 	if err != nil {
 		return err
 	}
+	c := testclient.NewSecure(server)
 	c.Resend = true
 	p, err := c.NewPlayer(addr, "Partner", password, "", false)
 	if err != nil {

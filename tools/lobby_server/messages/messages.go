@@ -55,6 +55,10 @@ const (
 // protocol version; CLMLogon 0x5e1d50 always writes 14).
 const LogonProtocolVersion uint32 = 14
 
+// SecureLogonProtocolVersion is that of our own program towards s3lobby (package service), since everything is
+// encrypted: its logon holds no serial number.
+const SecureLogonProtocolVersion uint32 = 15
+
 var names = map[uint8]string{
 	protocol.IDAcknowledge:   "Acknowledge",
 	protocol.IDMinMissingAck: "MinMissingAck",
@@ -173,7 +177,7 @@ func UnpackLobbyServerList(p []byte) (LobbyServerList, error) {
 // Logon (id 7, CLMLogon 0x5e1d50): dword 14, name, password, flags, serial.
 // Password and serial are secrets: never log or store them.
 type Logon struct {
-	ProtocolVersion uint32 // always 14
+	ProtocolVersion uint32 // 14, or SecureLogonProtocolVersion
 	Name            string
 	Password        string
 	Flags           uint32 // bit 1 new player (probably), bit 2 edition == 1, bit 4 unknown

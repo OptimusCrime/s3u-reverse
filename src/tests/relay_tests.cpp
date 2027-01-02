@@ -5,6 +5,7 @@
 #include "host/network_session.h"
 #include "platform/sockets.h"
 #include "system/program.h"
+#include "tls_server.h"
 
 #include <gtest/gtest.h>
 
@@ -19,6 +20,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -30,7 +32,7 @@ using Bytes = std::vector<std::uint8_t>;
 using platform::Socket;
 
 // The protocol as it is written down; the numbers are not the code's own names on purpose.
-constexpr std::uint32_t kGreeting = 0x31523353;  // "S3R1"
+constexpr std::uint32_t kGreeting = 0x32523353;  // "S3R2"
 enum class RelayFrame : std::uint8_t {
     kHello = 1,
     kWelcome,
@@ -79,7 +81,10 @@ public:
     Relay& operator=(const Relay&) = delete;
 
     bool IsListening() const { return listening_; }
-    std::string Address() const { return "127.0.0.1:" + std::to_string(listener_.Port()); }
+    std::string Address() const { return Address(server_key_.Fingerprint()); }
+    std::string Address(const platform::KeyFingerprint& key) const {
+        return "127.0.0.1:" + std::to_string(listener_.Port()) + "#" + platform::TextOf(key);
+    }
 
     void BreakControlConnections() {
         const std::lock_guard lock(mutex_);
@@ -87,6 +92,14 @@ public:
     }
     // Answers every search first as if it were an older one.
     void AnswerOldSearchesOnly(bool only) { old_only_ = only; }
+    // Whether somebody on the way could have read this, in all that went over the connections that are still open.
+    bool IsReadable(std::string_view text) {
+        const std::lock_guard lock(mutex_);
+        return std::ranges::any_of(clients_, [text](const Client& client) {
+            const Bytes wire = client.connection->Wire();
+            return std::search(wire.begin(), wire.end(), text.begin(), text.end()) != wire.end();
+        });
+    }
     int Greetings() const { return greetings_; }
     int Published() const { return published_; }
     int Searches() const { return searches_; }
@@ -98,7 +111,7 @@ public:
 
 private:
     struct Client {
-        Socket socket;
+        std::unique_ptr<testing_tls::ServerConnection> connection;
         Bytes received;
         std::uint8_t purpose = 0;  // 0: its greeting has not come yet
         bool gone = false;
@@ -114,7 +127,7 @@ private:
 
     static void SendAll(const Client& client, const Bytes& bytes) {
         for (std::size_t sent = 0; sent < bytes.size();) {
-            const int count = client.socket.Send(bytes.data() + sent, bytes.size() - sent);
+            const int count = client.connection->Send(bytes.data() + sent, bytes.size() - sent);
             if (count < 0) {
                 return;
             }
@@ -148,11 +161,12 @@ private:
         const std::lock_guard lock(mutex_);
         platform::NetAddress from;
         if (Socket socket = listener_.Accept(&from); socket.valid()) {
-            clients_.emplace_back().socket = std::move(socket);
+            clients_.emplace_back().connection =
+                std::make_unique<testing_tls::ServerConnection>(std::move(socket), &server_key_);
         }
         for (Client& client : clients_) {
             std::array<std::uint8_t, 4096> buffer{};
-            const int count = client.socket.Receive(buffer.data(), buffer.size());
+            const int count = client.connection->Receive(buffer.data(), buffer.size());
             client.gone = client.gone || count < 0;
             if (count > 0) {
                 client.received.insert(client.received.end(), buffer.begin(), buffer.begin() + count);
@@ -273,6 +287,7 @@ private:
 
     const platform::Network network_;  // (first: the sockets need it)
     const std::string key_;
+    testing_tls::ServerKey server_key_;
     Socket listener_;
     bool listening_ = false;
     std::mutex mutex_;
@@ -399,6 +414,33 @@ TEST_F(RelayedSessions, ABrokenConnectionIsMadeAgainAndTheSessionToldAgain) {
     const auto guest = NewSide();
     guest->Join(application_, host->Description().instance, "");
     EXPECT_EQ(guest->Description().name, "The game");
+}
+
+TEST_F(RelayedSessions, NobodyOnTheWayReadsTheWords) {
+    ASSERT_TRUE(relay_.IsListening());
+    const auto host = NewSide();
+    const auto guest = NewSide();
+    host->Host(game_, "the password");
+    const std::uint32_t player = host->CreatePlayer("A host's name", "", {}, nullptr);
+    guest->Join(application_, host->Description().instance, "the password");
+    const std::string said = "said in the game";
+    guest->Send(guest->CreatePlayer("Guest", "", {}, nullptr), player, Bytes(said.begin(), said.end()));
+    ASSERT_TRUE(Next(host.get(), player));
+    for (const char* const text : {"the key", "the password", "The game", "A host's name", "said in the game"}) {
+        EXPECT_FALSE(relay_.IsReadable(text)) << text;
+    }
+}
+
+TEST_F(RelayedSessions, ARelayWithAnotherKeyThanTheAddressSaysHearsNothing) {
+    ASSERT_TRUE(relay_.IsListening());
+    const testing_tls::ServerKey other;
+    NetworkSession guest(
+        "",
+        NetworkOptions{.loopback_only = true, .relay = relay_.Address(other.Fingerprint()), .relay_key = "the key"});
+    Found(&guest);
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    EXPECT_TRUE(Found(&guest).empty());
+    EXPECT_EQ(relay_.Greetings(), 0);
 }
 
 // --- with an address the player typed

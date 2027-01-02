@@ -18,6 +18,10 @@ Confidence marks used below:
   client to accept it), not tested against a server;
 - **[G]** a guess (naming, meaning of a field).
 
+This is the original's protocol, which our test server (`tools/lobby_server/server`) speaks. Between our
+program and `s3lobby` the same datagrams go through TLS over TCP since 2027-01-02, and the logon differs:
+`docs/network_layer.md`, "Encryption".
+
 All integers are little-endian. "abs N" means byte offset N from the start
 of a message, the 4-byte header included.
 

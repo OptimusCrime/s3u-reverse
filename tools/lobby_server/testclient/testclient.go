@@ -1,11 +1,12 @@
 // Package testclient is a minimal lobby client for tests: it speaks the
 // protocol the way the S3.EXE client does (block 1 with the open, acks as
-// separate blocks, close handshake) over a real UDP socket, enough for the
+// separate blocks, close handshake) over real sockets, enough for the
 // minimal logon sequence of re/lobby_protocol.md 3.4. It does not resend
 // (loopback does not lose datagrams; the server resends its own blocks).
 package testclient
 
 import (
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"net"
@@ -15,11 +16,13 @@ import (
 
 	"s3re/lobbyserver/messages"
 	"s3re/lobbyserver/protocol"
+	"s3re/lobbyserver/secure"
 )
 
-// Client owns one UDP socket (the game uses one for every server).
+// Client talks to any number of servers.
 type Client struct {
-	conn  *net.UDPConn
+	net   carrier
+	logon uint32 // the logon's protocol version
 	conns map[netip.AddrPort]*Conn
 	// Timeout bounds every wait.
 	Timeout time.Duration
@@ -39,17 +42,28 @@ type sentBlock struct {
 	at   time.Time
 }
 
-// New opens a socket on an ephemeral loopback port.
+// New opens a socket on an ephemeral loopback port, for the unencrypted
+// protocol of the test equipment.
 func New() (*Client, error) {
 	c, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
 	if err != nil {
 		return nil, err
 	}
-	return &Client{conn: c, conns: map[netip.AddrPort]*Conn{}, Timeout: 5 * time.Second}, nil
+	return newClient(datagrams{c}, messages.LogonProtocolVersion), nil
 }
 
-// Close closes the socket.
-func (c *Client) Close() error { return c.conn.Close() }
+// NewSecure makes a client of s3lobby, whose key has this fingerprint.
+func NewSecure(server secure.Fingerprint) *Client {
+	return newClient(&connections{want: server, in: make(chan arrival, 1024), done: make(chan struct{}),
+		conns: map[netip.AddrPort]*tls.Conn{}}, messages.SecureLogonProtocolVersion)
+}
+
+func newClient(c carrier, logon uint32) *Client {
+	return &Client{net: c, logon: logon, conns: map[netip.AddrPort]*Conn{}, Timeout: 5 * time.Second}
+}
+
+// Close closes the socket or the connections.
+func (c *Client) Close() error { return c.net.Close() }
 
 // Conn is the client's connection to one server address.
 type Conn struct {
@@ -70,8 +84,7 @@ func (cn *Conn) write(data []byte) error {
 	if cn.c.Lose != nil && cn.c.Lose() {
 		return nil
 	}
-	_, err := cn.c.conn.WriteToUDPAddrPort(data, cn.addr)
-	return err
+	return cn.c.net.send(cn.addr, data)
 }
 
 // resend sends what the server has not acknowledged in time again.
@@ -127,7 +140,6 @@ func (cn *Conn) SendAcks() error {
 
 // pump reads one datagram (or times out) and handles it.
 func (c *Client) pump(deadline time.Time) error {
-	buf := make([]byte, 65536)
 	until := deadline
 	if c.Resend {
 		now := time.Now()
@@ -140,8 +152,7 @@ func (c *Client) pump(deadline time.Time) error {
 			until = t
 		}
 	}
-	_ = c.conn.SetReadDeadline(until)
-	n, from, err := c.conn.ReadFromUDPAddrPort(buf)
+	block, from, err := c.net.receive(until)
 	if err != nil {
 		var ne net.Error
 		if errors.As(err, &ne) && ne.Timeout() && time.Now().Before(deadline) {
@@ -152,12 +163,11 @@ func (c *Client) pump(deadline time.Time) error {
 	if c.Lose != nil && c.Lose() {
 		return nil
 	}
-	from = netip.AddrPortFrom(from.Addr().Unmap(), from.Port())
 	cn := c.conns[from]
 	if cn == nil {
 		return nil
 	}
-	msgs, err := protocol.ParseBlock(buf[:n])
+	msgs, err := protocol.ParseBlock(block)
 	if err != nil {
 		return fmt.Errorf("server sent a bad block: %w", err)
 	}
@@ -305,6 +315,7 @@ type LogonResult struct {
 // first listed lobby server; it must end in Result 102 and OwnPlayer.
 func (c *Client) Logon(index netip.AddrPort, version messages.CheckFileVersion, logon messages.Logon) (LogonResult, error) {
 	var res LogonResult
+	logon.ProtocolVersion = c.logon
 	ix, err := c.Open(index, 17, version.Pack())
 	if err != nil {
 		return res, err

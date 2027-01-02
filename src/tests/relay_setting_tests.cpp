@@ -34,9 +34,9 @@ void SetVariable(const char* name, const std::string& value) {
 }
 
 TEST(RelayAddress, ANameOrANumberWithOrWithoutAPort) {
-    EXPECT_EQ(RelayAddressOf("relay.example.org"), (RelayAddress{"relay.example.org", 3346}));
-    EXPECT_EQ(RelayAddressOf("192.0.2.7:1"), (RelayAddress{"192.0.2.7", 1}));
-    EXPECT_EQ(RelayAddressOf("My-PC_2:65535"), (RelayAddress{"My-PC_2", 65535}));
+    EXPECT_EQ(RelayAddressOf("relay.example.org"), (ServerAddress{"relay.example.org", 3346, std::nullopt}));
+    EXPECT_EQ(RelayAddressOf("192.0.2.7:1"), (ServerAddress{"192.0.2.7", 1, std::nullopt}));
+    EXPECT_EQ(RelayAddressOf("My-PC_2:65535"), (ServerAddress{"My-PC_2", 65535, std::nullopt}));
 }
 
 TEST(RelayAddress, EverythingElseIsRefused) {
@@ -61,11 +61,21 @@ TEST(RelayChoice, TheOptionGoesBeforeTheStoredOne) {
 }
 
 TEST(LaunchOptions, TheRelaysAreTakenOutOfTheLine) {
-    Words words{"s3re", "-map", "a.map", "--network-relay", "my-play.org:7", "-nopatch", "--network-relay-key=a=b"};
+    Words words{"s3re",
+                "-map",
+                "a.map",
+                "--network-relay",
+                "my-play.org:7",
+                "-nopatch",
+                "--network-relay-key=a=b",
+                "--lobby-server",
+                "my-lobby.org:8#abcd"};
     Variables variables;
     EXPECT_EQ(portable::TakeLaunchOptions(&words, &variables), "");
     EXPECT_EQ(words, (Words{"s3re", "-map", "a.map", "-nopatch"}));
-    EXPECT_EQ(variables, (Variables{{"S3RE_NETWORK_RELAY", "my-play.org:7"}, {"S3RE_NETWORK_RELAY_KEY", "a=b"}}));
+    EXPECT_EQ(variables, (Variables{{"S3RE_NETWORK_RELAY", "my-play.org:7"},
+                                    {"S3RE_NETWORK_RELAY_KEY", "a=b"},
+                                    {"S3RE_LOBBY_SERVER", "my-lobby.org:8#abcd"}}));
 }
 
 TEST(LaunchOptions, AnOptionWithoutItsValueIsAnError) {
@@ -128,6 +138,13 @@ TEST_F(StoredRelaySetting, AWrongAddressIsNotStored) {
     EXPECT_EQ(StoredRelay().address, "relay.example.org");
     EXPECT_EQ(Change({"NetworkRelay=none"}), 0);
     EXPECT_EQ(StoredRelay(), RelayChoice{});
+    // Neither is one whose fingerprint is none, for the lobby server as well.
+    EXPECT_EQ(Change({"LobbyServer=lobby.example.org:3344"}), 0);
+    EXPECT_EQ(Change({"LobbyServer=lobby.example.org#abcd", "NetworkRelay=relay.example.org#"}), 1);
+    EXPECT_EQ(StoredLobbyServer(), "lobby.example.org:3344");
+    EXPECT_EQ(StoredRelay(), RelayChoice{});
+    EXPECT_EQ(Change({"LobbyServer=none"}), 0);
+    EXPECT_EQ(StoredLobbyServer(), "");
 }
 
 // A wrong one in the environment (or written into the settings by hand): said in the log, and games go on without.

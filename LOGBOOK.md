@@ -17,6 +17,11 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 a time (`docs/tools/game_lock.md`). In parallel, for the user: a long game on the Mac (`docs/todo/macos.md`) and a copy of `evidence/` outside this PC (one is on `D:` since 2026-12-31).
 After it: network games of our own (`docs/todo/network.md`), and the enhancements (`docs/enhancements_plan.md`: a switch in the one program, off by default) as the very last thing.
 
+**Under way on 2027-01-02** (the PC crashed at 01:25, the Wi-Fi driver; the work was saved as commits on its branches): `feature/tls` (encryption for lobby and relay: written, being
+checked), `cleanup/int-sim` and `cleanup/int-ui` (unsigned numbers become `int`; each begins with an unproven commit "Unfinished"). Then the rest of "Modern C++" in
+`docs/todo/cleanup.md` (the user's goal of 2027-01-02). On Windows at 6434a3e04: seven network checks and `check_lobby.py` pass, 9 of 12 menu scripts are the same; still to run with a window: the
+menu scripts from `leftovers` on, all pictures, `check_s3lobby.py` (broken on `main`: it starts the deleted launcher; rewritten on `feature/tls`).
+
 **Decided by the user on 2026-12-31:** no games with S3.EXE or other versions (DirectPlay is gone); one program on Windows (the one with Windows' own
 functions is gone); maps and savegames of the original stay readable for good; GoogleTest; a body always in braces (clang-format puts them in).
 

@@ -25,6 +25,7 @@ var version = "development build"
 
 const usage = `s3lobby [-config FILE]                      run the server
 s3lobby [-config FILE] check                read the configuration, then stop
+s3lobby [-config FILE] fingerprint          what the players enter behind the address (makes the key if there is none)
 s3lobby example-config                      write a configuration with the defaults
 s3lobby [-config FILE] account list
 s3lobby [-config FILE] account add NAME       (the password is read from the input)
@@ -63,6 +64,13 @@ func run() error {
 		return serve(cfg)
 	case args[0] == "check" && len(args) == 1:
 		fmt.Println("The configuration is fine.")
+		return nil
+	case args[0] == "fingerprint" && len(args) == 1:
+		id, _, err := service.OpenKey(cfg)
+		if err != nil {
+			return err
+		}
+		fmt.Println(id.Fingerprint)
 		return nil
 	case args[0] == "account" && len(args) > 1:
 		return account(cfg, args[1], strings.Join(args[2:], " "))

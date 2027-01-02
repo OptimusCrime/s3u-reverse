@@ -2,6 +2,7 @@ package relay
 
 import (
 	"bytes"
+	"crypto/tls"
 	"encoding/binary"
 	"fmt"
 	"io"
@@ -11,7 +12,19 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"s3re/lobbyserver/secure"
+	"s3re/lobbyserver/testclient"
 )
+
+// identity is the relay's key in all tests.
+var identity = sync.OnceValue(func() *secure.Identity {
+	id, err := secure.NewIdentity()
+	if err != nil {
+		panic(err)
+	}
+	return id
+})
 
 func start(t *testing.T, change func(*Config)) *Relay {
 	t.Helper()
@@ -19,7 +32,7 @@ func start(t *testing.T, change func(*Config)) *Relay {
 	if change != nil {
 		change(&cfg)
 	}
-	r, err := Start("127.0.0.1:0", cfg, slog.New(slog.DiscardHandler))
+	r, err := Start("127.0.0.1:0", identity(), cfg, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +55,12 @@ func hello(key string, purpose byte, rest ...[]byte) []byte {
 
 func dial(t *testing.T, r *Relay, first []byte) net.Conn {
 	t.Helper()
-	c, err := net.Dial("tcp4", r.Addr().String())
+	return dialAt(t, r.Addr().String(), first)
+}
+
+func dialAt(t *testing.T, address string, first []byte) net.Conn {
+	t.Helper()
+	c, err := secure.Dial(address, identity().Fingerprint, 10*time.Second)
 	must(t, err)
 	t.Cleanup(func() { c.Close() })
 	_ = c.SetDeadline(time.Now().Add(10 * time.Second))
@@ -191,7 +209,7 @@ func TestPipes(t *testing.T) {
 			if _, err := c.Write(content(me, other)); err != nil {
 				errs <- err
 			}
-			_ = c.(*net.TCPConn).CloseWrite()
+			_ = c.(*tls.Conn).CloseWrite()
 		})
 		wg.Go(func() {
 			got, err := io.ReadAll(c) // until the other side has ended
@@ -279,6 +297,80 @@ func TestIdleAndRate(t *testing.T) {
 	// Then silence: pipe and control connections end.
 	_, _ = io.Copy(io.Discard, cb)
 	settled(t, "nothing left", func() bool { return r.Counts().Connections == 0 })
+}
+
+// A program from before the encryption gets no answer it could misunderstand: the connection ends.
+func TestWithoutEncryption(t *testing.T) {
+	r := start(t, nil)
+	c, err := net.Dial("tcp4", r.Addr().String())
+	must(t, err)
+	defer c.Close()
+	_ = c.SetDeadline(time.Now().Add(5 * time.Second))
+	_, err = c.Write(hello("", purposeControl))
+	must(t, err)
+	if _, _, err := readFrame(c, maxControlFrame); err == nil {
+		t.Error("the relay answered")
+	}
+	settled(t, "none", func() bool { return r.Counts().Connections == 0 })
+}
+
+// An end the sender didn't say is not passed on as one it did.
+func TestCutOff(t *testing.T) {
+	r := start(t, nil)
+	a, b := join(t, r), join(t, r)
+	for _, polite := range []bool{true, false} {
+		ca, cb := pipe(t, r, a, b)
+		_, err := ca.Write([]byte("last words"))
+		must(t, err)
+		_, err = io.ReadFull(cb, make([]byte, len("last words")))
+		must(t, err)
+		if polite {
+			must(t, ca.(*tls.Conn).CloseWrite())
+		} else {
+			must(t, ca.(*tls.Conn).NetConn().Close())
+		}
+		if _, err := cb.Read(make([]byte, 1)); (err == io.EOF) != polite {
+			t.Errorf("polite %v: %v", polite, err)
+		}
+	}
+}
+
+// What somebody on the way hears: nothing of the key, the session's password or the players' messages.
+func TestWiretap(t *testing.T) {
+	r := start(t, func(c *Config) { c.Key = "the-relays-key" })
+	tap, err := testclient.NewWiretap(r.Addr())
+	must(t, err)
+	defer tap.Close()
+	computer := func() (net.Conn, uint32, [16]byte) {
+		c := dialAt(t, tap.Addr().String(), hello("the-relays-key", purposeControl))
+		in := expect(t, c, frameWelcome)
+		return c, in.u32(), in.id()
+	}
+	host, address, _ := computer()
+	_, _, guestSecret := computer()
+	_, err = host.Write(publish(0, 1, 9, "the-sessions-password", "the-sessions-name"))
+	must(t, err)
+	settled(t, "the session", func() bool { return r.Counts().Sessions == 1 })
+	ca := dialAt(t, tap.Addr().String(), hello("the-relays-key", purposeConnect, guestSecret[:], u32(address)))
+	in := expect(t, host, frameIncoming)
+	in.u32()
+	ticket := in.id()
+	cb := dialAt(t, tap.Addr().String(), hello("the-relays-key", purposeAccept, ticket[:]))
+	expect(t, ca, frameConnected)
+	expect(t, cb, frameConnected)
+	_, err = ca.Write([]byte("a-players-message"))
+	must(t, err)
+	got := make([]byte, len("a-players-message"))
+	_, err = io.ReadFull(cb, got)
+	must(t, err)
+	if string(got) != "a-players-message" {
+		t.Errorf("%q", got)
+	}
+	for _, secret := range []string{"the-relays-key", "the-sessions-password", "the-sessions-name", "a-players-message"} {
+		if heard, n := tap.Heard(secret); heard || n < 1000 {
+			t.Errorf("%q: heard %v, in %d bytes", secret, heard, n)
+		}
+	}
 }
 
 // FuzzControl: whatever a computer sends on its control connection, the

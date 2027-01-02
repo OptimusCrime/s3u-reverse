@@ -29,6 +29,9 @@ with the original's; it was dropped on 2026-12-29 (`docs/cleanup_plan.md`, step 
   unless such a call reused the slot. Single player only (F12 is refused in
   multiplayer).
 
+- **The internet lobby (2027-01-02):** the original talks to it over UDP, with passwords and the serial number in clear text. Ours puts the same messages through an encrypted TCP
+  connection to our own server, without the serial number, and opens no port; only towards the test server on the same computer, when a check asks for it, does it do as the original
+  (`docs/network_layer.md`, "Encryption"). So it can't use servers made for the original, and the original can't use `s3lobby`.
 - **Updates from a lobby server (portable program, 2026-12-28):** an update is a Windows program that changes S3.EXE. The original starts it
   at its next start; our program downloads it as the original does, but never starts it (as with the original's `-nopatch`).
 

@@ -67,7 +67,7 @@ bool Decided(Native handle, int milliseconds) {
     FD_SET(handle, &writable);
     FD_SET(handle, &failed);
     const timeval wait = TimeOf(milliseconds);
-    return select(0, nullptr, &writable, &failed, &wait) > 0 && FD_ISSET(handle, &writable);
+    return select(0, nullptr, &writable, &failed, &wait) > 0;
 }
 
 #else
@@ -225,7 +225,7 @@ int Socket::ReceiveFrom(NetAddress* from, void* bytes, std::size_t size) const {
     }
 }
 
-Socket ConnectTo(const NetAddress& address, int milliseconds) {
+Socket ConnectTo(const NetAddress& address, int milliseconds, const std::atomic<bool>* stop) {
     Socket socket = Socket::Tcp();
     if (!socket.valid()) {
         return {};
@@ -236,10 +236,15 @@ Socket ConnectTo(const NetAddress& address, int milliseconds) {
         if (!Connecting()) {
             return {};
         }
-        if (!Decided(handle, milliseconds)) {
-            return {};
+        constexpr int kSlice = 100;
+        bool decided = false;
+        for (int left = milliseconds; !decided; left -= kSlice) {
+            if (left <= 0 || (stop != nullptr && *stop)) {
+                return {};
+            }
+            decided = Decided(handle, (std::min)(left, kSlice));
         }
-        // (Elsewhere than on Windows a refused connection is "decided" too.)
+        // (A refused connection is "decided" too.)
         int error = 0;
         Size size = sizeof(error);
         getsockopt(handle, SOL_SOCKET, SO_ERROR, reinterpret_cast<char*>(&error), &size);

@@ -69,7 +69,7 @@ def main() -> int:
         options += (f' "-DCMAKE_CXX_FLAGS={CHECKS[args.check][0]} -gline-tables-only -gcodeview /EHsc" "-DCMAKE_EXE_LINKER_FLAGS=/DEBUG {runtime}"'
                     f' "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded"')
     # Libraries the main checkout has downloaded already are not downloaded again (a worktree's first build).
-    for library in ("sdl", "freetype", "stb", "googletest"):
+    for library in ("sdl", "freetype", "stb", "googletest", "mbedtls"):
         have = os.path.join(build_dirs.main_checkout(), "build", "portable", "_deps", f"{library}-src")
         if os.path.isdir(have) and not os.path.isdir(os.path.join(build, "_deps", f"{library}-src")):
             options += f' "-DFETCHCONTENT_SOURCE_DIR_{library.upper()}={have.replace(os.sep, "/")}"'
