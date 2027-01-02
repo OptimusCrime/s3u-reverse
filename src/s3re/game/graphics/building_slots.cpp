@@ -9,8 +9,8 @@ struct CDrawer;
 
 namespace {
 
-constexpr std::uint32_t kFirstType = 1;
-constexpr std::uint32_t kLastType = 56;
+constexpr int kFirstType = 1;
+constexpr int kLastType = 56;
 
 // Indexed by type - 1.
 constexpr std::uint16_t kSlots[kLastType] = {
@@ -25,9 +25,8 @@ S3RE_METHOD(0x004b1a00, CDrawer::BuildingAnimationSlot);
 
 // The animation slot of a building type's picture (its shadow; the sprite is the next slot), used by the panel drawer
 // for the building menus.
-std::uint32_t CDrawer::BuildingAnimationSlot(std::uint32_t type) {
-    // dec eax; cmp eax, 37h; ja default: an unsigned range check.
-    if (type - kFirstType > kLastType - kFirstType) {
+int CDrawer::BuildingAnimationSlot(int type) {
+    if (type < kFirstType || type > kLastType) {
         return type;
     }
     return kSlots[type - kFirstType];

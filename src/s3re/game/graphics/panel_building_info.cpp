@@ -28,14 +28,14 @@ namespace s3re::game::panel {
 namespace {
 
 constexpr std::uint32_t kTicks = 0x40006;    // raw-ok: animation (group 4), image 0 on, 7 off
-constexpr std::uint32_t kEmptySlot = 0xff;   // an input slot's value: an empty place
+constexpr int kEmptySlot = 0xff;             // an input slot's value: an empty place
 constexpr std::uint32_t kLockedSlot = 0xfe;  // probably a locked place
 constexpr int kGridSize = 6;
-constexpr std::uint32_t kCentered = 9;
+constexpr int kCentered = 9;
 constexpr int kTradeArrow = 100;  // a trade count of 100 is shown as "-->"
 
 // The race goods of the input places (g_raceGoodImages columns), by good.
-std::uint32_t RaceGoodColumn(int good, bool secondGrid) {
+int RaceGoodColumn(int good, bool secondGrid) {
     if (!secondGrid) {
         switch (good) {
         case 8: return 1;
@@ -75,7 +75,7 @@ void PanelDrawer::DrawBuildingInfo() {
         return;
     }
     const int type = data_->building_type;
-    const std::uint32_t page = data_->menu_page;
+    const int page = data_->menu_page;
     if (page == 0 || page == 3) {
         DrawBuildingPage(type);
     } else if (page == 1) {
@@ -107,10 +107,10 @@ void PanelDrawer::DrawBuildingInfo() {
 
 // The building's construction picture (its race's, +0xac) at (x, y),
 // clipped to the panel area.
-void PanelDrawer::DrawBuildingPicture(int type, std::uint32_t x, std::uint32_t y) {
-    const std::uint32_t slot = BuildingAnimationSlot(static_cast<std::uint32_t>(type));
+void PanelDrawer::DrawBuildingPicture(int type, int x, int y) {
+    const int slot = BuildingAnimationSlot(static_cast<std::uint32_t>(type));
     const std::uint32_t* animations = &g_raceAnimations.get()[0][0];
-    SelectSprite(animations[4 + slot * 4 + static_cast<std::uint32_t>(Value(0xac))], 0);
+    SelectSprite(animations[4 + slot * 4 + Value(0xac)], 0);
     DrawSprite(x, y, PanelArea(), kFullBrightness);
 }
 
@@ -124,10 +124,10 @@ void PanelDrawer::BuildingName() {
 
 // Pages 0 and 3.
 void PanelDrawer::DrawBuildingPage(int type) {
-    const std::uint32_t slot = BuildingAnimationSlot(static_cast<std::uint32_t>(type));
-    const auto owner = static_cast<std::uint32_t>(Value(0xa8));
+    const int slot = BuildingAnimationSlot(static_cast<std::uint32_t>(type));
+    const auto owner = static_cast<int>(Value(0xa8));
     const std::uint32_t* animations = &g_raceAnimations.get()[0][0];
-    SelectSprite(animations[4 + slot * 4 + static_cast<std::uint32_t>(Value(0xac))], 0);
+    SelectSprite(animations[4 + slot * 4 + Value(0xac)], 0);
     DrawSprite(X(20), Y(65), PanelArea(), kFullBrightness);
     BuildingName();
     if (HasStockPanel(data_->building_type) && Value(0xb0) == 0 && Value(0x98) == Value(0xa8)) {
@@ -165,7 +165,7 @@ void PanelDrawer::DrawBuildingPage(int type) {
     }
     if (Value(0xb0) != 0) {
         PanelText(79, 3, Txt(233));
-        const auto flags = static_cast<std::uint32_t>(Value(0xc4));
+        const auto flags = Value(0xc4);
         if ((flags & 1) == 0) {
             return;
         }
@@ -191,19 +191,19 @@ void PanelDrawer::DrawBuildingPage(int type) {
 // (+0xf0..) and a 3 x 2 grid of places (+0xd8 + 4 column + 12 row). A place shows an empty or locked mark, nothing (0)
 // or the owner race's picture of its good; for any other value the previous place's picture again. The first place
 // starts from a point (any non-zero value is drawn as an image id), as the original does.
-void PanelDrawer::DrawStockPanel(std::uint32_t owner) {
+void PanelDrawer::DrawStockPanel(int owner) {
     PanelText(25, 1, g_buildingNameTexts[data_->building_type]);
-    static constexpr std::uint32_t kPictures[2][4] = {{39, 27, 21, 24}, {42, 36, 30, 33}};
-    for (std::uint32_t row = 0; row < 2; ++row) {
-        for (std::uint32_t i = 0; i < 4; ++i) {
+    static constexpr int kPictures[2][4] = {{39, 27, 21, 24}, {42, 36, 30, 33}};
+    for (int row = 0; row < 2; ++row) {
+        for (int i = 0; i < 4; ++i) {
             Gui(Img(kPanelGui, kPictures[row][i]), X(2 + 10 * i), Y(74 + 12 * row));
         }
     }
     // The last point drawn at, X(32), Y(86).
-    std::uint32_t image = (X(32) & 0xffff) | (Y(86) << 16);
-    PanelNumber(15, 83, static_cast<std::uint32_t>(Value(0xcc)));
-    PanelNumber(25, 83, static_cast<std::uint32_t>(Value(0xd0)));
-    PanelNumber(35, 83, static_cast<std::uint32_t>(Value(0xd4)));
+    int image = (X(32) & 0xffff) | (Y(86) << 16);
+    PanelNumber(15, 83, Value(0xcc));
+    PanelNumber(25, 83, Value(0xd0));
+    PanelNumber(35, 83, Value(0xd4));
 
     const auto place = [&](int value, bool secondGrid) {
         if (value == static_cast<int>(kEmptySlot)) {
@@ -218,21 +218,21 @@ void PanelDrawer::DrawStockPanel(std::uint32_t owner) {
             image = 0;
             return false;
         }
-        const std::uint32_t column = RaceGoodColumn(value, secondGrid);
+        const int column = RaceGoodColumn(value, secondGrid);
         if (column != 9) {
-            const std::uint32_t race = RaceOfPlayer(owner);
+            const int race = RaceOfPlayer(owner);
             const std::uint32_t* images = &g_raceGoodImages.get()[0][0];
             image = images[race * 9 + column];
         }
         return image != 0;
     };
-    for (std::uint32_t i = 0; i < 4; ++i) {
+    for (int i = 0; i < 4; ++i) {
         if (place(Value(0xf0 + 4 * i), false)) {
             Gui(image, X(6 * i + 13), Y(28));
         }
     }
-    for (std::uint32_t i = 0; i < 3; ++i) {
-        for (std::uint32_t j = 0; j < 2; ++j) {
+    for (int i = 0; i < 3; ++i) {
+        for (int j = 0; j < 2; ++j) {
             if (place(Value(0xd8 + 4 * i + 12 * j), true)) {
                 Gui(image, X(6 * i + 18 * j + 1), Y(44));
             }
@@ -246,11 +246,11 @@ void PanelDrawer::DrawStockPanel(std::uint32_t owner) {
 // Each shown good and its column go to g_panelInputGoods / Columns.
 void PanelDrawer::DrawInputGoods() {
     int goods[4] = {0, 0, 0, 0};
-    std::uint32_t columns[4] = {6, 14, 22, 34};
+    int columns[4] = {6, 14, 22, 34};
     if (Value(0xb0) != 0) {
         PanelText(34, 1, Txt(229));
         if (Value(0xb0) == 1) {
-            PanelTextArg(49, 1, Txt(340), static_cast<std::uint32_t>(Value(0xc8)));
+            PanelTextArg(49, 1, Txt(340), Value(0xc8));
         }
         goods[0] = 1;
         goods[1] = 2;
@@ -258,7 +258,7 @@ void PanelDrawer::DrawInputGoods() {
         columns[1] = 25;
     } else {
         if (IsOneOf(data_->building_type, {7, 9, 8, 29, 37, 56})) {
-            PanelTextArg(80, 2, Txt(261), static_cast<std::uint32_t>(Value(0xcc)));
+            PanelTextArg(80, 2, Txt(261), Value(0xcc));
         }
         const std::int32_t* inputs = g_buildingPanelGoods[data_->building_type];
         for (int i = 0; i < 4; ++i) {
@@ -269,20 +269,20 @@ void PanelDrawer::DrawInputGoods() {
     for (std::int32_t& slot : g_panelInputGoods.get()) {
         slot = 0;
     }
-    for (std::uint32_t i = 0; i < 4; ++i) {
+    for (int i = 0; i < 4; ++i) {
         if (goods[i] == 0) {
             continue;
         }
         g_panelInputGoods[i] = goods[i];
-        const std::uint32_t image = g_goodImages[goods[i]];
+        const int image = g_goodImages[goods[i]];
         g_panelInputColumns[i] = static_cast<int>(columns[i]);
         Gui(image, X(columns[i] - 3), Y(82));
-        PanelNumber(columns[i], 90, static_cast<std::uint32_t>(Value(0xb4 + 4 * i)));
+        PanelNumber(columns[i], 90, Value(0xb4 + 4 * i));
     }
 }
 
 // The columns of the four places by which are used.
-void PanelDrawer::SpreadInputColumns(const int* goods, std::uint32_t* columns) {
+void PanelDrawer::SpreadInputColumns(const int* goods, int* columns) {
     const bool g0 = goods[0] != 0, g1 = goods[1] != 0, g2 = goods[2] != 0, g3 = goods[3] != 0;
     columns[0] = 6;
     columns[1] = 14;
@@ -332,16 +332,16 @@ void PanelDrawer::DrawTradePage() {
     default: break;
     }
     Gui(Img(kPanelGui, 198), X(34), Y(22));
-    for (std::uint32_t row = 0; row < kGridSize; ++row) {
-        for (std::uint32_t column = 0; column < kGridSize; ++column) {
-            const std::uint32_t slot = row * kGridSize + column;
-            const std::uint32_t image = g_goodsGridImages[slot];
+    for (int row = 0; row < kGridSize; ++row) {
+        for (int column = 0; column < kGridSize; ++column) {
+            const int slot = row * kGridSize + column;
+            const int image = g_goodsGridImages[slot];
             if (image == kNoImage) {
                 continue;
             }
             Gui(image, X(6 * column + 2), Y(9 * row + 34));
-            const std::uint32_t centreX = X(6 * column + 5);
-            const std::uint32_t centreY = Y(9 * row + 41);
+            const int centreX = X(6 * column + 5);
+            const int centreY = Y(9 * row + 41);
             Rect rect{};
             rect.top = static_cast<int>(centreY - 2 * Cell());
             rect.bottom = static_cast<int>(centreY + 2 * Cell());
@@ -354,11 +354,8 @@ void PanelDrawer::DrawTradePage() {
             } else {
                 DrawTextFormat(rect, texts::kFormatUnsigned, static_cast<std::uint32_t>(count));
             }
-            const auto left = static_cast<std::uint32_t>(rect.left);
-            const auto top = static_cast<std::uint32_t>(rect.top);
-            BlitTextRect(left, top, static_cast<std::uint32_t>(rect.right) - left,
-                         static_cast<std::uint32_t>(rect.bottom) - top);
-            if (static_cast<std::uint32_t>(data_->building_marked_slot) == slot) {
+            BlitTextRect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
+            if (data_->building_marked_slot == slot) {
                 Gui(Img(kPanelGui, 339), X(6 * column + 2), Y(9 * row + 34));
             }
         }
@@ -375,14 +372,14 @@ void PanelDrawer::DrawTradePage() {
 // two pictures chosen by the high nibble of +0xc0's low byte, and two or
 // three of its input goods.
 void PanelDrawer::DrawShipPage(int type, bool page14) {
-    const auto race = static_cast<std::uint32_t>(Value(0xac));
-    const std::uint32_t slot = BuildingAnimationSlot(static_cast<std::uint32_t>(type));
+    const auto race = static_cast<int>(Value(0xac));
+    const int slot = BuildingAnimationSlot(static_cast<std::uint32_t>(type));
     const std::uint32_t* animations = &g_raceAnimations.get()[0][0];
     SelectSprite(animations[4 + slot * 4 + race], 0);
     DrawSprite(X(28), page14 ? Y(60) : Y(65), PanelArea(), kFullBrightness);
     PanelText(32, 2, g_buildingNameTexts[data_->building_type]);
     Gui(Img(kPanelGui, 198), X(33), Y(23));
-    const std::uint32_t order = static_cast<std::uint32_t>(Value(0xc0)) & kOrderKindMask;
+    const int order = static_cast<std::uint32_t>(Value(0xc0)) & kOrderKindMask;
     if (page14) {
         // Per race: the war machine's button while it is made and otherwise, the ammunition's.
         static constexpr std::uint16_t kPictures[4][4] = {
@@ -409,14 +406,14 @@ void PanelDrawer::DrawShipPage(int type, bool page14) {
     const int second = inputs[1];
     const int third = inputs[2];
     Gui(g_goodImages[inputs[0]], X(9), Y(84));
-    PanelNumber(12, 92, static_cast<std::uint32_t>(Value(0xb4)));
+    PanelNumber(12, 92, Value(0xb4));
     Gui(g_goodImages[second], X(17), Y(84));
     if (page14) {
-        PanelNumber(20, 92, static_cast<std::uint32_t>(Value(0xb8)));
+        PanelNumber(20, 92, Value(0xb8));
         Gui(g_goodImages[third], X(25), Y(84));
-        PanelNumber(28, 92, static_cast<std::uint32_t>(Value(0xbc)));
+        PanelNumber(28, 92, Value(0xbc));
     } else {
-        PanelNumber(20, 92, static_cast<std::uint32_t>(Value(0xb8)));
+        PanelNumber(20, 92, Value(0xb8));
     }
     PanelText(81, 3, Txt(233));
 }
@@ -433,14 +430,14 @@ void PanelDrawer::DrawGoodsChoicePage() {
     DrawSprite(X(20), Y(60), PanelArea(), kFullBrightness);
     Gui(Img(kPanelGui, 213), X(1), Y(23));
     Gui(Img(kPanelGui, 198), X(33), Y(23));
-    for (std::uint32_t row = 0; row < kGridSize; ++row) {
-        for (std::uint32_t column = 0; column < kGridSize; ++column) {
-            const std::uint32_t slot = row * kGridSize + column;
-            const std::uint32_t image = g_goodsGridImages[slot];
+    for (int row = 0; row < kGridSize; ++row) {
+        for (int column = 0; column < kGridSize; ++column) {
+            const int slot = row * kGridSize + column;
+            const int image = g_goodsGridImages[slot];
             if (image == kNoImage) {
                 continue;
             }
-            const std::uint32_t brightness = Value(0xb0 + 4 * slot) != 0 ? kFullBrightness : kDimmed;
+            const int brightness = Value(0xb0 + 4 * slot) != 0 ? kFullBrightness : kDimmed;
             Gui(image, X(6 * column + 2), Y(6 * row + 58), brightness);
             if (chosen == static_cast<int>(kEmptySlot) && brightness == kFullBrightness) {
                 SelectSprite(kTicks, Value(0x140 + 4 * slot) == 0 ? 7 : 0);
@@ -449,9 +446,9 @@ void PanelDrawer::DrawGoodsChoicePage() {
         }
     }
     if (chosen != static_cast<int>(kEmptySlot) && GoodsGridImage(chosen) != kNoImage) {
-        const auto good = static_cast<std::uint32_t>(chosen);
-        std::uint32_t column = good % 6;
-        std::uint32_t row = good / 6 + 1;
+        const auto good = static_cast<int>(chosen);
+        int column = good % 6;
+        int row = good / 6 + 1;
         if (column == 0) {
             column = 6;
             row = good / 6;

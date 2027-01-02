@@ -49,8 +49,8 @@ void gfx::CMouseSurface::Clear() {
     ddraw::GetSurfaceDescChecked(this, &desc);
     Lock(nullptr, &desc, 0);
     auto* row = static_cast<std::uint16_t*>(desc.surface);
-    for (std::uint32_t y = 0; y < desc.height; ++y) {
-        for (std::uint32_t x = 0; x < desc.width; ++x) {  // (the width is re-read per pixel)
+    for (int y = 0; y < desc.height; ++y) {
+        for (int x = 0; x < desc.width; ++x) {  // (the width is re-read per pixel)
             row[x] = 0;
         }
         row += static_cast<std::uint32_t>(desc.pitch) >> 1;
@@ -106,8 +106,7 @@ gfx::CMouseSurface::~CMouseSurface() noexcept(false) = default;
 S3RE_METHOD(0x004690c0, gfx::CMouseSurface::Create);
 
 // Creates the cursor overlay of the given size on the target surface, with the image's hotspot.
-void gfx::CMouseSurface::Create(framework::CPrimarySurface* target, std::uint32_t width, std::uint32_t height, int hotX,
-                                int hotY) {
+void gfx::CMouseSurface::Create(framework::CPrimarySurface* target, int width, int height, int hotX, int hotY) {
     lock.Enter();
     COverlaySurface::Create(width, height);
     hotspot_y = hotY;

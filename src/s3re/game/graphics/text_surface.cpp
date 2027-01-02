@@ -28,14 +28,14 @@ namespace s3re::game {
 namespace {
 
 // Source lines of the VERIFY checks (Dirk\Text.cpp).
-constexpr std::uint32_t kLineCreateDc = 0xa7;
-constexpr std::uint32_t kLineSelectBitmap = 0xa9;
-constexpr std::uint32_t kLineBkMode = 0xaa;
-constexpr std::uint32_t kLineBkColor = 0xab;
-constexpr std::uint32_t kLineTextColor = 0xac;
-constexpr std::uint32_t kLineSelectFont = 0xae;
-constexpr std::uint32_t kLineDeleteDc = 0xb1;
-constexpr std::uint32_t kLineGdiFlush = 0xd4;
+constexpr int kLineCreateDc = 0xa7;
+constexpr int kLineSelectBitmap = 0xa9;
+constexpr int kLineBkMode = 0xaa;
+constexpr int kLineBkColor = 0xab;
+constexpr int kLineTextColor = 0xac;
+constexpr int kLineSelectFont = 0xae;
+constexpr int kLineDeleteDc = 0xb1;
+constexpr int kLineGdiFlush = 0xd4;
 
 // Text flags of the callers and the DrawTextA format bits they become.
 constexpr std::uint32_t kFlagCenter = 0x01;
@@ -57,10 +57,10 @@ constexpr std::uint32_t kClrInvalid = 0xffffffff;  // CLR_INVALID
 
 constexpr std::size_t kFormatBuffer = 4096;
 
-constexpr std::uint32_t kLineDefaultFont = 0x73;
-constexpr std::uint32_t kLineGetDc = 0x4c;
-constexpr std::uint32_t kLineCreateBitmap = 0x4f;
-constexpr std::uint32_t kDibRgbColours = 0;  // DIB_RGB_COLORS
+constexpr int kLineDefaultFont = 0x73;
+constexpr int kLineGetDc = 0x4c;
+constexpr int kLineCreateBitmap = 0x4f;
+constexpr int kDibRgbColours = 0;  // DIB_RGB_COLORS
 constexpr int kBitsPerDword = 32;
 
 struct OneBitInfo {      // BITMAPINFO with a two-colour table
@@ -82,7 +82,7 @@ constexpr int kDefaultGuiFont = 17;              // GetStockObject's DEFAULT_GUI
 constexpr int kBoldWeight = 700;                 // FW_BOLD
 constexpr std::uint8_t kShiftJisCharset = 0x80;  // SHIFTJIS_CHARSET
 constexpr std::uint8_t kDefaultCharset = 1;      // DEFAULT_CHARSET
-constexpr std::uint32_t kJapanese = 7;           // GameConfig::Language for the Japanese version (probably)
+constexpr int kJapanese = 7;                     // GameConfig::Language for the Japanese version (probably)
 
 struct LogFont {          // LOGFONTA
     std::int32_t height;  // +0x00
@@ -104,7 +104,7 @@ static_assert(sizeof(LogFont) == 60);
 
 // VERIFY failed: Win32::ThrowWin32Error with an empty message (see the
 // header) and the current GetLastError(). Never returns.
-void ThrowVerify(const char* expression, std::uint32_t line) {
+void ThrowVerify(const char* expression, int line) {
     std::string message;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression, texts::kTextFile, line, error, &message);
@@ -208,7 +208,7 @@ S3RE_METHOD(0x004a7df0, CTextSurface::AddFont);
 
 // Creates one of the surface's fonts (face, height, bold, italic) and files it under its id; the drawer sets up its
 // panel fonts with it.
-void CTextSurface::AddFont(int font, const std::string* face, int height, std::uint32_t bold, std::uint32_t italic) {
+void CTextSurface::AddFont(int font, const std::string* face, int height, int bold, int italic) {
     void* const defaultFont = SystemDrawingObject(kDefaultGuiFont);
     if (defaultFont == nullptr) {
         ThrowVerify(texts::kDefaultFontNotNull, kLineDefaultFont);
@@ -217,7 +217,7 @@ void CTextSurface::AddFont(int font, const std::string* face, int height, std::u
     std::memset(&logFont, 0, sizeof(logFont));
     // unbounded, as the original
     std::strcpy(logFont.face, face->c_str());
-    const std::uint32_t language = g_config.Language();
+    const int language = g_config.Language();
     logFont.height = height;
     logFont.charset = language == kJapanese ? kShiftJisCharset : kDefaultCharset;
     if (static_cast<std::uint8_t>(bold) != 0) {

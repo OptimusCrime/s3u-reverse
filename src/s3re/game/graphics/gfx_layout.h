@@ -104,28 +104,28 @@ struct CGraphicsData : framework::CObject {
     const OffsetTable* shadowTables[kGroups];        // +0x8f4 image lists of shadow masks
     const PaletteTable* paletteTables[kGroups];      // +0xa0c palettes (group 01; PalettePointer)
     const SequenceTable* sequenceTables[kGroups];    // +0xb24
-    std::uint32_t languageCount;                     // +0xc3c zeroed by the constructor and Close
-    std::uint32_t language;                          // +0xc40 the current language (TextAddress uses it for -1)
+    int languageCount;                               // +0xc3c zeroed by the constructor and Close
+    int language;                                    // +0xc40 the current language (TextAddress uses it for -1)
 
     GfxDword AnimationPointer(int id);
     void Close();
-    GfxDword ColorIndexedAnimationPointer(std::uint32_t id);
+    GfxDword ColorIndexedAnimationPointer(int id);
     void DetachFromMedium(bool always);
     const ddraw::PixelFormat& GetPixelFormat() const { return pixelFormat; }
-    SequenceFrame GetSequenceFrame(std::uint32_t id, std::uint32_t frame);
+    SequenceFrame GetSequenceFrame(int id, int frame);
     GfxDword GuiImagePointer(int id);
-    GfxDword GuiImagePointerAt(std::uint32_t id, std::uint32_t add);
-    GfxDword LandscapeTexturePointer(std::uint32_t id);
-    std::uint32_t LanguageCount();
-    void Open(const void* format, const std::string& basePath, std::uint32_t detachMode, std::uint32_t groupSet);
-    const std::uint16_t* PalettePointer(std::uint32_t id, std::uint32_t brightness);
-    std::uint16_t SequenceFrameCount(std::uint32_t id);
-    void SetLanguage(std::uint32_t language);
-    GfxDword ShadowAnimationPointer(std::uint32_t id);
+    GfxDword GuiImagePointerAt(int id, std::uint32_t add);
+    GfxDword LandscapeTexturePointer(int id);
+    int LanguageCount();
+    void Open(const void* format, const std::string& basePath, int detachMode, int groupSet);
+    const std::uint16_t* PalettePointer(int id, std::uint32_t brightness);
+    std::uint16_t SequenceFrameCount(int id);
+    void SetLanguage(int language);
+    GfxDword ShadowAnimationPointer(int id);
 
-    const char* TextAddress(std::uint32_t id, std::uint32_t language = kCurrentLanguage);
+    const char* TextAddress(int id, int language = kCurrentLanguage);
     // A game text in the current language ("" when there is none).
-    std::string Text(std::uint32_t id) { return OrEmpty(TextAddress(id)); }
+    std::string Text(int id) { return OrEmpty(TextAddress(id)); }
 
     std::string FindDirectoryContainingFile(containers::Vector<std::string>& folders, const std::string* file);
 };

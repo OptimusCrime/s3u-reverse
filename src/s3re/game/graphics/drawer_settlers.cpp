@@ -32,60 +32,60 @@ namespace {
 
 using T = SettlerType;
 
-constexpr std::uint32_t kParamMask = 0x3f;
-constexpr std::uint32_t kMarkerParam = 0xff;
-constexpr std::uint32_t kRowGroupBar = 0xf9;  // the group marker's health bar
-constexpr std::uint32_t kRowGroupMarker = 0xf8;
-constexpr std::uint32_t kGroupBarAnimation = 0x40006;     // raw-ok: an animation id (group 4)
-constexpr std::uint32_t kGroupMarkerAnimation = 0x40007;  // raw-ok: an animation id (group 4)
-constexpr std::uint32_t kGroupBarFrames = 7;
+constexpr int kParamMask = 0x3f;
+constexpr int kMarkerParam = 0xff;
+constexpr int kRowGroupBar = 0xf9;  // the group marker's health bar
+constexpr int kRowGroupMarker = 0xf8;
+constexpr int kGroupBarAnimation = 0x40006;     // raw-ok: an animation id (group 4)
+constexpr int kGroupMarkerAnimation = 0x40007;  // raw-ok: an animation id (group 4)
+constexpr int kGroupBarFrames = 7;
 constexpr std::int8_t kRace3Raise = -5;  // race 3's markers are 5 pixels higher
-constexpr std::uint32_t kRace3 = 3;
+constexpr int kRace3 = 3;
 constexpr std::uint32_t kInTower = 0x40;         // flag: drawn at its tower place
 constexpr std::uint8_t kFlagClassMarker = 0x80;  // flag: a marker only for types with a class
 constexpr std::uint8_t kFlagUncovered = 0x10;    // flag: a marker (not for the thief); a thief with it is
                                                  // drawn as itself to every team
-constexpr std::uint32_t kMaxSteps = 50000;       // a larger todo count is logged ("extrem verdächtig")
-constexpr std::uint32_t kStandingFrame = 72;     // frames 72 + direction: standing (some types)
-constexpr std::uint32_t kLastWalkFrame = 71;
-constexpr std::uint32_t kLastCatapultFrame = 215;
-constexpr std::uint32_t kDirections = 6;
-constexpr std::uint32_t kShotFirst = 0x8000;  // the catapult's shooting actions 0x8000..0x8005
-constexpr std::uint32_t kShotLast = 0x8005;
+constexpr int kMaxSteps = 50000;                 // a larger todo count is logged ("extrem verdächtig")
+constexpr int kStandingFrame = 72;               // frames 72 + direction: standing (some types)
+constexpr int kLastWalkFrame = 71;
+constexpr int kLastCatapultFrame = 215;
+constexpr int kDirections = 6;
+constexpr int kShotFirst = 0x8000;  // the catapult's shooting actions 0x8000..0x8005
+constexpr int kShotLast = 0x8005;
 constexpr int kLabelFont = 99;
 constexpr std::uint32_t kLabelFlags = 9;
-constexpr std::uint32_t kHitCatapult = 40;
-constexpr std::uint32_t kHitTradeShip = 50;
-constexpr std::uint32_t kHitFerry = 51;
-constexpr std::uint32_t kCarrierPassengerFrame = 4;  // passengers: frame 12 * direction + 4
+constexpr int kHitCatapult = 40;
+constexpr int kHitTradeShip = 50;
+constexpr int kHitFerry = 51;
+constexpr int kCarrierPassengerFrame = 4;  // passengers: frame 12 * direction + 4
 
 // g_raceAnimations slots of the catapult and the ships.
-constexpr std::uint32_t kCatapultShadowSlot = 353;
-constexpr std::uint32_t kCatapultSlot = 354;
-constexpr std::uint32_t kCatapultTopSlot = 355;              // not for race 3
-constexpr std::uint32_t kCatapultShotOffset = 0x7e7e;        // slot = action - this (386..391)
-constexpr std::uint32_t kCatapultShotShadowOffset = 0x7e75;  // slot = action - this (395..400)
-constexpr std::uint32_t kTradeShipSlot = 361;                // +0 / +1 behind, +2 / +3 hull and colour, +4 front,
-constexpr std::uint32_t kFerrySlot = 369;                    //  +5 under construction
-constexpr std::uint32_t kTradeShipShadowSlot = 444;
-constexpr std::uint32_t kFerryShadowSlot = 445;
-constexpr std::uint32_t kPassengerOrdersBehind = 1;    // drawing orders 1..10 (cargo 1..4) behind
-constexpr std::uint32_t kPassengerOrdersFront = 0x81;  // 0x81..0x8a (cargo 0x81..0x84) in front
-constexpr std::uint32_t kFerrySeatsPerDirection = 10;
-constexpr std::uint32_t kCargoPlacesPerDirection = 4;
+constexpr int kCatapultShadowSlot = 353;
+constexpr int kCatapultSlot = 354;
+constexpr int kCatapultTopSlot = 355;              // not for race 3
+constexpr int kCatapultShotOffset = 0x7e7e;        // slot = action - this (386..391)
+constexpr int kCatapultShotShadowOffset = 0x7e75;  // slot = action - this (395..400)
+constexpr int kTradeShipSlot = 361;                // +0 / +1 behind, +2 / +3 hull and colour, +4 front,
+constexpr int kFerrySlot = 369;                    //  +5 under construction
+constexpr int kTradeShipShadowSlot = 444;
+constexpr int kFerryShadowSlot = 445;
+constexpr int kPassengerOrdersBehind = 1;    // drawing orders 1..10 (cargo 1..4) behind
+constexpr int kPassengerOrdersFront = 0x81;  // 0x81..0x8a (cargo 0x81..0x84) in front
+constexpr int kFerrySeatsPerDirection = 10;
+constexpr int kCargoPlacesPerDirection = 4;
 // Construction fraction of a ship: (build + 10) * 0xffff / (time * 10 + 11),
 // halved below 40000, then compressed into 20000..
-constexpr std::uint32_t kFractionKnee = 40000;
+constexpr int kFractionKnee = 40000;
 
 // The status markers of the flags (sprite, dx, dy): walking (frame 0 of the
 // sprite) and in a sequence animation (frames of 0x40006).
 struct StatusMarker {
     std::uint8_t flag;
-    std::uint32_t animation;
-    std::int32_t dx;
-    std::int32_t dy;
-    std::uint32_t sequenceFrame;
-    std::int32_t sequenceDy;
+    int animation;
+    int dx;
+    int dy;
+    int sequenceFrame;
+    int sequenceDy;
 };
 constexpr StatusMarker kStatusMarkers[6] = {
     {1, 0x10082, -7, -30, 3, -25}, {2, 0x10081, -3, -33, 7, -28},   {4, 0x10080, 3, -33, 5, -28},
@@ -166,7 +166,7 @@ constexpr TypeDrawing kTypes[0x30] = {
 
 // The types whose standing frame is 72 + direction for race 3 (and the
 // carrier without a good).
-bool StandsInOwnFrame(std::uint32_t type, std::uint32_t good) {
+bool StandsInOwnFrame(int type, int good) {
     switch (type) {
     case Value(T::Carrier): return good == 0;
     case Value(T::Digger):
@@ -212,50 +212,47 @@ struct Drawing {
     CDrawer* self;
     const DrawDataView* data;
     const DrawCell* cell;
-    std::uint32_t row;  // the queue row (2 * row, +-1 when walking)
-    std::int32_t x, y;
-    std::uint32_t param;
-    std::int8_t raise;    // the markers' extra height (race 3: -5)
-    std::uint32_t owner;  // whose race and colour (the cell's player; a disguised thief: the cell owner's)
-    std::int32_t frame;
+    int row;  // the queue row (2 * row, +-1 when walking)
+    int x, y;
+    int param;
+    std::int8_t raise;  // the markers' extra height (race 3: -5)
+    int owner;          // whose race and colour (the cell's player; a disguised thief: the cell owner's)
+    int frame;
 
-    std::uint32_t Race() const { return self->RaceOfPlayer(owner); }
-    std::uint32_t RaceAnimation(std::uint32_t slot) const { return g_raceAnimations[slot][Race()]; }
+    int Race() const { return self->RaceOfPlayer(owner); }
+    int RaceAnimation(int slot) const { return g_raceAnimations[slot][Race()]; }
 
-    gfx::GfxDword ShadowAnimation(std::uint32_t id) const { return self->graphics->ShadowAnimationPointer(id); }
-    gfx::GfxDword ColourAnimation(std::uint32_t id) const { return self->graphics->ColorIndexedAnimationPointer(id); }
-    gfx::GfxDword Animation(std::uint32_t id) const { return self->graphics->AnimationPointer(id); }
-    static gfx::GfxDword ImageAt(gfx::GfxDword list, std::uint32_t frame) { return list.ListImage(frame); }
+    gfx::GfxDword ShadowAnimation(int id) const { return self->graphics->ShadowAnimationPointer(id); }
+    gfx::GfxDword ColourAnimation(int id) const { return self->graphics->ColorIndexedAnimationPointer(id); }
+    gfx::GfxDword Animation(int id) const { return self->graphics->AnimationPointer(id); }
+    static gfx::GfxDword ImageAt(gfx::GfxDword list, int frame) { return list.ListImage(frame); }
     // Frame 0 when out of range.
-    static gfx::GfxDword ImageChecked(gfx::GfxDword list, std::uint32_t frame) { return list.ListImageChecked(frame); }
-    static gfx::GfxDword FrameOf(gfx::GfxDword animation, std::uint32_t frame) {
-        return animation.ListImageChecked(frame);
-    }
-    const std::uint16_t* Palette(std::uint32_t player) const {
+    static gfx::GfxDword ImageChecked(gfx::GfxDword list, int frame) { return list.ListImageChecked(frame); }
+    static gfx::GfxDword FrameOf(gfx::GfxDword animation, int frame) { return animation.ListImageChecked(frame); }
+    const std::uint16_t* Palette(int player) const {
         return self->graphics->PalettePointer(g_playerColourIndex[player] + 0x10000u, param);
     }
 
-    void QueueShadow(std::uint32_t queueRow, int sx, int sy, gfx::GfxDword image) const {
+    void QueueShadow(int queueRow, int sx, int sy, gfx::GfxDword image) const {
         self->QueueShadow(queueRow, sx, sy, image);
     }
-    void QueueSprite(std::uint32_t queueRow, int sx, int sy, gfx::GfxDword image, std::uint32_t spriteParam) const {
+    void QueueSprite(int queueRow, int sx, int sy, gfx::GfxDword image, int spriteParam) const {
         self->QueueSprite(queueRow, sx, sy, image, spriteParam);
     }
-    std::uint32_t QueueColourLayer(std::uint32_t queueRow, int sx, int sy, gfx::GfxDword image,
-                                   const std::uint16_t* palette) const {
+    int QueueColourLayer(int queueRow, int sx, int sy, gfx::GfxDword image, const std::uint16_t* palette) const {
         return self->QueueColourLayer(queueRow, sx, sy, image, palette);
     }
-    void QueueSpriteWithColour(std::uint32_t queueRow, int sx, int sy, gfx::GfxDword image, std::uint32_t layer) const {
+    void QueueSpriteWithColour(int queueRow, int sx, int sy, gfx::GfxDword image, int layer) const {
         self->QueueSpriteWithColour(queueRow, sx, sy, image, param, layer);
     }
-    void AddHitArea(std::uint32_t kind, int hx) const { game::AddHitArea(kind, hx, y, cell->settler, 0); }
+    void AddHitArea(int kind, int hx) const { game::AddHitArea(kind, hx, y, cell->settler, 0); }
     // The hit areas are only for the local player's settlers, and not in
     // UI mode 1 with a group and item chosen.
     bool GetsHitAreas() const {
         if (data->panel_menu == 1 && data->build_page != 0 && data->build_item != 0) {
             return false;
         }
-        return static_cast<std::uint32_t>(data->local_player) == owner;
+        return data->local_player == owner;
     }
 };
 
@@ -312,12 +309,12 @@ bool QueueGroupMarker(const Drawing& d, int raise) {
         return false;
     }
     const SettlerGroups& groups = GlobalSettlerGroups();
-    const std::uint32_t count = groups.counts[group];
+    const int count = groups.counts[group];
     if (count == 0) {
         return false;
     }
     bool found = false;
-    for (std::uint32_t i = 0; i < count; ++i) {
+    for (int i = 0; i < count; ++i) {
         if (groups.lists[group][i] == d.cell->settler) {
             found = true;
         }
@@ -371,7 +368,7 @@ void QueueStatusMarkers(const Drawing& d, bool sequence) {
     if (flags == 0) {
         return;
     }
-    const std::uint32_t type = d.cell->settler_type;
+    const int type = d.cell->settler_type;
     for (const StatusMarker& marker : kStatusMarkers) {
         if ((flags & marker.flag) == 0) {
             continue;
@@ -390,12 +387,12 @@ void QueueStatusMarkers(const Drawing& d, bool sequence) {
 }
 
 // The three images from `slot` on: shadow, colour layer in the owner's colour, sprite.
-void QueueTriple(const Drawing& d, std::uint32_t slot) {
-    const std::uint32_t frame = static_cast<std::uint32_t>(d.frame);
+void QueueTriple(const Drawing& d, int slot) {
+    const int frame = static_cast<std::uint32_t>(d.frame);
     d.QueueShadow(d.row, d.x, d.y, Drawing::ImageChecked(d.ShadowAnimation(d.RaceAnimation(slot)), frame));
     const std::uint16_t* const palette = d.Palette(d.owner);
     const gfx::GfxDword colour = Drawing::ImageAt(d.ColourAnimation(d.RaceAnimation(slot + 1)), frame);
-    const std::uint32_t layer = d.QueueColourLayer(d.row, d.x, d.y, colour, palette);
+    const int layer = d.QueueColourLayer(d.row, d.x, d.y, colour, palette);
     d.QueueSpriteWithColour(d.row, d.x, d.y, Drawing::FrameOf(d.Animation(d.RaceAnimation(slot + 2)), frame), layer);
 }
 
@@ -404,11 +401,11 @@ void QueueTriple(const Drawing& d, std::uint32_t slot) {
 // A passenger or cargo place's index and whether one has the drawing order.
 struct Place {
     bool found;
-    std::uint32_t index;
+    int index;
 };
-Place FindPlace(const ShipPlace* places, std::uint32_t first, std::uint32_t count, std::uint32_t order, bool fromEnd) {
-    for (std::uint32_t i = 0; i < count; ++i) {
-        const std::uint32_t at = fromEnd ? first + count - i - 1 : first + i;
+Place FindPlace(const ShipPlace* places, int first, int count, int order, bool fromEnd) {
+    for (int i = 0; i < count; ++i) {
+        const int at = fromEnd ? first + count - i - 1 : first + i;
         if (places[at].order == order) {
             return {true, i};
         }
@@ -417,18 +414,18 @@ Place FindPlace(const ShipPlace* places, std::uint32_t first, std::uint32_t coun
 }
 
 // Ferry passengers with drawing orders first..first + 9 at queue row `row`.
-void QueuePassengers(const Drawing& d, std::uint32_t firstOrder, std::uint32_t queueRow) {
-    const std::uint32_t passengers = d.cell->cargo[0];
-    const std::uint32_t frame = static_cast<std::uint32_t>(d.frame);
-    for (std::uint32_t order = firstOrder; order < firstOrder + kFerrySeatsPerDirection; ++order) {
-        const std::uint32_t seats = g_raceShipCapacity[d.Race()];
-        const std::uint32_t base = (frame + d.Race() * kDirections) * kFerrySeatsPerDirection;
+void QueuePassengers(const Drawing& d, int firstOrder, int queueRow) {
+    const int passengers = d.cell->cargo[0];
+    const int frame = static_cast<std::uint32_t>(d.frame);
+    for (int order = firstOrder; order < firstOrder + kFerrySeatsPerDirection; ++order) {
+        const int seats = g_raceShipCapacity[d.Race()];
+        const int base = (frame + d.Race() * kDirections) * kFerrySeatsPerDirection;
         const Place place = FindPlace(g_ferrySeats, base, seats, order, true);
         if (!place.found || passengers <= place.index) {
             continue;
         }
-        const std::uint32_t passengerType = d.cell->cargo[1 + place.index];
-        const std::uint32_t slot = g_ferryPassengerSlots[passengerType];
+        const int passengerType = d.cell->cargo[1 + place.index];
+        const int slot = g_ferryPassengerSlots[passengerType];
         if (slot == 0) {
             continue;
         }
@@ -436,29 +433,29 @@ void QueuePassengers(const Drawing& d, std::uint32_t firstOrder, std::uint32_t q
         const int sx = seat.dx + d.x;
         const int sy = seat.dy + d.y;
         const std::uint16_t* const palette = d.Palette(d.owner);
-        const std::uint32_t image = frame * 12 + kCarrierPassengerFrame;
+        const int image = frame * 12 + kCarrierPassengerFrame;
         const gfx::GfxDword colour = Drawing::ImageAt(d.ColourAnimation(d.RaceAnimation(slot + 1)), image);
-        const std::uint32_t layer = d.QueueColourLayer(queueRow, sx, sy, colour, palette);
+        const int layer = d.QueueColourLayer(queueRow, sx, sy, colour, palette);
         d.QueueSpriteWithColour(queueRow, sx, sy,
                                 gfx::FrameOf(d.Animation(d.RaceAnimation(slot + 2)), static_cast<int>(image)), layer);
     }
 }
 
 // Trade ship cargo piles with drawing orders first..first + 3.
-void QueueCargo(const Drawing& d, std::uint32_t firstOrder, std::uint32_t queueRow) {
-    const std::uint32_t frame = static_cast<std::uint32_t>(d.frame);
-    for (std::uint32_t order = firstOrder; order < firstOrder + kCargoPlacesPerDirection; ++order) {
-        const std::uint32_t places = static_cast<std::uint32_t>(g_tradeShipPlaces[d.Race()]);
-        const std::uint32_t base = (frame + d.Race() * kDirections) * kCargoPlacesPerDirection;
+void QueueCargo(const Drawing& d, int firstOrder, int queueRow) {
+    const int frame = static_cast<std::uint32_t>(d.frame);
+    for (int order = firstOrder; order < firstOrder + kCargoPlacesPerDirection; ++order) {
+        const int places = static_cast<std::uint32_t>(g_tradeShipPlaces[d.Race()]);
+        const int base = (frame + d.Race() * kDirections) * kCargoPlacesPerDirection;
         const Place place = FindPlace(g_cargoPlaces, base, places, order, false);
         if (!place.found) {
             continue;
         }
-        const std::uint32_t good = d.cell->cargo[2 * place.index];
+        const int good = d.cell->cargo[2 * place.index];
         if (good == 0) {
             continue;
         }
-        const std::uint32_t units = d.cell->cargo[2 * place.index + 1];
+        const int units = d.cell->cargo[2 * place.index + 1];
         // (the position is taken from the other end of the places)
         const ShipPlace& pile = g_cargoPlaces[base + places - place.index - 1];
         d.QueueSprite(queueRow, pile.dx + d.x, pile.dy + d.y,
@@ -468,21 +465,21 @@ void QueueCargo(const Drawing& d, std::uint32_t firstOrder, std::uint32_t queueR
 
 void QueueShip(Drawing& d) {
     const bool trade = d.cell->settler_type == Value(T::TradeShip);
-    const std::uint32_t slot = trade ? kTradeShipSlot : kFerrySlot;
-    const std::uint32_t shadowSlot = trade ? kTradeShipShadowSlot : kFerryShadowSlot;
+    const int slot = trade ? kTradeShipSlot : kFerrySlot;
+    const int shadowSlot = trade ? kTradeShipShadowSlot : kFerryShadowSlot;
     const DrawCell& cell = *d.cell;
     if (cell.settler_animation > 5) {
         DebugLog(texts::kStandsOnLog, cell.settler_animation);
         return;
     }
     d.frame = static_cast<int>((cell.settler_animation + 4) % kDirections);
-    const std::uint32_t frame = static_cast<std::uint32_t>(d.frame);
+    const int frame = static_cast<std::uint32_t>(d.frame);
     if (cell.settler_frame >= 1 && cell.settler_frame <= 12) {
         ApplyWalkOffset(d);
     }
     QueueGroupMarker(d, d.raise);
     if (cell.building_type != 0) {  // under construction
-        const std::uint32_t scaled = (cell.building_type + 10u) * 0xffffu;
+        const int scaled = (cell.building_type + 10u) * 0xffffu;
         // (only ships get here)
         const std::uint32_t time = trade ? static_cast<std::uint32_t>(g_shipyardInputs[d.Race()][0].rounds)
                                          : static_cast<std::uint32_t>(g_shipyardInputs[d.Race()][1].rounds);
@@ -511,7 +508,7 @@ void QueueShip(Drawing& d) {
     }
     const std::uint16_t* const palette = d.Palette(d.owner);
     const gfx::GfxDword colour = Drawing::ImageAt(d.ColourAnimation(d.RaceAnimation(slot + 3)), frame);
-    const std::uint32_t layer = d.QueueColourLayer(d.row, d.x, d.y, colour, palette);
+    const int layer = d.QueueColourLayer(d.row, d.x, d.y, colour, palette);
     const gfx::GfxDword hull = trade ? Drawing::FrameOf(d.Animation(d.RaceAnimation(slot + 2)), frame)
                                      : gfx::FrameOf(d.Animation(d.RaceAnimation(slot + 2)), d.frame);
     d.QueueSpriteWithColour(d.row, d.x, d.y, hull, layer);
@@ -524,7 +521,7 @@ void QueueShip(Drawing& d) {
     if (!d.GetsHitAreas()) {
         return;
     }
-    const std::uint32_t kind = trade ? kHitTradeShip : kHitFerry;
+    const int kind = trade ? kHitTradeShip : kHitFerry;
     constexpr int kShipHitAreas[5] = {0, -15, 15, -30, 30};
     for (const int dx : kShipHitAreas) {
         d.AddHitArea(kind, d.x + dx);
@@ -548,7 +545,7 @@ void QueueCatapult(Drawing& d) {
     const DrawCell& cell = *d.cell;
     if (cell.settler_animation <= 5) {
         // 36 frames per direction (race 3: 12).
-        const std::uint32_t perDirection = d.Race() == kRace3 ? 3 : 9;
+        const int perDirection = d.Race() == kRace3 ? 3 : 9;
         d.frame = static_cast<int>(((cell.settler_animation + 4) % kDirections) * perDirection * 4);
         if (cell.settler_frame >= 1 && cell.settler_frame <= 36) {
             const bool race3 = d.Race() == kRace3;
@@ -562,10 +559,9 @@ void QueueCatapult(Drawing& d) {
         if (QueueGroupMarker(d, 0)) {
             QueueNumberLabel(d, true);
         }
-        const std::uint32_t row = d.row + 3;
+        const int row = d.row + 3;
         const bool race3 = d.Race() == kRace3;
-        const std::uint32_t frame =
-            race3 ? static_cast<std::uint32_t>(d.frame) : static_cast<std::uint32_t>(d.frame / 36);
+        const int frame = race3 ? static_cast<std::uint32_t>(d.frame) : static_cast<std::uint32_t>(d.frame / 36);
         d.QueueShadow(row, d.x, d.y,
                       Drawing::ImageChecked(d.ShadowAnimation(d.RaceAnimation(kCatapultShadowSlot)), frame));
         d.QueueSprite(row, d.x, d.y, Drawing::FrameOf(d.Animation(d.RaceAnimation(kCatapultSlot)), frame), d.param);
@@ -585,9 +581,9 @@ void QueueCatapult(Drawing& d) {
     if (QueueGroupMarker(d, 0)) {
         QueueNumberLabel(d, false);
     }
-    const std::uint32_t row = d.row + 3;
+    const int row = d.row + 3;
     const gfx::GfxDword animation = d.Animation(d.RaceAnimation(cell.settler_animation - kCatapultShotOffset));
-    const std::uint32_t frame = static_cast<std::uint32_t>(g_raceShotTime[d.Race()]) - cell.settler_counter - 1;
+    const int frame = static_cast<std::uint32_t>(g_raceShotTime[d.Race()]) - cell.settler_counter - 1;
     d.QueueSprite(row, d.x, d.y, Drawing::FrameOf(animation, frame), d.param);
     const gfx::GfxDword shadow = d.ShadowAnimation(d.RaceAnimation(cell.settler_animation - kCatapultShotShadowOffset));
     d.QueueShadow(row, d.x, d.y, Drawing::ImageChecked(shadow, frame));
@@ -602,14 +598,14 @@ void QueueSequence(Drawing& d) {
     d.x += static_cast<std::int16_t>(frame.OffsetX());
     d.y += static_cast<std::int16_t>(frame.OffsetY());
     if (d.data->sound_level != -1) {
-        const std::uint32_t sound = frame.SoundId();
+        const int sound = frame.SoundId();
         if (frame.SoundHighByte() <= static_cast<std::uint32_t>(d.data->sound_level) && d.self->sound->IsEnabled() &&
             Render_IsNearView(d.x, d.y) && d.self->sound->IsEnabled()) {
             auto* effect = d.self->sound->GetEffect(sound, 0xffffffffu);
             effect->Play(0, 0, 0);
         }
     }
-    const std::uint32_t row = d.row + static_cast<std::uint32_t>(static_cast<std::int16_t>(frame.OffsetY()) / 4);
+    const int row = d.row + static_cast<std::int16_t>(frame.OffsetY()) / 4;
     QueueStatusMarkers(d, true);
     QueueGroupMarker(d, d.raise);
     if (HasSequenceHitArea(cell.settler_type) && d.GetsHitAreas()) {
@@ -621,7 +617,7 @@ void QueueSequence(Drawing& d) {
     }
     const std::uint16_t* const palette = d.Palette(cell.settler_owner);
     gfx::GfxDword colour = frame.ColorIndexedImage();
-    std::uint32_t layer = 0;
+    int layer = 0;
     if (colour.IsValid()) {
         layer = d.QueueColourLayer(row, d.x, d.y, colour, palette);
     }
@@ -634,7 +630,7 @@ void QueueSequence(Drawing& d) {
 // --- 4. walking or standing.
 
 // The triple slot of a type and good (0: not drawn).
-std::uint32_t TripleSlot(std::uint32_t type, std::uint32_t good) {
+int TripleSlot(int type, int good) {
     if (type == Value(T::Carrier)) {
         return good < 36 ? kCarrierSlots[good] : 0;
     }
@@ -652,8 +648,8 @@ std::uint32_t TripleSlot(std::uint32_t type, std::uint32_t good) {
 
 void QueueWalking(Drawing& d) {
     const DrawCell& cell = *d.cell;
-    const std::uint32_t type = cell.settler_type;
-    const std::uint32_t direction = (cell.settler_animation + 4) % kDirections;
+    const int type = cell.settler_type;
+    const int direction = (cell.settler_animation + 4) % kDirections;
     d.frame = static_cast<int>(direction * 12);
     if (cell.settler_frame >= 1 && cell.settler_frame <= 12) {
         d.frame += (static_cast<int>(cell.settler_frame) - cell.settler_counter + 119) % 12;
@@ -672,7 +668,7 @@ void QueueWalking(Drawing& d) {
     QueueStatusMarkers(d, false);
     QueueGroupMarker(d, d.raise);
 
-    std::uint32_t drawnType = type;
+    int drawnType = type;
     if (type == Value(T::Thief)) {
         // 0x4c9848: a thief of another team is drawn as a standing carrier
         // of the cell owner (the local player on unowned land).
@@ -687,11 +683,11 @@ void QueueWalking(Drawing& d) {
     } else if (type >= kSettlerTypeCount) {
         return;
     }
-    const std::uint32_t slot = TripleSlot(drawnType, cell.settler_slot);
+    const int slot = TripleSlot(drawnType, cell.settler_slot);
     if (slot == 0) {
         return;
     }
-    const std::uint32_t hitKind = kTypes[drawnType].hitKind;
+    const int hitKind = kTypes[drawnType].hitKind;
     if (hitKind != 0 && d.GetsHitAreas()) {
         d.AddHitArea(hitKind, d.x);
     }
@@ -705,23 +701,23 @@ S3RE_METHOD(0x004c85a0, CDrawer::QueueSettler);
 // Queues the settler standing on a visible map cell for drawing in the frame: its body in the owner's colour (per type,
 // carried good, direction and step, or a work animation with its sound), ships with their passengers or cargo, status
 // and group markers, and the hit areas that let the player click it.
-void CDrawer::QueueSettler(const DrawDataView* data, std::uint32_t column, std::uint32_t row, int x, int y) {
+void CDrawer::QueueSettler(const DrawDataView* data, int column, int row, int x, int y) {
     const DrawCell* const cell = &data->cells[0][0] + (column * kDrawCellRows + row);
     if (cell->settler_counter > kMaxSteps) {
         DebugLog(texts::kSuspiciousTodoCountLog);
         DebugLog(texts::kSettlerTodoLog, cell->settler_type, cell->settler_owner, cell->settler_animation,
                  cell->settler_counter);
     }
-    Drawing d{this, data, cell, 2 * row, x, y - cell->lift, (cell->direction & kParamMask) * 4u, 0, cell->settler_owner,
+    Drawing d{this, data, cell, 2 * row, x, y - cell->lift, (cell->direction & kParamMask) * 4, 0, cell->settler_owner,
               0};
     if (d.Race() == kRace3) {
         d.raise = kRace3Raise;
     }
     if (cell->settler_flags & kInTower) {  // 0x4c86f1: at its place in a tower
-        const std::uint32_t place = cell->settler_slot;
-        const std::uint32_t low = place & 7;
+        const int place = cell->settler_slot;
+        const int low = place & 7;
         const TowerSlotOffset& offset = g_towerSlotOffsets[low + (((place >> 3) & 3) + (place >> 5) * 3) * 12];
-        d.x = offset.x - static_cast<int>((low + 1) * 16) + x;
+        d.x = offset.x - (low + 1) * 16 + x;
         d.y += offset.y;
     }
     if (cell->settler_animation == 1 || cell->settler_animation == 2) {

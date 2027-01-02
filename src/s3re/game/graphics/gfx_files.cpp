@@ -21,8 +21,8 @@ namespace {
 
 using gfx::CGraphicsData;
 
-constexpr std::uint32_t kDriveRemovable = 2;  // DRIVE_REMOVABLE
-constexpr std::uint32_t kDriveCdrom = 5;      // DRIVE_CDROM
+constexpr int kDriveRemovable = 2;  // DRIVE_REMOVABLE
+constexpr int kDriveCdrom = 5;      // DRIVE_CDROM
 
 }  // namespace
 
@@ -60,7 +60,7 @@ bool IsPathOnRemovableDrive(const std::string& path) {
     root[1] = path.size() > 1 ? path[1] : '\0';
     root[2] = path.size() > 2 ? path[2] : '\0';
     root[3] = 0;
-    const std::uint32_t type = KindOfDrive(root);
+    const int type = KindOfDrive(root);
     return type == kDriveRemovable || type == kDriveCdrom;
 }
 

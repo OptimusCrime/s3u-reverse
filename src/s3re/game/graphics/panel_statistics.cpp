@@ -18,7 +18,7 @@ namespace {
 
 constexpr std::uint32_t kTicks = 0x40006;  // raw-ok: animation (group 4), image 0 on, 7 off
 constexpr int kGridSize = 6;
-constexpr std::uint32_t kPercentScale = 10000;
+constexpr int kPercentScale = 10000;
 
 }  // namespace
 
@@ -41,21 +41,21 @@ void PanelDrawer::DrawStatistics() {
         for (int row = 0; row < kGridSize; ++row) {
             for (int column = 0; column < kGridSize; ++column) {
                 const int slot = row * kGridSize + column;
-                const std::uint32_t image = g_goodsGridImages[slot];
+                const int image = g_goodsGridImages[slot];
                 if (image == kNoImage) {
                     continue;
                 }
-                const std::uint32_t brightness = Value(0x134 + 4 * slot) != 0 ? kFullBrightness : kDimmed;
-                const auto r = static_cast<std::uint32_t>(row);
-                const auto k = static_cast<std::uint32_t>(column);
+                const int brightness = Value(0x134 + 4 * slot) != 0 ? kFullBrightness : kDimmed;
+                const auto r = static_cast<int>(row);
+                const auto k = static_cast<int>(column);
                 Gui(image, X(6 * k + 2), Y(9 * r + 32), brightness);
                 if (brightness != kDimmed) {
-                    const std::uint32_t middle = Y(9 * r + 39);
+                    const int middle = Y(9 * r + 39);
                     textRect_.top = static_cast<int>(middle - 2 * Cell());
                     textRect_.bottom = static_cast<int>(middle + 2 * Cell());
                     textRect_.left = static_cast<int>(X(6 * k + 5) - 6 * Cell());
                     textRect_.right = static_cast<int>(X(6 * k + 5) + 6 * Cell());
-                    NumberInRect(textRect_, static_cast<std::uint32_t>(Value(0xa4 + 4 * slot)));
+                    NumberInRect(textRect_, Value(0xa4 + 4 * slot));
                 }
             }
         }
@@ -63,34 +63,33 @@ void PanelDrawer::DrawStatistics() {
 
     // Page 2.
     if (data_->statistics_page == 2 && Value(0xa4) != 0) {
-        static constexpr std::uint32_t kLabels[] = {126, 138, 129, 153, 177, 165, 141};
-        for (std::uint32_t i = 0; i < 7; ++i) {
+        static constexpr int kLabels[] = {126, 138, 129, 153, 177, 165, 141};
+        for (int i = 0; i < 7; ++i) {
             Gui(Img(kPanelGui, kLabels[i]), X(2), Y(28 + 6 * i));
         }
         // Three race pictures (other races: none).
-        static constexpr std::uint32_t kRacePictures[4][3] = {
-            {111, 114, 117}, {111, 117, 114}, {117, 123, 120}, {120, 123, 126}};
+        static constexpr int kRacePictures[4][3] = {{111, 114, 117}, {111, 117, 114}, {117, 123, 120}, {120, 123, 126}};
         const int race = Race();
         if (race >= 0 && race <= 3) {
-            for (std::uint32_t i = 0; i < 3; ++i) {
+            for (int i = 0; i < 3; ++i) {
                 Gui(Img(RaceGui(race), kRacePictures[race][i]), X(2), Y(76 + 6 * i));
             }
         }
         Gui(Img(kPanelGui, 315), X(0), Y(22));
         Gui(Img(kPanelGui, 312), X(34), Y(22));
-        for (std::uint32_t i = 0; i < 7; ++i) {
+        for (int i = 0; i < 7; ++i) {
             Gui(Img(kPanelGui, 231), X(14), Y(6 * i + 28));
             Gui(Img(kPanelGui, 336), X(20), Y(6 * i + 29));
-            PanelNumber(11, 31 + 6 * i, static_cast<std::uint32_t>(Value(0xb0 + 4 * i)));
+            PanelNumber(11, 31 + 6 * i, Value(0xb0 + 4 * i));
         }
-        for (std::uint32_t i = 0; i < 3; ++i) {
+        for (int i = 0; i < 3; ++i) {
             Gui(Img(kPanelGui, 231), X(14), Y(6 * i + 76));
             Gui(Img(kPanelGui, 336), X(20), Y(6 * i + 77));
-            PanelNumber(11, 79 + 6 * i, static_cast<std::uint32_t>(Value(0xcc + 4 * i)));
+            PanelNumber(11, 79 + 6 * i, Value(0xcc + 4 * i));
         }
-        static constexpr std::uint32_t kBarRows[10] = {30, 36, 42, 48, 54, 60, 66, 78, 84, 90};
-        for (std::uint32_t i = 0; i < 10; ++i) {
-            DrawStatisticsBar(21, kBarRows[i], static_cast<std::uint32_t>(Value(0xd8 + 4 * i)));
+        static constexpr int kBarRows[10] = {30, 36, 42, 48, 54, 60, 66, 78, 84, 90};
+        for (int i = 0; i < 10; ++i) {
+            DrawStatisticsBar(21, kBarRows[i], Value(0xd8 + 4 * i));
         }
         PanelText(25, 1, Txt(235));
         PanelText(73, 1, Txt(236));
@@ -103,7 +102,7 @@ void PanelDrawer::DrawStatistics() {
         Gui(g_goodImages[11], X(2), Y(37));
         Gui(g_goodImages[1], X(2), Y(44));
         // A race's own good.
-        static constexpr std::uint32_t kRaceGoods[4] = {2, 3, 27, 35};
+        static constexpr int kRaceGoods[4] = {2, 3, 27, 35};
         for (int race = 0; race < 4; ++race) {
             if (Race() == race) {
                 Gui(g_goodImages[kRaceGoods[race]], X(2), Y(51));
@@ -115,7 +114,7 @@ void PanelDrawer::DrawStatistics() {
         Gui(g_goodImages[24], X(2), Y(79));
         Gui(g_goodImages[8], X(2), Y(86));
         if (Value(0xb0) != 0) {
-            Gui(Img(kPanelGui, 339), X(2), Y(static_cast<std::uint32_t>(Value(0xb0)) * 7 + 23));
+            Gui(Img(kPanelGui, 339), X(2), Y(Value(0xb0) * 7 + 23));
         }
         DrawShares();
     }
@@ -135,28 +134,28 @@ void PanelDrawer::DrawStatistics() {
 // not -1: its label, a frame, its bar and its percentage.
 void PanelDrawer::DrawShares() {
     constexpr int kShares = 6;
-    std::uint32_t shares[kShares];
+    int shares[kShares];
     for (int i = 0; i < kShares; ++i) {
         const int value = Value(0xb4 + 4 * i);
-        shares[i] = value == -1 ? 0 : static_cast<std::uint32_t>(value);
+        shares[i] = value == -1 ? 0 : value;
     }
-    std::uint32_t total = 0;
-    for (std::uint32_t share : shares) {
+    int total = 0;
+    for (int share : shares) {
         total += share;
     }
-    std::uint32_t percent[kShares];
+    int percent[kShares];
     for (int i = 0; i < kShares; ++i) {
         percent[i] = shares[i];
     }
     if (total != 0) {
-        std::uint32_t remainder[kShares];
+        int remainder[kShares];
         for (int i = 0; i < kShares; ++i) {
-            const std::uint32_t hundredths = shares[i] * kPercentScale / total;
+            const int hundredths = shares[i] * kPercentScale / total;
             percent[i] = hundredths / 100;
             remainder[i] = hundredths % 100;
         }
-        std::uint32_t missing = 100;
-        for (std::uint32_t p : percent) {
+        int missing = 100;
+        for (int p : percent) {
             missing -= p;
         }
         if (missing != 0) {
@@ -171,17 +170,17 @@ void PanelDrawer::DrawShares() {
                     break;
                 }
             }
-            percent[winner] += missing;  // the loop's count of increments, wrapping alike
+            percent[winner] += missing;
         }
     }
-    for (std::uint32_t i = 0; i < kShares; ++i) {
+    for (int i = 0; i < kShares; ++i) {
         if (Value(0xb4 + 4 * i) == -1) {
             continue;
         }
-        const std::uint32_t row = 33 + 11 * i;
-        PanelTextAtFont1(static_cast<int>(row), 10, 1, static_cast<std::uint32_t>(Value(0xcc + 4 * i)));
+        const int row = 33 + 11 * i;
+        PanelTextAtFont1(static_cast<int>(row), 10, 1, Value(0xcc + 4 * i));
         Gui(Img(kPanelGui, 336), X(20), Y(row + 2));
-        DrawStatisticsBar(21, row + 3, static_cast<std::uint32_t>(Value(0xb4 + 4 * i)));
+        DrawStatisticsBar(21, row + 3, Value(0xb4 + 4 * i));
         PanelPercent(14, row + 4, percent[i]);
     }
 }
@@ -201,13 +200,13 @@ void PanelDrawer::DrawGoodsMap() {
         if (slot == kSlots) {
             continue;
         }
-        const std::uint32_t image = g_goodImages[slot];
+        const int image = g_goodImages[slot];
         if (image == kNoImage) {
             continue;
         }
         const auto& place = g_goodsMapPositions[good - 1];
-        const auto column = static_cast<std::uint32_t>(place[0]);
-        const auto row = static_cast<std::uint32_t>(place[1]);
+        const auto column = static_cast<int>(place[0]);
+        const auto row = static_cast<int>(place[1]);
         Gui(image, X(column), Y(row));
         SelectSpriteInline(kTicks, 7 - 7 * Value(0x140 + 4 * static_cast<std::uint32_t>(slot)));
         DrawSprite(X(column + 2), Y(row + 1), PanelArea(), kFullBrightness);

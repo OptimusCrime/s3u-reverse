@@ -24,17 +24,17 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kMessageSetDisplayMode = 0x804;  // to the game window: wParam = mode index
-constexpr std::uint32_t kBitsPerPixel = 16;
-constexpr int kAnyMode = 250;                  // options +0xa0: passes the check
-constexpr std::uint32_t kRedoFirstStep = 250;  // g_logicStartState
+constexpr int kMessageSetDisplayMode = 0x804;  // to the game window: wParam = mode index
+constexpr int kBitsPerPixel = 16;
+constexpr int kAnyMode = 250;        // options +0xa0: passes the check
+constexpr int kRedoFirstStep = 250;  // g_logicStartState
 
 using ddraw::SurfaceDesc;
 
 // The layout globals per display mode as ChangeDisplayMode writes them.
 struct ModeLayout {
-    std::int32_t mode, width, height, viewWidth, viewHeight, layout20, sidebarWidth;
-    std::int32_t minimapWidth, minimapLeft, minimapTop, minimapBottom, cellSize, originX, originY;
+    int mode, width, height, viewWidth, viewHeight, layout20, sidebarWidth;
+    int minimapWidth, minimapLeft, minimapTop, minimapBottom, cellSize, originX, originY;
 };
 
 constexpr ModeLayout kModeLayouts[] = {
@@ -43,7 +43,7 @@ constexpr ModeLayout kModeLayouts[] = {
     {3, 1024, 768, 808, 768, 697, 216, 208, 6, 8, 224, 5, 8, 228},
 };
 
-std::uint32_t ModeIndex(std::uint32_t width) {
+int ModeIndex(int width) {
     if (width == 1024) {
         return 2;
     }
@@ -73,9 +73,8 @@ void ApplyModeLayout(const ModeLayout& layout) {
 
 // Switches the screen to another resolution (unless it is already set), recreating the drawing surfaces around the
 // switch.
-std::uint32_t CDrawer::SetDisplayMode(std::uint32_t width, std::uint32_t height, std::uint32_t bpp,
-                                      std::uint32_t refresh, std::uint32_t) {
-    const std::uint32_t index = ModeIndex(width);
+int CDrawer::SetDisplayMode(int width, int height, int bpp, int refresh, int) {
+    const int index = ModeIndex(width);
     const bool hadSurfaces = surfacesMade != 0;
     if (hadSurfaces) {
         ReleaseSurfaces(1);
@@ -83,7 +82,7 @@ std::uint32_t CDrawer::SetDisplayMode(std::uint32_t width, std::uint32_t height,
     SurfaceDesc current;
     DDGetDisplayMode(&current);
     DebugLog(texts::kOldDisplayMode, current.width, current.height, current.pixel_format.bit_count);
-    std::uint32_t result;
+    int result;
     if (current.width == width && current.height == height && current.pixel_format.bit_count == bpp &&
         (refresh == 0 || current.refresh_rate == refresh)) {
         DebugLog(texts::kSkippingSetDisplayMode);

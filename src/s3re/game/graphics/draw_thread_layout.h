@@ -33,9 +33,8 @@ struct CDrawThread : framework::CGameDrawThread {
     std::uint8_t lobby;                       // +0x70
 
     void FetchDrawData();
-    std::uint32_t Setup(DrawDataSlot* slot, framework::CEvent* producer, framework::CEvent* frameDone,
-                        framework::CDirectDraw* drawerArg, std::uint32_t noDrawer, std::uint32_t startWParam,
-                        std::uint32_t lobby);
+    int Setup(DrawDataSlot* slot, framework::CEvent* producer, framework::CEvent* frameDone,
+              framework::CDirectDraw* drawerArg, int noDrawer, std::uint32_t startWParam, int lobby);
     void SignalFrameDone();
 };
 

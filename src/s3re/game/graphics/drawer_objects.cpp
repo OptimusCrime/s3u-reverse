@@ -17,43 +17,42 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kNoOwner = 0xff;
+constexpr int kNoOwner = 0xff;
 constexpr std::uint32_t kFrameMask = 0x7f;
-constexpr std::uint32_t kAnimationsPerType = 8;  // 4 shadows, then 4 sprites (by Entry204's value)
-constexpr std::uint32_t kSpriteAnimations = 4;
+constexpr int kAnimationsPerType = 8;  // 4 shadows, then 4 sprites (by Entry204's value)
+constexpr int kSpriteAnimations = 4;
 
-std::uint32_t AnimationId(std::uint32_t index) { return g_cellObjectAnimations.get()[index]; }
+int AnimationId(int index) { return g_cellObjectAnimations.get()[index]; }
 
 }  // namespace
 
 S3RE_METHOD(0x004d5a50, CDrawer::QueueCellObject);
 
 // Queues the shadow and the sprite of an animated object of a map cell (from the draw data) for drawing in the frame.
-void CDrawer::QueueCellObject(const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x,
-                              std::uint32_t y) {
+void CDrawer::QueueCellObject(const DrawDataView* data, int column, int row, int x, int y) {
     // The draw data's cell.
     const DrawCell& cell = (&data->cells[0][0])[column * kDrawCellRows + row];
-    const std::uint32_t frames = cell.pile_or_building & kFrameMask;
+    const int frames = cell.pile_or_building & kFrameMask;
     if (frames == 0) {
         return;
     }
-    std::uint32_t owner = cell.owner;
+    int owner = cell.owner;
     if (owner == kNoOwner) {
         owner = 0;
     }
-    const std::uint32_t typeBase = ((cell.pile_or_building >> 7) & 0xff) * kAnimationsPerType;
-    const std::uint32_t param = static_cast<std::uint32_t>(cell.direction & 0x3f) * 4;
+    const int typeBase = ((cell.pile_or_building >> 7) & 0xff) * kAnimationsPerType;
+    const int param = static_cast<std::uint32_t>(cell.direction & 0x3f) * 4;
     const int frame = static_cast<int>(frames) - 1;
-    const std::uint32_t screenY = y - cell.lift;
+    const int screenY = y - cell.lift;
 
     // The shadow.
-    const std::uint32_t k = RaceOfPlayer(owner);
+    const int k = RaceOfPlayer(owner);
     const gfx::GfxDword shadows = graphics->ShadowAnimationPointer(AnimationId(typeBase + k));
     const gfx::GfxDword shadow = shadows.ListImageChecked(static_cast<std::uint32_t>(frame));
     QueueShadow(2 * row, x, screenY, shadow);
 
     // The sprite.
-    const std::uint32_t k2 = RaceOfPlayer(owner);
+    const int k2 = RaceOfPlayer(owner);
     const gfx::GfxDword sprites = graphics->AnimationPointer(AnimationId(typeBase + kSpriteAnimations + k2));
     QueueSprite(2 * row - 1, x, screenY, gfx::FrameOf(sprites, frame), param);
 }

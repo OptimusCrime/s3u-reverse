@@ -30,8 +30,8 @@ namespace {
 constexpr int kOriginX = 8;
 constexpr int kOriginY = 31;
 
-constexpr std::uint32_t kTextures = 217;
-constexpr std::uint32_t kColourSlots = 256;
+constexpr int kTextures = 217;
+constexpr int kColourSlots = 256;
 constexpr int kShades = 128;
 
 // Texture types (the first extra byte of a landscape texture).
@@ -57,9 +57,9 @@ constexpr ColourChannels kDefaultPlayerColours[20] = {
 // What the original's texture conversion leaves for the shade table, which starts from it as red, green and blue when a
 // mask doesn't match: the border conversion's source columns and the second source row.
 struct Leftovers {
-    std::int32_t column_a = 0;
-    std::int32_t column_b = 0;
-    std::int32_t row_b = 0;
+    int column_a = 0;
+    int column_b = 0;
+    int row_b = 0;
 };
 
 struct TextureWriter {
@@ -67,7 +67,7 @@ struct TextureWriter {
     const std::uint16_t* rle;  // the texture's RLE data (word 0 skipped)
     std::uint8_t* out;
 
-    void Put(std::uint32_t index) { *out++ = static_cast<std::uint8_t>(self->ColourSlot(rle[index + 1])); }
+    void Put(int index) { *out++ = static_cast<std::uint8_t>(self->ColourSlot(rle[index + 1])); }
 };
 
 // Type 1: 128 x 128 texels (rows of 129 words) as 8 x 8 blocks of 16 x 16,
@@ -174,7 +174,7 @@ void ConvertBorder(TextureWriter& w, Leftovers& left) {
 // starts.
 void ConvertTextures(CLandscapeSurface* self, Leftovers& left) {
     TextureWriter w{self, nullptr, self->texels.data()};
-    for (std::uint32_t id = 0; id < kTextures; ++id) {
+    for (int id = 0; id < kTextures; ++id) {
         self->texture_starts[id] = static_cast<std::uint32_t>(w.out - self->texels.data());
         gfx::GfxDword texture = self->graphics->LandscapeTexturePointer(id);
         w.rle = texture.TextureRleData();
@@ -221,7 +221,7 @@ void BuildShades(CLandscapeSurface* self, const ddraw::SurfaceDesc& desc, const 
     int green = left.column_a;
     int blue = left.row_b;
     std::size_t out = 0;
-    for (std::uint32_t slot = 0; slot < kColourSlots; ++slot) {
+    for (int slot = 0; slot < kColourSlots; ++slot) {
         const std::uint16_t colour = colours[slot];
         if (redMask == kRedMask565) {
             red = colour >> 11;

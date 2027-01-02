@@ -359,7 +359,7 @@ struct CLandscapeSurface : COffscreenSurface {
     void BlitVisibleArea();
     void RenderTerrain(const DrawDataView* data);
     // Which slot of `colours` has the colour; a new one goes into the first free slot.
-    std::uint32_t ColourSlot(std::uint32_t colour);
+    int ColourSlot(std::uint32_t colour);
 };
 
 // The DirectSound object. Its constructor registers it in g_directSound, which the buffers use

@@ -25,28 +25,28 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kParamMask = 0x3f;
-constexpr int kDetailParam = 0x48;              // hit areas, smoke and sequences only above this
-constexpr std::uint32_t kMenuMarker = 0x4000b;  // raw-ok: an animation id (group 4)
-constexpr std::uint32_t kRowMenuMarker = 0xf8;
-constexpr std::uint32_t kParamMenuMarker = 0xff;
-constexpr std::uint32_t kHitAreaKind = 100;
-constexpr std::uint32_t kConstructionHalf = 125;  // progress: the frame-1 part is complete here
-constexpr std::uint32_t kPartScale = 0x20c;       // fraction per progress step (16.16)
-constexpr std::uint32_t kSmallPartScale = 0x106;  // types 1 and 0x22
-constexpr std::uint32_t kSmoke = 0xd002b;         // raw-ok: an animation id (group 13)
-constexpr std::uint32_t kSmokeFrames = 40;
+constexpr int kParamMask = 0x3f;
+constexpr int kDetailParam = 0x48;    // hit areas, smoke and sequences only above this
+constexpr int kMenuMarker = 0x4000b;  // raw-ok: an animation id (group 4)
+constexpr int kRowMenuMarker = 0xf8;
+constexpr int kParamMenuMarker = 0xff;
+constexpr int kHitAreaKind = 100;
+constexpr int kConstructionHalf = 125;  // progress: the frame-1 part is complete here
+constexpr int kPartScale = 0x20c;       // fraction per progress step (16.16)
+constexpr int kSmallPartScale = 0x106;  // types 1 and 0x22
+constexpr int kSmoke = 0xd002b;         // raw-ok: an animation id (group 13)
+constexpr int kSmokeFrames = 40;
 // raw-ok: not an offset; between the phases of a building's smoke puffs / sequences
-constexpr std::uint32_t kPhaseStep = 0xdbd0bb;
+constexpr int kPhaseStep = 0xdbd0bb;
 constexpr int kAssertLine = 250;
 
 // g_raceAnimations slots.
-constexpr std::uint32_t kWorkerColourSlot = 351;  // the worker's colour layer
-constexpr std::uint32_t kWorkerSpriteSlot = 352;
-constexpr std::uint32_t kExtraWorkerColourSlot = 276;  // the extra workers of types 0xf, 0x10, 0x12
-constexpr std::uint32_t kExtraWorkerSpriteSlot = 277;
-constexpr std::uint32_t kExtraSpriteSlot = 443;  // the extra sprite of types 0x2a, 0x2c, 0x2e, 0x36
-constexpr std::uint32_t kType22Slot = 125;
+constexpr int kWorkerColourSlot = 351;  // the worker's colour layer
+constexpr int kWorkerSpriteSlot = 352;
+constexpr int kExtraWorkerColourSlot = 276;  // the extra workers of types 0xf, 0x10, 0x12
+constexpr int kExtraWorkerSpriteSlot = 277;
+constexpr int kExtraSpriteSlot = 443;  // the extra sprite of types 0x2a, 0x2c, 0x2e, 0x36
+constexpr int kType22Slot = 125;
 
 // The shadow slot of a finished building per type 1..0x38 (the sprite is
 // the next slot); 0 for type 0x22 (no shadow).
@@ -66,63 +66,59 @@ constexpr std::uint16_t kConstructionSlots[0x39] = {
 constexpr int kHitAreas[8][2] = {{-40, 0}, {-10, 0}, {-30, 0}, {0, 15}, {0, -15}, {30, 0}, {10, 0}, {40, 0}};
 
 struct Pile {
-    std::int32_t dx, dy;
+    int dx, dy;
 };
 // Stock piles of types 0x1f, 0x2f, 0x30: the animation and five pile places.
 struct StockLayout {
-    std::uint32_t animation;
+    int animation;
     Pile piles[5];
 };
 constexpr StockLayout kStock1f = {0x10058, {{0x10, 0x30}, {0x30, 0x20}, {0x58, 8}, {0x20, 0x28}, {0x44, 0x14}}};
 constexpr StockLayout kStock2f = {0x10057, {{0, 0x40}, {0x30, 0x30}, {0x58, 0x18}, {0x18, 0x38}, {0x44, 0x24}}};
 constexpr StockLayout kStock30 = {0x10056, {{0, 0x30}, {0x30, 0x20}, {0x50, 0x10}, {0x18, 0x28}, {0x40, 0x18}}};
-constexpr std::uint32_t kPileMax = 6;
+constexpr int kPileMax = 6;
 
 struct Drawing {
     CDrawer* self;
     const DrawDataView* data;
     const DrawCell* cell;
-    std::uint32_t column, row, x, y;
-    std::uint32_t param;
+    int column, row, x, y;
+    int param;
 
-    std::uint32_t ScreenY() const { return y - cell->lift; }
-    std::uint32_t Row2() const { return 2 * row; }
-    std::uint32_t Race() const { return cell->race_or_resources; }
-    std::uint32_t RaceAnimation(std::uint32_t slot) const { return g_raceAnimations[slot][Race()]; }
+    int ScreenY() const { return y - cell->lift; }
+    int Row2() const { return 2 * row; }
+    int Race() const { return cell->race_or_resources; }
+    int RaceAnimation(int slot) const { return g_raceAnimations[slot][Race()]; }
 
-    gfx::GfxDword ShadowAnimation(std::uint32_t id) const { return self->graphics->ShadowAnimationPointer(id); }
-    gfx::GfxDword ColourAnimation(std::uint32_t id) const { return self->graphics->ColorIndexedAnimationPointer(id); }
-    gfx::GfxDword Animation(std::uint32_t id) const { return self->graphics->AnimationPointer(id); }
-    static gfx::GfxDword ImageAt(gfx::GfxDword list, std::uint32_t frame) { return list.ListImage(frame); }
+    gfx::GfxDword ShadowAnimation(int id) const { return self->graphics->ShadowAnimationPointer(id); }
+    gfx::GfxDword ColourAnimation(int id) const { return self->graphics->ColorIndexedAnimationPointer(id); }
+    gfx::GfxDword Animation(int id) const { return self->graphics->AnimationPointer(id); }
+    static gfx::GfxDword ImageAt(gfx::GfxDword list, int frame) { return list.ListImage(frame); }
     // Frame 0 when out of range.
-    static gfx::GfxDword ImageChecked(gfx::GfxDword list, std::uint32_t frame) { return list.ListImageChecked(frame); }
-    static gfx::GfxDword FrameOf(gfx::GfxDword animation, std::uint32_t frame) {
-        return animation.ListImageChecked(frame);
-    }
-    gfx::GfxDword Shadow(std::uint32_t slot, std::uint32_t frame) const {
+    static gfx::GfxDword ImageChecked(gfx::GfxDword list, int frame) { return list.ListImageChecked(frame); }
+    static gfx::GfxDword FrameOf(gfx::GfxDword animation, int frame) { return animation.ListImageChecked(frame); }
+    gfx::GfxDword Shadow(int slot, int frame) const {
         return Drawing::ImageChecked(ShadowAnimation(RaceAnimation(slot)), frame);
     }
     const std::uint16_t* Palette() const {
         return self->graphics->PalettePointer(g_playerColourIndex[cell->owner] + 0x10000u, param);
     }
 
-    void QueueShadow(std::uint32_t queueRow, gfx::GfxDword image) const {
-        self->QueueShadow(queueRow, x, ScreenY(), image);
-    }
-    void QueueSprite(std::uint32_t queueRow, std::uint32_t sx, std::uint32_t sy, gfx::GfxDword image) const {
+    void QueueShadow(int queueRow, gfx::GfxDword image) const { self->QueueShadow(queueRow, x, ScreenY(), image); }
+    void QueueSprite(int queueRow, int sx, int sy, gfx::GfxDword image) const {
         self->QueueSprite(queueRow, sx, sy, image, param);
     }
-    void QueueSprite(std::uint32_t queueRow, gfx::GfxDword image) const { QueueSprite(queueRow, x, ScreenY(), image); }
-    void QueueShadowPart(std::uint32_t queueRow, gfx::GfxDword image, std::uint32_t fraction) const {
+    void QueueSprite(int queueRow, gfx::GfxDword image) const { QueueSprite(queueRow, x, ScreenY(), image); }
+    void QueueShadowPart(int queueRow, gfx::GfxDword image, int fraction) const {
         self->QueueShadowPart(queueRow, x, ScreenY(), image, fraction);
     }
-    void QueueSpritePart(std::uint32_t queueRow, gfx::GfxDword image, std::uint32_t fraction) const {
+    void QueueSpritePart(int queueRow, gfx::GfxDword image, int fraction) const {
         self->QueueSpritePart(queueRow, x, ScreenY(), image, param, fraction);
     }
     // A sprite with a colour layer at (sx, sy).
-    void QueueColoured(std::uint32_t queueRow, std::uint32_t sx, std::uint32_t sy, gfx::GfxDword colourImage,
-                       const std::uint16_t* palette, gfx::GfxDword sprite) const {
-        const std::uint32_t layer = self->QueueColourLayer(queueRow, sx, sy, colourImage, palette);
+    void QueueColoured(int queueRow, int sx, int sy, gfx::GfxDword colourImage, const std::uint16_t* palette,
+                       gfx::GfxDword sprite) const {
+        const int layer = self->QueueColourLayer(queueRow, sx, sy, colourImage, palette);
         self->QueueSpriteWithColour(queueRow, sx, sy, sprite, param, layer);
     }
     // A phase that varies per building position: ((row + origin_row) * 0x1847d
@@ -134,20 +130,20 @@ struct Drawing {
 };
 
 // --- 2. a building under construction.
-void QueueConstruction(const Drawing& d, std::uint32_t progress) {
-    const std::uint32_t type = d.cell->building_type;
+void QueueConstruction(const Drawing& d, int progress) {
+    const int type = d.cell->building_type;
     if (type == 1) {
-        const std::uint32_t fraction = progress * kSmallPartScale;
+        const int fraction = progress * kSmallPartScale;
         d.QueueShadowPart(d.Row2(), d.Shadow(0, 0), fraction);
         const gfx::GfxDword animation = d.Animation(d.RaceAnimation(1));
         constexpr int kRows[6] = {-8, -4, 4, 8, 4, -4};
-        for (std::uint32_t frame = 0; frame < 6; ++frame) {
+        for (int frame = 0; frame < 6; ++frame) {
             d.QueueSpritePart(d.Row2() + kRows[frame], Drawing::FrameOf(animation, frame), fraction);
         }
         return;
     }
     if (type == Value(BuildingType::Marketplace)) {
-        const std::uint32_t fraction = progress * kSmallPartScale;
+        const int fraction = progress * kSmallPartScale;
         const gfx::GfxDword animation = d.Animation(d.RaceAnimation(kType22Slot));
         d.QueueSpritePart(d.Row2() - 20, Drawing::FrameOf(animation, 0), fraction);
         d.QueueSpritePart(d.Row2(), Drawing::FrameOf(animation, 1), fraction);
@@ -158,16 +154,16 @@ void QueueConstruction(const Drawing& d, std::uint32_t progress) {
         Win32_ThrowAssertmentFailed(texts::kBuildingPhaseUndefined, texts::kDrawBuildingFile, kAssertLine);
         return;
     }
-    const std::uint32_t slot = kConstructionSlots[type];
+    const int slot = kConstructionSlots[type];
     if (progress < kConstructionHalf) {
-        const std::uint32_t fraction = progress * kPartScale;
+        const int fraction = progress * kPartScale;
         d.QueueShadowPart(d.Row2(), d.Shadow(slot, 1), fraction);
         d.QueueSpritePart(d.Row2(), Drawing::FrameOf(d.Animation(d.RaceAnimation(slot + 1)), 1), fraction);
         return;
     }
     d.QueueShadow(d.Row2(), d.Shadow(slot, 1));
     d.QueueSprite(d.Row2(), Drawing::FrameOf(d.Animation(d.RaceAnimation(slot + 1)), 1));
-    const std::uint32_t fraction = (progress - kConstructionHalf) * kPartScale;
+    const int fraction = (progress - kConstructionHalf) * kPartScale;
     d.QueueShadowPart(d.Row2(), d.Shadow(slot, 0), fraction);
     d.QueueSpritePart(d.Row2(), Drawing::FrameOf(d.Animation(d.RaceAnimation(slot + 1)), 0), fraction);
 }
@@ -181,37 +177,37 @@ void QueueWorker(const Drawing& d) {
         return;
     }
     const DrawDataView& data = *d.data;
-    const std::uint32_t frame = ((data.clock >> 1) + data.origin_row + data.origin_column + d.column + d.row) % 12;
+    const int frame = ((data.clock >> 1) + data.origin_row + data.origin_column + d.column + d.row) % 12;
     const std::uint16_t* const palette = d.Palette();
     const gfx::GfxDword colourImage = Drawing::ImageAt(d.ColourAnimation(d.RaceAnimation(kWorkerColourSlot)), frame);
     const auto& offset = g_buildingWorkOffsets[d.Race() + d.cell->building_type * 4u];
-    const std::uint32_t sx = d.x + static_cast<std::uint32_t>(offset[0]);
-    const std::uint32_t sy = (static_cast<std::uint32_t>(offset[1]) - d.cell->lift) + d.y;
+    const int sx = d.x + offset[0];
+    const int sy = offset[1] - d.cell->lift + d.y;
     // (the colour layer is queued before the sprite's image is looked up)
-    const std::uint32_t layer = d.self->QueueColourLayer(d.Row2(), sx, sy, colourImage, palette);
+    const int layer = d.self->QueueColourLayer(d.Row2(), sx, sy, colourImage, palette);
     const gfx::GfxDword sprite = Drawing::FrameOf(d.Animation(d.RaceAnimation(kWorkerSpriteSlot)), frame);
     d.self->QueueSpriteWithColour(d.Row2(), sx, sy, sprite, d.param, layer);
 }
 
 // Extra workers of types 0xf, 0x10, 0x12 (one per flag +0x12 + i), the
 // owner's race by Render::Entry204.
-void QueueExtraWorkers(const Drawing& d, std::uint32_t first, std::uint32_t count) {
-    const std::uint32_t owner = d.cell->owner;
-    for (std::uint32_t i = 0; i < count; ++i) {
+void QueueExtraWorkers(const Drawing& d, int first, int count) {
+    const int owner = d.cell->owner;
+    for (int i = 0; i < count; ++i) {
         if (d.cell->workers[i] == 0) {
             continue;
         }
         const auto& entry = g_buildingWorkerSprites[d.Race()][first + i];
-        const std::uint32_t sx = static_cast<std::uint32_t>(entry[0]) + d.x;
-        const std::uint32_t sy = (static_cast<std::uint32_t>(entry[1]) - d.cell->lift) + d.y;
+        const int sx = entry[0] + d.x;
+        const int sy = entry[1] - d.cell->lift + d.y;
         const std::uint16_t* const palette = d.Palette();
-        const std::uint32_t k = d.self->RaceOfPlayer(owner);
+        const int k = d.self->RaceOfPlayer(owner);
         const gfx::GfxDword colour = d.ColourAnimation(g_raceAnimations[kExtraWorkerColourSlot][k]);
-        const gfx::GfxDword colourImage = Drawing::ImageAt(colour, static_cast<std::uint32_t>(entry[2]));
-        const std::uint32_t layer = d.self->QueueColourLayer(d.Row2(), sx, sy, colourImage, palette);
-        const std::uint32_t k2 = d.self->RaceOfPlayer(owner);
-        const gfx::GfxDword sprite = Drawing::FrameOf(d.Animation(g_raceAnimations[kExtraWorkerSpriteSlot][k2]),
-                                                      static_cast<std::uint32_t>(entry[2]));
+        const gfx::GfxDword colourImage = Drawing::ImageAt(colour, entry[2]);
+        const int layer = d.self->QueueColourLayer(d.Row2(), sx, sy, colourImage, palette);
+        const int k2 = d.self->RaceOfPlayer(owner);
+        const gfx::GfxDword sprite =
+            Drawing::FrameOf(d.Animation(g_raceAnimations[kExtraWorkerSpriteSlot][k2]), entry[2]);
         d.self->QueueSpriteWithColour(d.Row2(), sx, sy, sprite, d.param, layer);
     }
 }
@@ -226,18 +222,16 @@ void QueueSmoke(const Drawing& d, int scale, const int (*positions)[2]) {
     auto puffs = [&] { return ((255 - static_cast<int>(d.cell->health_level)) * scale) / 256; };
     std::uint32_t offset = 0;
     for (int i = 0; i < puffs(); ++i) {
-        const std::uint32_t frame = d.PositionPhase(3, offset) % kSmokeFrames;
+        const int frame = d.PositionPhase(3, offset) % kSmokeFrames;
         const gfx::GfxDword sprite = Drawing::FrameOf(animation, frame);
-        d.QueueSprite(d.Row2() + 2, d.x + static_cast<std::uint32_t>(positions[i][0]),
-                      (static_cast<std::uint32_t>(positions[i][1]) - d.cell->lift) + d.y, sprite);
+        d.QueueSprite(d.Row2() + 2, d.x + positions[i][0], positions[i][1] - d.cell->lift + d.y, sprite);
         offset += kPhaseStep;
     }
 }
 
 // Types 0xf, 0x10, 0x12: a building whose shadow and sprite go to row
 // 2 * row - 1, its workers, the sprite frame 2 at 2 * row + 1, smoke.
-void QueueWorkshop(const Drawing& d, std::uint32_t slot, std::uint32_t firstWorker, std::uint32_t workers,
-                   int smokeScale, const int (*smoke)[2]) {
+void QueueWorkshop(const Drawing& d, int slot, int firstWorker, int workers, int smokeScale, const int (*smoke)[2]) {
     d.QueueShadow(d.Row2() - 1, d.Shadow(slot, 0));
     d.QueueSprite(d.Row2() - 1, Drawing::FrameOf(d.Animation(d.RaceAnimation(slot + 1)), 0));
     QueueExtraWorkers(d, firstWorker, workers);
@@ -247,15 +241,14 @@ void QueueWorkshop(const Drawing& d, std::uint32_t slot, std::uint32_t firstWork
 
 // Stock piles (+0x13): up to five piles of up to six units.
 void QueueStock(const Drawing& d, const StockLayout& layout) {
-    std::uint32_t left = d.cell->workers[1];
+    int left = d.cell->workers[1];
     if (left == 0) {
         return;
     }
     const gfx::GfxDword animation = d.Animation(layout.animation);
     for (const Pile& pile : layout.piles) {
-        const std::uint32_t units = left > kPileMax ? kPileMax : left;
-        d.QueueSprite(d.Row2() + 1, d.x + static_cast<std::uint32_t>(pile.dx),
-                      (d.ScreenY()) + static_cast<std::uint32_t>(pile.dy), Drawing::FrameOf(animation, units - 1));
+        const int units = left > kPileMax ? kPileMax : left;
+        d.QueueSprite(d.Row2() + 1, d.x + pile.dx, d.ScreenY() + pile.dy, Drawing::FrameOf(animation, units - 1));
         left -= units;
         if (left == 0) {
             return;
@@ -265,18 +258,18 @@ void QueueStock(const Drawing& d, const StockLayout& layout) {
 
 // Sequence animations (+0x11) of types 0x17 (sprite only) and 0x31
 // (with colour layers).
-void QueueSequences(const Drawing& d, std::uint32_t sequence, int shift, const int (*positions)[2], bool coloured) {
+void QueueSequences(const Drawing& d, int sequence, int shift, const int (*positions)[2], bool coloured) {
     if (d.cell->sequences == 0 || static_cast<int>(d.param) <= kDetailParam) {
         return;
     }
     std::uint32_t offset = 0;
-    for (std::uint32_t i = 0; i < d.cell->sequences; ++i) {
+    for (int i = 0; i < d.cell->sequences; ++i) {
         const std::uint32_t phase = d.PositionPhase(shift, offset);
-        const std::uint32_t frames = d.self->graphics->SequenceFrameCount(sequence);
+        const int frames = d.self->graphics->SequenceFrameCount(sequence);
         gfx::SequenceFrame frame = d.self->graphics->GetSequenceFrame(sequence, phase % frames);
         const gfx::GfxDword body = frame.BodyImage();
-        const std::uint32_t sx = static_cast<std::uint32_t>(positions[i][0]) + d.x;
-        const std::uint32_t sy = (static_cast<std::uint32_t>(positions[i][1]) - d.cell->lift) + d.y;
+        const int sx = positions[i][0] + d.x;
+        const int sy = positions[i][1] - d.cell->lift + d.y;
         if (coloured) {
             const gfx::GfxDword colour = frame.ColorIndexedImage();
             const std::uint16_t* const palette = d.Palette();
@@ -294,23 +287,21 @@ void QueueExtraSprite(const Drawing& d, int dx, int dy) {
     const gfx::GfxDword sprite =
         Drawing::FrameOf(d.Animation(d.RaceAnimation(kExtraSpriteSlot)), d.cell->pile_amounts[0]);
     const auto& position = g_buildingExtraSpritePositions[d.cell->building_type + d.Race() * 57u];
-    d.QueueSprite(d.Row2() + 1, static_cast<std::uint32_t>(position[0]) + dx + d.x,
-                  (static_cast<std::uint32_t>(position[1]) - d.cell->lift) + static_cast<std::uint32_t>(dy) + d.y,
-                  sprite);
+    d.QueueSprite(d.Row2() + 1, position[0] + dx + d.x, position[1] - d.cell->lift + dy + d.y, sprite);
 }
 
 void QueueFinished(const Drawing& d) {
-    const std::uint32_t type = d.cell->building_type;
+    const int type = d.cell->building_type;
     if (type < Value(BuildingType::Storehouse) || type > Value(BuildingType::AmazonSulfurMine)) {
         return;
     }
-    const std::uint32_t slot = kBuildingSlots[type];
+    const int slot = kBuildingSlots[type];
     switch (type) {
     case Value(BuildingType::Storehouse): {  // six parts
         d.QueueShadow(d.Row2(), d.Shadow(0, 0));
         const gfx::GfxDword animation = d.Animation(d.RaceAnimation(1));
         constexpr int kRows[6] = {-8, -4, -4, 4, 4, 8};
-        constexpr std::uint32_t kFrames[6] = {0, 1, 5, 2, 4, 3};
+        constexpr int kFrames[6] = {0, 1, 5, 2, 4, 3};
         for (int i = 0; i < 6; ++i) {
             d.QueueSprite(d.Row2() + kRows[i], Drawing::FrameOf(animation, kFrames[i]));
         }
@@ -367,11 +358,10 @@ S3RE_METHOD(0x004a9960, CDrawer::QueueBuilding);
 
 // Queues a building of a visible map cell (finished or under construction, with its workers, smoke and stock) and its
 // hit areas for drawing in the frame.
-void CDrawer::QueueBuilding(const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x,
-                            std::uint32_t y) {
+void CDrawer::QueueBuilding(const DrawDataView* data, int column, int row, int x, int y) {
     const DrawCell* const cell = &data->cells[0][0] + (column * kDrawCellRows + row);
-    const Drawing d{this, data, cell, column, row, x, y, static_cast<std::uint32_t>(cell->direction & kParamMask) * 4};
-    if (cell->pile_or_building == static_cast<std::uint32_t>(g_selectedBuilding)) {
+    const Drawing d{this, data, cell, column, row, x, y, (cell->direction & kParamMask) * 4};
+    if (cell->pile_or_building == g_selectedBuilding) {
         QueueSprite(kRowMenuMarker, x, d.ScreenY(), Drawing::FrameOf(d.Animation(kMenuMarker), 0), kParamMenuMarker);
     }
     if (static_cast<int>(d.param) > kDetailParam) {
@@ -379,7 +369,7 @@ void CDrawer::QueueBuilding(const DrawDataView* data, std::uint32_t column, std:
             AddHitArea(kHitAreaKind, x + area[0], d.ScreenY() + area[1], cell->pile_or_building, 0);
         }
     }
-    const std::uint32_t progress = cell->building_progress;
+    const int progress = cell->building_progress;
     if (progress >= 2) {
         QueueConstruction(d, progress);
     }

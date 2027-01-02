@@ -26,14 +26,14 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kCursorAnimation = 0x20014;  // GFX group 2, animation list 0x14: the cursor images
-constexpr int kCursorSize = 32;                      // the clip rectangle of the cursor image
-constexpr std::uint32_t kFullBrightness = 255;
-constexpr std::uint32_t kWholeSprite = 0x10000;  // DrawSprite's visible fraction (16.16)
+constexpr int kCursorAnimation = 0x20014;  // GFX group 2, animation list 0x14: the cursor images
+constexpr int kCursorSize = 32;            // the clip rectangle of the cursor image
+constexpr int kFullBrightness = 255;
+constexpr int kWholeSprite = 0x10000;  // DrawSprite's visible fraction (16.16)
 constexpr int kNoCursor = -1;
-constexpr std::uint32_t kMessageSetCursor = 0x802;  // to the game window: wParam = cursor resource
-constexpr std::uint32_t kMessageSurfacesReleased = 0x803;
-constexpr std::uint32_t kGraphicsLockTimeout = 5000;  // ms, g_graphicsDataLock's Wait
+constexpr int kMessageSetCursor = 0x802;  // to the game window: wParam = cursor resource
+constexpr int kMessageSurfacesReleased = 0x803;
+constexpr int kGraphicsLockTimeout = 5000;  // ms, g_graphicsDataLock's Wait
 
 // The try block: the image drawn at the negated offset.
 void DrawCursorImage(gfx::CMouseSurface* mouseSurface, gfx::GfxDword* image, const ddraw::SurfaceDesc* desc) {

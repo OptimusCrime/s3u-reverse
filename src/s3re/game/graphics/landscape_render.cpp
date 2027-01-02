@@ -94,18 +94,18 @@ constexpr std::uint8_t kMergedPairs[][2] = {
     {0x62, 0x63}, {0x10, 0x30}, {0x19, 0x1a}, {0x19, 0x1b}, {0x1a, 0x1b},
 };
 
-const std::uint8_t* TextureStart(const CLandscapeSurface* self, std::uint32_t index) {
+const std::uint8_t* TextureStart(const CLandscapeSurface* self, int index) {
     return self->texels.data() + self->texture_starts[index];
 }
 
 // The three vertices' terrains: a and c are the two of one cell row's
 // side, b the apex's partner (the original's order).
 struct Terrains {
-    std::uint32_t a, b, c;
+    int a, b, c;
 };
 
 // One merge of kMergedPairs: `q` becomes `p` where a vertex pair shows both.
-void MergeTerrains(Terrains& t, std::uint32_t p, std::uint32_t q) {
+void MergeTerrains(Terrains& t, int p, int q) {
     if (t.b == p) {
         if (t.a == q) {
             t.a = p;
@@ -135,8 +135,8 @@ void MergeTerrains(Terrains& t, std::uint32_t p, std::uint32_t q) {
 // Kept across triangles like the original's locals (read when three
 // merged terrains still differ).
 struct PairChoice {
-    std::uint32_t doubled = 0;
-    std::uint32_t single = 0;
+    int doubled = 0;
+    int single = 0;
 };
 
 void ChoosePair(const Terrains& t, PairChoice& pair) {
@@ -175,7 +175,7 @@ Texture ChooseTexture(const CLandscapeSurface* self, const DrawDataView* data, T
     const std::uint32_t mapColumn = static_cast<std::uint32_t>(data->origin_column + column);
     const std::uint32_t mapRow = static_cast<std::uint32_t>(data->origin_row + row);
     if (t.b == t.a && t.b == t.c) {
-        std::uint32_t index = kDefaultTerrainTexture;
+        int index = kDefaultTerrainTexture;
         for (const TerrainTexture& entry : kTerrainTextures) {
             if (entry.terrain == t.b) {
                 index = entry.index;
@@ -223,24 +223,24 @@ Texture ChooseTexture(const CLandscapeSurface* self, const DrawDataView* data, T
 
 // Edge and interpolation state of one triangle (8.8 fixed point).
 struct Raster {
-    std::int32_t leftX, leftXStep, rightX, rightXStep;
-    std::int32_t leftU, leftUStep, rightU, rightUStep;
-    std::int32_t leftV, leftVStep, rightV, rightVStep;
-    std::int32_t leftShade, leftShadeStep, rightShade, rightShadeStep;
+    int leftX, leftXStep, rightX, rightXStep;
+    int leftU, leftUStep, rightU, rightUStep;
+    int leftV, leftVStep, rightV, rightVStep;
+    int leftShade, leftShadeStep, rightShade, rightShadeStep;
     // After the first `firstLines` rows one edge bends (mode 2: the left,
     // mode 3: the right; mode 1: none) to these steps for `restLines` more.
-    std::int32_t mode, firstLines, restLines;
-    std::int32_t bendXStep, bendUStep, bendVStep, bendShadeStep;
-    std::int32_t apexY;
-    std::int32_t rowStep;    // -pitch / 2 (upward) or pitch / 2 (downward), in pixels
-    std::int32_t direction;  // -1 or 1
+    int mode, firstLines, restLines;
+    int bendXStep, bendUStep, bendVStep, bendShadeStep;
+    int apexY;
+    int rowStep;    // -pitch / 2 (upward) or pitch / 2 (downward), in pixels
+    int direction;  // -1 or 1
 };
 
 struct Frame {
     CLandscapeSurface* self;
     const DrawDataView* data;
     std::uint16_t* pixels;
-    std::int32_t pitch;  // in bytes
+    int pitch;  // in bytes
     std::uint32_t wrappedGridY;
 };
 
@@ -431,10 +431,10 @@ void FillTriangle(const Frame& f, Raster& r, const Texture& texture, int x) {
 
 struct DirtyArea {
     bool columns;  // the columns from left to right (all rows from top to bottom)
-    std::int32_t left, right, top, bottom;
+    int left, right, top, bottom;
     bool rowsAbove;  // triangles whose top (lowest y) lies in [rowsFrom, rowsTo]
     bool rowsBelow;  // triangles whose bottom lies in [rowsTo, rowsFrom]
-    std::int32_t rowsFrom, rowsTo;
+    int rowsFrom, rowsTo;
 };
 
 DirtyArea FindDirtyArea(const CLandscapeSurface* self, const DrawDataView* data) {

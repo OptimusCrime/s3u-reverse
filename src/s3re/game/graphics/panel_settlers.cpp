@@ -40,7 +40,7 @@ enum SettlerPicture : std::uint32_t {
 
 }  // namespace
 
-std::uint32_t PanelDrawer::RaceSettlerImage(std::uint32_t kind) const {
+int PanelDrawer::RaceSettlerImage(int kind) const {
     // [kind][race], with the race not range-checked as in the original.
     const std::uint32_t* images = &g_raceSettlerImages.get()[0][0];
     return images[kind * 4 + static_cast<std::uint32_t>(Race())];
@@ -63,13 +63,13 @@ void PanelDrawer::DrawSettlerMenus() {
         Gui(g_goodImages[13], X(12), Y(28));
         Gui(Img(kPanelGui, 3), X(20), Y(31));
         Gui(g_goodImages[18], X(30), Y(28));
-        static constexpr std::uint32_t kRows[3] = {41, 59, 77};
-        for (std::uint32_t i = 0; i < 11; ++i) {
+        static constexpr int kRows[3] = {41, 59, 77};
+        for (int i = 0; i < 11; ++i) {
             Gui(RaceSettlerImage(i), X(1 + 10 * (i % 4)), Y(kRows[i / 4]));
         }
         Gui(Img(kPanelGui, 0), X(31), Y(77));
         struct Count {
-            std::uint32_t column, row, offset;
+            int column, row, offset;
         };
         static constexpr Count kCounts[] = {
             {24, 30, 0xb0}, {15, 35, 0xb4}, {7, 35, 0xe8},  {33, 35, 0xb8}, {5, 55, 0xbc},  {15, 55, 0xc0},
@@ -77,7 +77,7 @@ void PanelDrawer::DrawSettlerMenus() {
             {5, 91, 0xdc},  {15, 91, 0xe0}, {25, 91, 0xe4}, {35, 91, 0xec},
         };
         for (const Count& count : kCounts) {
-            PanelNumber(count.column, count.row, static_cast<std::uint32_t>(Value(count.offset)));
+            PanelNumber(count.column, count.row, Value(count.offset));
         }
     }
 
@@ -89,12 +89,12 @@ void PanelDrawer::DrawSettlerMenus() {
         Gui(Img(kPanelGui, 231), X(2), Y(38));
         Gui(Img(kPanelGui, 231), X(2), Y(46));
         PanelText(25, 1, Txt(238));
-        PanelTextAtArg(33, 8, 1, Txt(239), static_cast<std::uint32_t>(Value(0xb0)));
-        PanelTextAtArg(41, 8, 1, Txt(240), static_cast<std::uint32_t>(Value(0xb4)));
-        PanelTextAtArg(49, 8, 1, Txt(241), static_cast<std::uint32_t>(Value(0xb8)));
+        PanelTextAtArg(33, 8, 1, Txt(239), Value(0xb0));
+        PanelTextAtArg(41, 8, 1, Txt(240), Value(0xb4));
+        PanelTextAtArg(49, 8, 1, Txt(241), Value(0xb8));
         PanelText(57, 1, Txt(248));
         // Groups: three frames (not for the last), the soldier and two marks.
-        const auto group = [this](std::uint32_t column, std::uint32_t row, std::uint32_t kind, bool frames) {
+        const auto group = [this](int column, int row, int kind, bool frames) {
             if (frames) {
                 Gui(Img(kPanelGui, 432), X(column), Y(row));
                 Gui(Img(kPanelGui, 435), X(column), Y(row + 4));
@@ -113,12 +113,12 @@ void PanelDrawer::DrawSettlerMenus() {
     // Page 3.
     if (data_->settlers_page == 3 && Value(0xa4) != 0) {
         PanelText(25, 1, Txt(242));
-        PanelTextArg(32, 1, Txt(271), static_cast<std::uint32_t>(Value(0xdc)));
-        PanelTextIndentedArg(40, 1, Txt(272), static_cast<std::uint32_t>(Value(0xe0)));
+        PanelTextArg(32, 1, Txt(271), Value(0xdc));
+        PanelTextIndentedArg(40, 1, Txt(272), Value(0xe0));
         // Each of the three choices: the picture of its value 0, 10, 1 or 11.
         static constexpr int kChoiceValues[4] = {0, 10, 1, 11};
-        for (std::uint32_t choice = 0; choice < 3; ++choice) {
-            for (std::uint32_t k = 0; k < 4; ++k) {
+        for (int choice = 0; choice < 3; ++choice) {
+            for (int k = 0; k < 4; ++k) {
                 if (Value(0xb0 + 4 * choice) == kChoiceValues[k]) {
                     Gui(Img(kPanelGui, 396 + 12 * choice + 3 * k), X(2 + 12 * choice), Y(43));
                 }
@@ -130,20 +130,20 @@ void PanelDrawer::DrawSettlerMenus() {
         Gui(Img(RaceGui(0), 114), X(2), Y(70));
         Gui(RaceSettlerImage(kPicture0), X(2), Y(82));
         Gui(Img(RaceGui(0), 117), X(2), Y(78));
-        for (std::uint32_t row : {62u, 70u, 78u}) {
+        for (int row : {62, 70, 78}) {
             Gui(Img(kPanelGui, 6), X(16), Y(row));
             Gui(Img(kPanelGui, 12), X(20), Y(row));
             Gui(Img(kPanelGui, 15), X(30), Y(row));
             Gui(Img(kPanelGui, 9), X(34), Y(row));
         }
         PanelText(57, 1, Txt(247));
-        PanelNumber(11, 65, static_cast<std::uint32_t>(Value(0xbc)));
-        PanelNumber(11, 73, static_cast<std::uint32_t>(Value(0xc0)));
-        PanelNumber(11, 81, static_cast<std::uint32_t>(Value(0xc4)));
-        PanelNumber(11, 89, static_cast<std::uint32_t>(Value(0xc8)));
-        PanelNumber(27, 65, static_cast<std::uint32_t>(Value(0xcc)));
-        PanelNumber(27, 73, static_cast<std::uint32_t>(Value(0xd0)));
-        PanelNumber(27, 81, static_cast<std::uint32_t>(Value(0xd4)));
+        PanelNumber(11, 65, Value(0xbc));
+        PanelNumber(11, 73, Value(0xc0));
+        PanelNumber(11, 81, Value(0xc4));
+        PanelNumber(11, 89, Value(0xc8));
+        PanelNumber(27, 65, Value(0xcc));
+        PanelNumber(27, 73, Value(0xd0));
+        PanelNumber(27, 81, Value(0xd4));
         PanelTextAt(89, 16, 1, Value(0xd8) == 0 ? Txt(244) : Txt(243));
     }
 
@@ -151,26 +151,26 @@ void PanelDrawer::DrawSettlerMenus() {
     if (data_->settlers_page == 4) {
         ClearPanelText();
         PanelText(25, 1, Txt(337));
-        const std::uint32_t good = data_->chart_good;
+        const int good = data_->chart_good;
         if (good != 0 && GoodsGridImage(static_cast<int>(good)) != kNoImage) {
             DrawHistoryChart();
         }
         for (int row = 0; row < kGridSize; ++row) {
             for (int column = 0; column < kGridSize; ++column) {
                 const int slot = row * kGridSize + column;
-                const std::uint32_t image = g_goodsGridImages[slot];
+                const int image = g_goodsGridImages[slot];
                 if (image != kNoImage) {
-                    const auto r = static_cast<std::uint32_t>(row);
-                    const auto k = static_cast<std::uint32_t>(column);
+                    const auto r = static_cast<int>(row);
+                    const auto k = static_cast<int>(column);
                     Gui(image, X(6 * k + 2), Y(6 * r + 58), Value(0xa4 + 4 * slot) != 0 ? kFullBrightness : kDimmed);
                 }
             }
         }
         // The marker on the chosen good's slot.
-        const std::uint32_t chosen = data_->chart_good;
+        const int chosen = data_->chart_good;
         if (chosen != 0 && GoodsGridImage(static_cast<int>(chosen)) != kNoImage) {
-            std::uint32_t column = chosen % 6;
-            std::uint32_t row = chosen / 6 + 1;
+            int column = chosen % 6;
+            int row = chosen / 6 + 1;
             if (column == 0) {
                 column = 6;
                 row = chosen / 6;
@@ -187,22 +187,22 @@ void PanelDrawer::DrawSettlerMenus() {
 // and dotted lines, and the scale's top line with its value. The original
 // draws each mark's values and dotted line four times.
 void PanelDrawer::DrawHistoryChart() {
-    const std::uint32_t c = Cell();
-    const std::uint32_t width = c << 5;       // 32 C
-    const std::uint32_t middle = width >> 1;  // 16 C
-    const std::uint32_t labelX = middle + 4 * c;
-    const std::uint32_t base = 53 * c;   // the x axis
-    const std::uint32_t right = 36 * c;  // the y axis
-    const std::uint32_t top = 29 * c;    // the top line
+    const int c = Cell();
+    const int width = 32 * c;      // 32 C
+    const int middle = width / 2;  // 16 C
+    const int labelX = middle + 4 * c;
+    const int base = 53 * c;   // the x axis
+    const int right = 36 * c;  // the y axis
+    const int top = 29 * c;    // the top line
 
     // The x axis.
-    for (std::uint32_t x = 38 * c; x >= 2 * c; --x) {
+    for (int x = 38 * c; x >= 2 * c; --x) {
         PutPixel(x, base, kWhite);
     }
     // Its ticks and numbers every 8 cells.
-    std::uint32_t label = 0;
-    std::uint32_t x = right;
-    for (std::uint32_t i = 36; i >= 4; --i, x -= c) {
+    int label = 0;
+    int x = right;
+    for (int i = 36; i >= 4; --i, x -= c) {
         if ((i & 7) == 0) {
             PutPixel(x - 4 * c, base + 1, kWhite);
             PutPixel(x - 4 * c, base + 2, kWhite);
@@ -212,30 +212,30 @@ void PanelDrawer::DrawHistoryChart() {
         }
     }
     // The right and left edges and the top line's left end.
-    for (std::uint32_t y = 55 * c; y >= 27 * c; --y) {
+    for (int y = 55 * c; y >= 27 * c; --y) {
         PutPixel(right, y, kWhite);
     }
-    for (std::uint32_t y = base; y >= top; --y) {
+    for (int y = base; y >= top; --y) {
         PutPixel(4 * c, y, kWhite);
     }
-    for (std::uint32_t i = 1; i <= 2 * c; ++i) {
+    for (int i = 1; i <= 2 * c; ++i) {
         PutPixel(4 * c - i, top, kWhite);
     }
 
     // The history: column i from the right shows entry
     // position >> 16, the position advancing 0x1000000 / width per column.
-    const std::uint32_t step = 0x1000000 / width;  // raw-ok: 16.16 fraction, not an offset
-    std::uint32_t position = 0;
-    for (std::uint32_t i = 1; i < width; ++i) {
-        const std::uint32_t scale = data_->chart_scale;
-        std::uint32_t height = 0;
+    const int step = 0x1000000 / width;  // raw-ok: 16.16 fraction, not an offset
+    int position = 0;
+    for (int i = 1; i < width; ++i) {
+        const int scale = data_->chart_scale;
+        int height = 0;
         if (scale != 0) {
             height = data_->chart_values[position >> 16] * c * 24 / scale;
         }
         if (height > scale) {
             height = scale;
         }
-        for (std::uint32_t j = 1; j <= height; ++j) {
+        for (int j = 1; j <= height; ++j) {
             const std::uint32_t red = game::Render_PackColour(256, 0, 0);
             PutPixel(right - i, base - j, red);
         }
@@ -243,19 +243,19 @@ void PanelDrawer::DrawHistoryChart() {
     }
 
     // The four marks.
-    const std::uint32_t limit = c * 2160 / 100;
+    const int limit = c * 2160 / 100;
     // Before the first mark's value it still holds the history
     // loop's count (only read when nothing is drawn with it).
-    std::uint32_t labelHalfWidth = width > 1 ? width : 1;
-    for (std::uint32_t mark = 0; mark < 4; ++mark) {
-        const std::uint32_t scale = data_->chart_scale;
-        std::uint32_t height = 0;
+    int labelHalfWidth = width > 1 ? width : 1;
+    for (int mark = 0; mark < 4; ++mark) {
+        const int scale = data_->chart_scale;
+        int height = 0;
         if (scale != 0) {
             height = data_->chart_marks[mark] * c * 24 / scale;
         }
-        for (std::uint32_t k = 1; k <= 4; ++k) {
+        for (int k = 1; k <= 4; ++k) {
             if (height <= limit) {
-                const std::uint32_t y = base - height;
+                const int y = base - height;
                 labelHalfWidth = PanelHundredths(1, labelX, y - 7, data_->chart_marks[mark]) * 3;
                 PutPixel(k + right, y, kWhite);
                 PutPixel(4 * c - k, y, kWhite);
@@ -265,7 +265,7 @@ void PanelDrawer::DrawHistoryChart() {
     }
 
     // The top line, its value and its dotted line.
-    for (std::uint32_t i = 0; i < 2 * c; ++i) {
+    for (int i = 0; i < 2 * c; ++i) {
         PutPixel(right + 1 + i, top, kWhite);
     }
     labelHalfWidth = PanelHundredths(1, labelX, top - 7, data_->chart_scale) * 3;
@@ -274,9 +274,9 @@ void PanelDrawer::DrawHistoryChart() {
 
 // A dotted line from x = 4 C over the chart's width, every fourth pixel,
 // leaving out the label in the middle (half width `gap` + 3).
-void PanelDrawer::DottedLine(std::uint32_t width, std::uint32_t middle, std::uint32_t gap, bool shown,
-                             std::uint32_t y) {
-    std::uint32_t x = 4 * Cell();
+void PanelDrawer::DottedLine(int width, int middle, int gap, bool shown, int y) {
+    int x = 4 * Cell();
+    // (compared unsigned: with a label wider than the chart there is no gap, as in the original)
     for (std::uint32_t e = 0; e < width; ++e, ++x) {
         if ((e & 3) == 0 && (e < middle - gap - 3 || e > gap + middle + 3) && shown) {
             PutPixel(x, y, kWhite);

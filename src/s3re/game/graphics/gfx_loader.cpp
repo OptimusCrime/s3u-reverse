@@ -44,21 +44,21 @@ constexpr std::uint32_t kRed565 = 0xf800, kGreen565 = 0x7e0;
 constexpr std::uint32_t kRed555 = 0x7c00, kGreen555 = 0x3e0;
 constexpr std::uint32_t kBlueMask = 0x1f;
 
-constexpr std::uint32_t kPathBuffer = 0x400;       // the folder buffers (MAX_PATH would do)
+constexpr int kPathBuffer = 0x400;                 // the folder buffers (MAX_PATH would do)
 constexpr std::uint32_t kBadHeaderMagic = 0x1404;  // "Falsche Gfx-Datei" (wrong graphics file)
 
 // Source lines (Dirk\graphicsdata.cpp).
-constexpr std::uint32_t kLineSaveDirectory = 309;
-constexpr std::uint32_t kLineRestoreDirectory = 317;
-constexpr std::uint32_t kLineFoundDirectory = 334;
-constexpr std::uint32_t kLineFindClose = 338;
-constexpr std::uint32_t kLineBadHeader = 476;
-constexpr std::uint32_t kLinePixelFormat = 585;
-constexpr std::uint32_t kLineDetach = 691;
+constexpr int kLineSaveDirectory = 309;
+constexpr int kLineRestoreDirectory = 317;
+constexpr int kLineFoundDirectory = 334;
+constexpr int kLineFindClose = 338;
+constexpr int kLineBadHeader = 476;
+constexpr int kLinePixelFormat = 585;
+constexpr int kLineDetach = 691;
 
 // Open's detach modes (third argument).
-constexpr std::uint32_t kDetachAlways = 2;
-constexpr std::uint32_t kDetachIfRemovable = 3;
+constexpr int kDetachAlways = 2;
+constexpr int kDetachIfRemovable = 3;
 
 // Win32::CFile::Open's arguments in Open.
 constexpr std::uint32_t kFileFlags = kFileNormal | kFileSequentialRead;
@@ -83,7 +83,7 @@ static_assert(offsetof(GfxFileHeader, paletteTable) == 0x50);
 
 // VERIFY failed in graphicsdata.cpp: ThrowWin32Error with an empty
 // message.
-void ThrowWin32Error(const char* expression, std::uint32_t line) {
+void ThrowWin32Error(const char* expression, int line) {
     std::string message;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression, texts::kGraphicsDataFile, static_cast<int>(line),
@@ -163,7 +163,7 @@ std::string gfx::CGraphicsData::FindDirectoryContainingFile(containers::Vector<s
     if (WorkingFolder(kPathBuffer, saved) == 0) {
         ThrowWin32Error(texts::kDwResultNotZero, kLineSaveDirectory);
     }
-    std::uint32_t index = 0;
+    int index = 0;
     do {
         RestoreSavedDirectoryGuarded(saved);
         if (SetWorkingFolder(folders.At(static_cast<int>(index)).c_str()) != 0) {
@@ -216,8 +216,7 @@ S3RE_METHOD(0x005f6fd0, gfx::CGraphicsData::Open);
 
 // Loads the graphics: finds the GFX folder, maps every graphics file of the screen's pixel format into memory and
 // records where its tables are.
-void gfx::CGraphicsData::Open(const void* format, const std::string& basePath, std::uint32_t detachMode,
-                              std::uint32_t groupSet) {
+void gfx::CGraphicsData::Open(const void* format, const std::string& basePath, int detachMode, int groupSet) {
     CGraphicsData* const gfx = this;
 
     // The searched file name and the 70 group names.

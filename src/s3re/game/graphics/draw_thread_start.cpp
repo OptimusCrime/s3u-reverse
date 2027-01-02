@@ -17,7 +17,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kMessageThreadStarted = 0x800;  // to the application's message thread
+constexpr int kMessageThreadStarted = 0x800;  // to the application's message thread
 constexpr std::uint32_t kDDErrNoExclusiveMode = 0x887600e1u;
 
 using gfx::CDrawThread;

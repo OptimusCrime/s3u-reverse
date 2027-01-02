@@ -26,19 +26,19 @@ namespace s3re::game {
 namespace {
 
 // Text ids: group << 16 | entry (CGraphicsData's text table).
-constexpr std::uint32_t TextId(std::uint32_t group, std::uint32_t entry) { return group << 16 | entry; }
-constexpr std::uint32_t kTextInitiating = TextId(9, 314);  // 0x9013a "Initiating player2player communication"
-constexpr std::uint32_t kTextLobbyReady = TextId(9, 315);  // 0x9013b, shown with Option2A
-constexpr std::uint32_t kTextLobbyOther = TextId(9, 325);  // 0x90145, shown without it
-constexpr std::uint32_t kPlayerPause = 250;                // ms between the player names
-constexpr std::uint32_t kLobbyPause = 1000;
+constexpr int TextId(std::uint32_t group, std::uint32_t entry) { return group << 16 | entry; }
+constexpr int kTextInitiating = TextId(9, 314);  // 0x9013a "Initiating player2player communication"
+constexpr int kTextLobbyReady = TextId(9, 315);  // 0x9013b, shown with Option2A
+constexpr int kTextLobbyOther = TextId(9, 325);  // 0x90145, shown without it
+constexpr int kPlayerPause = 250;                // ms between the player names
+constexpr int kLobbyPause = 1000;
 
 // (The players are asked for again each time, as in the original.)
-bool HasPlayer(std::uint32_t index) { return index < g_gameSettings.SortedPlayerIdsOfType1().size(); }
+bool HasPlayer(int index) { return index < g_gameSettings.SortedPlayerIdsOfType1().size(); }
 
 // The name of the index-th human player.
-std::string HumanPlayerName(std::uint32_t index) {
-    const auto id = static_cast<std::uint32_t>(g_gameSettings.SortedPlayerIdsOfType1().At(static_cast<int>(index)));
+std::string HumanPlayerName(int index) {
+    const auto id = static_cast<int>(g_gameSettings.SortedPlayerIdsOfType1().At(static_cast<int>(index)));
     const DirkPlayer* const setup = g_gameSettings.PlayerSetupById(id);
     return setup->Name();
 }
@@ -55,7 +55,7 @@ void CDrawer::ShowPeerConnectionMessages(framework::CSurface* surface, gfx::CGra
         // 1. The heading, then one line per player.
         message = graphics->Text(kTextInitiating) + std::string(texts::kNewline.c_str());
         ShowTextScreen(surface, message);
-        for (std::uint32_t i = 0; HasPlayer(i); ++i) {
+        for (int i = 0; HasPlayer(i); ++i) {
             message += HumanPlayerName(i) + texts::kNewline.c_str();
             ShowTextScreen(surface, message);
             PauseThread(kPlayerPause);

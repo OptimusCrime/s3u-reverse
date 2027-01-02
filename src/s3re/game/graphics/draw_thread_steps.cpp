@@ -26,8 +26,8 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kDrawDataWaitKind = 3;  // App::WaitTime's kind for the draw data
-constexpr std::uint32_t kNoDrawerSleep = 60;    // ms per step without a drawer
+constexpr int kDrawDataWaitKind = 3;  // App::WaitTime's kind for the draw data
+constexpr int kNoDrawerSleep = 60;    // ms per step without a drawer
 
 void LogNoDrawData() { DebugLog(texts::kDrawNoData, g_unk7dfd28.get(), g_pathPhase.get()); }
 
@@ -53,10 +53,9 @@ gfx::CDrawThread::CDrawThread()
 
 // Hands the draw thread the objects it shares with the logic thread (the draw-data slot and the two events) and its
 // options.
-std::uint32_t gfx::CDrawThread::Setup(DrawDataSlot* slot, s3re::game::framework::CEvent* producer,
-                                      s3re::game::framework::CEvent* frameDone,
-                                      s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer,
-                                      std::uint32_t startWParam, std::uint32_t lobby) {
+int gfx::CDrawThread::Setup(DrawDataSlot* slot, s3re::game::framework::CEvent* producer,
+                            s3re::game::framework::CEvent* frameDone, s3re::game::framework::CDirectDraw* drawerArg,
+                            int noDrawer, std::uint32_t startWParam, int lobby) {
     shared_slot = slot;
     this->producer = producer;
     frame_done = frameDone;

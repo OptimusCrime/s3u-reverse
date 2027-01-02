@@ -38,9 +38,9 @@ S3RE_METHOD(0x005fad20, gfx::CGraphicsData::SequenceFrameCount);
 
 // The number of frames of an animation (group and index) in the loaded graphics, e.g. how long a settler's animation
 // runs.
-std::uint16_t gfx::CGraphicsData::SequenceFrameCount(std::uint32_t id) {
-    const std::uint32_t group = id >> 16;
-    const std::uint32_t index = id & 0xffff;
+std::uint16_t gfx::CGraphicsData::SequenceFrameCount(int id) {
+    const int group = id >> 16;
+    const int index = id & 0xffff;
     const CGraphicsData* const gfx = this;
     const std::uint8_t* const view = gfx->views[group];
     const std::uint32_t entry = gfx->sequenceTables[group]->sequences[index];
@@ -51,14 +51,14 @@ S3RE_METHOD(0x005faaa0, gfx::CGraphicsData::TextAddress);
 
 // The address of a game text (a C string in the loaded text groups of the GFX files), in one language or the current
 // one.
-const char* gfx::CGraphicsData::TextAddress(std::uint32_t id, std::uint32_t language) {
-    const std::uint32_t group = id >> 16;
+const char* gfx::CGraphicsData::TextAddress(int id, int language) {
+    const int group = id >> 16;
     const CGraphicsData* const gfx = this;
     if (language == kCurrentLanguage) {
         language = this->language;
     }
     const gfx::TextTable* const table = gfx->textTables[group];
-    const std::uint32_t index = table->textsPerLanguage * language + (id & 0xffff);
+    const int index = table->textsPerLanguage * language + (id & 0xffff);
     return AtFileOffset<char>(gfx->views[group], table->offsets[index]);
 }
 
@@ -66,17 +66,15 @@ S3RE_METHOD(0x004c7ac0, CDrawer::PutPixel);
 
 // Sets one pixel of a 16-bit drawing surface, relative to the current drawing origin (probably for the minimap or small
 // markers).
-void CDrawer::PutPixel(std::uint32_t x, std::uint32_t y, std::uint32_t colour) {
-    const std::uint32_t rowPixels = static_cast<std::uint32_t>(surface_descriptor.pitch) >> 1;
-    const std::uint32_t index = rowPixels * (y + g_drawOriginY) + g_drawOriginX + x;
+void CDrawer::PutPixel(int x, int y, std::uint32_t colour) {
+    const int rowPixels = surface_descriptor.pitch / 2;
+    const int index = rowPixels * (y + g_drawOriginY) + g_drawOriginX + x;
     static_cast<std::uint16_t*>(surface_descriptor.surface)[index] = static_cast<std::uint16_t>(colour);
 }
 
 S3RE_METHOD(0x004c7ab0, CDrawer::RaceOfPlayer);
 
 // The race of a player, from the table the draw data hands to the drawer (+0x204).
-std::uint32_t CDrawer::RaceOfPlayer(std::uint32_t player) const {
-    return static_cast<std::uint32_t>(race_table[player]);
-}
+int CDrawer::RaceOfPlayer(int player) const { return race_table[player]; }
 
 }  // namespace s3re::game

@@ -24,8 +24,8 @@ namespace {
 // for mode 0 (the other modes write the same values in another order; no
 // global is read in between, so the order doesn't show).
 struct ScreenLayout {
-    std::int32_t mode, width, height, bitsPerPixel, viewWidth, viewHeight, layout20, sidebarWidth;
-    std::int32_t minimapWidth, minimapLeft, minimapTop, minimapBottom, cellSize, originX, originY;
+    int mode, width, height, bitsPerPixel, viewWidth, viewHeight, layout20, sidebarWidth;
+    int minimapWidth, minimapLeft, minimapTop, minimapBottom, cellSize, originX, originY;
 };
 
 constexpr ScreenLayout kLayouts[] = {
@@ -42,7 +42,7 @@ constexpr int kVolumeSpan = 1500;  // AmbientSoundVolume: count low..high spans 
 }  // namespace
 
 // Sets up the screen layout (screen size, view, sidebar, minimap and cell sizes) for the chosen display resolution.
-void Render_SetScreenLayout(std::uint32_t mode) {
+void Render_SetScreenLayout(int mode) {
     if (mode >= sizeof(kLayouts) / sizeof(kLayouts[0])) {
         return;
     }
@@ -79,7 +79,7 @@ bool Render_IsNearView(int x, int y) {
 }
 
 // Where between the left and right speaker an ambient sound plays, from where on the screen its sources are.
-int CDrawer::AmbientSoundPan(std::uint32_t kind) {
+int CDrawer::AmbientSoundPan(int kind) {
     const int left = ambient_left[kind];
     const int right = ambient_right[kind];
     // (the products wrap around, as in the original)
@@ -93,7 +93,7 @@ int CDrawer::AmbientSoundPan(std::uint32_t kind) {
 }
 
 // How loud an ambient sound plays, from how many of its sources are on the screen.
-int CDrawer::AmbientSoundVolume(std::uint32_t kind, int low, int high, int offset) {
+int CDrawer::AmbientSoundVolume(int kind, int low, int high, int offset) {
     int count = ambient_count[kind];
     if (count > high) {
         count = high;
@@ -117,12 +117,12 @@ constexpr int kAnyVariant = -1;
 // threshold, the count of full volume, the volume offset (hundredths of a
 // dB) and the effect id.
 struct AmbientSound {
-    std::uint32_t kind;
-    std::int32_t minimum;
-    std::int32_t chance;
-    std::int32_t full;
-    std::int32_t offset;
-    std::uint32_t effect;
+    int kind;
+    int minimum;
+    int chance;
+    int full;
+    int offset;
+    int effect;
 };
 
 constexpr AmbientSound kAmbientSounds[] = {
@@ -133,7 +133,7 @@ constexpr AmbientSound kAmbientSounds[] = {
 
 bool SoundOn(const CDrawer* drawer) { return drawer->sound->IsEnabled(); }
 
-void PlayEffect(const CDrawer* drawer, std::uint32_t id, int volume, int pan) {
+void PlayEffect(const CDrawer* drawer, int id, int volume, int pan) {
     framework::CSoundEffect* const effect = drawer->sound->GetEffect(id, kAnyVariant);
     effect->Play(volume, pan, 0);
 }
@@ -157,7 +157,7 @@ void CDrawer::PlayAmbientSounds(const DrawDataView* data) {
         }
     }
     if (SoundOn(this) && data->ui_feedback_count != 0) {
-        for (std::uint32_t i = 0; i < data->ui_feedback_count; ++i) {
+        for (int i = 0; i < data->ui_feedback_count; ++i) {
             PlayEffect(this, data->ui_feedback[i], 0, 0);
         }
     }
@@ -168,7 +168,7 @@ S3RE_METHOD(0x004c7730, CDrawer::PlayAmbientSounds);
 // Sets up the screen layout (sizes of the map view and panels) for the display mode chosen in the configuration.
 void CDrawer::ApplyScreenLayout() {
     shown_cursor = -1;
-    const std::uint32_t mode = g_config.GetScreenLayout();
+    const int mode = g_config.GetScreenLayout();
     Render_SetScreenLayout(mode);  // Render::SetScreenLayout
 }
 

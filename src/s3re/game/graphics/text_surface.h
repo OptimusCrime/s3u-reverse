@@ -25,11 +25,11 @@ struct CTextSurface : framework::CObject {
 
     containers::Dictionary<std::int32_t, SystemFont*> fonts;  // +0x04 font id -> HFONT
     void* bitmap;                                             // +0x84 HBITMAP of the DIB section (0x4a78f0 creates it)
-    std::uint8_t* bits;   // +0x88 its pixels, 1 bit per pixel, rows of `pitch` bytes
-    std::uint32_t pitch;  // +0x8c bytes per row
-    std::uint8_t busy;    // +0x90 set while drawing or locked
+    std::uint8_t* bits;  // +0x88 its pixels, 1 bit per pixel, rows of `pitch` bytes
+    int pitch;           // +0x8c bytes per row
+    std::uint8_t busy;   // +0x90 set while drawing or locked
 
-    void AddFont(int font, const std::string* face, int height, std::uint32_t bold, std::uint32_t italic);
+    void AddFont(int font, const std::string* face, int height, int bold, int italic);
     void Create(int width, int height);
     void DestroyBitmapAndFonts();
     void DrawText(int font, const TextRect& rect, std::uint32_t flags, const std::string& text);

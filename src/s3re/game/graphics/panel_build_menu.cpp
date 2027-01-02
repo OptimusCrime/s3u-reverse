@@ -16,12 +16,12 @@ namespace {
 
 constexpr int kPages = 4;
 constexpr int kRaces = 4;
-constexpr std::uint32_t kRowCells = 12;     // the rows of pictures are 12 cells apart, from row 22
-constexpr std::uint32_t kRightColumn = 20;  // the right column's x (cells)
-constexpr int kDimmingMission = 55;         // g_campaignMission that greys out one picture
+constexpr int kRowCells = 12;        // the rows of pictures are 12 cells apart, from row 22
+constexpr int kRightColumn = 20;     // the right column's x (cells)
+constexpr int kDimmingMission = 55;  // g_campaignMission that greys out one picture
 
 struct BuildPage {
-    std::uint32_t count;
+    int count;
     std::uint16_t images[12];
 };
 
@@ -59,10 +59,10 @@ constexpr BuildPage kBuildPages[kRaces][kPages] = {
 // Race 3's page 1 picture 3 is greyed out in that campaign mission.
 constexpr int kDimmedRace = 3;
 constexpr int kDimmedPage = 1;
-constexpr std::uint32_t kDimmedItem = 3;
+constexpr int kDimmedItem = 3;
 
 constexpr int kCostRows = 12;
-constexpr std::uint32_t kCostFirstRow = 19;
+constexpr int kCostFirstRow = 19;
 
 }  // namespace
 
@@ -80,8 +80,8 @@ void PanelDrawer::DrawBuildMenu() {
     // The marker on the chosen item: items 1, 2 in
     // the first row, 3, 4 in the second, ...
     if (data_->build_page != 0 && data_->build_item != 0) {
-        const auto item = static_cast<std::uint32_t>(data_->build_item) - 1;
-        Gui(Img(kPanelGui, 123), X(20 * (item & 1)), Y((item >> 1) * 12 + 22));
+        const int item = data_->build_item - 1;
+        Gui(Img(kPanelGui, 123), X(20 * (item % 2)), Y(item / 2 * 12 + 22));
     }
 
     // The pictures.
@@ -91,8 +91,8 @@ void PanelDrawer::DrawBuildMenu() {
                 continue;
             }
             const BuildPage& list = kBuildPages[r][p - 1];
-            for (std::uint32_t i = 0; i < list.count; ++i) {
-                std::uint32_t brightness = kFullBrightness;
+            for (int i = 0; i < list.count; ++i) {
+                int brightness = kFullBrightness;
                 if (r == kDimmedRace && p == kDimmedPage && i == kDimmedItem && g_campaignMission == kDimmingMission) {
                     brightness = kDimmed;
                 }
@@ -109,15 +109,15 @@ void PanelDrawer::DrawBuildMenu() {
     if (g_showBuildCosts.get() == 0 || costPage < 1 || costPage > 4) {
         return;
     }
-    std::uint32_t row = kCostFirstRow;
+    int row = kCostFirstRow;
     for (int i = 0; i < kCostRows; ++i, row += 6) {
-        const auto index = static_cast<std::uint32_t>(i);
-        const auto cost = static_cast<std::uint32_t>(Value(0xa4 + 4 * index));
+        const auto index = static_cast<int>(i);
+        const auto cost = static_cast<int>(Value(0xa4 + 4 * index));
         const bool left = (i & 1) == 0;
         if (cost != 0 || Value(0xd4 + 4 * index) != 0) {
             PanelNumber(left ? 16 : 36, left ? row + 12 : row + 6, cost);
         }
-        const auto extra = static_cast<std::uint32_t>(Value(0xd4 + 4 * index));
+        const auto extra = static_cast<int>(Value(0xd4 + 4 * index));
         if (extra == 0) {
             continue;
         }

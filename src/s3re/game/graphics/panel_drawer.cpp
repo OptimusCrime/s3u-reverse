@@ -31,7 +31,7 @@ namespace panel {
 
 namespace {
 
-constexpr std::uint32_t kCentered = 9;  // DrawText flags: centred both ways
+constexpr int kCentered = 9;  // DrawText flags: centred both ways
 constexpr int kFont1 = 1;
 
 }  // namespace
@@ -41,119 +41,95 @@ PanelDrawer::PanelDrawer(CDrawer* self, DrawDataView* data) : self_(self), data_
     textRect_ = self->panel;
 }
 
-int PanelDrawer::Value(std::uint32_t offset) const {
+int PanelDrawer::Value(int offset) const {
     // `offset`: in the original's structure (the 64-bit one has bigger pointers
     // before the values).
-    constexpr std::uint32_t kOriginalValuesOffset = 0x88;
+    constexpr int kOriginalValuesOffset = 0x88;
     return data_->panel_values[(offset - kOriginalValuesOffset) / 4];
 }
 
-void PanelDrawer::Gui(std::uint32_t id, std::uint32_t x, std::uint32_t y, std::uint32_t brightness) {
+void PanelDrawer::Gui(int id, int x, int y, int brightness) {
     gfx::GfxDword image = self_->graphics->GuiImagePointerAt(id, g_displayMode - 1);
     image.DrawGuiImage(&self_->surface_descriptor, gfx::MakePoint(x, y), screen_, brightness);
 }
 
-void PanelDrawer::SelectSpriteInline(std::uint32_t animation, int index) {
+void PanelDrawer::SelectSpriteInline(int animation, int index) {
     list_ = self_->graphics->AnimationPointer(animation);
     sprite_ = gfx::FrameOf(list_, index);
 }
 
-void PanelDrawer::SelectSprite(std::uint32_t animation, int index) {
+void PanelDrawer::SelectSprite(int animation, int index) {
     list_ = self_->graphics->AnimationPointer(animation);
     sprite_ = list_.ListImageChecked(static_cast<std::uint32_t>(index));
 }
 
-void PanelDrawer::DrawSprite(std::uint32_t x, std::uint32_t y, const Rect* clip, std::uint32_t brightness) {
+void PanelDrawer::DrawSprite(int x, int y, const Rect* clip, int brightness) {
     gfx::GfxDword image = sprite_;
     const gfx::Point16 position = gfx::MakePoint(x, y);
     image.DrawSprite(&self_->surface_descriptor, &position, clip, brightness, kWholeSprite);
 }
 
-void PanelDrawer::SpriteForMode(std::uint32_t animation, std::uint32_t x, std::uint32_t y, const Rect* clip) {
+void PanelDrawer::SpriteForMode(int animation, int x, int y, const Rect* clip) {
     SelectSpriteInline(animation, g_displayMode - 1);
     DrawSprite(x, y, clip, kFullBrightness);
 }
 
-void PanelDrawer::ClearTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height) {
-    self_->ClearTextRect(x, y, width, height);
-}
+void PanelDrawer::ClearTextRect(int x, int y, int width, int height) { self_->ClearTextRect(x, y, width, height); }
 
-void PanelDrawer::BlitTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height) {
-    self_->BlitTextRect(x, y, width, height);
-}
+void PanelDrawer::BlitTextRect(int x, int y, int width, int height) { self_->BlitTextRect(x, y, width, height); }
 
 void PanelDrawer::ClearPanelText() {
-    const auto left = static_cast<std::uint32_t>(self_->panel.left);
-    const auto top = static_cast<std::uint32_t>(self_->panel.top);
-    ClearTextRect(left, top, static_cast<std::uint32_t>(self_->panel.right) - left,
-                  static_cast<std::uint32_t>(self_->panel.bottom) - top);
+    const gfx::ClipRect& panel = self_->panel;
+    ClearTextRect(panel.left, panel.top, panel.right - panel.left, panel.bottom - panel.top);
 }
 
-void PanelDrawer::DrawTextFormat(const Rect& rect, const char* format, std::uint32_t value) {
+void PanelDrawer::DrawTextFormat(const Rect& rect, const char* format, int value) {
     self_->text_surface->DrawTextF(kFont1, rect, kCentered, format, value);
 }
 
-void PanelDrawer::TextInRect(const Rect& rect, const char* format, std::uint32_t value) {
+void PanelDrawer::TextInRect(const Rect& rect, const char* format, int value) {
     DrawTextFormat(rect, format, value);
-    const auto left = static_cast<std::uint32_t>(rect.left);
-    const auto top = static_cast<std::uint32_t>(rect.top);
-    BlitTextRect(left, top, static_cast<std::uint32_t>(rect.right) - left,
-                 static_cast<std::uint32_t>(rect.bottom) - top);
+    BlitTextRect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
 }
 
-void PanelDrawer::NumberInRect(const Rect& rect, std::uint32_t value) {
-    TextInRect(rect, texts::kFormatUnsigned, value);
-}
+void PanelDrawer::NumberInRect(const Rect& rect, int value) { TextInRect(rect, texts::kFormatUnsigned, value); }
 
-void PanelDrawer::PanelText(int row, int lines, std::uint32_t id) { self_->PanelText(row, lines, id); }
-void PanelDrawer::PanelTextFont1(int row, int lines, std::uint32_t id) { self_->PanelTextFont1(row, lines, id); }
-void PanelDrawer::PanelTextArg(int row, int lines, std::uint32_t id, std::uint32_t arg) {
-    self_->PanelTextArg(row, lines, id, arg);
-}
-void PanelDrawer::PanelTextIndentedArg(int row, int lines, std::uint32_t id, std::uint32_t arg) {
+void PanelDrawer::PanelText(int row, int lines, int id) { self_->PanelText(row, lines, id); }
+void PanelDrawer::PanelTextFont1(int row, int lines, int id) { self_->PanelTextFont1(row, lines, id); }
+void PanelDrawer::PanelTextArg(int row, int lines, int id, int arg) { self_->PanelTextArg(row, lines, id, arg); }
+void PanelDrawer::PanelTextIndentedArg(int row, int lines, int id, int arg) {
     self_->PanelTextIndentedArg(row, lines, id, arg);
 }
-void PanelDrawer::PanelTextLeftHalf(int row, int lines, std::uint32_t id) { self_->PanelTextLeftHalf(row, lines, id); }
-void PanelDrawer::PanelTextRightHalf(int row, int lines, std::uint32_t id) {
-    self_->PanelTextRightHalf(row, lines, id);
-}
-void PanelDrawer::PanelTextAt(int row, int column, int lines, std::uint32_t id) {
-    self_->PanelTextAt(row, column, lines, id);
-}
-void PanelDrawer::PanelTextAtFont1(int row, int column, int lines, std::uint32_t id) {
+void PanelDrawer::PanelTextLeftHalf(int row, int lines, int id) { self_->PanelTextLeftHalf(row, lines, id); }
+void PanelDrawer::PanelTextRightHalf(int row, int lines, int id) { self_->PanelTextRightHalf(row, lines, id); }
+void PanelDrawer::PanelTextAt(int row, int column, int lines, int id) { self_->PanelTextAt(row, column, lines, id); }
+void PanelDrawer::PanelTextAtFont1(int row, int column, int lines, int id) {
     self_->PanelTextAtFont1(row, column, lines, id);
 }
-void PanelDrawer::PanelTextAtArg(int row, int column, int lines, std::uint32_t id, std::uint32_t arg) {
+void PanelDrawer::PanelTextAtArg(int row, int column, int lines, int id, int arg) {
     self_->PanelTextAtArg(row, column, lines, id, arg);
 }
-void PanelDrawer::PanelNumber(std::uint32_t column, std::uint32_t row, std::uint32_t value) {
-    self_->PanelNumber(column, row, value);
-}
-void PanelDrawer::PanelPercent(std::uint32_t column, std::uint32_t row, std::uint32_t value) {
-    self_->PanelPercent(column, row, value);
-}
-std::uint32_t PanelDrawer::PanelHundredths(std::uint32_t font, std::uint32_t x, std::uint32_t y, std::uint32_t value) {
+void PanelDrawer::PanelNumber(int column, int row, int value) { self_->PanelNumber(column, row, value); }
+void PanelDrawer::PanelPercent(int column, int row, int value) { self_->PanelPercent(column, row, value); }
+int PanelDrawer::PanelHundredths(int font, int x, int y, int value) {
     return self_->PanelHundredths(font, x, y, value);
 }
 void PanelDrawer::PanelCaption(int row, const char* text) { self_->PanelCaption(row, text); }
 void PanelDrawer::PanelString(int row, int lines, const std::string& text) { self_->PanelString(row, lines, text); }
-void PanelDrawer::DrawStatisticsBar(std::uint32_t column, std::uint32_t row, std::uint32_t value) {
-    self_->DrawStatisticsBar(column, row, value);
-}
-void PanelDrawer::DrawValueBar(std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom,
-                               std::uint32_t value, std::uint32_t limit) {
+void PanelDrawer::DrawStatisticsBar(int column, int row, int value) { self_->DrawStatisticsBar(column, row, value); }
+void PanelDrawer::DrawValueBar(int left, int top, int right, int bottom, int value, int limit) {
     self_->DrawValueBar(left, top, right, bottom, value, limit);
 }
-void PanelDrawer::PutPixel(std::uint32_t x, std::uint32_t y, std::uint32_t colour) { self_->PutPixel(x, y, colour); }
-std::uint32_t PanelDrawer::RaceOfPlayer(std::uint32_t player) { return self_->RaceOfPlayer(player); }
-std::uint32_t PanelDrawer::BuildingAnimationSlot(std::uint32_t type) { return self_->BuildingAnimationSlot(type); }
+void PanelDrawer::PutPixel(int x, int y, std::uint32_t colour) { self_->PutPixel(x, y, colour); }
+int PanelDrawer::RaceOfPlayer(int player) { return self_->RaceOfPlayer(player); }
+int PanelDrawer::BuildingAnimationSlot(int type) { return self_->BuildingAnimationSlot(type); }
 
 // ---- The minimap buttons, the panel background sprites and the menu tabs (each tab drawn pressed when its menu is open). ----
 
 namespace {
 
-constexpr std::uint32_t kPanelBackground = 0x40000;    // raw-ok: animation ids (group 4)
-constexpr std::uint32_t kMinimapBackground = 0x40002;  // raw-ok
+constexpr int kPanelBackground = 0x40000;    // raw-ok: animation ids (group 4)
+constexpr int kMinimapBackground = 0x40002;  // raw-ok
 
 // Menu numbers (data->panel_menu).
 
@@ -166,9 +142,9 @@ void PanelDrawer::DrawFrame() {
     data_->panel_buttons_drawn = 0xffffffff;
 
     // The minimap buttons: mode, settlers, buildings.
-    const std::uint32_t c = Cell();
-    const std::uint32_t left = static_cast<std::uint32_t>(g_minimapLeft.get());
-    const std::uint32_t top = static_cast<std::uint32_t>(g_minimapTop.get());
+    const int c = Cell();
+    const int left = static_cast<std::uint32_t>(g_minimapLeft.get());
+    const int top = static_cast<std::uint32_t>(g_minimapTop.get());
     const int mode = g_minimapMode;
     Gui(mode == 1   ? Img(kPanelGui, 342)
         : mode == 0 ? Img(kPanelGui, 345)
@@ -195,13 +171,13 @@ void PanelDrawer::DrawFrame() {
 
 namespace {
 
-constexpr std::uint32_t kPlayerColours = 0x10000;  // raw-ok: palette ids 0x10000 + colour
-constexpr std::uint32_t kAnyPalette = 0xff;
-constexpr std::uint32_t kPlayerFigure = 0x40000;  // raw-ok: the colour-indexed figure (group 4)
-constexpr std::uint32_t kPlayerIcons = 0x2000d;   // raw-ok: animation (group 2)
-constexpr std::uint32_t kTicks = 0x40006;         // raw-ok: images 0 and 7 (off / on)
+constexpr int kPlayerColours = 0x10000;  // raw-ok: palette ids 0x10000 + colour
+constexpr int kAnyPalette = 0xff;
+constexpr int kPlayerFigure = 0x40000;  // raw-ok: the colour-indexed figure (group 4)
+constexpr int kPlayerIcons = 0x2000d;   // raw-ok: animation (group 2)
+constexpr int kTicks = 0x40006;         // raw-ok: images 0 and 7 (off / on)
 constexpr int kPlayers = 20;
-constexpr std::uint32_t kTickOff = 7;
+constexpr int kTickOff = 7;
 
 }  // namespace
 
@@ -212,10 +188,10 @@ void PanelDrawer::DrawPlayers() {
     PanelText(25, 1, Txt(255));
     const int page = Value(0x194);
     PanelText(31, 1, page == 0 ? Txt(256) : page == 1 ? Txt(257) : Txt(258));
-    const std::uint32_t divisor = g_activePlayerCount;
-    const std::uint32_t step = divisor <= 12 ? 5 : divisor <= 15 ? 4 : 3;
+    const int divisor = g_activePlayerCount;
+    const int step = divisor <= 12 ? 5 : divisor <= 15 ? 4 : 3;
 
-    std::uint32_t row = 0;
+    int row = 0;
     for (int player = 0; player < kPlayers; ++player) {
         const DrawPlayerRow& entry = data_->player_rows[player];
         if (entry.shown == 0) {
@@ -245,7 +221,7 @@ void PanelDrawer::DrawPlayers() {
             text = closed;
             PanelString(static_cast<int>(row + 35), 1, text);
         }
-        SelectSprite(kTicks, static_cast<int>(kTickOff - static_cast<std::uint32_t>(entry.ticked) * 7));
+        SelectSprite(kTicks, kTickOff - entry.ticked * 7);
         DrawSprite(X(14), Y(row + 35), &screen_, kFullBrightness);
         row += step;
     }
@@ -314,18 +290,18 @@ void PanelDrawer::DrawMenu11() {
     PanelText(25, 1, Txt(368));
     const bool third = data_->counters_disabled != 0;
     PanelTextFont1(32, 1, third ? (second ? Txt(345) : Txt(344)) : (second ? Txt(346) : Txt(347)));
-    constexpr std::uint32_t kRows = 7;
-    for (std::uint32_t i = 0; i < kRows; ++i) {
-        const std::uint32_t image = GoodsGridImage(GoodsSlot(Value(0xfc + 4 * i)));
+    constexpr int kRows = 7;
+    for (int i = 0; i < kRows; ++i) {
+        const int image = GoodsGridImage(GoodsSlot(Value(0xfc + 4 * i)));
         if (image != kNoImage) {
             Gui(image, X(2), Y(7 * i + 36));
         }
     }
     if (data_->counters_disabled != 0) {
-        const std::uint32_t markColumn = second ? 25 : 15;
-        for (std::uint32_t i = 0; i < kRows; ++i) {
-            const auto shown = static_cast<std::uint32_t>(second ? Value(0xc0 + 4 * i) : Value(0xa4 + 4 * i));
-            const auto other = static_cast<std::uint32_t>(Value(0xe0 + 4 * i));
+        const int markColumn = second ? 25 : 15;
+        for (int i = 0; i < kRows; ++i) {
+            const auto shown = static_cast<int>(second ? Value(0xc0 + 4 * i) : Value(0xa4 + 4 * i));
+            const auto other = static_cast<int>(Value(0xe0 + 4 * i));
             if (shown > other) {
                 Gui(Img(kPanelGui, 339), X(markColumn - 3), Y(7 * i + 36));
             } else if (shown < other) {
@@ -333,16 +309,16 @@ void PanelDrawer::DrawMenu11() {
             }
         }
     }
-    for (std::uint32_t i = 0; i < kRows; ++i) {
-        const std::uint32_t row = 39 + 7 * i;
-        PanelNumber(15, row, static_cast<std::uint32_t>(Value(0xa4 + 4 * i)));
+    for (int i = 0; i < kRows; ++i) {
+        const int row = 39 + 7 * i;
+        PanelNumber(15, row, Value(0xa4 + 4 * i));
         if (second) {
-            PanelNumber(25, row, static_cast<std::uint32_t>(Value(0xc0 + 4 * i)));
+            PanelNumber(25, row, Value(0xc0 + 4 * i));
         }
         if (data_->counters_disabled != 0) {
             // The original draws the third column's number seven times, and its row's text once more each time.
             for (int repeat = 0; repeat < 7; ++repeat) {
-                PanelNumber(35, row, static_cast<std::uint32_t>(Value(0xe0 + 4 * i)));
+                PanelNumber(35, row, Value(0xe0 + 4 * i));
             }
             if (data_->counters_disabled != 0) {
                 PanelText(90, 1, Txt(260));

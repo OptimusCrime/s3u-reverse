@@ -49,32 +49,32 @@ namespace {
 
 using SetupRect = gfx::ClipRect;
 
-constexpr std::uint32_t kLineReleaseSemaphore = 299;  // Win32\synchronize.ipp
+constexpr int kLineReleaseSemaphore = 299;  // Win32\synchronize.ipp
 
 constexpr std::uint32_t kSystemMemoryCaps = 0x800;  // SetCaps(DDSCAPS_SYSTEMMEMORY)
-constexpr std::uint32_t kPriorityHigh = 2;
-constexpr std::uint32_t kPriorityNormal = 0;
+constexpr int kPriorityHigh = 2;
+constexpr int kPriorityNormal = 0;
 constexpr std::uint32_t kLockTimeout = 5000;  // ms
-constexpr std::uint32_t kMessageSurfacesChanged = 0x803;
+constexpr int kMessageSurfacesChanged = 0x803;
 constexpr int kCursorWait = 6;
 constexpr int kCursorArrow = 0;
 constexpr int kMouseSurfaceSize = 32;
 constexpr int kLoadingImageWidth = 1024;
 constexpr int kLoadingImageHeight = 768;
-constexpr std::uint32_t kFullBrightness = 255;
-constexpr std::uint32_t kDetachNever = 1;  // the detach flag that leaves the files on the medium
-constexpr std::uint32_t kDetachAlways = 2;
+constexpr int kFullBrightness = 255;
+constexpr int kDetachNever = 1;  // the detach flag that leaves the files on the medium
+constexpr int kDetachAlways = 2;
 // The loading-screen images (GUI image ids).
-constexpr std::uint32_t kLoadingDefault = 0x300000;    // raw-ok: a GUI image id
-constexpr std::uint32_t kLoadingNoAmazons = 0x2001c;   // raw-ok: a GUI image id
-constexpr std::uint32_t kLoadingGroup61 = 0x3d0000;    // raw-ok: a GUI image id
-constexpr std::uint32_t kLoadingMissions1 = 0x2001c;   // campaign missions 1..24  // raw-ok: a GUI image id
-constexpr std::uint32_t kLoadingMissions2 = 0x3c0000;  // 25..48  // raw-ok: a GUI image id
-constexpr std::uint32_t kLoadingMissions3 = 0x300000;  // 49..72  // raw-ok: a GUI image id
-constexpr std::uint32_t kMissionsPerSet = 24;
+constexpr int kLoadingDefault = 0x300000;    // raw-ok: a GUI image id
+constexpr int kLoadingNoAmazons = 0x2001c;   // raw-ok: a GUI image id
+constexpr int kLoadingGroup61 = 0x3d0000;    // raw-ok: a GUI image id
+constexpr int kLoadingMissions1 = 0x2001c;   // campaign missions 1..24  // raw-ok: a GUI image id
+constexpr int kLoadingMissions2 = 0x3c0000;  // 25..48  // raw-ok: a GUI image id
+constexpr int kLoadingMissions3 = 0x300000;  // 49..72  // raw-ok: a GUI image id
+constexpr int kMissionsPerSet = 24;
 
 using ConfigByteFn = std::uint32_t (GameConfig::*)() const;
-std::uint32_t ConfigByte(ConfigByteFn getter) { return (g_config.*getter)() & 0xff; }
+int ConfigByte(ConfigByteFn getter) { return (g_config.*getter)() & 0xff; }
 
 // Lock(0, desc, 0) and the unlock: reads the surface's description.
 void ReadDescription(framework::CSimpleSurface* surface, ddraw::SurfaceDesc* desc) {
@@ -83,28 +83,28 @@ void ReadDescription(framework::CSimpleSurface* surface, ddraw::SurfaceDesc* des
 }
 
 void LogConfigFlags() {
-    const std::uint32_t byte5D = ConfigByte(&GameConfig::Byte5D);
-    const std::uint32_t byte5C = ConfigByte(&GameConfig::WaitsForVerticalBlank);
-    const std::uint32_t byte5A = ConfigByte(&GameConfig::Byte5A);
-    const std::uint32_t byte5B = ConfigByte(&GameConfig::Byte5B);
+    const int byte5D = ConfigByte(&GameConfig::Byte5D);
+    const int byte5C = ConfigByte(&GameConfig::WaitsForVerticalBlank);
+    const int byte5A = ConfigByte(&GameConfig::Byte5A);
+    const int byte5B = ConfigByte(&GameConfig::Byte5B);
     DebugLog(texts::kDrawFlags, byte5B, byte5A, byte5C, byte5D);
 }
 
 // The state InitSurfaces keeps in its frame.
 struct Setup {
     CDrawer* self;
-    std::uint32_t argument;  // keepGraphics in the low byte
+    int argument;  // keepGraphics in the low byte
     bool keepGraphics;
     std::uint8_t maySetCaps;
     bool reopen;
-    std::uint32_t loadingImage;
+    int loadingImage;
     // The surfaces until the drawer's list owns them (AddSurface), so that a failure frees them.
     std::unique_ptr<framework::CPrimarySurface> primary;  // (or the flip chain)
     std::unique_ptr<framework::COffscreenSurface> back;
     std::unique_ptr<framework::CLandscapeSurface> landscape;
     std::unique_ptr<gfx::CMouseSurface> mouse;
-    std::int32_t displayWidth;
-    std::int32_t displayHeight;
+    int displayWidth;
+    int displayHeight;
     ddraw::SurfaceDesc desc;
 };
 
@@ -148,7 +148,7 @@ void OpenGraphics(Setup& s) {
     DebugLog(texts::kDrawOpen1);
     g_gfxData.get() = graphics;
     DebugLog(texts::kDrawOpen2);
-    std::uint32_t language = g_config.Language();
+    int language = g_config.Language();
     DebugLog(texts::kDrawOpen3);
     if (static_cast<int>(language) >= static_cast<int>(graphics->LanguageCount())) {
         language = 0;
@@ -160,14 +160,14 @@ void OpenGraphics(Setup& s) {
 }
 
 // The loading-screen image.
-std::uint32_t LoadingImage(std::uint32_t image) {
+int LoadingImage(int image) {
     if (ConfigByte(&GameConfig::HasAmazons) == 0) {
         image = kLoadingNoAmazons;
     }
     if (ConfigByte(&GameConfig::GfxGroup61) != 0) {
         image = kLoadingGroup61;
     }
-    const auto mission = static_cast<std::uint32_t>(g_campaignMission.get());
+    const auto mission = static_cast<int>(g_campaignMission.get());
     if (mission >= 1 && mission < 1 + kMissionsPerSet) {
         image = kLoadingMissions1;
     }
@@ -181,7 +181,7 @@ std::uint32_t LoadingImage(std::uint32_t image) {
 }
 
 // One loading-screen draw into the back surface.
-void DrawLoadingImage(Setup& s, std::uint32_t image) {
+void DrawLoadingImage(Setup& s, int image) {
     framework::CSimpleSurface* const back = s.self->draw_surface;
     back->Lock(nullptr, &s.desc, 0);
     const gfx::Point16 point =
@@ -221,8 +221,8 @@ void OpenSound(Setup& s) {
     if (s.keepGraphics) {
         return;
     }
-    const std::uint32_t soundFormat = g_config.GetSoundFormat();
-    const std::uint32_t detach = g_config.GetDetachFlags();
+    const int soundFormat = g_config.GetSoundFormat();
+    const int detach = g_config.GetDetachFlags();
     self->sound->Open(static_cast<WindowHandle>(self->window), g_gameFolder, static_cast<std::uint32_t>(detach),
                       soundFormat);
     if (g_config.GetDetachFlags() != kDetachNever) {
@@ -273,7 +273,7 @@ void CreateMouseSurface(Setup& s) {
 }
 
 // Create(width, height, back, view rect) of the landscape surface.
-void CreateLandscape(CDrawer* self, std::uint32_t width, std::uint32_t height) {
+void CreateLandscape(CDrawer* self, int width, int height) {
     self->landscape->Create(static_cast<int>(width), static_cast<int>(height), self->draw_surface,
                             self->landscape_view[0], self->landscape_view[1], self->landscape_view[2],
                             self->landscape_view[3]);
@@ -292,8 +292,8 @@ void CreateLandscapeSurface(Setup& s) {
         self->landscape->SetCaps(kSystemMemoryCaps);
     }
     self->landscape->SetDirectDraw(self);
-    const auto width = static_cast<std::uint32_t>(g_landscapeExtraWidth.get()) + g_screenWidth.get();
-    const auto height = static_cast<std::uint32_t>(g_landscapeExtraHeight.get()) + g_screenHeight.get();
+    const auto width = static_cast<int>(g_landscapeExtraWidth.get()) + g_screenWidth.get();
+    const auto height = static_cast<int>(g_landscapeExtraHeight.get()) + g_screenHeight.get();
     CreateLandscape(self, width, height);
     ReadDescription(self->landscape, &s.desc);
     if (PitchMatchesWidth(s.desc)) {
@@ -415,7 +415,7 @@ S3RE_METHOD(0x0042e430, CDrawer::InitSurfaces);
 // (re)creates the in-game drawer's surfaces after a display mode change or at the start: primary / back surfaces, the
 // graphics and sound files when needed, the loading screen, the cursor, landscape and text surfaces, and picks the
 // fastest copy routines.
-std::uint32_t CDrawer::InitSurfaces(std::uint32_t keepGraphics) {
+int CDrawer::InitSurfaces(std::uint32_t keepGraphics) {
     Setup s{};
     s.self = this;
     s.argument = keepGraphics;

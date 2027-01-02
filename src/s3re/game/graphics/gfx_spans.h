@@ -32,9 +32,9 @@ private:
 };
 
 // The shading for a brightness of 0 to 255: one of 32 levels, the lowest black and the highest a copy.
-Shading ShadingOf(std::uint32_t brightness);
+Shading ShadingOf(int brightness);
 // The same in 8 levels, for the dissolving rows of a building under construction.
-Shading DissolvingShadingOf(std::uint32_t brightness);
+Shading DissolvingShadingOf(int brightness);
 
 // How shadows are drawn: by halving the brightness of what is on the surface (the default) or as a black checkerboard
 // (a setting, probably for slow machines).

@@ -31,24 +31,24 @@ using gfx::Point16;
 using gfx::SurfaceDesc;
 
 // Fractions that mean "the whole sprite" (16.16).
-constexpr std::uint32_t kWholeSprite = 0x10000;
+constexpr int kWholeSprite = 0x10000;
 constexpr int kDissolveRows = 8;
-constexpr std::uint32_t kDitherColumns = 16;
+constexpr int kDitherColumns = 16;
 
 constexpr std::uint8_t kLastRun = 0x80;
 constexpr std::uint8_t kSkipMask = 0x7f;
 
 // Where a sprite is on the surface (it may start above or to the left of it).
 struct Area {
-    std::int32_t x;
-    std::int32_t y;
-    std::int32_t width;
-    std::int32_t height;
-    std::int32_t hidden = 0;  // rows of the image above it that aren't drawn (construction)
+    int x;
+    int y;
+    int width;
+    int height;
+    int hidden = 0;  // rows of the image above it that aren't drawn (construction)
 };
 
 // Coordinates are 16-bit and wrap around.
-int Coordinate(std::uint32_t value) { return static_cast<std::int16_t>(value & 0xffff); }
+int Coordinate(int value) { return static_cast<std::int16_t>(value); }
 
 Area AreaOf(Point16 position, Point16 offset, Point16 size) {
     const Point16 start = position.Add(offset);
@@ -56,9 +56,9 @@ Area AreaOf(Point16 position, Point16 offset, Point16 size) {
 }
 
 // Leaves only the bottom `kept` rows.
-void HideUpperRows(Area& area, std::uint32_t kept) {
-    const std::uint32_t hiddenRows = static_cast<std::uint32_t>(area.height) - kept;
-    area.y = Coordinate(static_cast<std::uint32_t>(area.y) + hiddenRows);
+void HideUpperRows(Area& area, int kept) {
+    const int hiddenRows = area.height - kept;
+    area.y = Coordinate(area.y + hiddenRows);
     area.height = Coordinate(kept);
     area.hidden = Coordinate(hiddenRows);
 }
@@ -112,7 +112,7 @@ void DrawRuns(const SurfaceDesc& desc, const Area& area, const ClipRect& clip, B
 // Draws a 16-bit sprite; its rows from `dissolveFrom` up to 8 further go through the dither mask's rows, those before
 // (above the sprite) don't exist.
 void DrawPixels(const SurfaceDesc& desc, const Area& area, const ClipRect& clip, const std::uint8_t* rle,
-                std::uint32_t brightness, int dissolveFrom) {
+                int brightness, int dissolveFrom) {
     const Shading shading = ShadingOf(brightness);
     const Shading dissolving = DissolvingShadingOf(brightness);
     DrawRuns<sizeof(std::uint16_t)>(desc, area, clip, BothEdges::Clipped, rle,
@@ -138,14 +138,14 @@ S3RE_METHOD(0x005fadb0, gfx::GfxDword::DrawSprite);
 // Draws a 16-bit sprite (buildings, settlers, objects) at a position and brightness, clipped, optionally only partly (a
 // building under construction rising from the ground).
 void gfx::GfxDword::DrawSprite(const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const ClipRect* clip,
-                               std::uint32_t brightness, std::uint32_t fraction) {
+                               int brightness, int fraction) {
     Area area = AreaOf(*pos, RecordOf<SpriteStart>(*this)->offset, PointAt4());
     int dissolveFrom = -kDissolveRows;  // nothing dissolves
     if (fraction != 0 && fraction != kWholeSprite) {
         // The rows drawn so far, the dissolving ones included: these start above the sprite when it is nearly done.
-        const std::uint32_t rows = (static_cast<std::uint32_t>(area.height + kDissolveRows) * fraction) >> 16;
-        HideUpperRows(area, std::min(static_cast<std::uint32_t>(area.height), rows));
-        dissolveFrom = area.height - static_cast<int>(rows);
+        const int rows = ((area.height + kDissolveRows) * fraction) >> 16;
+        HideUpperRows(area, std::min(area.height, rows));
+        dissolveFrom = area.height - rows;
     }
     if (Touches(area, *clip) && fraction != 0) {
         DrawPixels(*desc, area, *clip, SpriteRleData16(), brightness, dissolveFrom);
@@ -155,8 +155,7 @@ void gfx::GfxDword::DrawSprite(const SurfaceDesc* desc, const s3re::game::gfx::P
 S3RE_METHOD(0x005f64c0, gfx::GfxDword::DrawGuiImage);
 
 // Draws a GUI image (menus, buttons, panels) at a position and brightness, clipped.
-void gfx::GfxDword::DrawGuiImage(const SurfaceDesc* desc, s3re::game::gfx::Point16 pos, ClipRect clip,
-                                 std::uint32_t brightness) {
+void gfx::GfxDword::DrawGuiImage(const SurfaceDesc* desc, s3re::game::gfx::Point16 pos, ClipRect clip, int brightness) {
     const Area area = AreaOf(pos, PointAt4(), PointAt0());  // (a GUI image has its offset at +4)
     if (Touches(area, clip)) {
         DrawPixels(*desc, area, clip, GuiRleData(), brightness, -kDissolveRows);
@@ -184,10 +183,10 @@ S3RE_METHOD(0x005fcdc0, gfx::GfxDword::DrawShadow);
 // Draws a sprite's shadow (darkens what is below it), clipped, optionally only its bottom part (construction). `shift`
 // moves the checkerboard of dithered shadows.
 void gfx::GfxDword::DrawShadow(const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const ClipRect* clip,
-                               int shift, std::uint32_t fraction) {
+                               int shift, int fraction) {
     Area area = AreaOf(*pos, RecordOf<SpriteStart>(*this)->offset, PointAt4());
     if (fraction != kWholeSprite && fraction != 0) {
-        HideUpperRows(area, (static_cast<std::uint32_t>(area.height) * fraction) >> 16);
+        HideUpperRows(area, (area.height * fraction) >> 16);
     }
     if (!Touches(area, *clip) || fraction == 0) {
         return;

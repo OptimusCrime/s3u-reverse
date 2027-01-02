@@ -17,16 +17,16 @@ struct CMouseSurface : framework::COverlaySurface {
 
     framework::CCriticalSection lock;    // +0x4c the section guarding the cursor
     framework::CPrimarySurface* target;  // +0x64 the surface the overlay is shown on
-    std::int32_t hotspot_x;              // +0x68
-    std::int32_t hotspot_y;              // +0x6c
-    std::int32_t x;                      // +0x70 the mouse position (400, 300 at first)
-    std::int32_t y;                      // +0x74
-    std::int32_t shown;                  // +0x78 Show / Hide counter (1 at first; > 0: visible)
-    std::int32_t target_rect[4];         // +0x7c the target's CSurface rect (the clip bounds)
+    int hotspot_x;                       // +0x68
+    int hotspot_y;                       // +0x6c
+    int x;                               // +0x70 the mouse position (400, 300 at first)
+    int y;                               // +0x74
+    int shown;                           // +0x78 Show / Hide counter (1 at first; > 0: visible)
+    int target_rect[4];                  // +0x7c the target's CSurface rect (the clip bounds)
     ddraw::OverlayFx overlay_fx;         // +0x8c
 
     void Clear();
-    void Create(framework::CPrimarySurface* target, std::uint32_t width, std::uint32_t height, int hotX, int hotY);
+    void Create(framework::CPrimarySurface* target, int width, int height, int hotX, int hotY);
     void Hide();
     bool IsOverlaySupported();
     void SetHotspot(int x, int y);

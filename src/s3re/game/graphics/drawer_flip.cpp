@@ -18,9 +18,9 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::size_t kVsyncEnabled = 4;      // GameConfig::bytes58[4] (+0x5c): wait for the vertical blank
-constexpr std::size_t kUseFlipCallback = 2;   // bytes58[2] (+0x5a): copy with the flip callback (else flip)
-constexpr std::uint32_t kWaitBlankBegin = 1;  // DDWAITVB_BLOCKBEGIN
+constexpr std::size_t kVsyncEnabled = 4;     // GameConfig::bytes58[4] (+0x5c): wait for the vertical blank
+constexpr std::size_t kUseFlipCallback = 2;  // bytes58[2] (+0x5a): copy with the flip callback (else flip)
+constexpr int kWaitBlankBegin = 1;           // DDWAITVB_BLOCKBEGIN
 
 // The wait; a CDirectDrawException turns the option off.
 void WaitForVerticalBlank(CDrawer* self) {
@@ -31,7 +31,7 @@ void WaitForVerticalBlank(CDrawer* self) {
     }
 }
 
-std::uint32_t Flip(CDrawer* self) {
+int Flip(CDrawer* self) {
     if (g_config.bytes58[kUseFlipCallback] == 0) {
         return self->primary_surface->Flip(nullptr);
     }
@@ -50,7 +50,7 @@ S3RE_METHOD(0x0042cd70, CDrawer::DoFlip);
 
 // Puts the finished frame on the screen: flips the primary surface, or copies the drawn picture with the blit function
 // chosen for the pixel format (optionally after waiting for the vertical blank).
-std::uint32_t CDrawer::DoFlip() {
+int CDrawer::DoFlip() {
     try {
         return Flip(this);
     } catch (...) {

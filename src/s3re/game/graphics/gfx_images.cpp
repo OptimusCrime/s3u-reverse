@@ -26,8 +26,8 @@ using gfx::Point16;
 using gfx::SequenceFrame;
 
 // "No image" in a sequence frame record.
-constexpr std::uint32_t kNoImage = 0xffffffffu;
-constexpr std::uint32_t kNoSound = 0xffffffffu;
+constexpr int kNoImage = -1;
+constexpr int kNoSound = -1;
 
 // Each palette has 8 brightness levels of 256 16-bit colours.
 constexpr std::uint32_t kPaletteLevelBytes = 0x200;
@@ -111,7 +111,7 @@ const std::uint8_t* gfx::GfxDword::GuiExtraBytes() { return image + sizeof(GuiIm
 S3RE_METHOD(0x005f6490, gfx::GfxDword::GuiExtraCount);
 
 // The number of extra bytes of a GUI image.
-std::uint32_t gfx::GfxDword::GuiExtraCount() { return gfx::RecordOf<GuiImageHeader>(*this)->extraCount; }
+int gfx::GfxDword::GuiExtraCount() { return gfx::RecordOf<GuiImageHeader>(*this)->extraCount; }
 
 S3RE_METHOD(0x005f64a0, gfx::GfxDword::GuiRleData);
 
@@ -129,13 +129,13 @@ const std::uint8_t* gfx::GfxDword::TextureExtraBytes() { return image + sizeof(T
 S3RE_METHOD(0x005fc560, gfx::GfxDword::TextureExtraCount);
 
 // The number of extra bytes of a landscape texture.
-std::uint32_t gfx::GfxDword::TextureExtraCount() { return gfx::RecordOf<TextureHeader>(*this)->extraCount; }
+int gfx::GfxDword::TextureExtraCount() { return gfx::RecordOf<TextureHeader>(*this)->extraCount; }
 
 S3RE_METHOD(0x005fc570, gfx::GfxDword::TextureExtraByte);
 
 // One extra byte of a landscape texture (the landscape code reads them one by one, probably colour or blending
 // information).
-std::uint32_t gfx::GfxDword::TextureExtraByte(std::uint32_t index) {
+int gfx::GfxDword::TextureExtraByte(int index) {
     const std::uint8_t* const extra = TextureExtraBytes();
     return extra[index];
 }
@@ -151,7 +151,7 @@ const std::uint16_t* gfx::GfxDword::TextureRleData() {
 S3RE_METHOD(0x005fc5a0, gfx::GfxDword::ListImage);
 
 // Picks one image of an image list (no range check).
-gfx::GfxDword gfx::GfxDword::ListImage(std::uint32_t index) const {
+gfx::GfxDword gfx::GfxDword::ListImage(int index) const {
     return {image + gfx::RecordOf<ImageList>(*this)->offsets[index]};
 }
 
@@ -163,15 +163,12 @@ const std::uint8_t* gfx::GfxDword::SpriteExtraBytes() { return image + sizeof(Sp
 S3RE_METHOD(0x005fc5e0, gfx::GfxDword::SpriteExtraCount);
 
 // The number of extra bytes of a sprite.
-std::uint32_t gfx::GfxDword::SpriteExtraCount() { return gfx::RecordOf<SpriteHeader>(*this)->extraCount; }
+int gfx::GfxDword::SpriteExtraCount() { return gfx::RecordOf<SpriteHeader>(*this)->extraCount; }
 
 S3RE_METHOD(0x005fcce0, gfx::GfxDword::ListImageChecked);
 
 // Picks one image of an image list, image 0 if the index is out of range.
-gfx::GfxDword gfx::GfxDword::ListImageChecked(std::uint32_t index) const {
-    const ImageList* const images = gfx::RecordOf<ImageList>(*this);
-    return {image + images->offsets[index < images->count ? index : 0]};
-}
+gfx::GfxDword gfx::GfxDword::ListImageChecked(int index) const { return gfx::FrameOf(*this, index); }
 
 S3RE_METHOD(0x005fcda0, gfx::GfxDword::SpriteRleData);
 
@@ -185,15 +182,15 @@ const std::uint8_t* gfx::GfxDword::SpriteRleData() {
 
 namespace {
 
-std::uint32_t GroupOf(std::uint32_t id) { return id >> 16; }
-std::uint32_t IndexOf(std::uint32_t id) { return id & 0xffff; }
+int GroupOf(int id) { return id >> 16; }
+int IndexOf(int id) { return id & 0xffff; }
 
 // ColorIndexedAnimationPointer / ShadowAnimationPointer: the image list's
 // address, after the (only logged) range check.
 const std::uint8_t* CheckedListPointer(const CGraphicsData* gfx, const gfx::OffsetTable* const (&tables)[gfx::kGroups],
-                                       const GameText& notFound, std::uint32_t id) {
-    const std::uint32_t group = GroupOf(id);
-    const std::uint32_t index = IndexOf(id);
+                                       const GameText& notFound, int id) {
+    const int group = GroupOf(id);
+    const int index = IndexOf(id);
     if (index >= tables[group]->count) {
         DebugLog(notFound, group, index);
     }
@@ -205,17 +202,17 @@ const std::uint8_t* CheckedListPointer(const CGraphicsData* gfx, const gfx::Offs
 S3RE_METHOD(0x005faa50, gfx::CGraphicsData::LanguageCount);
 
 // How many languages the loaded text files have.
-std::uint32_t gfx::CGraphicsData::LanguageCount() { return languageCount; }
+int gfx::CGraphicsData::LanguageCount() { return languageCount; }
 
 S3RE_METHOD(0x005faa60, gfx::CGraphicsData::SetLanguage);
 
 // Chooses the language of the game texts.
-void gfx::CGraphicsData::SetLanguage(std::uint32_t language) { this->language = language; }
+void gfx::CGraphicsData::SetLanguage(int language) { this->language = language; }
 
 S3RE_METHOD(0x005fab50, gfx::CGraphicsData::ColorIndexedAnimationPointer);
 
 // The image list of an animation's player-colour layer.
-gfx::GfxDword gfx::CGraphicsData::ColorIndexedAnimationPointer(std::uint32_t id) {
+gfx::GfxDword gfx::CGraphicsData::ColorIndexedAnimationPointer(int id) {
     const CGraphicsData* const gfx = this;
     return {CheckedListPointer(gfx, gfx->colorIndexedTables, texts::kColorIndexedAnimationNotFound, id)};
 }
@@ -223,7 +220,7 @@ gfx::GfxDword gfx::CGraphicsData::ColorIndexedAnimationPointer(std::uint32_t id)
 S3RE_METHOD(0x005fabb0, gfx::CGraphicsData::ShadowAnimationPointer);
 
 // The image list of an animation's shadows.
-gfx::GfxDword gfx::CGraphicsData::ShadowAnimationPointer(std::uint32_t id) {
+gfx::GfxDword gfx::CGraphicsData::ShadowAnimationPointer(int id) {
     const CGraphicsData* const gfx = this;
     return {CheckedListPointer(gfx, gfx->shadowTables, texts::kShadowAnimationNotFound, id)};
 }
@@ -231,10 +228,10 @@ gfx::GfxDword gfx::CGraphicsData::ShadowAnimationPointer(std::uint32_t id) {
 S3RE_METHOD(0x005fac10, gfx::CGraphicsData::PalettePointer);
 
 // The 256 colours of a palette at a brightness (for the colour-indexed player-colour layers).
-const std::uint16_t* gfx::CGraphicsData::PalettePointer(std::uint32_t id, std::uint32_t brightness) {
+const std::uint16_t* gfx::CGraphicsData::PalettePointer(int id, std::uint32_t brightness) {
     const CGraphicsData* const gfx = this;
-    const std::uint32_t group = GroupOf(id);
-    std::uint32_t index = IndexOf(id);
+    const int group = GroupOf(id);
+    int index = IndexOf(id);
     const gfx::PaletteTable* const table = gfx->paletteTables[group];
     if (index >= table->count) {
         index = 0;
@@ -246,18 +243,18 @@ const std::uint16_t* gfx::CGraphicsData::PalettePointer(std::uint32_t id, std::u
 S3RE_METHOD(0x005faca0, gfx::CGraphicsData::GuiImagePointerAt);
 
 // A GUI image a given number of entries after another (e.g. the states of a button).
-gfx::GfxDword gfx::CGraphicsData::GuiImagePointerAt(std::uint32_t id, std::uint32_t add) {
+gfx::GfxDword gfx::CGraphicsData::GuiImagePointerAt(int id, std::uint32_t add) {
     const CGraphicsData* const gfx = this;
-    const std::uint32_t group = GroupOf(id);
+    const int group = GroupOf(id);
     return {gfx::ImageAddress(gfx->views[group], gfx->guiImageTables[group]->offsets[IndexOf(id) + add])};
 }
 
 S3RE_METHOD(0x005face0, gfx::CGraphicsData::LandscapeTexturePointer);
 
 // A landscape texture (128 x 128 tile graphics).
-gfx::GfxDword gfx::CGraphicsData::LandscapeTexturePointer(std::uint32_t id) {
+gfx::GfxDword gfx::CGraphicsData::LandscapeTexturePointer(int id) {
     const CGraphicsData* const gfx = this;
-    const std::uint32_t group = GroupOf(id);
+    const int group = GroupOf(id);
     return {gfx::ImageAddress(gfx->views[group], gfx->landscapeTextureTables[group]->offsets[IndexOf(id)])};
 }
 
@@ -265,9 +262,9 @@ S3RE_METHOD(0x005fad50, gfx::CGraphicsData::GetSequenceFrame);
 
 // One frame of an animation sequence (a settler's walk or work cycle): its offset, body, player-colour and shadow
 // images and sound.
-gfx::SequenceFrame gfx::CGraphicsData::GetSequenceFrame(std::uint32_t id, std::uint32_t frame) {
+gfx::SequenceFrame gfx::CGraphicsData::GetSequenceFrame(int id, int frame) {
     const CGraphicsData* const gfx = this;
-    const std::uint32_t group = GroupOf(id);
+    const int group = GroupOf(id);
     const auto* const record =
         AtFileOffset<SequenceRecord>(gfx->views[group], gfx->sequenceTables[group]->sequences[IndexOf(id)] +
                                                             kSequenceRecordsOffset + frame * sizeof(SequenceRecord));
@@ -301,12 +298,12 @@ void gfx::SequenceFrame::Construct(CGraphicsData* graphics, const SequenceRecord
 S3RE_METHOD(0x005fd980, gfx::SequenceFrame::OffsetX);
 
 // The x offset of a sequence frame (where to draw it relative to the settler).
-std::uint32_t gfx::SequenceFrame::OffsetX() { return offset.x; }
+int gfx::SequenceFrame::OffsetX() { return offset.x; }
 
 S3RE_METHOD(0x005fd990, gfx::SequenceFrame::OffsetY);
 
 // The y offset of a sequence frame.
-std::uint32_t gfx::SequenceFrame::OffsetY() { return offset.y; }
+int gfx::SequenceFrame::OffsetY() { return offset.y; }
 
 S3RE_METHOD(0x005fd9a0, gfx::SequenceFrame::BodyImage);
 
@@ -326,7 +323,7 @@ gfx::GfxDword gfx::SequenceFrame::ShadowImage() { return shadow; }
 S3RE_METHOD(0x005fd9d0, gfx::SequenceFrame::SoundId);
 
 // The sound a sequence frame plays (-1: none).
-std::uint32_t gfx::SequenceFrame::SoundId() {
+int gfx::SequenceFrame::SoundId() {
     const std::uint32_t sound = this->sound;
     return sound == kNoSound ? kNoSound : sound & 0xffffff;
 }
@@ -334,7 +331,7 @@ std::uint32_t gfx::SequenceFrame::SoundId() {
 S3RE_METHOD(0x005fd9f0, gfx::SequenceFrame::SoundHighByte);
 
 // The high byte of a sequence frame's sound (probably a chance or distance threshold for playing it; -1: none).
-std::uint32_t gfx::SequenceFrame::SoundHighByte() {
+int gfx::SequenceFrame::SoundHighByte() {
     const std::uint32_t sound = this->sound;
     return sound == kNoSound ? kNoSound : sound >> 24;
 }

@@ -48,19 +48,19 @@ constexpr int kCaptionFont = 0;
 constexpr std::uint32_t kCaptionFlags = 9;
 constexpr int kLabelFont = 1;
 constexpr std::uint32_t kLabelFlags = 9;
-constexpr std::uint32_t kWaveAnimation = 0x1001a;
-constexpr std::uint32_t kFrameTop = 0x40001;     // raw-ok: an animation id (group 4, index 1)
-constexpr std::uint32_t kFrameBottom = 0x40003;  // raw-ok: an animation id (group 4, index 3)
-constexpr std::uint32_t kFrameBrightness = 0xff;
-constexpr std::uint32_t kWhole = 0x10000;  // fraction 1.0
+constexpr int kWaveAnimation = 0x1001a;
+constexpr int kFrameTop = 0x40001;     // raw-ok: an animation id (group 4, index 1)
+constexpr int kFrameBottom = 0x40003;  // raw-ok: an animation id (group 4, index 3)
+constexpr int kFrameBrightness = 0xff;
+constexpr int kWhole = 0x10000;  // fraction 1.0
 constexpr std::uint16_t kWhite = 0xffff;
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kNoColour = 0xff;
-constexpr std::uint32_t kPaletteGroup = 0x10000;
+constexpr int kPaletteGroup = 0x10000;
 constexpr int kSoundKindObjects = 16;  // ambient kind of objects 0xf8..0xfd
 constexpr int kAmbientSlices = 16;     // 40-pixel screen slices
 constexpr int kSliceWidth = 40;
-constexpr std::uint32_t kOutcomeTexts[3] = {0x80113, 0x80115, 0x8015c};
+constexpr int kOutcomeTexts[3] = {0x80113, 0x80115, 0x8015c};
 
 // --- small accessors ----------------------------------------------------------
 
@@ -83,8 +83,8 @@ void MarkBuildSites(DrawDataView* data) {
     if (g_displayMode == 2) {
         --columns;
     }
-    const std::uint32_t lastRow = static_cast<std::uint32_t>(data->visible_rows - 10);
-    std::uint32_t r = 0;
+    const int lastRow = static_cast<std::uint32_t>(data->visible_rows - 10);
+    int r = 0;
     do {
         DrawCell* cell = &data->cells[3 + r / 2][2 + r];
         for (int k = columns + 1; k != 0; --k, cell += kDrawCellRows) {
@@ -121,10 +121,9 @@ void DrawCaption(CDrawer* self, const DrawDataView* data) {
 
 // --- 7. the minimap -------------------------------------------------------------
 
-std::uint32_t MinimapIndex(const CDrawer* self, int row, int column) {
+int MinimapIndex(const CDrawer* self, int row, int column) {
     // Row r of the rhombus starts (width - 1 - r) / 2 pixels to the right.
-    return static_cast<std::uint32_t>(HalfPitch(self) * (row + g_minimapTop) + g_minimapLeft +
-                                      (g_minimapWidth - 1 - row) / 2 + column);
+    return HalfPitch(self) * (row + g_minimapTop) + g_minimapLeft + (g_minimapWidth - 1 - row) / 2 + column;
 }
 
 void CopyWholeMinimap(CDrawer* self, const DrawDataView* data) {
@@ -138,7 +137,7 @@ void CopyWholeMinimap(CDrawer* self, const DrawDataView* data) {
 
 void CopyDirtyMinimapSlices(CDrawer* self, const DrawDataView* data) {
     const std::uint16_t* const minimap = data->minimap;
-    const auto width = static_cast<std::uint32_t>(g_minimapWidth.get());
+    const auto width = static_cast<int>(g_minimapWidth.get());
     for (std::uint32_t slice = 0; slice < 64; ++slice) {
         if (g_minimapSliceDirty[slice] == 0) {
             continue;
@@ -146,11 +145,9 @@ void CopyDirtyMinimapSlices(CDrawer* self, const DrawDataView* data) {
         // The slice's start: its bits shuffled into a row (bits 3..5) and column (0..2) of an 8 x 8 cell.
         const std::uint32_t start = (((((slice & 1) * 8 + (slice & 4)) * 2 + (slice & 2)) * 2 + ((slice >> 1) & 8)) +
                                      ((slice >> 5) & 1) + ((slice >> 2) & 2));
-        for (std::uint32_t row = (start >> 3) & 7; row < width; row += 8) {
-            for (std::uint32_t column = start & 7; column < width; column += 8) {
-                const std::uint32_t at = static_cast<std::uint32_t>(HalfPitch(self)) *
-                                             static_cast<std::uint32_t>(g_minimapTop + static_cast<int>(row)) +
-                                         static_cast<std::uint32_t>(g_minimapLeft) + ((width - row - 1) >> 1) + column;
+        for (int row = (start >> 3) & 7; row < width; row += 8) {
+            for (int column = start & 7; column < width; column += 8) {
+                const int at = MinimapIndex(self, row, column);
                 Pixels(self)[at] = minimap[width * row + column];
             }
         }
@@ -175,7 +172,7 @@ void DrawMinimap(CDrawer* self, const DrawDataView* data) {
 // --- 8. queues ------------------------------------------------------------------
 
 void ResetQueues(CDrawer* self) {
-    for (std::uint32_t i = 0; i < kDrawRows; ++i) {
+    for (int i = 0; i < kDrawRows; ++i) {
         self->shadows.tails[i] = i;
         self->shadows.counts[i] = 0;
         self->sprites.tails[i] = i;
@@ -193,7 +190,7 @@ void ResetQueues(CDrawer* self) {
 struct CellPass {
     CDrawer* self;
     DrawDataView* data;
-    std::uint32_t firstColumn, lastColumn, rows;
+    int firstColumn, lastColumn, rows;
 };
 
 void CountAmbientSources(CDrawer* self, const DrawCell& cell, int slice, int y) {
@@ -216,30 +213,25 @@ void CountAmbientSources(CDrawer* self, const DrawCell& cell, int slice, int y) 
 }
 
 // The wave on every fourth cell of open water (the cell and its neighbours 3 away are water, no object).
-void QueueWave(const CellPass& p, const DrawCell& cell, std::uint32_t column, std::uint32_t row, int x, int y,
-               std::uint32_t light) {
+void QueueWave(const CellPass& p, const DrawCell& cell, int column, int row, int x, int y, int light) {
     const DrawDataView* const d = p.data;
-    const auto isWater = [&](std::uint32_t c, std::uint32_t r) { return d->cells[c][r].terrain < kTerrainGrass; };
+    const auto isWater = [&](int c, int r) { return d->cells[c][r].terrain < kTerrainGrass; };
     if (column > p.lastColumn - 3 || row > p.rows - 3 || !isWater(column, row) || !isWater(column + 3, row + 3) ||
         !isWater(column + 3, row) || !isWater(column, row + 3) || cell.object != 0 ||
-        ((static_cast<std::uint32_t>(d->origin_column) + column) & 3) != 0 ||
-        ((row + static_cast<std::uint32_t>(d->origin_row)) & 3) != 0) {
+        ((d->origin_column + column) & 3) != 0 || ((row + d->origin_row) & 3) != 0) {
         return;
     }
-    const std::uint32_t frame = ((d->clock >> 3) + static_cast<std::uint32_t>(d->origin_row) +
-                                 static_cast<std::uint32_t>(d->origin_column) + column + row) &
-                                31;
+    const int frame = ((d->clock >> 3) + d->origin_row + d->origin_column + column + row) & 31;
     const gfx::GfxDword image =
         gfx::FrameOf(p.self->graphics->AnimationPointer(kWaveAnimation), static_cast<int>(frame));
     p.self->QueueSprite(1, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y - cell.lift), image, light);
 }
 
-void QueueCellContents(const CellPass& p, DrawCell& cell, std::uint32_t column, std::uint32_t row, int x, int y,
-                       int light) {
-    const auto screenX = static_cast<std::uint32_t>(x);
-    const auto screenY = static_cast<std::uint32_t>(y);
+void QueueCellContents(const CellPass& p, DrawCell& cell, int column, int row, int x, int y, int light) {
+    const auto screenX = static_cast<int>(x);
+    const auto screenY = static_cast<int>(y);
     if (light > kDarkLight) {
-        std::uint32_t object = cell.object;
+        int object = cell.object;
         if (object == 0 && (cell.direction & layout::kTileDrawBorder) && (cell.terrain & kTerrainClassMask)) {
             object = kShownBorder;
         }
@@ -283,14 +275,14 @@ void QueueCellContents(const CellPass& p, DrawCell& cell, std::uint32_t column, 
 void QueueCells(CDrawer* self, DrawDataView* data) {
     int rowX = g_sidebarWidth - ((data->view_x - data->grid_x) & 15) - 32;
     int y = -18 - data->scroll_add_y;
-    const auto columns = static_cast<std::uint32_t>(data->visible_columns);
-    const auto rows = static_cast<std::uint32_t>(data->visible_rows);
-    std::uint32_t firstColumn = 0;
-    for (std::uint32_t row = 0; row <= rows; ++row) {
+    const auto columns = static_cast<int>(data->visible_columns);
+    const auto rows = static_cast<int>(data->visible_rows);
+    int firstColumn = 0;
+    for (int row = 0; row <= rows; ++row) {
         int x = rowX;
-        const std::uint32_t lastColumn = columns + firstColumn;
+        const int lastColumn = columns + firstColumn;
         const CellPass pass{self, data, firstColumn, lastColumn, rows};
-        for (std::uint32_t column = firstColumn; column <= lastColumn; ++column, x += 16) {
+        for (int column = firstColumn; column <= lastColumn; ++column, x += 16) {
             DrawCell& cell = data->cells[column][row];
             const int slice = x / kSliceWidth;
             if (slice >= 0 && slice < kAmbientSlices) {
@@ -313,18 +305,18 @@ void QueueCells(CDrawer* self, DrawDataView* data) {
 // --- 10. extra sprites ------------------------------------------------------------
 
 void QueueExtraSprites(CDrawer* self, const DrawDataView* data) {
-    for (std::uint32_t i = 0; i < data->extra_count; ++i) {
+    for (int i = 0; i < data->extra_count; ++i) {
         const DrawExtraSprite& e = data->extras[i];
         if (e.param > kDarkLight && e.animation != 0xffffffffu) {
-            const std::uint32_t queueRow = static_cast<std::uint32_t>((e.row - data->origin_row) * 2);
-            const auto x = static_cast<std::uint32_t>(e.x - data->view_x + g_sidebarWidth);
-            const auto y = static_cast<std::uint32_t>(e.y - data->view_y);
+            const int queueRow = static_cast<std::uint32_t>((e.row - data->origin_row) * 2);
+            const auto x = static_cast<int>(e.x - data->view_x + g_sidebarWidth);
+            const auto y = static_cast<int>(e.y - data->view_y);
             if (e.colour != kNoColour) {
                 const std::uint16_t* const palette =
                     self->graphics->PalettePointer(e.colour + kPaletteGroup, static_cast<std::uint32_t>(e.param));
                 const gfx::GfxDword list = self->graphics->ColorIndexedAnimationPointer(e.animation);
                 const gfx::GfxDword layer = list.ListImage(static_cast<std::uint32_t>(e.frame));
-                const std::uint32_t record = self->QueueColourLayer(queueRow, x, y, layer, palette);
+                const int record = self->QueueColourLayer(queueRow, x, y, layer, palette);
                 self->QueueSpriteWithColour(queueRow, x, y, gfx::GfxDword{}, static_cast<std::uint32_t>(e.param),
                                             record);
             } else {
@@ -349,9 +341,9 @@ using Clip = gfx::ClipRect;
 
 void DrawQueues(CDrawer* self, const DrawDataView* data, const Clip& clip) {
     const auto* const desc = &self->surface_descriptor;
-    const auto shift = static_cast<std::uint32_t>((data->view_y + data->view_x) & 1);
-    for (std::uint32_t row = 0; row < kDrawRows; ++row) {
-        std::uint32_t at = row;
+    const auto shift = static_cast<int>((data->view_y + data->view_x) & 1);
+    for (int row = 0; row < kDrawRows; ++row) {
+        int at = row;
         for (int n = self->shadows.counts[row]; n != 0; --n) {
             const ShadowRecord& r = self->shadows.records[at];
             gfx::GfxDword image = r.sprite;
@@ -360,8 +352,8 @@ void DrawQueues(CDrawer* self, const DrawDataView* data, const Clip& clip) {
             at = r.next;
         }
     }
-    for (std::uint32_t row = 0; row < kDrawRows; ++row) {
-        std::uint32_t at = row;
+    for (int row = 0; row < kDrawRows; ++row) {
+        int at = row;
         for (int n = self->sprites.counts[row]; n != 0; --n) {
             const SpriteRecord& r = self->sprites.records[at];
             if (r.colour_layer != 0) {
@@ -395,7 +387,7 @@ void DrawMinimapBesidePanel(CDrawer* self, const DrawDataView* data) {
     }
 }
 
-void DrawFrameSprite(CDrawer* self, std::uint32_t id, int y, const Clip& display) {
+void DrawFrameSprite(CDrawer* self, int id, int y, const Clip& display) {
     gfx::GfxDword image = gfx::FrameOf(self->graphics->AnimationPointer(id), g_displayMode - 1);
     const gfx::Point16 pos = Point(g_sidebarWidth, y);
     image.DrawSprite(&self->surface_descriptor, &pos, &display, kFrameBrightness, kWhole);
@@ -578,9 +570,9 @@ void Digits(char* out, std::uint32_t value) {
 
 void DrawPlayTime(CDrawer* self) {
     const std::uint32_t seconds = (g_gameTick << 6) / 1000;
-    const std::uint32_t second = seconds % 60;
+    const int second = seconds % 60;
     std::uint32_t minutes = seconds / 60;
-    std::uint32_t hours = 0;
+    int hours = 0;
     if (static_cast<std::uint16_t>(minutes) > 59) {
         const auto m = static_cast<int>(minutes & 0xffff);
         hours = static_cast<std::uint32_t>(m / 60);
@@ -685,7 +677,7 @@ S3RE_METHOD(0x004b26c0, CDrawer::DrawFrame);
 
 // Draws one in-game frame: the terrain, the minimap, the side panel, every object, building and settler of the visible
 // cells, texts, the play time, and shows it.
-std::uint32_t CDrawer::DrawFrame(DrawDataView* data, std::uint32_t fullRedraw) {
+int CDrawer::DrawFrame(DrawDataView* data, int fullRedraw) {
     draw_thread->SignalFrameDone();
     race_table = data->race_table;
     if (fullRedraw != 0) {
@@ -695,9 +687,8 @@ std::uint32_t CDrawer::DrawFrame(DrawDataView* data, std::uint32_t fullRedraw) {
         data->drawn_view_x = kFullRedrawPosition;
         data->drawn_view_y = kFullRedrawPosition;
     }
-    const std::uint32_t changed = ChangeDisplayMode(data);
-    if (static_cast<std::uint8_t>(changed) != 0) {
-        return changed;
+    if (ChangeDisplayMode(data)) {
+        return 1;
     }
     MarkBuildSites(data);
     landscape->RenderTerrain(data);

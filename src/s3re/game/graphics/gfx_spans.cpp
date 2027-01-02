@@ -11,7 +11,7 @@ namespace {
 ShadeMasks g_masks = kShadeMasks565;
 bool g_ditheredShadows = false;
 
-constexpr std::uint32_t kWhole = 32;
+constexpr int kWhole = 32;
 
 }  // namespace
 
@@ -29,7 +29,7 @@ std::uint16_t Shading::Of(std::uint16_t pixel) const {
     if (copy_) {
         return pixel;
     }
-    std::uint32_t sum = 0;
+    int sum = 0;
     for (std::size_t i = 0; i < parts_.size(); ++i) {
         sum += (pixel >> (i + 1)) & parts_[i];
     }
@@ -48,13 +48,13 @@ void Shading::Draw(std::uint16_t* to, const std::uint8_t* from, int count) const
     }
 }
 
-Shading ShadingOf(std::uint32_t brightness) {
-    const std::uint32_t level = brightness / 8;
+Shading ShadingOf(int brightness) {
+    const int level = brightness / 8;
     return Shading(level == 0 ? 0 : level + 1);
 }
 
-Shading DissolvingShadingOf(std::uint32_t brightness) {
-    const std::uint32_t level = brightness / 32;
+Shading DissolvingShadingOf(int brightness) {
+    const int level = brightness / 32;
     return Shading(level == 0 ? 0 : (level + 1) * 4);
 }
 

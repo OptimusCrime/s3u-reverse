@@ -16,16 +16,16 @@ namespace s3re::game::panel {
 
 namespace {
 
-constexpr std::uint32_t kRankWithout = 64;          // 0x40: the brightness of a missing rank's sprite
+constexpr int kRankWithout = 64;                    // 0x40: the brightness of a missing rank's sprite
 constexpr int kDimmingMission = 67;                 // g_campaignMission that greys out the Roman pictures
 constexpr std::uint32_t kMissionUnlocked = 0x1000;  // +0x9c bit: not greyed out in that mission
 
 // One kind of soldier: its picture (g_raceSettlerImages kind) and number.
 struct Kind {
-    std::uint32_t picture;
-    std::uint32_t column, row;   // the picture
-    std::uint32_t numberColumn;  // the number (row: picture row + 14)
-    std::uint32_t offset;        // its count
+    int picture;
+    int column, row;       // the picture
+    int numberColumn;      // the number (row: picture row + 14)
+    std::uint32_t offset;  // its count
 };
 
 // Page 1's race pictures, top to bottom.
@@ -46,7 +46,7 @@ void PanelDrawer::DrawSoldiers() {
         DrawSoldierCounts();
     }
     switch (data_->menu_page) {
-    case 0: PanelTextArg(90, 1, Txt(283), static_cast<std::uint32_t>(Value(0xa4))); break;
+    case 0: PanelTextArg(90, 1, Txt(283), Value(0xa4)); break;
     case 2:
         PanelText(25, 3, Txt(269));
         PanelText(90, 1, Txt(270));
@@ -73,20 +73,20 @@ void PanelDrawer::DrawSoldiers() {
         {
             const int race = Race();
             if (race >= 0 && race <= 3) {
-                std::uint32_t brightness = kFullBrightness;
+                int brightness = kFullBrightness;
                 if (race == 0 && g_campaignMission == kDimmingMission &&
                     (static_cast<std::uint32_t>(Value(0x9c)) & kMissionUnlocked) == 0) {
                     brightness = kDimmed;
                 }
-                for (std::uint32_t i = 0; i < 8; ++i) {
+                for (int i = 0; i < 8; ++i) {
                     Gui(Img(RaceGui(race), kRacePictures[race][i]), X(4), Y(28 + 8 * i), brightness);
                 }
             }
         }
         // The bars.
-        for (std::uint32_t i = 0; i < 8; ++i) {
-            DrawValueBar(17 * Cell(), (30 + 8 * i) * Cell(), 38 * Cell(), (34 + 8 * i) * Cell(),
-                         static_cast<std::uint32_t>(Value(0xc4 - 4 * i)), static_cast<std::uint32_t>(Value(0xa4)));
+        for (int i = 0; i < 8; ++i) {
+            DrawValueBar(17 * Cell(), (30 + 8 * i) * Cell(), 38 * Cell(), (34 + 8 * i) * Cell(), Value(0xc4 - 4 * i),
+                         Value(0xa4));
         }
         break;
     default: break;
@@ -97,12 +97,12 @@ void PanelDrawer::DrawSoldierCounts() {
     if (Value(0xb8) + Value(0xb0) + Value(0xa4) + Value(0xbc) + Value(0xc0) + Value(0xac) + Value(0xa8) + Value(0xb4) +
             Value(0xc4) !=
         0) {
-        PanelTextArg(25, 1, Txt(246), static_cast<std::uint32_t>(Value(0xf4)));
+        PanelTextArg(25, 1, Txt(246), Value(0xf4));
     }
     // Three groups of three ranks: the picture with the group's total, and
     // the three counts when the upper ranks have any.
     struct Group {
-        std::uint32_t picture, column, offset;
+        int picture, column, offset;
     };
     static constexpr Group kGroups[3] = {{4, 1, 0xa4}, {5, 14, 0xb0}, {6, 27, 0xbc}};
     for (const Group& group : kGroups) {
@@ -136,7 +136,7 @@ void PanelDrawer::DrawSoldierCounts() {
     // The ninth kind and its ranks: two rows of three
     // sprites, one per unit (at most six); a unit's rank r > 0 shows image
     // r - 1 of the race's rank animation, rank 0 image 5 dimmed.
-    const auto units = static_cast<std::uint32_t>(Value(0xd8));
+    const auto units = static_cast<int>(Value(0xd8));
     if (units == 0) {
         Gui(RaceSettlerImage(11), X(2), Y(66), kHalfDimmed);
         return;
@@ -146,10 +146,10 @@ void PanelDrawer::DrawSoldierCounts() {
     if (Race() == 3) {
         return;
     }
-    for (std::uint32_t row = 0; row < 2; ++row) {
-        for (std::uint32_t column = 0; column < 3; ++column) {
-            const std::uint32_t unit = row * 3 + column;
-            if (unit >= static_cast<std::uint32_t>(Value(0xd8)) || unit >= 6) {
+    for (int row = 0; row < 2; ++row) {
+        for (int column = 0; column < 3; ++column) {
+            const int unit = row * 3 + column;
+            if (unit >= units || unit >= 6) {
                 continue;
             }
             const int rank = Value(0xdc + 4 * unit);

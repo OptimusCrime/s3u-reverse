@@ -36,15 +36,13 @@ const T* RecordOf(GfxDword image) {
     return AtFileOffset<T>(image.image, 0);
 }
 
-// One image of a list, image 0 when the index is out of range (ListImageChecked does the same for an unsigned one).
+// One image of a list, image 0 when the index is out of range (ListImageChecked does the same).
 inline GfxDword FrameOf(GfxDword list, int frame) {
     const ImageList* const images = RecordOf<ImageList>(list);
     const std::uint32_t offset = frame >= 0 && frame < images->count ? images->offsets[frame] : images->offsets[0];
     return {list.image + offset};
 }
 
-inline Point16 MakePoint(std::uint32_t x, std::uint32_t y) {
-    return {static_cast<std::uint16_t>(x), static_cast<std::uint16_t>(y)};
-}
+inline Point16 MakePoint(int x, int y) { return {static_cast<std::uint16_t>(x), static_cast<std::uint16_t>(y)}; }
 
 }  // namespace s3re::game::gfx

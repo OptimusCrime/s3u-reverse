@@ -19,26 +19,25 @@ struct GfxDword {
 
     void DrawColorIndexed(const ddraw::SurfaceDesc* desc, const Point16* pos, const ClipRect* clip,
                           const std::uint16_t* palette);
-    void DrawGuiImage(const ddraw::SurfaceDesc* desc, Point16 pos, ClipRect clip, std::uint32_t brightness);
-    void DrawShadow(const ddraw::SurfaceDesc* desc, const Point16* pos, const ClipRect* clip, int shift,
-                    std::uint32_t fraction);
-    void DrawSprite(const ddraw::SurfaceDesc* desc, const Point16* pos, const ClipRect* clip, std::uint32_t brightness,
-                    std::uint32_t fraction);
+    void DrawGuiImage(const ddraw::SurfaceDesc* desc, Point16 pos, ClipRect clip, int brightness);
+    void DrawShadow(const ddraw::SurfaceDesc* desc, const Point16* pos, const ClipRect* clip, int shift, int fraction);
+    void DrawSprite(const ddraw::SurfaceDesc* desc, const Point16* pos, const ClipRect* clip, int brightness,
+                    int fraction);
     const std::uint8_t* GuiExtraBytes();
-    std::uint32_t GuiExtraCount();
+    int GuiExtraCount();
     const std::uint8_t* GuiRleData();
     bool IsValid() const;
-    GfxDword ListImage(std::uint32_t index) const;
-    GfxDword ListImageChecked(std::uint32_t index) const;
+    GfxDword ListImage(int index) const;
+    GfxDword ListImageChecked(int index) const;
     Point16 PointAt0() const;
     Point16 PointAt4() const;
     const std::uint8_t* SpriteExtraBytes();
-    std::uint32_t SpriteExtraCount();
+    int SpriteExtraCount();
     const std::uint8_t* SpriteRleData();
     const std::uint8_t* SpriteRleData16();
-    std::uint32_t TextureExtraByte(std::uint32_t index);
+    int TextureExtraByte(int index);
     const std::uint8_t* TextureExtraBytes();
-    std::uint32_t TextureExtraCount();
+    int TextureExtraCount();
     const std::uint16_t* TextureRleData();
 };
 
@@ -70,16 +69,16 @@ struct SequenceFrame {
     GfxDword body;          // +0x04
     GfxDword colorIndexed;  // +0x08
     GfxDword shadow;        // +0x0c
-    std::uint32_t sound;    // +0x10
+    int sound;              // +0x10
 
     GfxDword BodyImage();
     GfxDword ColorIndexedImage();
     void Construct(CGraphicsData* graphics, const SequenceRecord* record);
-    std::uint32_t OffsetX();
-    std::uint32_t OffsetY();
+    int OffsetX();
+    int OffsetY();
     GfxDword ShadowImage();
-    std::uint32_t SoundHighByte();
-    std::uint32_t SoundId();
+    int SoundHighByte();
+    int SoundId();
 };
 
 }  // namespace s3re::game::gfx
