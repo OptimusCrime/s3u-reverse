@@ -39,8 +39,8 @@ constexpr std::uint16_t kNoDirection = 0xffff;  // Building::dock_direction not 
 constexpr SettlerType kGuardType = SettlerType::Type37;
 
 constexpr std::uint16_t kStartHitPoints = 100;
-constexpr std::int32_t kTempleMana = 8;
-constexpr std::int32_t kPlayerFlagNoTempleMana = 1;  // Player::flags bit 0
+constexpr int kTempleMana = 8;
+constexpr int kPlayerFlagNoTempleMana = 1;  // Player::flags bit 0
 
 // The pending event BuildingDone queues first (QueuePendingEvent(1, building, 0)).
 constexpr std::uint32_t kEventBuildingDone = 1;
@@ -63,7 +63,7 @@ std::uint16_t DoorPile(CGameData* world, const Building& building, Good good) {
 }
 
 // An output pile next to the door, not stored in the building.
-void PileNextToDoor(CGameData* world, const Building& building, std::int32_t dx, std::int32_t dy, Good good) {
+void PileNextToDoor(CGameData* world, const Building& building, int dx, int dy, Good good) {
     PileAt(world, building.door_x + static_cast<std::uint32_t>(dx), building.door_y + static_cast<std::uint32_t>(dy),
            good, PileKind::Output);
 }
@@ -101,12 +101,12 @@ void FinishMilitaryBuilding(CGameData* world, std::uint32_t buildingId, Building
     building.military.class2_wanted = 0;
     building.military.class3_wanted = 0;
     // Guard tile offsets per kind (small tower, large tower, castle) and race (Roman, Egyptian, Asian, Amazon).
-    static constexpr std::int32_t kGuardTile[3][kRaces][2] = {
+    static constexpr int kGuardTile[3][kRaces][2] = {
         {{2, 1}, {2, 1}, {0, 1}, {2, 1}},
         {{-1, 2}, {-1, 2}, {0, 1}, {0, 2}},
         {{-1, 3}, {1, 6}, {0, 3}, {0, 4}},
     };
-    const std::int32_t race = Value(world->players[building.owner].race);
+    const int race = Value(world->players[building.owner].race);
     std::uint32_t x = buildingId;
     std::uint32_t y = buildingId;
     if (race >= 0 && race < kRaces) {
@@ -121,7 +121,7 @@ void FinishMilitaryBuilding(CGameData* world, std::uint32_t buildingId, Building
 }
 
 // Six store piles around the building (harbour and marketplace), linked to it.
-void CreateStorePiles(CGameData* world, std::uint32_t buildingId, const std::int32_t* offsets) {
+void CreateStorePiles(CGameData* world, std::uint32_t buildingId, const int* offsets) {
     Building& building = world->buildings[buildingId];
     std::uint32_t previous = 0;
     for (std::uint32_t k = 0; k < kStorePiles; ++k) {
@@ -165,7 +165,7 @@ void ClearWorkshopBytes(Building& building) {
 }
 
 // Step 3: the type's own piles and fields.
-void FinishByType(CGameData* world, std::uint32_t buildingId, Building& building, std::int32_t race) {
+void FinishByType(CGameData* world, std::uint32_t buildingId, Building& building, int race) {
     switch (building.art) {
     // Producers whose work tile is the position kept during construction.
     case B::Stonecutter:
@@ -269,7 +269,7 @@ void FinishByType(CGameData* world, std::uint32_t buildingId, Building& building
     // The storehouse: six piles of its production good around it.
     case B::Storehouse: {
         DebugLog(texts::kBuildingDoneProductionPile, static_cast<std::uint32_t>(building.pile_ring));
-        static constexpr std::int32_t kAround[kStorePiles][2] = {{-2, 0}, {2, 0}, {-2, -2}, {2, 2}, {0, -2}, {0, 2}};
+        static constexpr int kAround[kStorePiles][2] = {{-2, 0}, {2, 0}, {-2, -2}, {2, 2}, {0, -2}, {0, 2}};
         for (const auto& d : kAround) {
             PileAt(world, building.x + static_cast<std::uint32_t>(d[0]), building.y + static_cast<std::uint32_t>(d[1]),
                    building.pile_ring, PileKind::Storehouse);
@@ -307,7 +307,7 @@ void CreateInputPiles(CGameData* world, Building& building) {
     building.piles[1] = 0;
     building.piles[2] = 0;
     for (std::uint32_t k = 0; k <= 2; ++k) {
-        const std::int32_t good = g_buildingInputGoods[Value(building.art)][k];
+        const int good = g_buildingInputGoods[Value(building.art)][k];
         if (good == 0) {
             continue;
         }
@@ -334,7 +334,7 @@ void CGameData::BuildingDone(std::uint32_t buildingId) {
     QueuePendingEvent(kEventBuildingDone, buildingId, 0);
     Building& building = buildings[buildingId];
     ResetSite(building);
-    const std::int32_t race = Value(players[building.owner].race);
+    const int race = Value(players[building.owner].race);
     RemovePileFromTile(building.piles[0]);  // the site's material piles
     RemovePileFromTile(building.piles[1]);
 

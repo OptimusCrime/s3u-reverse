@@ -34,8 +34,8 @@ constexpr std::uint8_t kDeadOwner = 0xff;
 // ----------------------------------------------------------------- helpers
 
 // Adds to a 32-bit counter with wrap-around.
-void AddWrapping(std::int32_t& counter, std::uint32_t amount) {
-    counter = static_cast<std::int32_t>(static_cast<std::uint32_t>(counter) + amount);
+void AddWrapping(int& counter, std::uint32_t amount) {
+    counter = static_cast<int>(static_cast<std::uint32_t>(counter) + amount);
 }
 
 // After producing: another round if the inputs (one or two) are there, the
@@ -234,7 +234,7 @@ std::uint32_t DoorOffset(SettlerContext& ctx) {
     const Building& building = ctx.Workplace();
     return TileOffset(building.door_x, building.door_y);
 }
-Tile& DoorTileOffsetBy(SettlerContext& ctx, std::int32_t dx, std::int32_t dy) {
+Tile& DoorTileOffsetBy(SettlerContext& ctx, int dx, int dy) {
     return TileAtOffset(ctx.world, DoorOffset(ctx) + static_cast<std::uint32_t>(dx) * kTileRowBytes +
                                        static_cast<std::uint32_t>(dy) * kTileBytes);
 }
@@ -308,10 +308,9 @@ std::uint32_t ToolByShare(const Area& area) {
     for (std::uint32_t i = 0; i < 7; ++i) {
         const std::uint32_t good = Value(kTools[i].good);
         const std::uint8_t share = area.goods_share[good];
-        value[i] = share == 0
-                       ? 0xffffffffu
-                       : static_cast<std::uint32_t>(static_cast<std::int32_t>(area.goods_made[good] * 256 + 128) /
-                                                    static_cast<std::int32_t>(share));
+        value[i] = share == 0 ? 0xffffffffu
+                              : static_cast<std::uint32_t>(static_cast<int>(area.goods_made[good] * 256 + 128) /
+                                                           static_cast<int>(share));
     }
     for (std::uint32_t i = 0; i < 6; ++i) {
         bool lowest = true;

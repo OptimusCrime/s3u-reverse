@@ -11,7 +11,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kNoMaximum = -1;
+constexpr int kNoMaximum = -1;
 
 // Dirk::CPlayer::type.
 enum SetupType : std::uint32_t {
@@ -20,34 +20,31 @@ enum SetupType : std::uint32_t {
     kComputer = 2,
 };
 
-DirkPlayer* SetupOf(std::int32_t id) { return g_gameSettings.PlayerSetup(id); }
+DirkPlayer* SetupOf(int id) { return g_gameSettings.PlayerSetup(id); }
 
-std::uint32_t TypeOf(std::int32_t id) { return SetupOf(id)->Type(); }
+std::uint32_t TypeOf(int id) { return SetupOf(id)->Type(); }
 
-bool InRange(std::int32_t count, std::int32_t least, std::int32_t most) {
-    return count >= least && (most == kNoMaximum || count <= most);
-}
+bool InRange(int count, int least, int most) { return count >= least && (most == kNoMaximum || count <= most); }
 
 }  // namespace
 
 // How many players a team has too many (below 0: it has free slots): the waiting ones and the taken slots against all
 // slots.
-std::int32_t CTeam::MissingFreeSlots() {
+int CTeam::MissingFreeSlots() {
     std::uint32_t count = players.size();
     for (const int id : player_ids) {
         if (TypeOf(id) != kHumanSlot) {
             ++count;
         }
     }
-    return static_cast<std::int32_t>(count - player_ids.size());
+    return static_cast<int>(count - player_ids.size());
 }
 
 // Whether a team's numbers of people and computer players are within the given ranges (the game's team layouts, for the
 // ladder).
-bool CTeam::FitsPlayerCounts(std::int32_t minHumans, std::int32_t maxHumans, std::int32_t minComputers,
-                             std::int32_t maxComputers) {
-    std::int32_t humans = 0;
-    std::int32_t computers = 0;
+bool CTeam::FitsPlayerCounts(int minHumans, int maxHumans, int minComputers, int maxComputers) {
+    int humans = 0;
+    int computers = 0;
     for (const int id : player_ids) {
         const std::uint32_t type = TypeOf(id);
         if (type == kLocalPlayer || type == kHumanSlot) {
@@ -65,8 +62,8 @@ void CTeam::AddWaitingPlayer(const DirkPlayer* player) { players.Append(*player)
 // Puts the waiting players into the team's open slots.
 void CTeam::PlaceWaitingPlayers() {
     for (DirkPlayer& waiting : players) {
-        std::int32_t slot = 0;
-        while (slot < static_cast<std::int32_t>(player_ids.size()) && TypeOf(player_ids[slot]) != kHumanSlot) {
+        int slot = 0;
+        while (slot < static_cast<int>(player_ids.size()) && TypeOf(player_ids[slot]) != kHumanSlot) {
             ++slot;
         }
         SetupOf(player_ids.At(slot))->TakePlayer(&waiting);  // (none open: the last slot)

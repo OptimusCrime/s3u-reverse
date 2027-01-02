@@ -102,8 +102,8 @@ constexpr std::uint32_t kFogSettlerStep = kFogBuildingStep + kFogMarkSteps;  // 
 constexpr std::uint32_t kFogUpdateStep = kFogSettlerStep + kFogMarkSteps;    // 40
 constexpr std::uint32_t kFogCycle = kFogUpdateStep + 16;                     // 56 (0x38)
 constexpr std::uint32_t kMinimapCycle = 64;
-constexpr std::int32_t kTilesPerLandscapeStep = 2000;  // map tiles / 2000 per step
-constexpr std::uint32_t kStatisticsInterval = 220;     // 0xdc ticks
+constexpr int kTilesPerLandscapeStep = 2000;        // map tiles / 2000 per step
+constexpr std::uint32_t kStatisticsInterval = 220;  // 0xdc ticks
 std::uint32_t Tick() { return g_gameTick; }
 
 // Event type 5: a building hit (by a catapult stone, probably).
@@ -132,7 +132,7 @@ void CatapultHit(CGameData* world, const Timer& e) {
             // The seven tiles of the unit: centre, (+1, 0), (0, +1), (+1, +1),
             // (-1, 0), (0, -1), (-1, -1). Their settlers are freed, then the
             // tiles' settler words cleared.
-            static constexpr std::int32_t kTiles[7][2] = {{0, 0}, {1, 0}, {0, 1}, {1, 1}, {-1, 0}, {0, -1}, {-1, -1}};
+            static constexpr int kTiles[7][2] = {{0, 0}, {1, 0}, {0, 1}, {1, 1}, {-1, 0}, {0, -1}, {-1, -1}};
             for (const auto& d : kTiles) {
                 const Tile& t =
                     TileAt(world, s.x + static_cast<std::uint32_t>(d[0]), s.y + static_cast<std::uint32_t>(d[1]));
@@ -287,7 +287,7 @@ void UpdateLandscapeTile(CGameData* world) {
     if (TileAt(world, x(), y()).terrain == kTerrainField && world->IsOnMap(x(), y())) {
         const std::uint32_t cx = x();
         const std::uint32_t cy = y();
-        static constexpr std::int32_t kAround[7][2] = {{0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, 1}};
+        static constexpr int kAround[7][2] = {{0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, 1}};
         bool clear = true;
         for (const auto& d : kAround) {
             if (IsCrop(TileAt(world, cx + static_cast<std::uint32_t>(d[0]), cy + static_cast<std::uint32_t>(d[1]))
@@ -486,7 +486,7 @@ void CGameData::UpdateEnvironment() {
     }
     // Landscape: size * size / 2000 tiles per step.
     auto tilesPerStep = [this] {
-        const auto cells = static_cast<std::int32_t>(map_size * map_size);
+        const auto cells = static_cast<int>(map_size * map_size);
         return static_cast<std::uint32_t>(cells / kTilesPerLandscapeStep);
     };
     if (tilesPerStep() != 0) {

@@ -50,9 +50,9 @@ public:
     Writer& operator=(const Writer&) = delete;
 
     void Put(char c) { *out_++ = c; }
-    std::int32_t End() {
+    int End() {
         *out_ = '\0';
-        return static_cast<std::int32_t>(out_ - start_);
+        return static_cast<int>(out_ - start_);
     }
 
     // The directive after a %; returns where the format goes on.
@@ -141,7 +141,7 @@ private:
         const std::uint64_t bits = NextUnsigned(d);
         const std::int64_t value = d.is64Bit   ? static_cast<std::int64_t>(bits)
                                    : d.isShort ? static_cast<std::int16_t>(bits)
-                                               : static_cast<std::int32_t>(bits);
+                                               : static_cast<int>(bits);
         const bool negative = value < 0;
         PutNumber(d, negative ? 0 - static_cast<std::uint64_t>(value) : static_cast<std::uint64_t>(value), 10,
                   SignOf(d, negative), false);
@@ -229,7 +229,7 @@ private:
 
 }  // namespace
 
-std::int32_t FormatText(char* buffer, const char* format, std::va_list arguments) {
+int FormatText(char* buffer, const char* format, std::va_list arguments) {
     Writer writer(buffer, arguments);
     while (*format != '\0') {
         const char c = *format++;
@@ -242,15 +242,15 @@ std::int32_t FormatText(char* buffer, const char* format, std::va_list arguments
     return writer.End();
 }
 
-std::int32_t FormatArguments(char* buffer, const char* format, ...) {
+int FormatArguments(char* buffer, const char* format, ...) {
     std::va_list arguments;
     va_start(arguments, format);
-    const std::int32_t length = FormatText(buffer, format, arguments);
+    const int length = FormatText(buffer, format, arguments);
     va_end(arguments);
     return length;
 }
 
-bool ReadNumber(const char* text, std::int32_t* number) {
+bool ReadNumber(const char* text, int* number) {
     while (*text == ' ' || (*text >= '\t' && *text <= '\r')) {
         ++text;
     }
@@ -265,12 +265,12 @@ bool ReadNumber(const char* text, std::int32_t* number) {
     for (; IsDigit(*text); ++text) {
         value = value * 10 + static_cast<std::uint32_t>(*text - '0');
     }
-    *number = static_cast<std::int32_t>(negative ? 0 - value : value);
+    *number = static_cast<int>(negative ? 0 - value : value);
     return true;
 }
 
-std::int32_t NumberOf(const char* text) {
-    std::int32_t number = 0;
+int NumberOf(const char* text) {
+    int number = 0;
     ReadNumber(text, &number);
     return number;
 }

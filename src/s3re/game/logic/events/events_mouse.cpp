@@ -21,13 +21,13 @@ namespace s3re::game::events {
 
 namespace {
 
-constexpr std::int32_t kScrollByDrag = 0;  // g_scrollMode
-constexpr std::int32_t kScrollAtEdges = 1;
+constexpr int kScrollByDrag = 0;  // g_scrollMode
+constexpr int kScrollAtEdges = 1;
 constexpr std::uint32_t kSelectionScrolling = 2;  // CLogicThread::group_selection_changed while dragging
-constexpr std::int32_t kEdgeScrollDivisor = 20;
+constexpr int kEdgeScrollDivisor = 20;
 constexpr std::uint8_t kScrollCommandSize = 12;  // bytes
 
-void StoreBigEndian(std::uint8_t* out, std::int32_t value) {
+void StoreBigEndian(std::uint8_t* out, int value) {
     const auto v = static_cast<std::uint32_t>(value);
     out[0] = static_cast<std::uint8_t>(v >> 24);
     out[1] = static_cast<std::uint8_t>(v >> 16);
@@ -35,7 +35,7 @@ void StoreBigEndian(std::uint8_t* out, std::int32_t value) {
     out[3] = static_cast<std::uint8_t>(v);
 }
 
-void MoveCamera(CGameData* world, std::int32_t dx, std::int32_t dy) {
+void MoveCamera(CGameData* world, int dx, int dy) {
     world->camera_x += dx;
     world->camera_y += dy;
     world->ClampCamera();
@@ -43,12 +43,12 @@ void MoveCamera(CGameData* world, std::int32_t dx, std::int32_t dy) {
 }
 
 // The moved edges of EdgeScroll: one axis, then ClampCamera.
-void MoveCameraX(CGameData* world, std::int32_t dx) {
+void MoveCameraX(CGameData* world, int dx) {
     world->camera_x += dx;
     world->ClampCamera();
     world->redraw = 0;
 }
-void MoveCameraY(CGameData* world, std::int32_t dy) {
+void MoveCameraY(CGameData* world, int dy) {
     world->camera_y += dy;
     world->ClampCamera();
     world->redraw = 0;
@@ -76,9 +76,9 @@ void RightDrag(Run& run, bool restricted) {
     if (g_scrollMode != kScrollByDrag) {
         return;
     }
-    const std::int32_t speed = g_scrollSpeed;
-    const std::int32_t dx = (static_cast<std::int16_t>(run.event().x) * speed) >> 3;
-    const std::int32_t dy = (static_cast<std::int16_t>(run.event().y) * speed) >> 3;
+    const int speed = g_scrollSpeed;
+    const int dx = (static_cast<std::int16_t>(run.event().x) * speed) >> 3;
+    const int dy = (static_cast<std::int16_t>(run.event().y) * speed) >> 3;
     if (g_optionRecord != 0 && run.world()->ui_2d268[0] == 0) {
         // 0x525194: as a ScrollCamera command, so that -record writes it.
         std::uint8_t* command = run.frame->command;
@@ -105,9 +105,9 @@ void EdgeScroll(CLogicThread* thread) {
     if (g_scrollMode != kScrollAtEdges || thread->pause_state != 0) {
         return;
     }
-    const std::int32_t step = static_cast<std::int32_t>((thread->step_time - thread->previous_step_time) *
-                                                        static_cast<std::uint32_t>(g_scrollSpeed.get())) /
-                              kEdgeScrollDivisor;
+    const int step = static_cast<int>((thread->step_time - thread->previous_step_time) *
+                                      static_cast<std::uint32_t>(g_scrollSpeed.get())) /
+                     kEdgeScrollDivisor;
     if (g_optionPlay != 0) {
         return;
     }
@@ -134,8 +134,8 @@ void RestrictedEvent(Run& run) {
     CGameData* world = run.world();
     if (type == UiEventType::KeyDown) {
         constexpr std::int8_t kKeyEscape = 0x1b;
-        constexpr std::int32_t kMissionNoEscape1 = 0x44;  // campaign missions 68, 69 can't be left
-        constexpr std::int32_t kMissionNoEscape2 = 0x45;
+        constexpr int kMissionNoEscape1 = 0x44;  // campaign missions 68, 69 can't be left
+        constexpr int kMissionNoEscape2 = 0x45;
         constexpr std::uint32_t kMessageLeaveGame = 0x801;
         if (run.event().key == kKeyEscape && world->objectives_enabled == 0 && g_campaignMission != kMissionNoEscape1 &&
             g_campaignMission != kMissionNoEscape2) {
@@ -159,13 +159,13 @@ void RestrictedEvent(Run& run) {
         return;
     }
     // 0x5252aa: the finish button of a game with objectives (as menu 11's).
-    const std::int32_t cell = g_uiCellSize;
+    const int cell = g_uiCellSize;
     auto onFinishButton = [&]() {
         if (thread->mouse_x >= g_sidebarWidth) {
             return false;
         }
-        const std::int32_t column = (thread->mouse_x - static_cast<std::int32_t>(g_drawOriginX.get())) / cell;
-        const std::int32_t row = (thread->mouse_y - static_cast<std::int32_t>(g_drawOriginY.get())) / cell;
+        const int column = (thread->mouse_x - static_cast<int>(g_drawOriginX.get())) / cell;
+        const int row = (thread->mouse_y - static_cast<int>(g_drawOriginY.get())) / cell;
         return column >= 3 && column <= 37 && row >= 87 && row <= 91;
     };
     world = run.world();
@@ -173,7 +173,7 @@ void RestrictedEvent(Run& run) {
         thread->FinishGame();
     }
     // 0x52530d: the same button after the won missions 68 / 69.
-    constexpr std::int32_t kGameWon = 1;
+    constexpr int kGameWon = 1;
     if ((g_campaignMission == 68 || g_campaignMission == 69) && g_gameOutcome == kGameWon && onFinishButton()) {
         thread->FinishGame();
     }
@@ -181,7 +181,7 @@ void RestrictedEvent(Run& run) {
     if (g_optionPlay != 0 || thread->mouse_y >= g_minimapBottom) {
         return;
     }
-    const std::int32_t half = (g_minimapBottom - thread->mouse_y) / 2;
+    const int half = (g_minimapBottom - thread->mouse_y) / 2;
     if (thread->mouse_x >= half + g_sidebarWidth || thread->mouse_x <= half + g_minimapLeft ||
         thread->hover_state != kHoverNone) {
         return;

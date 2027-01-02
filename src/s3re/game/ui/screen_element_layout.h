@@ -75,14 +75,13 @@ struct CScreenElement {
 
     bool ContainsPoint(std::uint32_t x, std::uint32_t y);
     void DrawClipped(framework::CSurface* surface, const PixelRect& clip);
-    ddraw::DeviceContext GetClippedDC(framework::CSurface* surface, std::int32_t left, std::int32_t top,
-                                      std::int32_t right, std::int32_t bottom);
-    std::int32_t GetLineHeight(std::uint32_t arg1);
+    ddraw::DeviceContext GetClippedDC(framework::CSurface* surface, int left, int top, int right, int bottom);
+    int GetLineHeight(std::uint32_t arg1);
     bool IsOffScreen();
-    void MoveBy(std::int32_t dx, std::int32_t dy);
+    void MoveBy(int dx, int dy);
     bool NeedsRedraw();
     void PostCommand(std::uint32_t a, std::uint32_t b);
-    std::int32_t ReleaseDC(framework::CSurface* surface, ddraw::DeviceContext dc);
+    int ReleaseDC(framework::CSurface* surface, ddraw::DeviceContext dc);
     void SetRect(const PixelRect& rect);
     void TrackMouse(Message message);
 };

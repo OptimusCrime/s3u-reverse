@@ -21,13 +21,13 @@ constexpr std::uint32_t kMapTypeRandom = 2;  // a random map: the random-map chu
 constexpr std::uint16_t kRandomMapChunk = 5;
 constexpr std::uint32_t kRandomMapChunkSize = 0x18;
 constexpr std::uint32_t kSetupChunk = 1;
-constexpr std::int32_t kSizeBase = 6;  // map size = (selection + 6) * 64
+constexpr int kSizeBase = 6;  // map size = (selection + 6) * 64
 constexpr std::uint32_t kSizeShift = 6;
 constexpr std::uint32_t kMinSize = 32;
 constexpr std::uint32_t kAreaShift = 14;
 constexpr std::uint32_t kMaxSlots = 20;
 
-std::int32_t Selection(CDropdown* combo) { return static_cast<std::int32_t>(combo->GetSelection()); }
+int Selection(CDropdown* combo) { return static_cast<int>(combo->GetSelection()); }
 
 }  // namespace
 

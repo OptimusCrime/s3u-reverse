@@ -85,7 +85,7 @@ void RefreshIfBuildingShown(Run& run, std::uint32_t building);
 // 0x53709f with its callers' checks: the command's player is the local
 // player, the open menu is `menu` and its page (`page`, one of the menu's
 // fields) equals `value`.
-void RefreshIfMenuShows(Run& run, std::uint32_t player, std::int32_t menu, std::int32_t page, std::int32_t value);
+void RefreshIfMenuShows(Run& run, std::uint32_t player, int menu, int page, int value);
 
 // ---------------------------------------------------------------- handlers
 // execute_commands.cpp

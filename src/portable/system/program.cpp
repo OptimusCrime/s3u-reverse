@@ -178,7 +178,7 @@ int OpenForUser(void* info) {
     return 1;
 }
 
-std::int32_t NewUniqueNumber(void* guid) {
+int NewUniqueNumber(void* guid) {
     std::uint8_t bytes[16];
     std::random_device random;
     for (std::size_t k = 0; k < sizeof(bytes); k += 4) {
@@ -191,7 +191,7 @@ std::int32_t NewUniqueNumber(void* guid) {
     return 0;
 }
 
-std::int32_t TextOfUniqueNumber(const void* uuid, char** text) {
+int TextOfUniqueNumber(const void* uuid, char** text) {
     unsigned char bytes[16];
     std::memcpy(bytes, uuid, sizeof(bytes));
     // The first three parts are numbers, lowest byte first; the rest is written as it is.
@@ -209,7 +209,7 @@ std::int32_t TextOfUniqueNumber(const void* uuid, char** text) {
     return 0;
 }
 
-std::int32_t FreeUniqueNumberText(char** text) {
+int FreeUniqueNumberText(char** text) {
     std::free(*text);
     *text = nullptr;
     return 0;

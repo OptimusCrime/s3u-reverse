@@ -525,8 +525,8 @@ struct AiGroupOrders {
     std::uint32_t CountSpareGroups(std::uint32_t player);
     std::uint32_t CountSpareSoldiers(std::uint32_t player);
     void DisbandWeakGroups();
-    std::int32_t FindSpareGroup(std::uint32_t player, std::uint32_t building, std::uint8_t anyDelay);
-    bool GroupFightingShareAbove(std::uint32_t player, std::uint32_t group, std::int32_t percent);
+    int FindSpareGroup(std::uint32_t player, std::uint32_t building, std::uint8_t anyDelay);
+    bool GroupFightingShareAbove(std::uint32_t player, std::uint32_t group, int percent);
     void HuntEnemyMages(std::uint32_t player);
     void HuntEnemyThieves(std::uint32_t player);
     void MoveLastGroupInto(std::uint32_t player, std::uint32_t group);

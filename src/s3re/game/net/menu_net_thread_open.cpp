@@ -97,7 +97,7 @@ NetworkError AddLocalPlayer(menus::CNetThread* thread, const std::string* player
 void PublishJoined(menus::CNetThread* thread, NetworkError error) {
     const GameLock locked(thread->shared->GetLock());
     MenuSharedData* const shared = thread->shared;
-    shared->net_state = static_cast<std::int32_t>(MenuNetState::kJoin);
+    shared->net_state = static_cast<int>(MenuNetState::kJoin);
     shared->ForgetSessions();
     thread->shared->local_player = thread->local_player;
     thread->shared->last_error = error;

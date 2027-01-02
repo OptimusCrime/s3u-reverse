@@ -63,7 +63,7 @@ constexpr std::uint32_t kStatusFlagKind2 = 1;
 constexpr std::uint32_t kStatusFlagKind3 = 2;
 constexpr std::uint32_t kGameFlagLadder = 1;
 constexpr std::uint32_t kGameFlagNotValid = 2;
-constexpr std::int32_t kNoWinner = -1;
+constexpr int kNoWinner = -1;
 constexpr std::uint8_t kNoBuildingOwner = 0xff;  // Building::owner of a free record
 
 bool IsMilitary(const layout::Building& building) {
@@ -73,9 +73,7 @@ bool IsMilitary(const layout::Building& building) {
 
 // A player's record of the game setup (looked up again for every question,
 // as the original does).
-const DirkPlayer* SetupOf(std::uint32_t player) {
-    return g_gameSettings.PlayerSetup(static_cast<std::int32_t>(player));
-}
+const DirkPlayer* SetupOf(std::uint32_t player) { return g_gameSettings.PlayerSetup(static_cast<int>(player)); }
 
 // Adds every playing player's record; true when a ladder game has a player
 // without a lobby id.
@@ -108,7 +106,7 @@ bool CollectPlayers(CLogicThread* self, lobby::GameStatuses& players) {
 }
 
 // The only team that has finished military buildings (-1: none or several).
-std::int32_t FindWinner(CGameData* world) {
+int FindWinner(CGameData* world) {
     std::uint16_t towers[kPlayers] = {};
     const std::uint32_t count = world->building_high_water;
     for (std::uint32_t n = 0; n < count; ++n) {
@@ -122,11 +120,11 @@ std::int32_t FindWinner(CGameData* world) {
         }
     }
     std::uint16_t teams = 0;
-    std::int32_t winner = kNoWinner;
+    int winner = kNoWinner;
     for (std::uint32_t t = 0; t < kPlayers; ++t) {
         if (towers[t] != 0) {
             ++teams;
-            winner = static_cast<std::int32_t>(t);
+            winner = static_cast<int>(t);
         }
     }
     return teams > 1 ? kNoWinner : winner;
@@ -138,7 +136,7 @@ void ShowInvalidLadderGame(CLogicThread* self) {
     self->ShowMessage(text, colour);
 }
 
-void SendResult(CLogicThread* self, lobby::GameStatuses& players, std::uint32_t flags, std::int32_t winner) {
+void SendResult(CLogicThread* self, lobby::GameStatuses& players, std::uint32_t flags, int winner) {
     DebugLog(texts::kLogicSendGameStatus, winner);
     self->lobby_client->SendGameStatus(g_gameSettings.MapName(), players, flags, static_cast<std::uint32_t>(winner),
                                        static_cast<std::uint32_t>(g_gameTick));
@@ -150,7 +148,7 @@ void SendStatus(CLogicThread* self, bool force) {
     }
     lobby::GameStatuses players;
     const bool invalid = CollectPlayers(self, players);
-    const std::int32_t winner = FindWinner(self->world.get());
+    const int winner = FindWinner(self->world.get());
     std::uint32_t flags = 0;
     if (IsLadderGame()) {
         flags = kGameFlagLadder;
@@ -188,7 +186,7 @@ void PushClearPlayerFlag(CLogicThread* self) {
     message[1] = kClearPlayerFlag;
     message[2] = static_cast<std::uint8_t>(kCommandBytes);
     message[4] = static_cast<std::uint8_t>(self->world->local_player);  // the payload's first byte
-    replay::Hooked_MessageQueue_Push(self->toNet, message, static_cast<std::int32_t>(kCommandBytes / 4), true);
+    replay::Hooked_MessageQueue_Push(self->toNet, message, static_cast<int>(kCommandBytes / 4), true);
 }
 
 void PollStatus(CLogicThread* self) {

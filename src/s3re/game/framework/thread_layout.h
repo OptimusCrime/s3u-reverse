@@ -42,7 +42,7 @@ struct CFile : CWin32Handle {
               std::uint32_t flags, void* templateFile);
     void Read(void* buffer, std::uint32_t size, std::uint32_t* done, void* overlapped);
     void Write(const void* buffer, std::uint32_t size, std::uint32_t* done, void* overlapped);
-    std::uint32_t Seek(std::int32_t low, std::int32_t* high, std::uint32_t method);
+    std::uint32_t Seek(int low, int* high, std::uint32_t method);
     std::uint32_t GetSize(std::uint32_t* high);
 };
 

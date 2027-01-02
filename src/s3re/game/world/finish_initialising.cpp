@@ -17,10 +17,10 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kEffectMargin = 200;  // its second argument (pixels around the map)
-constexpr std::int32_t kStartCursorMode = 6;
+constexpr int kEffectMargin = 200;  // its second argument (pixels around the map)
+constexpr int kStartCursorMode = 6;
 constexpr std::uint32_t kStartLandscapeStep = 13;
-constexpr std::int32_t kObjectivesMenu = 11;  // ui_selection_mode with new game objectives
+constexpr int kObjectivesMenu = 11;  // ui_selection_mode with new game objectives
 
 }  // namespace
 
@@ -62,7 +62,7 @@ void CGameData::FinishInitialising() {
     std::memset(&g_settlerGroupChanged.get(), 0, sizeof(g_settlerGroupChanged.get()));
     std::memset(GlobalSettlerGroups().counts, 0, sizeof(GlobalSettlerGroups().counts));
     g_currentSettlerGroup = 0;
-    map_effects.SetMapSize(static_cast<std::int32_t>(map_size), kEffectMargin);
+    map_effects.SetMapSize(static_cast<int>(map_size), kEffectMargin);
     chart_max = 0;
     if (objectives_enabled != 0) {
         ui_selection_mode = kObjectivesMenu;

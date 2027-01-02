@@ -18,18 +18,18 @@ using layout::MapEffect;
 // 0x5440c0: Whether a map effect (e.g. an arrow or smoke) has run its time and should be removed.
 bool layout::MapEffect::IsExpired(std::uint32_t tick) {
     // 32-bit wrapping sums, compared signed.
-    const auto now = static_cast<std::int32_t>(tick);
+    const auto now = static_cast<int>(tick);
     if (duration != -1) {
-        const auto end = static_cast<std::int32_t>(start_tick + static_cast<std::uint32_t>(std::int32_t{duration}));
+        const auto end = static_cast<int>(start_tick + static_cast<std::uint32_t>(int{duration}));
         return now >= end;
     }
-    return now >= static_cast<std::int32_t>(start_tick + 15);
+    return now >= static_cast<int>(start_tick + 15);
 }
 
 // 0x545d40: Removes finished map effects, checking a sixteenth of the map's blocks per step.
 void layout::MapEffectTable::ExpireSome(std::uint32_t tick) {
-    for (std::int32_t n = 0; n < block_count_16; ++n) {
-        const std::int32_t cursor = static_cast<std::int32_t>(expire_cursor) + 1;
+    for (int n = 0; n < block_count_16; ++n) {
+        const int cursor = static_cast<int>(expire_cursor) + 1;
         expire_cursor = static_cast<std::uint32_t>(cursor);
         if (cursor >= blocks_x * blocks_y + 1) {
             expire_cursor = 1;

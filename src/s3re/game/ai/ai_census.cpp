@@ -84,13 +84,13 @@ void ai::AiAgentData::ComputeTeamStrength() {
 // if it is blocked; probably to tell which players can reach each other on foot.
 std::uint32_t AI_StartPositionWalkRegion(std::uint32_t player) {
     const layout::Player& record = g_aiMapWorld.get()->players[player];
-    std::int32_t x = record.start_x;
-    const std::int32_t y = record.start_y;
+    int x = record.start_x;
+    const int y = record.start_y;
     if (!AI_IsOnMap(x) || !AI_IsOnMap(y)) {
         return 0;
     }
     const CGameData* world = g_aiMapWorld;
-    const std::int32_t last = static_cast<std::int32_t>(world->map_size) - 1;
+    const int last = static_cast<int>(world->map_size) - 1;
     while (x < last && (world->tiles[x][y].flags & layout::kTileBlocked) != 0) {
         ++x;
     }

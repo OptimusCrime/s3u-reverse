@@ -13,16 +13,16 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kNoPlayer = -1;
+constexpr int kNoPlayer = -1;
 
 }  // namespace
 
 // Finds the player shown in a given row of the game launch dialog's player list (-1 for a team row), for the cell
 // handlers that remove a player, close a slot or chat.
-std::int32_t CGameLaunchDialog::PlayerIdForRow(std::uint32_t row) {
+int CGameLaunchDialog::PlayerIdForRow(std::uint32_t row) {
     GameSettings& settings = g_gameSettings;
     std::uint32_t first = 0;  // the team's first row; a separator after each team
-    for (std::int32_t team = 0; team < static_cast<std::int32_t>(settings.TeamCount()); ++team) {
+    for (int team = 0; team < static_cast<int>(settings.TeamCount()); ++team) {
         const containers::SortedVector<int>& ids = settings.TeamAt(team)->player_ids;
         const std::uint32_t end = ids.size() + first;
         if (end == row) {

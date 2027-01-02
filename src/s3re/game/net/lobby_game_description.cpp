@@ -12,7 +12,7 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uint32_t kGameDescriptionId = 0;
-constexpr std::int32_t kNameCursor = 12;  // behind the three dwords
+constexpr int kNameCursor = 12;  // behind the three dwords
 
 }  // namespace
 
@@ -30,7 +30,7 @@ lobby::CLMGameDescription::CLMGameDescription(const void* data, std::uint32_t si
 
 // Reads the name of the game a received game description message describes.
 std::string lobby::CLMGameDescription::GetName() {
-    std::int32_t cursor = kNameCursor;
+    int cursor = kNameCursor;
     return ReadString(&cursor);
 }
 

@@ -26,7 +26,7 @@ void lobby_protocol::LobbyProtocol::UpdatePlayers() {
         }
         const std::uint32_t kind = players[i].protocol->CloseKind();
         listener->OnConnectionClosed(players[i].key, true, kind);
-        players.RemoveAt(static_cast<std::int32_t>(i));
+        players.RemoveAt(static_cast<int>(i));
     }
 }
 

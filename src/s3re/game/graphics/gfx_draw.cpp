@@ -32,7 +32,7 @@ using gfx::SurfaceDesc;
 
 // Fractions that mean "the whole sprite" (16.16).
 constexpr std::uint32_t kWholeSprite = 0x10000;
-constexpr std::int32_t kDissolveRows = 8;
+constexpr int kDissolveRows = 8;
 constexpr std::uint32_t kDitherColumns = 16;
 
 constexpr std::uint8_t kLastRun = 0x80;
@@ -48,7 +48,7 @@ struct Area {
 };
 
 // Coordinates are 16-bit and wrap around.
-std::int32_t Coordinate(std::uint32_t value) { return static_cast<std::int16_t>(value & 0xffff); }
+int Coordinate(std::uint32_t value) { return static_cast<std::int16_t>(value & 0xffff); }
 
 Area AreaOf(Point16 position, Point16 offset, Point16 size) {
     const Point16 start = position.Add(offset);
@@ -80,26 +80,26 @@ void DrawRuns(const SurfaceDesc& desc, const Area& area, const ClipRect& clip, B
               const std::uint8_t* rle, Draw draw) {
     const bool pastLeft = area.x < clip.left;
     const bool pastRight = area.x + area.width >= clip.right;
-    const std::int32_t left = pastLeft ? clip.left - area.x : 0;
-    const std::int32_t right = pastRight && (!pastLeft || bothEdges == BothEdges::Clipped)
-                                   ? clip.right - area.x
-                                   : std::numeric_limits<std::int32_t>::max();
-    const std::int32_t top = std::max(clip.top - area.y, 0);
-    const std::int32_t bottom = std::min(clip.bottom - area.y, area.height);
+    const int left = pastLeft ? clip.left - area.x : 0;
+    const int right = pastRight && (!pastLeft || bothEdges == BothEdges::Clipped)
+                          ? clip.right - area.x
+                          : std::numeric_limits<std::int32_t>::max();
+    const int top = std::max(clip.top - area.y, 0);
+    const int bottom = std::min(clip.bottom - area.y, area.height);
 
-    for (std::int32_t row = -area.hidden; row < bottom; ++row) {
+    for (int row = -area.hidden; row < bottom; ++row) {
         std::uint16_t* const pixels = static_cast<std::uint16_t*>(desc.surface) +
                                       static_cast<std::ptrdiff_t>(desc.pitch / 2) * (area.y + row) + area.x;
-        std::int32_t column = 0;
+        int column = 0;
         bool last;
         do {
-            const std::int32_t count = rle[0];
+            const int count = rle[0];
             last = (rle[1] & kLastRun) != 0;
             column += rle[1] & kSkipMask;
             rle += 2;
             if (row >= top) {
-                const std::int32_t first = std::clamp(left - column, 0, count);
-                const std::int32_t end = std::clamp(right - column, first, count);
+                const int first = std::clamp(left - column, 0, count);
+                const int end = std::clamp(right - column, first, count);
                 draw(pixels + column + first, rle + static_cast<std::size_t>(first) * pixelBytes, end - first,
                      column + first, row);
             }
@@ -112,24 +112,23 @@ void DrawRuns(const SurfaceDesc& desc, const Area& area, const ClipRect& clip, B
 // Draws a 16-bit sprite; its rows from `dissolveFrom` up to 8 further go through the dither mask's rows, those before
 // (above the sprite) don't exist.
 void DrawPixels(const SurfaceDesc& desc, const Area& area, const ClipRect& clip, const std::uint8_t* rle,
-                std::uint32_t brightness, std::int32_t dissolveFrom) {
+                std::uint32_t brightness, int dissolveFrom) {
     const Shading shading = ShadingOf(brightness);
     const Shading dissolving = DissolvingShadingOf(brightness);
-    DrawRuns<sizeof(std::uint16_t)>(
-        desc, area, clip, BothEdges::Clipped, rle,
-        [&](std::uint16_t* to, const std::uint8_t* from, std::int32_t count, std::int32_t column, std::int32_t row) {
-            const std::int32_t maskRow = row - dissolveFrom;
-            if (maskRow >= kDissolveRows) {
-                shading.Draw(to, from, count);
-                return;
-            }
-            const auto& mask = g_ditherMasks[maskRow];
-            for (std::int32_t i = 0; i < count; ++i) {
-                if (mask[static_cast<std::uint32_t>(column + i) % kDitherColumns] != 0) {
-                    dissolving.Draw(to + i, from + 2 * i, 1);
-                }
-            }
-        });
+    DrawRuns<sizeof(std::uint16_t)>(desc, area, clip, BothEdges::Clipped, rle,
+                                    [&](std::uint16_t* to, const std::uint8_t* from, int count, int column, int row) {
+                                        const int maskRow = row - dissolveFrom;
+                                        if (maskRow >= kDissolveRows) {
+                                            shading.Draw(to, from, count);
+                                            return;
+                                        }
+                                        const auto& mask = g_ditherMasks[maskRow];
+                                        for (int i = 0; i < count; ++i) {
+                                            if (mask[static_cast<std::uint32_t>(column + i) % kDitherColumns] != 0) {
+                                                dissolving.Draw(to + i, from + 2 * i, 1);
+                                            }
+                                        }
+                                    });
 }
 
 }  // namespace
@@ -141,12 +140,12 @@ S3RE_METHOD(0x005fadb0, gfx::GfxDword::DrawSprite);
 void gfx::GfxDword::DrawSprite(const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const ClipRect* clip,
                                std::uint32_t brightness, std::uint32_t fraction) {
     Area area = AreaOf(*pos, RecordOf<SpriteStart>(*this)->offset, PointAt4());
-    std::int32_t dissolveFrom = -kDissolveRows;  // nothing dissolves
+    int dissolveFrom = -kDissolveRows;  // nothing dissolves
     if (fraction != 0 && fraction != kWholeSprite) {
         // The rows drawn so far, the dissolving ones included: these start above the sprite when it is nearly done.
         const std::uint32_t rows = (static_cast<std::uint32_t>(area.height + kDissolveRows) * fraction) >> 16;
         HideUpperRows(area, std::min(static_cast<std::uint32_t>(area.height), rows));
-        dissolveFrom = area.height - static_cast<std::int32_t>(rows);
+        dissolveFrom = area.height - static_cast<int>(rows);
     }
     if (Touches(area, *clip) && fraction != 0) {
         DrawPixels(*desc, area, *clip, SpriteRleData16(), brightness, dissolveFrom);
@@ -175,7 +174,7 @@ void gfx::GfxDword::DrawColorIndexed(const SurfaceDesc* desc, const s3re::game::
     }
     DrawRuns<sizeof(std::uint8_t)>(
         *desc, area, *clip, BothEdges::DrawnPastTheRight, SpriteRleData(),
-        [palette](std::uint16_t* to, const std::uint8_t* from, std::int32_t count, std::int32_t, std::int32_t) {
+        [palette](std::uint16_t* to, const std::uint8_t* from, int count, int, std::int32_t) {
             std::transform(from, from + count, to, [palette](std::uint8_t colour) { return palette[colour]; });
         });
 }
@@ -185,7 +184,7 @@ S3RE_METHOD(0x005fcdc0, gfx::GfxDword::DrawShadow);
 // Draws a sprite's shadow (darkens what is below it), clipped, optionally only its bottom part (construction). `shift`
 // moves the checkerboard of dithered shadows.
 void gfx::GfxDword::DrawShadow(const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const ClipRect* clip,
-                               std::int32_t shift, std::uint32_t fraction) {
+                               int shift, std::uint32_t fraction) {
     Area area = AreaOf(*pos, RecordOf<SpriteStart>(*this)->offset, PointAt4());
     if (fraction != kWholeSprite && fraction != 0) {
         HideUpperRows(area, (static_cast<std::uint32_t>(area.height) * fraction) >> 16);
@@ -193,10 +192,11 @@ void gfx::GfxDword::DrawShadow(const SurfaceDesc* desc, const s3re::game::gfx::P
     if (!Touches(area, *clip) || fraction == 0) {
         return;
     }
-    const std::int32_t phase = area.x + area.y + shift;
+    const int phase = area.x + area.y + shift;
     DrawRuns<0>(*desc, area, *clip, BothEdges::DrawnPastTheRight, SpriteRleData(),
-                [phase](std::uint16_t* to, const std::uint8_t*, std::int32_t count, std::int32_t column,
-                        std::int32_t row) { DrawShadowSpan(to, count, phase + row + column); });
+                [phase](std::uint16_t* to, const std::uint8_t*, int count, int column, int row) {
+                    DrawShadowSpan(to, count, phase + row + column);
+                });
 }
 
 }  // namespace s3re::game

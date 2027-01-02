@@ -47,15 +47,15 @@ void net::NetSession::SyncPlayerList(const std::uint8_t* records) {
         gone.Insert(entry.id);
     }
     std::uint32_t id = 0;  // the stale local (see the header)
-    for (std::int32_t n = 0; n < static_cast<std::int32_t>(g_gameSettings.PlayerCount()); ++n) {
+    for (int n = 0; n < static_cast<int>(g_gameSettings.PlayerCount()); ++n) {
         const std::uint8_t* const entry = records + static_cast<std::uint32_t>(n) * kRecordBytes + 4;
         std::memcpy(&id, entry, sizeof(id));
         framework::CPlayer* player = nullptr;
         if (id != 0) {
             seen.Insert(id);
-            std::int32_t at = 0;
+            int at = 0;
             if (FindIndex(id, &at)) {
-                if (const std::int32_t left = gone.IndexOf(id); left >= 0) {
+                if (const int left = gone.IndexOf(id); left >= 0) {
                     gone.RemoveAt(left);
                 }
                 player = GetPlayer(id);

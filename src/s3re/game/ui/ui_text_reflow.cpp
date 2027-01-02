@@ -16,12 +16,12 @@ namespace {
 
 using namespace ui::gdi;
 
-constexpr std::int32_t kNoLimit = -1;
-constexpr std::int32_t kMeasureHeight = 10000;
+constexpr int kNoLimit = -1;
+constexpr int kMeasureHeight = 10000;
 constexpr std::uint32_t kStaticTextFont = 5;
 constexpr std::uint32_t kLineSelectFont = 0xacc;
 constexpr std::uint32_t kCalcRect = 0x400;  // DT_CALCRECT
-constexpr std::int32_t kWholeText = -1;     // DrawTextA's length: up to the zero
+constexpr int kWholeText = -1;              // DrawTextA's length: up to the zero
 
 // The text after its first "\n" (all of it when there
 // is none: npos + 1 = 0).
@@ -43,14 +43,14 @@ void ui::CTextView::Reflow() {
         if (UseForDrawing(dc, Dialog_Font(kStaticTextFont)) == nullptr) {
             ThrowVerify(texts::kSelectStaticTextFont, kLineSelectFont);
         }
-        const std::int32_t height = DrawTextInside(dc, text->c_str(), kWholeText, &box, format | kCalcRect);
+        const int height = DrawTextInside(dc, text->c_str(), kWholeText, &box, format | kCalcRect);
         Dialog_Surface()->ReleaseDC(dc);
-        const std::int32_t lineHeight = line_height;
+        const int lineHeight = line_height;
         // lea eax, [ecx + esi - 1] wraps; idiv is signed.
         const auto sum =
-            static_cast<std::int32_t>(static_cast<std::uint32_t>(lineHeight) + static_cast<std::uint32_t>(height) - 1);
+            static_cast<int>(static_cast<std::uint32_t>(lineHeight) + static_cast<std::uint32_t>(height) - 1);
         line_count = sum / lineHeight;
-        const std::int32_t limit = static_cast<std::int32_t>(max_lines);
+        const int limit = static_cast<int>(max_lines);
         if (limit == kNoLimit || line_count <= limit) {
             break;
         }

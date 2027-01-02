@@ -14,11 +14,11 @@ namespace s3re::game::panel {
 
 namespace {
 
-constexpr std::int32_t kPages = 4;
-constexpr std::int32_t kRaces = 4;
-constexpr std::uint32_t kRowCells = 12;       // the rows of pictures are 12 cells apart, from row 22
-constexpr std::uint32_t kRightColumn = 20;    // the right column's x (cells)
-constexpr std::int32_t kDimmingMission = 55;  // g_campaignMission that greys out one picture
+constexpr int kPages = 4;
+constexpr int kRaces = 4;
+constexpr std::uint32_t kRowCells = 12;     // the rows of pictures are 12 cells apart, from row 22
+constexpr std::uint32_t kRightColumn = 20;  // the right column's x (cells)
+constexpr int kDimmingMission = 55;         // g_campaignMission that greys out one picture
 
 struct BuildPage {
     std::uint32_t count;
@@ -57,11 +57,11 @@ constexpr BuildPage kBuildPages[kRaces][kPages] = {
     },
 };
 // Race 3's page 1 picture 3 is greyed out in that campaign mission.
-constexpr std::int32_t kDimmedRace = 3;
-constexpr std::int32_t kDimmedPage = 1;
+constexpr int kDimmedRace = 3;
+constexpr int kDimmedPage = 1;
 constexpr std::uint32_t kDimmedItem = 3;
 
-constexpr std::int32_t kCostRows = 12;
+constexpr int kCostRows = 12;
 constexpr std::uint32_t kCostFirstRow = 19;
 
 }  // namespace
@@ -71,7 +71,7 @@ void PanelDrawer::DrawBuildMenu() {
         return;
     }
     // The page tabs.
-    const std::int32_t page = data_->build_page;
+    const int page = data_->build_page;
     Gui(page == 1 ? Img(kPanelGui, 81) : Img(kPanelGui, 69), X(0), Y(12));
     Gui(page == 2 ? Img(kPanelGui, 84) : Img(kPanelGui, 72), X(10), Y(12));
     Gui(page == 3 ? Img(kPanelGui, 87) : Img(kPanelGui, 75), X(20), Y(12));
@@ -85,8 +85,8 @@ void PanelDrawer::DrawBuildMenu() {
     }
 
     // The pictures.
-    for (std::int32_t r = 0; r < kRaces; ++r) {
-        for (std::int32_t p = 1; p <= kPages; ++p) {
+    for (int r = 0; r < kRaces; ++r) {
+        for (int p = 1; p <= kPages; ++p) {
             if (data_->build_page != p || Race() != r) {
                 continue;
             }
@@ -105,12 +105,12 @@ void PanelDrawer::DrawBuildMenu() {
     // The costs: the even entries left (number at
     // column 16, row + 12; the extra at cells 12..20, row + 6), the odd
     // ones right (column 36, row + 6; cells 32..40, row).
-    const std::int32_t costPage = data_->build_page;
+    const int costPage = data_->build_page;
     if (g_showBuildCosts.get() == 0 || costPage < 1 || costPage > 4) {
         return;
     }
     std::uint32_t row = kCostFirstRow;
-    for (std::int32_t i = 0; i < kCostRows; ++i, row += 6) {
+    for (int i = 0; i < kCostRows; ++i, row += 6) {
         const auto index = static_cast<std::uint32_t>(i);
         const auto cost = static_cast<std::uint32_t>(Value(0xa4 + 4 * index));
         const bool left = (i & 1) == 0;
@@ -122,10 +122,10 @@ void PanelDrawer::DrawBuildMenu() {
             continue;
         }
         Rect rect{};
-        rect.top = static_cast<std::int32_t>(Y(left ? row + 6 : row));
-        rect.bottom = static_cast<std::int32_t>(static_cast<std::uint32_t>(rect.top) + 4 * Cell());
-        rect.left = static_cast<std::int32_t>(X(left ? 12 : 32));
-        rect.right = static_cast<std::int32_t>(X(left ? 20 : 40) - 1);
+        rect.top = static_cast<int>(Y(left ? row + 6 : row));
+        rect.bottom = static_cast<int>(static_cast<std::uint32_t>(rect.top) + 4 * Cell());
+        rect.left = static_cast<int>(X(left ? 12 : 32));
+        rect.right = static_cast<int>(X(left ? 20 : 40) - 1);
         ClearTextRect(static_cast<std::uint32_t>(rect.left), static_cast<std::uint32_t>(rect.top),
                       static_cast<std::uint32_t>(rect.right - rect.left),
                       static_cast<std::uint32_t>(rect.bottom - rect.top));

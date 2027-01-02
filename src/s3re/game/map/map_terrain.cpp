@@ -34,8 +34,8 @@ constexpr std::uint32_t kPercent = 100;
 constexpr std::uint32_t kRandomLowBitsShift = 16;
 
 // Tiles are carried as 32-bit byte offsets from the world (TileOffset) and stepped to their neighbours.
-constexpr std::int32_t kRow = static_cast<std::int32_t>(kTileRowBytes);  // x + 1
-constexpr std::int32_t kColumn = static_cast<std::int32_t>(kTileBytes);  // y + 1
+constexpr int kRow = static_cast<int>(kTileRowBytes);  // x + 1
+constexpr int kColumn = static_cast<int>(kTileBytes);  // y + 1
 
 std::uint32_t Terrain(CGameData* world, std::uint32_t tile) { return TileAtOffset(world, tile).terrain; }
 
@@ -48,9 +48,9 @@ void CGameData::ReplacePlaceholderTerrain(std::uint32_t newType) { ReplaceTerrai
 // instead of straight.
 void CGameData::SpreadTerrainRandomly(std::uint32_t from, std::uint32_t neighbour, std::uint32_t to,
                                       std::uint32_t percent) {
-    auto last = [&] { return static_cast<std::int32_t>(map_size - 1); };
-    for (std::int32_t x = 1; x < last(); ++x) {
-        for (std::int32_t y = 1; y < last(); ++y) {
+    auto last = [&] { return static_cast<int>(map_size - 1); };
+    for (int x = 1; x < last(); ++x) {
+        for (int y = 1; y < last(); ++y) {
             const std::uint32_t tile = TileOffset(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
             if (Terrain(this, tile) != from) {
                 continue;
@@ -62,9 +62,8 @@ void CGameData::SpreadTerrainRandomly(std::uint32_t from, std::uint32_t neighbou
             if (!nearby) {
                 continue;
             }
-            const std::int32_t roll =
-                static_cast<std::int32_t>((this->Random() & kRandomLowBits) * kPercent) >> kRandomLowBitsShift;
-            if (roll < static_cast<std::int32_t>(percent)) {
+            const int roll = static_cast<int>((this->Random() & kRandomLowBits) * kPercent) >> kRandomLowBitsShift;
+            if (roll < static_cast<int>(percent)) {
                 TileAtOffset(this, tile).terrain = static_cast<std::uint8_t>(to);
             }
         }
@@ -74,7 +73,7 @@ void CGameData::SpreadTerrainRandomly(std::uint32_t from, std::uint32_t neighbou
 // 0x51a460: Updates the 'territory border' mark of a tile and its neighbours: a tile is on the border if it is owned
 // land next to land of another owner. Probably what the game uses to draw the border stones.
 void CGameData::UpdateBorderFlagsAround(std::uint32_t x, std::uint32_t y) {
-    static constexpr std::int32_t kNeighbours[6] = {kRow, kRow + kColumn, kColumn, -kRow, -kRow - kColumn, -kColumn};
+    static constexpr int kNeighbours[6] = {kRow, kRow + kColumn, kColumn, -kRow, -kRow - kColumn, -kColumn};
     for (std::uint32_t entry = 0; entry < kAroundEntries; ++entry) {
         const auto [tx, ty] = TileAround(this, x, y, entry);
         if (!IsInsideMapBorder(tx, ty)) {
@@ -84,7 +83,7 @@ void CGameData::UpdateBorderFlagsAround(std::uint32_t x, std::uint32_t y) {
         const std::uint32_t owner = TileAtOffset(this, tile).owner;
         bool border = false;
         if (IsLand(Terrain(this, tile)) && owner != kNoOwner) {
-            for (const std::int32_t step : kNeighbours) {
+            for (const int step : kNeighbours) {
                 const std::uint32_t neighbour = tile + step;
                 if (TileAtOffset(this, neighbour).owner != owner && IsLand(Terrain(this, neighbour))) {
                     border = true;
@@ -129,14 +128,13 @@ S3RE_METHOD(0x0051a420, CGameData::UpdateAllBorderFlags);
 // lighting, so hills look three-dimensional).
 std::uint32_t CGameData::TileShade(std::uint32_t x, std::uint32_t y) {
     const std::uint32_t tile = TileOffset(x, y);
-    const std::int32_t own = TileAtOffset(this, tile).height;
-    auto f = [&](std::int32_t step) {
-        const std::int32_t d = TileAtOffset(this, tile + static_cast<std::uint32_t>(step)).height - own;
+    const int own = TileAtOffset(this, tile).height;
+    auto f = [&](int step) {
+        const int d = TileAtOffset(this, tile + static_cast<std::uint32_t>(step)).height - own;
         return d > 4 ? d + 4 : d < -4 ? d - 4 : 2 * d;
     };
-    const std::int32_t sum =
-        2 * (f(-kColumn) - f(kColumn)) - f(kRow + kColumn) - f(-kRow) + f(kRow) + f(-kRow - kColumn);
-    const std::int32_t shade = sum * 45000 / 65536 + 64;
+    const int sum = 2 * (f(-kColumn) - f(kColumn)) - f(kRow + kColumn) - f(-kRow) + f(kRow) + f(-kRow - kColumn);
+    const int shade = sum * 45000 / 65536 + 64;
     return static_cast<std::uint32_t>(shade < 0 ? 0 : shade > 127 ? 127 : shade);
 }
 

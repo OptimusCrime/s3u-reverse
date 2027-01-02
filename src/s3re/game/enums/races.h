@@ -21,7 +21,7 @@ enum class Race : std::int32_t {
     Asian = 2,
     Amazon = 3,
 };
-constexpr std::int32_t kRaces = 4;
+constexpr int kRaces = 4;
 
 // A Race kept in one byte (Settler::race, Building::race): reads as a Race
 // and is set from one.

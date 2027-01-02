@@ -45,8 +45,7 @@ std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
 
 // Our own announce came back: its sent request is answered. Returns whether none was found (`missed`).
 bool MatchSentRequest(net::NetThread* self, const std::uint8_t* packet) {
-    const std::int32_t index =
-        self->outgoing.IndexOf(net::CRequestType(packet[kPacketSender], packet[kPacketSequence]));
+    const int index = self->outgoing.IndexOf(net::CRequestType(packet[kPacketSender], packet[kPacketSequence]));
     if (index < 0) {
         ++self->misses;
         return true;

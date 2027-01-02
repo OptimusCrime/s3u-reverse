@@ -12,15 +12,15 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kOne = 0x10000;  // 1.0 in 16.16 fixed point
-constexpr std::int32_t kReciprocals = 768;
+constexpr int kOne = 0x10000;  // 1.0 in 16.16 fixed point
+constexpr int kReciprocals = 768;
 
 }  // namespace
 
 // 0x4a1eb0: Fills the world's table of reciprocals (65536 / i), used by the path finder to avoid divisions.
 void CGameData::InitReciprocals() {
-    std::int32_t value = 0;
-    for (std::int32_t i = 1; i < kReciprocals; ++i) {
+    int value = 0;
+    for (int i = 1; i < kReciprocals; ++i) {
         value = kOne / i;
         reciprocal[i] = value;
     }

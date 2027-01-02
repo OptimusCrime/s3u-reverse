@@ -19,9 +19,9 @@ using namespace ai;
 
 namespace {
 
-constexpr std::int32_t kSpareBeds = 10;           // more free beds than this: a residence goes
-constexpr std::int32_t kManySpareBeds = 30;       // more: a medium one
-constexpr std::int32_t kVeryManySpareBeds = 100;  // more: a large one
+constexpr int kSpareBeds = 10;           // more free beds than this: a residence goes
+constexpr int kManySpareBeds = 30;       // more: a medium one
+constexpr int kVeryManySpareBeds = 100;  // more: a large one
 constexpr std::uint32_t kStepsPerInterval = 14;
 constexpr std::uint8_t kMostPromotions = 3;
 constexpr std::uint8_t kPromotionKinds[] = {0x81, 0x82, 0x83};
@@ -41,7 +41,7 @@ S3RE_METHOD(0x0056a0f0, ai::EconomyAgent::PromoteSoldiers);
 void ai::EconomyAgent::DemolishSurplusResidence() {
     const CGameData* world = g_aiWorld;
     const layout::Player& player = world->players[g_aiPlayerNumber];
-    const auto spare = static_cast<std::int32_t>(player.population_limit - player.population);
+    const auto spare = static_cast<int>(player.population_limit - player.population);
     if (spare <= kSpareBeds) {
         return;
     }
@@ -88,8 +88,8 @@ void ai::EconomyAgent::DemolishSurplusResidence() {
 void ai::EconomyAgent::PromoteSoldiers() {
     ComputerPlayer* computer = g_aiPlayer;
     const std::uint32_t interval = g_aiPlayerSetup.get()->promotion_interval * kStepsPerInterval;
-    if (static_cast<std::int32_t>(computer->steps) <= static_cast<std::int32_t>(interval) ||
-        computer->promotions >= kMostPromotions || barracks == 0 || small_temples == 0) {
+    if (static_cast<int>(computer->steps) <= static_cast<int>(interval) || computer->promotions >= kMostPromotions ||
+        barracks == 0 || small_temples == 0) {
         return;
     }
     computer->steps = 0;

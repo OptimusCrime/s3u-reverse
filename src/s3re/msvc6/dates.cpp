@@ -49,11 +49,11 @@ std::string FieldOf(char letter, std::size_t count, const std::tm& time) {
     }
 }
 
-bool ToLocalTime(std::int32_t seconds, std::tm* time) { return seconds >= 0 && system_c::LocalTime(seconds, time); }
+bool ToLocalTime(int seconds, std::tm* time) { return seconds >= 0 && system_c::LocalTime(seconds, time); }
 
 }  // namespace
 
-std::int32_t SecondsNow() { return static_cast<std::int32_t>(std::time(nullptr)); }
+int SecondsNow() { return static_cast<int>(std::time(nullptr)); }
 
 std::string TimeByPattern(const char* pattern, const std::tm& time) {
     std::string text;
@@ -79,7 +79,7 @@ std::string TimeByPattern(const char* pattern, const std::tm& time) {
     return text;
 }
 
-std::string DateAndTime(std::int32_t seconds) {
+std::string DateAndTime(int seconds) {
     std::tm time{};
     if (!ToLocalTime(seconds, &time)) {
         return "";
@@ -88,7 +88,7 @@ std::string DateAndTime(std::int32_t seconds) {
            TimeByPattern(TextOf(LanguageItem::TimeFormat).c_str(), time);
 }
 
-std::string PlainDateAndTime(std::int32_t seconds) {
+std::string PlainDateAndTime(int seconds) {
     constexpr const char* kDays[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
     constexpr const char* kMonths[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
                                        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};

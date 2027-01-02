@@ -26,8 +26,8 @@ namespace {
 
 using namespace ui::dialog;
 
-constexpr std::int32_t kNetStateLaunch = 4;
-constexpr std::int32_t kNetStateLaunchReady = 5;
+constexpr int kNetStateLaunch = 4;
+constexpr int kNetStateLaunchReady = 5;
 constexpr std::uint32_t kTypeOpen = 0;
 constexpr std::uint32_t kTypeHuman = 1;
 constexpr std::uint32_t kTypeComputer = 2;
@@ -55,7 +55,7 @@ bool CanChangeSlots(CGameLaunchDialog* self, bool& inLobby) {
         return false;
     }
     lobby::Group group;
-    std::int32_t netState = 0;
+    int netState = 0;
     {
         const GameLock locked(self->shared->GetLock());
         inLobby = self->shared->online != 0;

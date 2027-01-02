@@ -30,15 +30,15 @@ using Bytes = std::vector<std::uint8_t>;
 using Ids = std::vector<std::uint32_t>;
 
 // The states of a connection (protocol_player_state.cpp).
-constexpr std::int32_t kIdle = 0;
-constexpr std::int32_t kOpening = 1;
-constexpr std::int32_t kAnswered = 2;
-constexpr std::int32_t kOpen = 3;
-constexpr std::int32_t kClosedByPeer = 4;
-constexpr std::int32_t kCloseMe = 5;
-constexpr std::int32_t kClosed = 6;
-constexpr std::int32_t kTimedOut = 7;
-constexpr std::int32_t kSetClosed = 8;
+constexpr int kIdle = 0;
+constexpr int kOpening = 1;
+constexpr int kAnswered = 2;
+constexpr int kOpen = 3;
+constexpr int kClosedByPeer = 4;
+constexpr int kCloseMe = 5;
+constexpr int kClosed = 6;
+constexpr int kTimedOut = 7;
+constexpr int kSetClosed = 8;
 
 constexpr std::uint32_t kTestMessage = 100;  // an id the protocol passes on
 constexpr std::uint32_t kDefaultTimeout = 60000;
@@ -51,8 +51,8 @@ constexpr std::uint32_t kAcknowledgeDelay = 1500;  // an acknowledgement alone w
 constexpr std::uint32_t kAhead = 50;
 
 // The original's times (re/globals.csv, 0x65d47c and 0x65d498); the program reads them from the game's files.
-constexpr std::int32_t kIdleSteps[] = {750, 2000, 5000, 15000, 30000, 60000, 0};
-constexpr std::int32_t kDelays[] = {750, 1500, 3000, 5000, 5000, 5000, 5000};
+constexpr int kIdleSteps[] = {750, 2000, 5000, 15000, 30000, 60000, 0};
+constexpr int kDelays[] = {750, 1500, 3000, 5000, 5000, 5000, 5000};
 
 void FillTables() {
     std::memcpy(g_protocolIdleSteps_storage + kConstantMargin, kIdleSteps, sizeof(kIdleSteps));
@@ -290,13 +290,13 @@ TEST_F(ProtocolNumbers, AcknowledgingWhatWasNeverSent) {
 
 TEST_F(ProtocolNumbers, MessagesAreOnlyTakenWhileConnected) {
     const CLMGeneric message = TestMessage(1);
-    for (const std::int32_t state : {kIdle, kCloseMe, kClosed, kTimedOut, kSetClosed}) {
+    for (const int state : {kIdle, kCloseMe, kClosed, kTimedOut, kSetClosed}) {
         player.state = state;
         player.Send(&message);
         EXPECT_EQ(0u, player.sendQueue.size());
     }
     std::uint32_t queued = 0;
-    for (const std::int32_t state : {kOpening, kAnswered, kOpen, kClosedByPeer}) {
+    for (const int state : {kOpening, kAnswered, kOpen, kClosedByPeer}) {
         player.state = state;
         player.Send(&message);
         EXPECT_EQ(++queued, player.sendQueue.size());

@@ -32,7 +32,7 @@ namespace {
 
 constexpr std::uint32_t kKeyAllAccess = kRegistryAllAccess;
 constexpr std::uint32_t kNoIndex = 0xFFFFFFFFu;  // lastIndex before a pending patch is found
-constexpr std::int32_t kMaxConvertRuns = 3;
+constexpr int kMaxConvertRuns = 3;
 constexpr std::uint32_t kBoxYesNoWarning = 0x34;  // MB_YESNO | MB_ICONEXCLAMATION
 constexpr std::uint32_t kBoxError = 0x10;         // MB_ICONHAND
 constexpr int kIdNo = 7;
@@ -107,7 +107,7 @@ void OpenCurrentPatch(Runner* r) {
 
 // The patch under way is done when the program has its version by now; otherwise the player may give it up.
 void CheckCurrentPatch(Runner* r) {
-    if (static_cast<std::int32_t>(r->patch.QueryDword(ValueName(g_patchValue7a7758Name))) == g_versionNumber.get()) {
+    if (static_cast<int>(r->patch.QueryDword(ValueName(g_patchValue7a7758Name))) == g_versionNumber.get()) {
         r->patch.SetDword(ValueName(g_patchDoneValueName), 1);
         r->patches.SetDword(ValueName(g_patchInPatchValueName), 0);
         SetText(&r->patches, g_patchKeyNameValueName, texts::kEmpty);
@@ -152,8 +152,8 @@ bool TryCHResult(Body body) {
 
 // The lowest-numbered patch not installed yet.
 void FindPendingPatch(Runner* r) {
-    const std::int32_t count = static_cast<std::int32_t>(r->patches.GetSubKeyCount());
-    for (std::int32_t i = 0; i < count; ++i) {
+    const int count = static_cast<int>(r->patches.GetSubKeyCount());
+    for (int i = 0; i < count; ++i) {
         char name[kKeyNameBytes];
         std::uint32_t size = kKeyNameBytes;
         if (!r->patches.EnumKey(i, name, &size, nullptr, nullptr, nullptr)) {

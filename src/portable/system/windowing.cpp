@@ -27,8 +27,8 @@ namespace windows {
 namespace {
 
 constexpr std::uint32_t kStyleVisible = 0x10000000;  // raw-ok: a window's style
-constexpr std::int32_t kValueProcedure = -4;         // WindowValue
-constexpr std::int32_t kValueStyle = -16;
+constexpr int kValueProcedure = -4;                  // WindowValue
+constexpr int kValueStyle = -16;
 constexpr std::uint32_t kNoSuchWindow = 1400;  // LastSystemError
 constexpr std::uint32_t kNoSuchClass = 1407;
 
@@ -124,9 +124,8 @@ using namespace portable::windows;
 std::uint16_t AddWindowClass(const void* windowClass) { return AddClass<WindowClass>(windowClass); }
 std::uint16_t AddSizedWindowClass(const void* windowClass) { return AddClass<SizedWindowClass>(windowClass); }
 
-void* NewWindow(std::uint32_t exStyle, const char* className, const char* title, std::uint32_t style, std::int32_t x,
-                std::int32_t y, std::int32_t width, std::int32_t height, void* parent, void* menu, void* instance,
-                void* param) {
+void* NewWindow(std::uint32_t exStyle, const char* className, const char* title, std::uint32_t style, int x, int y,
+                int width, int height, void* parent, void* menu, void* instance, void* param) {
     SystemWindow* window;
     {
         const std::lock_guard lock(Lock());
@@ -195,7 +194,7 @@ std::uintptr_t AnswerAsUsual(void* window, std::uint32_t message, std::uintptr_t
     }
 }
 
-std::intptr_t WindowValue(void* window, std::int32_t index) {
+std::intptr_t WindowValue(void* window, int index) {
     const std::lock_guard lock(Lock());
     const Window* const found = Find(window);
     if (found == nullptr) {
@@ -214,7 +213,7 @@ std::intptr_t WindowValue(void* window, std::int32_t index) {
     return value;
 }
 
-std::intptr_t SetWindowValue(void* window, std::int32_t index, std::intptr_t value) {
+std::intptr_t SetWindowValue(void* window, int index, std::intptr_t value) {
     const std::intptr_t before = WindowValue(window, index);
     const std::lock_guard lock(Lock());
     Window* const found = Find(window);
@@ -231,12 +230,12 @@ std::intptr_t SetWindowValue(void* window, std::int32_t index, std::intptr_t val
     return before;
 }
 
-void* WindowObject(void* window, std::int32_t index) { return reinterpret_cast<void*>(WindowValue(window, index)); }
-void SetWindowObject(void* window, std::int32_t index, void* object) {
+void* WindowObject(void* window, int index) { return reinterpret_cast<void*>(WindowValue(window, index)); }
+void SetWindowObject(void* window, int index, void* object) {
     SetWindowValue(window, index, reinterpret_cast<std::intptr_t>(object));
 }
 
-std::int32_t PointOnScreen(void*, void*) { return 1; }  // (the window fills the screen)
+int PointOnScreen(void*, void*) { return 1; }  // (the window fills the screen)
 int ChangeWindowShow(void*, std::int32_t) { return 1; }
 
 // The platform keeps the picture: there is nothing to paint.
@@ -251,7 +250,7 @@ std::uint32_t StopPainting(void* window, void* paint) {
         ReleaseScreenDeviceContext(window, static_cast<const WindowPainting*>(paint)->device));
 }
 
-std::int32_t SystemMeasure(std::int32_t index) {
+int SystemMeasure(int index) {
     const PixelSize size = GameScreen();
     return index == kScreenWidthMetric ? size.width : index == kScreenHeightMetric ? size.height : 0;
 }

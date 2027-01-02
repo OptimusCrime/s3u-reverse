@@ -16,15 +16,15 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uint32_t kFullFraction = 0x10000;  // 16.16: draw all of the image
-constexpr std::int32_t kHitAreasPerHalf = 10000;
+constexpr int kHitAreasPerHalf = 10000;
 constexpr std::uint32_t kGlyphWidth = 8;
 
-bool IsDrawRow(std::int32_t row) { return row >= 0 && row < static_cast<std::int32_t>(kDrawRows); }
+bool IsDrawRow(int row) { return row >= 0 && row < static_cast<int>(kDrawRows); }
 
 // The row's empty last record gets filled by `fill` and links to a fresh empty record. The caller checked the row
 // and the pool.
 template <typename Queue, typename Fill>
-void Append(Queue& queue, std::int32_t row, Fill fill) {
+void Append(Queue& queue, int row, Fill fill) {
     fill(queue.records[queue.tails[row]]);
     queue.records[queue.tails[row]].next = queue.used;
     queue.tails[row] = queue.used;
@@ -40,12 +40,12 @@ bool HasRoom(const Queue& queue, std::uint32_t capacity) {
 }  // namespace
 
 // Queues the shadow of an object for drawing in its screen row (drawn before the objects themselves).
-void CDrawer::QueueShadow(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite) {
+void CDrawer::QueueShadow(int row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite) {
     auto& queue = shadows;
     if (IsDrawRow(row) && HasRoom(queue, 4000)) {
         Append(queue, row, [&](ShadowRecord& r) {
-            r.x = static_cast<std::int32_t>(x);
-            r.y = static_cast<std::int32_t>(y);
+            r.x = static_cast<int>(x);
+            r.y = static_cast<int>(y);
             r.sprite = sprite;
             r.fraction = kFullFraction;
         });
@@ -53,13 +53,12 @@ void CDrawer::QueueShadow(std::int32_t row, std::uint32_t x, std::uint32_t y, gf
 }
 
 // Queues a partly visible shadow (e.g. of a building under construction).
-void CDrawer::QueueShadowPart(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
-                              std::uint32_t fraction) {
+void CDrawer::QueueShadowPart(int row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite, std::uint32_t fraction) {
     auto& queue = shadows;
     if (IsDrawRow(row) && HasRoom(queue, 4000)) {
         Append(queue, row, [&](ShadowRecord& r) {
-            r.x = static_cast<std::int32_t>(x);
-            r.y = static_cast<std::int32_t>(y);
+            r.x = static_cast<int>(x);
+            r.y = static_cast<int>(y);
             r.sprite = sprite;
             r.fraction = fraction;
         });
@@ -68,13 +67,13 @@ void CDrawer::QueueShadowPart(std::int32_t row, std::uint32_t x, std::uint32_t y
 
 namespace {
 
-void QueueSpriteRecord(CDrawer* self, std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
+void QueueSpriteRecord(CDrawer* self, int row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
                        std::uint32_t param, std::uint32_t fraction, std::uint32_t colourLayer) {
     auto& queue = self->sprites;
     if (IsDrawRow(row) && HasRoom(queue, 8000)) {
         Append(queue, row, [&](SpriteRecord& r) {
-            r.x = static_cast<std::int32_t>(x);
-            r.y = static_cast<std::int32_t>(y);
+            r.x = static_cast<int>(x);
+            r.y = static_cast<int>(y);
             r.param = param;
             r.sprite = sprite;
             r.fraction = fraction;
@@ -86,32 +85,31 @@ void QueueSpriteRecord(CDrawer* self, std::int32_t row, std::uint32_t x, std::ui
 }  // namespace
 
 // Queues an object's image (a settler, building, tree, ...) for drawing in its screen row.
-void CDrawer::QueueSprite(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
-                          std::uint32_t param) {
+void CDrawer::QueueSprite(int row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite, std::uint32_t param) {
     QueueSpriteRecord(this, row, x, y, sprite, param, kFullFraction, 0);
 }
 
 // Queues a partly visible image (probably a building growing out of its construction site).
-void CDrawer::QueueSpritePart(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
-                              std::uint32_t param, std::uint32_t fraction) {
+void CDrawer::QueueSpritePart(int row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite, std::uint32_t param,
+                              std::uint32_t fraction) {
     QueueSpriteRecord(this, row, x, y, sprite, param, fraction, 0);
 }
 
 // Queues an image together with its player-colour layer (queued before with QueueColourLayer), drawn right after it.
-void CDrawer::QueueSpriteWithColour(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
+void CDrawer::QueueSpriteWithColour(int row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
                                     std::uint32_t param, std::uint32_t colourLayer) {
     QueueSpriteRecord(this, row, x, y, sprite, param, kFullFraction, colourLayer);
 }
 
 // Queues the player-colour layer of an image and returns its record, which the image's queue entry then refers to.
-std::uint32_t CDrawer::QueueColourLayer(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
+std::uint32_t CDrawer::QueueColourLayer(int row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
                                         const std::uint16_t* palette) {
     auto& queue = colour_layers;
     const std::uint32_t record = queue.tails[row];
     if (IsDrawRow(row) && HasRoom(queue, 4000)) {
         Append(queue, row, [&](ColourRecord& r) {
-            r.x = static_cast<std::int32_t>(x);
-            r.y = static_cast<std::int32_t>(y);
+            r.x = static_cast<int>(x);
+            r.y = static_cast<int>(y);
             r.palette = palette;
             r.sprite = sprite;
         });
@@ -121,7 +119,7 @@ std::uint32_t CDrawer::QueueColourLayer(std::int32_t row, std::uint32_t x, std::
 
 // Remembers where an object was drawn so that a click on the screen can be matched to it (CGameData::PickHitArea).
 void AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2) {
-    const std::int32_t count = g_hitAreaDrawCount;
+    const int count = g_hitAreaDrawCount;
     if (count == kHitAreasPerHalf) {
         return;
     }

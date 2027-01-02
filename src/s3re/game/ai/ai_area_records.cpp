@@ -20,7 +20,7 @@ using namespace ai;
 namespace {
 
 constexpr std::uint32_t kTilesPerCell = 64;
-constexpr std::int32_t kCellSide = 8;
+constexpr int kCellSide = 8;
 
 std::weak_ptr<AiLandEvaluation> g_sharedLandEvaluation;
 
@@ -77,7 +77,7 @@ ai::AiLandEvaluation::~AiLandEvaluation() { g_aiLandEvaluation = nullptr; }
 // evaluation in use.
 void ai::AiLandEvaluation::Init() {
     const auto* world = g_aiPlayer.get()->world;
-    const std::int32_t side = static_cast<std::int32_t>(world->map_size) / kCellSide;
+    const int side = static_cast<int>(world->map_size) / kCellSide;
     tiles_per_cell = kTilesPerCell;
     cursor_x = 0;
     cursor_y = 0;

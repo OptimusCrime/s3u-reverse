@@ -23,7 +23,7 @@ using layout::kPlayers;
 
 namespace {
 
-constexpr std::int32_t kInitialGroupSize = 7;
+constexpr int kInitialGroupSize = 7;
 constexpr std::uint32_t kGroupSlots = 100;   // settlers per unit group list (CGameData::active_settlers)
 constexpr std::uint32_t kOrderBits = 32000;  // the settler bitset's size
 constexpr double kPercent = 100.0;
@@ -68,7 +68,7 @@ void ai::AiGroupOrders::Reset() {
 
 // 0x593040: Whether more than a given share of a computer player's unit group is fighting, for the military AI's
 // decision to gather or attack.
-bool ai::AiGroupOrders::GroupFightingShareAbove(std::uint32_t player, std::uint32_t group, std::int32_t percent) {
+bool ai::AiGroupOrders::GroupFightingShareAbove(std::uint32_t player, std::uint32_t group, int percent) {
     const CGameData* world = g_aiMapWorld;
     const std::uint32_t index = player * kUnitGroups + group;
     const auto length = static_cast<std::uint32_t>((&world->active_settler_counts[0][0])[index]);

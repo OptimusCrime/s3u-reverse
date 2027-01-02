@@ -45,8 +45,8 @@ using S = SettlerType;
 constexpr B kStartBuilding = B::SmallTower;
 // The levelling window (digger_footprints[0]): 31 x 31 heights around the
 // building, cell i * 31 + j for tile (x - 15 + i, y - 15 + j).
-constexpr std::int32_t kGrid = 31;
-constexpr std::int32_t kGridCentre = 15;
+constexpr int kGrid = 31;
+constexpr int kGridCentre = 15;
 
 constexpr std::uint16_t kNoGarrison = 0xffff;
 constexpr std::uint32_t kComputerPlayer = 2;  // Player::active
@@ -143,13 +143,13 @@ void MarkStartFootprint(CGameData* world, std::uint32_t race, std::uint32_t x, s
 // 0x506e3a: the levelled heights from the window, then the
 // shading around every tile of it.
 void ApplyLevelledHeights(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    for (std::int32_t j = 0; j < kGrid; ++j) {
-        for (std::int32_t i = 0; i < kGrid; ++i) {
+    for (int j = 0; j < kGrid; ++j) {
+        for (int i = 0; i < kGrid; ++i) {
             TileAt(world, x - kGridCentre + i, y - kGridCentre + j).height = world->digger_footprints[0][i * kGrid + j];
         }
     }
-    for (std::int32_t j = 0; j < kGrid; ++j) {
-        for (std::int32_t i = 0; i < kGrid; ++i) {
+    for (int j = 0; j < kGrid; ++j) {
+        for (int i = 0; i < kGrid; ++i) {
             world->UpdateShadeAround(x + i - kGridCentre, y + j - kGridCentre);
         }
     }
@@ -197,14 +197,14 @@ void CGameData::PlaceTown(std::uint32_t player, std::uint32_t x, std::uint32_t y
         Spawn(this, player, x, y, kComputerSoldiers);
     }
     record.town_placed = 1;
-    record.start_x = static_cast<std::int32_t>(x);
-    record.start_y = static_cast<std::int32_t>(y);
+    record.start_x = static_cast<int>(x);
+    record.start_y = static_cast<int>(y);
 }
 
 namespace {
 
 constexpr std::uint32_t kPlayers = 20;
-constexpr std::int32_t kNoStartPosition = -1;
+constexpr int kNoStartPosition = -1;
 constexpr std::uint32_t kNoPlayer = 0xffffffff;  // FindTownlessPlayerOfTeam: none
 constexpr std::uint32_t kRandomAttempts = 1000000;
 constexpr std::uint32_t kCircleEntries = 10000;  // offset entries tried around a given start position
@@ -217,13 +217,13 @@ constexpr std::uint32_t kMirrorTeam2 = 2;
 constexpr std::uint32_t kMirrorTeam3 = 3;
 
 // The random map's symmetry.
-constexpr std::int32_t kSymmetryNone = 0;
-constexpr std::int32_t kSymmetryAntiDiagonal = 2;  // (x, y) <-> (size - y - 1, size - x - 1)
-constexpr std::int32_t kSymmetryFour = 3;          // both, and their combination
+constexpr int kSymmetryNone = 0;
+constexpr int kSymmetryAntiDiagonal = 2;  // (x, y) <-> (size - y - 1, size - x - 1)
+constexpr int kSymmetryFour = 3;          // both, and their combination
 
 // Random positions: margin + (r & 0xffff) * (size - 2 * margin + 1) / 65536.
-constexpr std::int32_t kSmallMargin = 16;  // span size - 31
-constexpr std::int32_t kLargeMargin = 32;  // span size - 63
+constexpr int kSmallMargin = 16;  // span size - 31
+constexpr int kLargeMargin = 32;  // span size - 63
 
 struct Position {
     std::uint32_t x, y;
@@ -241,14 +241,14 @@ void PlaceTownAt(CGameData* world, std::uint32_t player, Position at) { world->P
 
 // 0x50753c: one random coordinate (signed arithmetic as the
 // original's imul / cdq / sar).
-std::uint32_t RandomCoordinate(CGameData* world, std::int32_t margin) {
+std::uint32_t RandomCoordinate(CGameData* world, int margin) {
     const std::uint32_t r = world->Random() & 0xffff;
-    const std::int32_t span = static_cast<std::int32_t>(world->map_size) - 2 * margin + 1;
-    const auto product = static_cast<std::int32_t>(r * static_cast<std::uint32_t>(span));
+    const int span = static_cast<int>(world->map_size) - 2 * margin + 1;
+    const auto product = static_cast<int>(r * static_cast<std::uint32_t>(span));
     return static_cast<std::uint32_t>(product / 65536 + margin);
 }
 
-Position RandomPosition(CGameData* world, std::int32_t margin) {
+Position RandomPosition(CGameData* world, int margin) {
     const std::uint32_t x = RandomCoordinate(world, margin);
     const std::uint32_t y = RandomCoordinate(world, margin);
     return {x, y};
@@ -279,8 +279,8 @@ void PlaceRandomTowns(CGameData* world, std::uint32_t attempt, const std::uint32
 // 0x50752e (symmetry 0), 0x50766b..0x507793 (1), 0x50786b..0x5079e6
 // (2), 0x507abe (3): random start positions. Returns false when
 // none was found.
-bool PlaceAtRandomPosition(CGameData* world, std::uint32_t player, std::int32_t symmetry) {
-    const std::int32_t margin = symmetry == kSymmetryNone || symmetry == kSymmetryFour ? kSmallMargin : kLargeMargin;
+bool PlaceAtRandomPosition(CGameData* world, std::uint32_t player, int symmetry) {
+    const int margin = symmetry == kSymmetryNone || symmetry == kSymmetryFour ? kSmallMargin : kLargeMargin;
     for (std::uint32_t attempt = 0; attempt != kRandomAttempts; ++attempt) {
         const Position at = RandomPosition(world, margin);
         if (symmetry == kSymmetryNone) {
@@ -362,7 +362,7 @@ void PlaceCheckedTown(CGameData* world, std::uint32_t player, Position at) {
 // 0x5075d6 (symmetry 0), 0x5077ae..0x50784f (1), 0x5079eb..0x507aa2
 // (2), 0x507d7c (3): a site near the given start position.
 // Returns false when none was found.
-bool PlaceNearStartPosition(CGameData* world, std::uint32_t player, std::int32_t symmetry, Position start) {
+bool PlaceNearStartPosition(CGameData* world, std::uint32_t player, int symmetry, Position start) {
     for (std::uint32_t k = 0; k != kCircleEntries; ++k) {
         const layout::MapOffset& offset = world->offsets[k];
         const Position at = {start.x + offset.dx, start.y + offset.dy};
@@ -418,7 +418,7 @@ void CGameData::AddPlayerTowns() {
             continue;
         }
         DebugLog(texts::kPlacingPlayer, player);
-        const std::int32_t symmetry = random_map_symmetry;
+        const int symmetry = random_map_symmetry;
         if (static_cast<std::uint32_t>(symmetry) > static_cast<std::uint32_t>(kSymmetryFour)) {
             continue;
         }

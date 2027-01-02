@@ -331,7 +331,7 @@ void ai::AiCommandSender::SendMoveGroup(std::uint32_t player, std::uint32_t grou
     }
     if ((&census.group_defending[0][0])[index] != 0) {
         const layout::Settler& first = world->settlers[(&world->active_settlers[0][0][0])[index * 100]];
-        const std::int32_t bowmen = AI_CountEnemyBowmenOnTerritoryNear(first.x, first.y, kGuardDistance, player);
+        const int bowmen = AI_CountEnemyBowmenOnTerritoryNear(first.x, first.y, kGuardDistance, player);
         if (bowmen > 0) {
             return;
         }

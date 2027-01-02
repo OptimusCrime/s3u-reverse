@@ -34,9 +34,9 @@ public:
     GameFile& EndLine();
 
     void Write(const void* data, std::uint32_t size);
-    std::int32_t Read(void* data, std::uint32_t size);  // the bytes read
-    void MoveTo(std::int32_t place);
-    std::int32_t Size();  // (moves to the end)
+    int Read(void* data, std::uint32_t size);  // the bytes read
+    void MoveTo(int place);
+    int Size();  // (moves to the end)
 
 private:
     static constexpr int kNoFile = -1;

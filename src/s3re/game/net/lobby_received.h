@@ -72,12 +72,12 @@ public:
 
 protected:
     // `line`: of its first ASSERT, for the error's text.
-    AddedPlayer(framework::CLMGeneric* message, std::int32_t line) : Message(message), line_(line) {}
+    AddedPlayer(framework::CLMGeneric* message, int line) : Message(message), line_(line) {}
     // Where the payload goes on behind the name.
-    std::int32_t BehindName() const;
+    int BehindName() const;
 
 private:
-    void AssertSize(std::int32_t line) const;
+    void AssertSize(int line) const;
 
     std::int32_t line_;
 };
@@ -123,8 +123,8 @@ protected:
 
     std::string TextNumber(int index) const;
     bool Has(std::uint32_t flag) const;
-    std::int32_t BehindTexts() const;
-    std::int32_t BehindRecord() const;
+    int BehindTexts() const;
+    int BehindRecord() const;
 
 private:
     Form form_;
@@ -157,7 +157,7 @@ public:
     const std::uint8_t* Data() const;  // (null: none)
 
 protected:
-    UpdatedGroup(framework::CLMGeneric* message, Form form, std::int32_t line)
+    UpdatedGroup(framework::CLMGeneric* message, Form form, int line)
         : GroupMessage(message, form, Parts::kAlways), line_(line) {}
 
 private:

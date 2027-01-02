@@ -34,13 +34,13 @@ using game::framework::DirectSoundBuffer;
 using game::framework::SoundBufferDescription;
 using game::framework::WaveFormat;
 
-constexpr std::int32_t kOk = 0;
-constexpr std::int32_t kInvalidParameter = static_cast<std::int32_t>(0x80070057);    // DSERR_INVALIDPARAM
-constexpr std::int32_t kInvalidCall = static_cast<std::int32_t>(0x88780032);         // DSERR_INVALIDCALL
-constexpr std::int32_t kBadFormat = static_cast<std::int32_t>(0x88780064);           // DSERR_BADFORMAT
-constexpr std::int32_t kControlUnavailable = static_cast<std::int32_t>(0x8878001e);  // DSERR_CONTROLUNAVAIL
-constexpr std::int32_t kNotSupported = static_cast<std::int32_t>(0x80004001);        // DSERR_UNSUPPORTED
-constexpr std::int32_t kNoInterface = static_cast<std::int32_t>(0x80004002);         // E_NOINTERFACE
+constexpr int kOk = 0;
+constexpr int kInvalidParameter = static_cast<int>(0x80070057);    // DSERR_INVALIDPARAM
+constexpr int kInvalidCall = static_cast<int>(0x88780032);         // DSERR_INVALIDCALL
+constexpr int kBadFormat = static_cast<int>(0x88780064);           // DSERR_BADFORMAT
+constexpr int kControlUnavailable = static_cast<int>(0x8878001e);  // DSERR_CONTROLUNAVAIL
+constexpr int kNotSupported = static_cast<int>(0x80004001);        // DSERR_UNSUPPORTED
+constexpr int kNoInterface = static_cast<int>(0x80004002);         // E_NOINTERFACE
 
 constexpr std::uint32_t kPrimaryBuffer = 0x01;  // DSBCAPS_PRIMARYBUFFER
 constexpr std::uint32_t kControlPan = 0x40;     // DSBCAPS_CTRLPAN
@@ -50,8 +50,8 @@ constexpr std::uint32_t kPlayLooping = 1;    // DSBPLAY_LOOPING
 constexpr std::uint32_t kStatusPlaying = 1;  // DSBSTATUS_PLAYING
 constexpr std::uint32_t kStatusLooping = 4;  // DSBSTATUS_LOOPING
 
-constexpr std::int32_t kQuietest = -10000;  // DSBVOLUME_MIN, silence
-constexpr std::int32_t kPanLimit = 10000;
+constexpr int kQuietest = -10000;  // DSBVOLUME_MIN, silence
+constexpr int kPanLimit = 10000;
 
 constexpr std::uint16_t kPcm = 1;
 constexpr std::uint32_t kLowestRate = 100;  // DSBFREQUENCY_MIN and MAX
@@ -60,7 +60,7 @@ constexpr std::uint32_t kSmallestBuffer = 4;  // DSBSIZE_MIN
 constexpr std::uint32_t kLargestBuffer = 0x0fffffff;
 
 // The factor of an attenuation in hundredths of a decibel.
-float Gain(std::int32_t attenuation) {
+float Gain(int attenuation) {
     return attenuation <= kQuietest ? 0.0f : static_cast<float>(std::pow(10.0, attenuation / 2000.0));
 }
 
@@ -102,7 +102,7 @@ public:
 
     bool Primary() const { return (flags_ & kPrimaryBuffer) != 0; }
 
-    std::int32_t QueryInterface(const void*, void** object) override {
+    int QueryInterface(const void*, void** object) override {
         *object = nullptr;
         return kNoInterface;
     }
@@ -123,16 +123,16 @@ public:
         return 0;
     }
 
-    std::int32_t GetCaps() override { return kNotSupported; }
-    std::int32_t GetCurrentPosition() override { return kNotSupported; }
-    std::int32_t GetFormat() override { return kNotSupported; }
-    std::int32_t GetPan() override { return kNotSupported; }
-    std::int32_t GetFrequency() override { return kNotSupported; }
-    std::int32_t Initialize() override { return kNotSupported; }
-    std::int32_t SetCurrentPosition() override { return kNotSupported; }
-    std::int32_t SetFrequency() override { return kNotSupported; }
+    int GetCaps() override { return kNotSupported; }
+    int GetCurrentPosition() override { return kNotSupported; }
+    int GetFormat() override { return kNotSupported; }
+    int GetPan() override { return kNotSupported; }
+    int GetFrequency() override { return kNotSupported; }
+    int Initialize() override { return kNotSupported; }
+    int SetCurrentPosition() override { return kNotSupported; }
+    int SetFrequency() override { return kNotSupported; }
 
-    std::int32_t GetVolume(std::int32_t* volume) override {
+    int GetVolume(int* volume) override {
         if (volume == nullptr) {
             return kInvalidParameter;
         }
@@ -143,7 +143,7 @@ public:
         *volume = Primary() ? mixer_->primaryVolume : volume_;
         return kOk;
     }
-    std::int32_t SetVolume(std::int32_t volume) override {
+    int SetVolume(int volume) override {
         if (volume < kQuietest || volume > 0) {
             return kInvalidParameter;
         }
@@ -154,7 +154,7 @@ public:
         (Primary() ? mixer_->primaryVolume : volume_) = volume;
         return kOk;
     }
-    std::int32_t SetPan(std::int32_t pan) override {
+    int SetPan(int pan) override {
         if (pan < -kPanLimit || pan > kPanLimit) {
             return kInvalidParameter;
         }
@@ -166,7 +166,7 @@ public:
         return kOk;
     }
 
-    std::int32_t GetStatus(std::uint32_t* status) override {
+    int GetStatus(std::uint32_t* status) override {
         if (status == nullptr) {
             return kInvalidParameter;
         }
@@ -176,15 +176,15 @@ public:
     }
 
     // (The mix has one format; the primary buffer's is accepted and not used.)
-    std::int32_t SetFormat(const void* format) override {
+    int SetFormat(const void* format) override {
         if (!Primary()) {
             return kInvalidCall;
         }
         return format == nullptr ? kInvalidParameter : kOk;
     }
 
-    std::int32_t Lock(std::uint32_t offset, std::uint32_t bytes, void** first, std::uint32_t* firstBytes, void** second,
-                      std::uint32_t* secondBytes, std::uint32_t flags) override {
+    int Lock(std::uint32_t offset, std::uint32_t bytes, void** first, std::uint32_t* firstBytes, void** second,
+             std::uint32_t* secondBytes, std::uint32_t flags) override {
         if (Primary()) {
             return kInvalidCall;
         }
@@ -209,13 +209,13 @@ public:
         }
         return kOk;
     }
-    std::int32_t Unlock(void* first, std::uint32_t, void*, std::uint32_t) override {
+    int Unlock(void* first, std::uint32_t, void*, std::uint32_t) override {
         return Primary() ? kInvalidCall : first == nullptr ? kInvalidParameter : kOk;
     }
-    std::int32_t Restore() override { return kOk; }
+    int Restore() override { return kOk; }
 
     // A buffer that plays already goes on where it is.
-    std::int32_t Play(std::uint32_t reserved, std::uint32_t, std::uint32_t flags) override {
+    int Play(std::uint32_t reserved, std::uint32_t, std::uint32_t flags) override {
         if (reserved != 0 || (Primary() && (flags & kPlayLooping) == 0)) {
             return kInvalidParameter;
         }
@@ -224,7 +224,7 @@ public:
         looping_ = (flags & kPlayLooping) != 0;
         return kOk;
     }
-    std::int32_t Stop() override {
+    int Stop() override {
         std::lock_guard guard(mixer_->lock);
         playing_ = false;
         looping_ = false;
@@ -323,7 +323,7 @@ public:
         return output_ != nullptr;
     }
 
-    std::int32_t QueryInterface(const void*, void** object) override {
+    int QueryInterface(const void*, void** object) override {
         *object = nullptr;
         return kNoInterface;
     }
@@ -336,8 +336,7 @@ public:
         return left;
     }
 
-    std::int32_t CreateSoundBuffer(const SoundBufferDescription* description, DirectSoundBuffer** buffer,
-                                   void*) override {
+    int CreateSoundBuffer(const SoundBufferDescription* description, DirectSoundBuffer** buffer, void*) override {
         if (buffer == nullptr) {
             return kInvalidParameter;
         }
@@ -357,8 +356,8 @@ public:
         *buffer = new Buffer(mixer_, description->flags, description->format, description->bytes);
         return kOk;
     }
-    std::int32_t GetCaps() override { return kNotSupported; }
-    std::int32_t DuplicateSoundBuffer(DirectSoundBuffer* original, DirectSoundBuffer** copy) override {
+    int GetCaps() override { return kNotSupported; }
+    int DuplicateSoundBuffer(DirectSoundBuffer* original, DirectSoundBuffer** copy) override {
         if (original == nullptr || copy == nullptr) {
             return kInvalidParameter;
         }
@@ -370,7 +369,7 @@ public:
         *copy = new Buffer(*buffer);
         return kOk;
     }
-    std::int32_t SetCooperativeLevel(SystemWindow* window, std::uint32_t level) override {
+    int SetCooperativeLevel(SystemWindow* window, std::uint32_t level) override {
         if (window == nullptr || level == 0) {
             return kInvalidParameter;
         }

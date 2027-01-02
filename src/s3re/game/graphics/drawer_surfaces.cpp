@@ -27,10 +27,10 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uint32_t kCursorAnimation = 0x20014;  // GFX group 2, animation list 0x14: the cursor images
-constexpr std::int32_t kCursorSize = 32;             // the clip rectangle of the cursor image
+constexpr int kCursorSize = 32;                      // the clip rectangle of the cursor image
 constexpr std::uint32_t kFullBrightness = 255;
 constexpr std::uint32_t kWholeSprite = 0x10000;  // DrawSprite's visible fraction (16.16)
-constexpr std::int32_t kNoCursor = -1;
+constexpr int kNoCursor = -1;
 constexpr std::uint32_t kMessageSetCursor = 0x802;  // to the game window: wParam = cursor resource
 constexpr std::uint32_t kMessageSurfacesReleased = 0x803;
 constexpr std::uint32_t kGraphicsLockTimeout = 5000;  // ms, g_graphicsDataLock's Wait
@@ -48,7 +48,7 @@ void DrawCursorImage(gfx::CMouseSurface* mouseSurface, gfx::GfxDword* image, con
 }
 
 // The cursor image drawn into the mouse surface.
-void DrawSoftwareCursor(CDrawer* self, std::int32_t id) {
+void DrawSoftwareCursor(CDrawer* self, int id) {
     gfx::GfxDword image = gfx::FrameOf(self->graphics->AnimationPointer(kCursorAnimation), id);
     const gfx::Point16 offset = gfx::RecordOf<gfx::SpriteStart>(image)->offset;
     const auto x = static_cast<std::int16_t>(offset.x);
@@ -62,7 +62,7 @@ void DrawSoftwareCursor(CDrawer* self, std::int32_t id) {
 }
 
 // The Windows cursor of `id`, set by the window thread.
-void PostWindowsCursor(CDrawer* self, std::int32_t id) {
+void PostWindowsCursor(CDrawer* self, int id) {
     const CursorResource* const table = g_cursorResources.get();
     std::size_t index = 0;
     while (index < kCursorResourceCount && table[index].cursor != id) {
@@ -82,7 +82,7 @@ S3RE_METHOD(0x0042ca70, CDrawer::SetConfiguredDisplayMode);
 
 // Changes the mouse cursor (pointer, wait, building placement, ...): drawn into the software cursor's surface, or as
 // the Windows cursor the game window's thread sets.
-void CDrawer::SetMouseCursor(std::int32_t id) {
+void CDrawer::SetMouseCursor(int id) {
     if (cursor_id == id) {
         return;
     }
@@ -98,7 +98,7 @@ void CDrawer::SetMouseCursor(std::int32_t id) {
 // again.
 std::uint32_t CDrawer::RestoreSurfaces() {
     framework::CGameDrawer::RestoreSurfaces();
-    const std::int32_t cursor = cursor_id;
+    const int cursor = cursor_id;
     if (cursor != kNoCursor) {
         cursor_id = kNoCursor;
         SetMouseCursor(cursor);

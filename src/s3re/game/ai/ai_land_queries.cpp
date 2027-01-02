@@ -31,8 +31,8 @@ constexpr std::uint8_t kGrainLandAbove = 40;
 constexpr std::uint8_t kWineLandFrom = 10;
 constexpr std::uint8_t kRiceLandFrom = 10;
 
-constexpr std::int32_t kSparseOffsets = 20000;
-constexpr std::int32_t kSparseGrowth = 32;
+constexpr int kSparseOffsets = 20000;
+constexpr int kSparseGrowth = 32;
 
 }  // namespace
 
@@ -83,7 +83,7 @@ S3RE_FUNCTION(0x0059a720, AI_IsFarmLand);
 
 // 0x58a250: The next map offset of a search around a point that takes fewer offsets the farther it gets (*index grows
 // by a 32nd of itself), for the computer players' choice of a random point near a settler; (0, 0) at the end.
-void AI_NextSparseMapOffset(std::int32_t* index, std::int32_t* dx, std::int32_t* dy) {
+void AI_NextSparseMapOffset(int* index, int* dx, int* dy) {
     if (*index >= kSparseOffsets) {
         *dx = 0;
         *dy = 0;
@@ -91,7 +91,7 @@ void AI_NextSparseMapOffset(std::int32_t* index, std::int32_t* dx, std::int32_t*
     }
     *dx = g_aiMapWorld.get()->offsets[*index].dx;
     *dy = g_aiMapWorld.get()->offsets[*index].dy;  // index re-read: dx may alias it
-    const std::int32_t current = *index;
+    const int current = *index;
     *index = current + current / kSparseGrowth;
 }
 

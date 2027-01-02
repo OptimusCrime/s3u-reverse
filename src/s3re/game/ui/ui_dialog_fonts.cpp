@@ -19,7 +19,7 @@ constexpr std::uint32_t kLineTextMetrics = 0x260;
 }  // namespace
 
 // The height of one line of list box text (rows of text views, list views and the game launch dialog).
-std::int32_t ui::CScreenElement::GetLineHeight(std::uint32_t) {
+int ui::CScreenElement::GetLineHeight(std::uint32_t) {
     DeviceContext dc = nullptr;
     ddraw::GetDCChecked(Dialog_Surface(), &dc);
     if (UseForDrawing(dc, Dialog_Font(kLineHeightFont)) == nullptr) {
@@ -29,7 +29,7 @@ std::int32_t ui::CScreenElement::GetLineHeight(std::uint32_t) {
     if (MeasureFont(dc, &metrics) == 0) {
         ThrowVerify(texts::kGetTextMetrics, kLineTextMetrics);
     }
-    const std::int32_t height = metrics.external_leading + metrics.descent + metrics.ascent;
+    const int height = metrics.external_leading + metrics.descent + metrics.ascent;
     ddraw::ReleaseDCChecked(Dialog_Surface(), dc);
     return height;
 }

@@ -30,12 +30,12 @@ using game::framework::kPeekEvents;
 using game::framework::PropertyId;
 
 // Results.
-constexpr std::int32_t kDone = 0;
-constexpr std::int32_t kNothingToDo = 1;  // it was so already
-constexpr std::int32_t kEventsLost = 1;
-constexpr std::int32_t kNotProvided = static_cast<std::int32_t>(0x80004001);
-constexpr std::int32_t kNoSuchInterface = static_cast<std::int32_t>(0x80004002);
-constexpr std::int32_t kNotAcquired = static_cast<std::int32_t>(0x8007000c);
+constexpr int kDone = 0;
+constexpr int kNothingToDo = 1;  // it was so already
+constexpr int kEventsLost = 1;
+constexpr int kNotProvided = static_cast<int>(0x80004001);
+constexpr int kNoSuchInterface = static_cast<int>(0x80004002);
+constexpr int kNotAcquired = static_cast<int>(0x8007000c);
 
 // DirectInputEvent::offset.
 constexpr std::uint32_t kMovedAcross = 0;
@@ -102,7 +102,7 @@ struct Mouse final : DirectInputDevice {
         }
     }
 
-    std::int32_t QueryInterface(const void*, void** object) override {
+    int QueryInterface(const void*, void** object) override {
         *object = nullptr;
         return kNoSuchInterface;
     }
@@ -114,16 +114,16 @@ struct Mouse final : DirectInputDevice {
         }
         return left;
     }
-    std::int32_t GetCapabilities() override { return kNotProvided; }
-    std::int32_t EnumObjects() override { return kNotProvided; }
-    std::int32_t GetProperty() override { return kNotProvided; }
+    int GetCapabilities() override { return kNotProvided; }
+    int EnumObjects() override { return kNotProvided; }
+    int GetProperty() override { return kNotProvided; }
     // (The game sets only the buffer's size, BufferSizeProperty.)
-    std::int32_t SetProperty(PropertyId, const DirectInputPropertyHeader* value) override {
+    int SetProperty(PropertyId, const DirectInputPropertyHeader* value) override {
         const std::lock_guard guard(lock);
         capacity = reinterpret_cast<const DirectInputNumber*>(value)->value;
         return kDone;
     }
-    std::int32_t Acquire() override {
+    int Acquire() override {
         const std::lock_guard guard(lock);
         if (acquired) {
             return kNothingToDo;
@@ -132,16 +132,15 @@ struct Mouse final : DirectInputDevice {
         events.clear();
         return kDone;
     }
-    std::int32_t Unacquire() override {
+    int Unacquire() override {
         const std::lock_guard guard(lock);
-        const std::int32_t result = acquired ? kDone : kNothingToDo;
+        const int result = acquired ? kDone : kNothingToDo;
         acquired = false;
         return result;
     }
-    std::int32_t GetDeviceState() override { return kNotProvided; }
+    int GetDeviceState() override { return kNotProvided; }
     // Without `data` the events are only counted (and dropped, but for kPeekEvents).
-    std::int32_t GetDeviceData(std::uint32_t, DirectInputEvent* data, std::uint32_t* count,
-                               std::uint32_t flags) override {
+    int GetDeviceData(std::uint32_t, DirectInputEvent* data, std::uint32_t* count, std::uint32_t flags) override {
         const std::lock_guard guard(lock);
         if (!acquired) {
             return kNotAcquired;
@@ -154,17 +153,17 @@ struct Mouse final : DirectInputDevice {
             events.erase(events.begin(), events.begin() + static_cast<std::ptrdiff_t>(given));
         }
         *count = static_cast<std::uint32_t>(given);
-        const std::int32_t result = lost ? kEventsLost : kDone;
+        const int result = lost ? kEventsLost : kDone;
         lost = false;
         return result;
     }
     // (The mouse's, the only one.)
-    std::int32_t SetDataFormat(const DirectInputDataFormat*) override { return kDone; }
-    std::int32_t SetEventNotification(void* event) override {
+    int SetDataFormat(const DirectInputDataFormat*) override { return kDone; }
+    int SetEventNotification(void* event) override {
         changed = event;
         return kDone;
     }
-    std::int32_t SetCooperativeLevel(SystemWindow*, std::uint32_t) override { return kDone; }
+    int SetCooperativeLevel(SystemWindow*, std::uint32_t) override { return kDone; }
 };
 
 void TellMice(int x, int y) {
@@ -178,7 +177,7 @@ void TellMice(int x, int y) {
 struct MouseInput final : game::framework::DirectInput {
     std::uint32_t references = 1;
     virtual ~MouseInput() = default;
-    std::int32_t QueryInterface(const void*, void** object) override {
+    int QueryInterface(const void*, void** object) override {
         *object = nullptr;
         return kNoSuchInterface;
     }
@@ -190,7 +189,7 @@ struct MouseInput final : game::framework::DirectInput {
         }
         return left;
     }
-    std::int32_t CreateDevice(const Guid&, DirectInputDevice** result, void*) override {
+    int CreateDevice(const Guid&, DirectInputDevice** result, void*) override {
         *result = new Mouse;
         return kDone;
     }
@@ -198,7 +197,7 @@ struct MouseInput final : game::framework::DirectInput {
 
 }  // namespace
 
-std::int32_t CreateMouseInput(void*, std::uint32_t, game::framework::DirectInput** result, void*) {
+int CreateMouseInput(void*, std::uint32_t, game::framework::DirectInput** result, void*) {
     *result = new MouseInput;
     return kDone;
 }

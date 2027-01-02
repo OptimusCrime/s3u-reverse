@@ -34,19 +34,19 @@ constexpr std::uint8_t kIdAdjustTimeout = 254;   // CLMAdjustConnectionTimeout
 constexpr std::uint8_t kIdOpenConnection = 255;  // CLMOpenConnection
 constexpr std::uint32_t kGuaranteedFirstId = 1;  // the message id an open connection must come with
 
-constexpr std::int32_t kLineNotClosed = 1979;
-constexpr std::int32_t kLineFilterBegin = 1983;
-constexpr std::int32_t kLineNeedsProtocol = 2010;
-constexpr std::int32_t kLineFilter = 2013;
-constexpr std::int32_t kLineFilterEnd = 2017;
-constexpr std::int32_t kLineGuaranteed = 1910;
-constexpr std::int32_t kLineFirstIdIs1 = 1911;
+constexpr int kLineNotClosed = 1979;
+constexpr int kLineFilterBegin = 1983;
+constexpr int kLineNeedsProtocol = 2010;
+constexpr int kLineFilter = 2013;
+constexpr int kLineFilterEnd = 2017;
+constexpr int kLineGuaranteed = 1910;
+constexpr int kLineFirstIdIs1 = 1911;
 
 bool KnowsPlayer(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) { return self->HasPlayer(key); }
 
 // vMsgs[i], checked.
 framework::CLMGeneric* MessageAt(MessageVector* messages, std::uint32_t i) {
-    return &messages->At(static_cast<std::int32_t>(i));
+    return &messages->At(static_cast<int>(i));
 }
 
 std::uint8_t IdAt(MessageVector* messages, std::uint32_t i) {
@@ -172,7 +172,7 @@ S3RE_METHOD(0x006079d0, lobby_protocol::LobbyProtocol::HandleBlockMessages);
 namespace {
 
 // PlayerProtocol::GetState: still opening, not closed on errors
-constexpr std::int32_t kStateOpening = 1;
+constexpr int kStateOpening = 1;
 constexpr std::uint32_t kWithPort = 1;
 
 // The locals of ReceiveData.
@@ -192,7 +192,7 @@ std::uint32_t PlayerState(lobby_protocol::LobbyProtocol* self, lobby::SocketAddr
 
 // Closes the player's protocol unless it is still opening.
 void CloseUnlessOpening(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) {
-    if (static_cast<std::int32_t>(PlayerState(self, key)) != kStateOpening) {
+    if (static_cast<int>(PlayerState(self, key)) != kStateOpening) {
         self->GetPlayer(key)->SetClosed();
     }
 }

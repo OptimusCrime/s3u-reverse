@@ -51,19 +51,19 @@ using layout::Tile;
 constexpr std::uint8_t kSettlerNoFight = layout::kSettlerNoFight;
 
 // The menus of world ui_selection_mode that the commands refresh.
-constexpr std::int32_t kPageGoodsSettings = 2;
-constexpr std::int32_t kPageConditions = 3;
-constexpr std::int32_t kPageSoldiers = 3;
+constexpr int kPageGoodsSettings = 2;
+constexpr int kPageConditions = 3;
+constexpr int kPageSoldiers = 3;
 
 // The campaign mission in which buildings may be placed without a military building.
-constexpr std::int32_t kMissionWithoutGarrison = 66;
+constexpr int kMissionWithoutGarrison = 66;
 // SetWorkArea: the work tile must lie closer than this to the building.
 constexpr std::uint32_t kWorkAreaRange = 60;
 // UnloadShip: steps it looks for a shore.
 constexpr std::uint32_t kShoreSearchSteps = 8;
 // LoadAmmunition: the shots a war machine holds; offsets (MapOffset table) up to this distance around it.
 constexpr std::uint8_t kFullAmmunition = 6;
-constexpr std::int32_t kLoadAmmunitionRange = 15;
+constexpr int kLoadAmmunitionRange = 15;
 // CastSpell: the priest's distance counts minus this.
 constexpr std::uint32_t kSpellDistanceAllowance = 2;
 // PromoteSoldiers: kinds above this first set the mana to the cost.
@@ -75,7 +75,7 @@ constexpr std::uint32_t kPromoteFree = 0x80;
 }  // namespace
 
 void PushToNet(CLogicThread* thread, const void* message, std::uint32_t dwordCount) {
-    replay::Hooked_MessageQueue_Push(thread->toNet, message, static_cast<std::int32_t>(dwordCount), true);
+    replay::Hooked_MessageQueue_Push(thread->toNet, message, static_cast<int>(dwordCount), true);
 }
 
 void RefreshIfBuildingShown(Run& run, std::uint32_t building) {
@@ -85,7 +85,7 @@ void RefreshIfBuildingShown(Run& run, std::uint32_t building) {
     }
 }
 
-void RefreshIfMenuShows(Run& run, std::uint32_t player, std::int32_t menu, std::int32_t page, std::int32_t value) {
+void RefreshIfMenuShows(Run& run, std::uint32_t player, int menu, int page, int value) {
     CGameData* world = run.world();
     if (static_cast<std::uint32_t>(world->local_player) == player && world->ui_selection_mode == menu &&
         page == value) {
@@ -103,7 +103,7 @@ void PlaceBuilding(Run& run) {
     const std::uint32_t player = run.Byte(6);
     CGameData* world = run.world();
     if (g_campaignMission != kMissionWithoutGarrison) {
-        std::int32_t garrisoned = 0;
+        int garrisoned = 0;
         for (std::uint32_t n = 1; n <= world->building_high_water; ++n) {
             const Building& building = BuildingAt(world, n);
             if (building.owner == player && building.buildup == 0 && IsMilitary(building.art) &&
@@ -129,8 +129,8 @@ void ScrollCamera(Run& run) {
     CGameData* world = run.world();
     const std::uint32_t dx = run.Word(0) << 16 | run.Word(2);
     const std::uint32_t dy = run.Word(4) << 16 | run.Word(6);
-    world->camera_x = static_cast<std::int32_t>(static_cast<std::uint32_t>(world->camera_x) + dx);
-    world->camera_y = static_cast<std::int32_t>(static_cast<std::uint32_t>(world->camera_y) + dy);
+    world->camera_x = static_cast<int>(static_cast<std::uint32_t>(world->camera_x) + dx);
+    world->camera_y = static_cast<int>(static_cast<std::uint32_t>(world->camera_y) + dy);
     world->ClampCamera();
     world->redraw = 0;
 }
@@ -148,7 +148,7 @@ void SetSettlerGroup(Run& run) {
         const std::size_t at = 4 + 2 * static_cast<std::size_t>(i);
         settlers[i] = static_cast<std::uint16_t>(at + 1 < 4 * kMessageDwords - 4 ? run.Word(at) : 0);
     }
-    GroupLength(world, player, group) = static_cast<std::int32_t>(count);
+    GroupLength(world, player, group) = static_cast<int>(count);
 }
 
 // ------------------------------------------------------------ 0x04 SetBuildingWorking (0x536fbf)
@@ -433,8 +433,8 @@ void PromoteSoldiers(Run& run) {
         Player& p = PlayerAt(run.world(), player);
         std::int32_t* levels = p.soldier_levels;
         std::int32_t& level = levels[kind - 1];
-        const std::int32_t other1 = levels[kind == 1 ? 1 : 0];  // 0x53906b / 0x5390d0 / 0x53912a
-        const std::int32_t other2 = levels[kind == 3 ? 1 : 2];
+        const int other1 = levels[kind == 1 ? 1 : 0];  // 0x53906b / 0x5390d0 / 0x53912a
+        const int other2 = levels[kind == 3 ? 1 : 2];
         const bool affordable =
             static_cast<std::uint32_t>(p.mana_total) >= static_cast<std::uint32_t>(p.promotion_cost);
         const bool allowed = level == 0 || (level == 1 && other1 != 0 && other2 != 0);
@@ -503,7 +503,7 @@ void HoldPosition(Run& run) {
     for (std::uint32_t i = 0; i < static_cast<std::uint32_t>(GroupLength(run.world(), player, group)); ++i) {
         world = run.world();
         Settler& settler = SettlerAt(world, GroupSettlers(world, player, group)[i]);
-        const std::int32_t settlerClass = Value(ClassOf(settler));
+        const int settlerClass = Value(ClassOf(settler));
         if (settlerClass < 1 || settlerClass > 9) {
             continue;
         }
@@ -535,7 +535,7 @@ void SetStorehouseGoods(Run& run) {
     building.pile_ring = good;
     // The six pile tiles, as offsets (in tiles) from the storehouse: (x-2, y),
     // (x+2, y), (x-2, y-2), (x+2, y+2), (x, y-2), (x, y+2).
-    constexpr std::int32_t kPileTiles[6][2] = {{-2, 0}, {2, 0}, {-2, -2}, {2, 2}, {0, -2}, {0, 2}};
+    constexpr int kPileTiles[6][2] = {{-2, 0}, {2, 0}, {-2, -2}, {2, 2}, {0, -2}, {0, 2}};
     for (const auto& offset : kPileTiles) {
         CGameData* world = run.world();
         const Building& b = BuildingAt(world, number);
@@ -596,7 +596,7 @@ void ReceiveMessage(CLogicThread* thread, FrameLocals& frame) {
     const auto pop = [&] { return *thread->fromNet->Pop(); };
     frame.message.dwords[0] = pop();
     // Byte 2 of the first dword is the size in bytes.
-    for (std::int32_t i = 1; i < static_cast<std::int32_t>(frame.message.bytes[2] >> 2); ++i) {
+    for (int i = 1; i < static_cast<int>(frame.message.bytes[2] >> 2); ++i) {
         frame.message.dwords[i] = pop();
     }
 }

@@ -32,7 +32,7 @@ int Read(int number, void* buffer, unsigned size) { return _read(number, buffer,
 
 int Write(int number, const void* buffer, unsigned size) { return _write(number, buffer, size); }
 
-std::int32_t Seek(int number, std::int32_t offset, int origin) { return _lseek(number, offset, origin); }
+int Seek(int number, int offset, int origin) { return _lseek(number, offset, origin); }
 
 std::FILE* OpenFile(const char* path, const char* mode) {
     std::FILE* file = nullptr;

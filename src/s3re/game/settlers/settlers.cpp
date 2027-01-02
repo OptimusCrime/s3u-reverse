@@ -19,8 +19,8 @@ using layout::Settler;
 using layout::Tile;
 
 // The ship classes (TradeShip 50, Ferry 51).
-constexpr std::int32_t kFirstShipClass = 50;
-constexpr std::int32_t kLastShipClass = 59;
+constexpr int kFirstShipClass = 50;
+constexpr int kLastShipClass = 59;
 
 // SettlerGroup's results; what the callers make of the groups is not known yet: 1 = ships and civilians, 2 = other classes
 // and civilians heading for their own area, 3 = the catapult.
@@ -50,7 +50,7 @@ std::uint32_t CGameData::SettlerGroup(std::uint32_t settler) {
     if (record.art == SettlerType::Catapult) {
         return kGroup3;
     }
-    const std::int32_t typeClass = Value(ClassOf(record));
+    const int typeClass = Value(ClassOf(record));
     if (typeClass >= kFirstShipClass && typeClass <= kLastShipClass) {
         return kGroup1;
     }

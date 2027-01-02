@@ -24,7 +24,7 @@ protected:
     }
     ~EndOfGame() noexcept override { static_cast<void>(thread.world.release()); }
 
-    void Player(std::uint32_t player, std::int32_t offerings) {
+    void Player(std::uint32_t player, int offerings) {
         world->players[player].active = 1;
         g_playerInfo[player].stats.offerings = offerings;
     }

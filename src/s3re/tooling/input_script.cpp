@@ -135,7 +135,7 @@ namespace s3re::tooling {
 
 namespace {
 
-constexpr std::int32_t kMenuSaveLoad = 7;  // world ui_selection_mode of the save/load menu
+constexpr int kMenuSaveLoad = 7;  // world ui_selection_mode of the save/load menu
 
 struct Line {
     std::uint32_t tick = 0;
@@ -376,7 +376,7 @@ void SyncDrawThread(game::CLogicThread* thread) {
         PauseThread(kSyncPauseMs);
     }
     const bool taken = slot != nullptr && slot->Peek() != published;
-    const std::int32_t half = game::g_hitAreaReadHalf;
+    const int half = game::g_hitAreaReadHalf;
     while (taken && game::g_hitAreaReadHalf == half && MillisecondsSinceStart() - start < kSyncTimeoutMs) {
         PauseThread(kSyncPauseMs);
     }
@@ -444,7 +444,7 @@ void ViewBuilding(game::CGameData* world, const Line& line, bool site) {
             if (game::Value(b.art) != type || (b.buildup != 0) != site || seen++ != wanted) {
                 continue;
             }
-            using CenterFn = void (*)(game::CGameData*, std::int32_t, std::int32_t);
+            using CenterFn = void (*)(game::CGameData*, int, std::int32_t);
             world->CenterCameraOnTile(b.x, b.y);
             g_script.target = n;
             g_script.viewX = b.x;
@@ -470,8 +470,8 @@ constexpr std::uint32_t kPlayerSlots = 20;
 constexpr std::uint32_t kSurveyStep = 16;  // tiles between the places view-terrain looks at
 
 void CenterOn(game::CGameData* world, std::uint32_t x, std::uint32_t y, const Line& line, std::uint32_t what) {
-    using CenterFn = void (*)(game::CGameData*, std::int32_t, std::int32_t);
-    world->CenterCameraOnTile(static_cast<std::int32_t>(x), static_cast<std::int32_t>(y));
+    using CenterFn = void (*)(game::CGameData*, int, std::int32_t);
+    world->CenterCameraOnTile(static_cast<int>(x), static_cast<int>(y));
     g_script.viewX = x;
     g_script.viewY = y;
     S3RE_LOG("input-script: %s %s: %u at %u,%u; camera %d,%d", line.action.c_str(), line.rest.c_str(), what, x, y,
@@ -512,7 +512,7 @@ void PlayAs(game::CGameData* world, const Line& line) {
         Bad(line, "no such player");
         return;
     }
-    world->local_player = static_cast<std::int32_t>(player);
+    world->local_player = static_cast<int>(player);
     S3RE_LOG("input-script: the local player is now %u", player);
 }
 
@@ -526,8 +526,8 @@ void ViewAny(game::CGameData* world, const Line& line) {
     }
     int skip = line.args.size() > numberAt ? std::atoi(line.args[numberAt].c_str()) : 0;
     if (effects) {
-        const std::int32_t used = world->map_effects.slots_used;
-        for (std::int32_t n = 1; n <= used && n < 5000; ++n) {
+        const int used = world->map_effects.slots_used;
+        for (int n = 1; n <= used && n < 5000; ++n) {
             const game::layout::MapEffect& effect = world->map_effects.records[n];
             if (effect.start_tick == 0 || skip-- > 0) {
                 continue;
@@ -578,7 +578,7 @@ void Survey(const game::CGameData* world) {
             continue;
         }
         S3RE_LOG("input-script: player %u: race %d, team %d, start %d,%d%s", n, game::Value(p.race), p.team, p.start_x,
-                 p.start_y, static_cast<std::int32_t>(n) == world->local_player ? ", local" : "");
+                 p.start_y, static_cast<int>(n) == world->local_player ? ", local" : "");
     }
     std::uint32_t types[256] = {};
     std::uint32_t jobs[512] = {};
@@ -620,7 +620,7 @@ void ViewSettler(game::CGameData* world, const Line& line) {
         if (settler.owner != static_cast<std::uint32_t>(world->local_player) || game::Value(settler.art) != type) {
             continue;
         }
-        using CenterFn = void (*)(game::CGameData*, std::int32_t, std::int32_t);
+        using CenterFn = void (*)(game::CGameData*, int, std::int32_t);
         world->CenterCameraOnTile(settler.x, settler.y);
         g_script.settler = n;
         S3RE_LOG("input-script: view settler %u (type %u) at %u,%u", n, type, settler.x, settler.y);
@@ -632,11 +632,11 @@ void ViewSettler(game::CGameData* world, const Line& line) {
 // click-building / click-settler: a click point that selects the target.
 bool FindTargetClick(const char* what, std::uint32_t number, int* x, int* y) {
     const bool building = std::strcmp(what, "building") == 0;
-    const std::int32_t half = game::g_hitAreaReadHalf;
-    const std::int32_t count = game::g_hitAreaReadCount;
+    const int half = game::g_hitAreaReadHalf;
+    const int count = game::g_hitAreaReadCount;
     const game::HitArea* areas = game::g_hitAreas.get();
-    auto at = [&](std::int32_t k) -> const game::HitArea& { return areas[half + 2 * k]; };
-    for (std::int32_t k = 0; k < count; ++k) {
+    auto at = [&](int k) -> const game::HitArea& { return areas[half + 2 * k]; };
+    for (int k = 0; k < count; ++k) {
         const game::HitArea& target = at(k);
         if (!Selectable(target.kind) || (target.kind == kHitBuilding) != building || target.value1 != number) {
             continue;
@@ -655,7 +655,7 @@ bool FindTargetClick(const char* what, std::uint32_t number, int* x, int* y) {
                         continue;
                     }
                     bool clean = true;
-                    for (std::int32_t j = 0; j < count && clean; ++j) {
+                    for (int j = 0; j < count && clean; ++j) {
                         if (j != k && Selectable(at(j).kind) && InClickBox(at(j), px, py)) {
                             clean = false;
                         }
@@ -678,7 +678,7 @@ bool FindTargetClick(const char* what, std::uint32_t number, int* x, int* y) {
 
 void Perform(game::CLogicThread* thread, const Line& line) {
     game::CGameData* world = thread->world.get();
-    const std::int32_t menu = world != nullptr ? world->ui_selection_mode : -1;
+    const int menu = world != nullptr ? world->ui_selection_mode : -1;
     S3RE_LOG("input: tick %lu: %s %s (menu %d, special %d, building %d, mouse %d,%d)",
              static_cast<unsigned long>(game::g_gameTick), line.action.c_str(), line.rest.c_str(), menu,
              world != nullptr ? world->ui_special_menu : -1, game::g_selectedBuilding.get(), thread->mouse_x,
@@ -713,7 +713,7 @@ void Perform(game::CLogicThread* thread, const Line& line) {
         // (landscape_render.cpp, PairChoice), so the picture depends on how many frames
         // were drawn while the view moved.
         if (world != nullptr) {
-            constexpr std::int32_t kCameraNotDrawn = 10000000;  // the game's own value for it
+            constexpr int kCameraNotDrawn = 10000000;  // the game's own value for it
             world->camera_drawn_x = kCameraNotDrawn;
             world->camera_drawn_y = kCameraNotDrawn;
             // The side panel's numbers are those of the frame that last drew it, one of

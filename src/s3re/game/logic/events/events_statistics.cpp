@@ -39,19 +39,19 @@ namespace s3re::game::events {
 
 namespace {
 
-constexpr std::int32_t kLastPanelColumn = 39;
+constexpr int kLastPanelColumn = 39;
 
 // The pages (world ui_2d290[0]).
-constexpr std::int32_t kPageGoods = 1;
-constexpr std::int32_t kPageGoodsSettings = 2;
-constexpr std::int32_t kPageConditions = 3;
-constexpr std::int32_t kPageTransport = 4;
+constexpr int kPageGoods = 1;
+constexpr int kPageGoodsSettings = 2;
+constexpr int kPageConditions = 3;
+constexpr int kPageTransport = 4;
 
 // World ui_2d2a4[]: the page 4 choice and page 3's lists.
-constexpr std::int32_t kTransportChoice = 0;    // 0x2d2a4 the chosen good's place in the transport order (0 = none)
-constexpr std::int32_t kConditionCategory = 2;  // 0x2d2ac the page 3 category 1..9
-constexpr std::int32_t kConditionKinds = 3;     // 0x2d2b0..0x2d2c4 the category's condition kinds (0 = none)
-constexpr std::int32_t kConditionSlots = 6;
+constexpr int kTransportChoice = 0;    // 0x2d2a4 the chosen good's place in the transport order (0 = none)
+constexpr int kConditionCategory = 2;  // 0x2d2ac the page 3 category 1..9
+constexpr int kConditionKinds = 3;     // 0x2d2b0..0x2d2c4 the category's condition kinds (0 = none)
+constexpr int kConditionSlots = 6;
 
 // CLogicThread::PushUiFeedback values of this menu (probably sounds).
 constexpr std::uint32_t kFeedbackUp = 0x2f;
@@ -66,14 +66,14 @@ constexpr std::uint32_t kFeedbackCommand9 = 0x3c;
 constexpr std::uint8_t kAreaCommandSize = 12;  // {0x21, id, 12, ?, a, b, player, area high, area low}
 constexpr std::uint8_t kCommand9Size = 8;      // {0x21, 9, 8, ?, which, player, area high, area low}
 // The sliders: the value is the column - 20 (0..16).
-constexpr std::int32_t kSliderFirstColumn = 20;
-constexpr std::int32_t kSliderLastColumn = 36;
+constexpr int kSliderFirstColumn = 20;
+constexpr int kSliderLastColumn = 36;
 
-bool In(std::int32_t value, std::int32_t low, std::int32_t high) { return value >= low && value <= high; }
+bool In(int value, int low, int high) { return value >= low && value <= high; }
 
-std::uint8_t Byte(std::int32_t value) { return static_cast<std::uint8_t>(value); }
+std::uint8_t Byte(int value) { return static_cast<std::uint8_t>(value); }
 
-std::int32_t& Ui2d2a4(Run& run, std::int32_t index) { return run.world()->ui_2d2a4[index]; }
+std::int32_t& Ui2d2a4(Run& run, int index) { return run.world()->ui_2d2a4[index]; }
 
 // The area number of the commands and of GoodsPriorityPosition.
 std::uint32_t AreaNumber(const CLogicThread* thread) {
@@ -156,26 +156,26 @@ void PageTabs(Run& run) {
 // ---------------------------------------------------------------- page 2
 // 0x528b9e..0x529d20: the tools and weapons, one row of buttons each: the
 // up / down pair (columns 14..17) and the slider (columns 20..36).
-constexpr std::int32_t kSettingGoods = 10;
+constexpr int kSettingGoods = 10;
 constexpr Good kSettingGood[kSettingGoods] = {Good::Hammer, Good::Shovel,     Good::Pickaxe, Good::Axe, Good::Saw,
                                               Good::Scythe, Good::FishingRod, Good::Sword,   Good::Bow, Good::Spear};
 
 // The first row of a good's buttons: 28 + 6 i, the three weapons after a gap.
-std::int32_t SettingFirstRow(std::int32_t i) {
-    constexpr std::int32_t kTools = 7;
+int SettingFirstRow(int i) {
+    constexpr int kTools = 7;
     return i < kTools ? 28 + 6 * i : 76 + 6 * (i - kTools);
 }
 
 void GoodsSettingsPage(Run& run) {
-    const std::int32_t column = run.column;
-    const std::int32_t row = run.row;
+    const int column = run.column;
+    const int row = run.row;
     if (column >= 34 && In(row, 22, 27)) {
         Command9Button(run, kFeedbackClick, 1);
     }
     if (In(column, 14, 17)) {  // 0x528c33: priority up (rows +0..+2) / down (+3..+5)
-        for (std::int32_t i = 0; i < kSettingGoods; ++i) {
-            const std::int32_t first = SettingFirstRow(i);
-            for (std::int32_t down = 0; down < 2; ++down) {
+        for (int i = 0; i < kSettingGoods; ++i) {
+            const int first = SettingFirstRow(i);
+            for (int down = 0; down < 2; ++down) {
                 if (!In(row, first + 3 * down, first + 3 * down + 2)) {
                     continue;
                 }
@@ -190,8 +190,8 @@ void GoodsSettingsPage(Run& run) {
         }
     }
     if (In(column, kSliderFirstColumn, kSliderLastColumn)) {  // 0x529730: the slider (rows +1..+4)
-        for (std::int32_t i = 0; i < kSettingGoods; ++i) {
-            const std::int32_t first = SettingFirstRow(i);
+        for (int i = 0; i < kSettingGoods; ++i) {
+            const int first = SettingFirstRow(i);
             if (!In(row, first + 1, first + 4)) {
                 continue;
             }
@@ -209,8 +209,8 @@ void GoodsSettingsPage(Run& run) {
 // ---------------------------------------------------------------- page 3
 // The condition kinds of a category by race (0 = an empty slot); all six
 // slots are written, also where the original's paths share code.
-constexpr std::int32_t kCategories = 9;
-constexpr std::int32_t kConditionTable[kCategories][kRaces][kConditionSlots] = {
+constexpr int kCategories = 9;
+constexpr int kConditionTable[kCategories][kRaces][kConditionSlots] = {
     // Roman             Egyptian               Asian                   Amazon
     {{1, 2, 3, 4, 0, 0}, {1, 2, 3, 4, 0, 0}, {1, 2, 3, 4, 5, 6}, {1, 2, 3, 4, 0, 0}},                  // 0x529d6c
     {{7, 8, 9, 10, 0, 0}, {7, 8, 9, 11, 0, 0}, {7, 8, 9, 12, 0, 0}, {7, 8, 9, 47, 0, 0}},              // 0x529f3b
@@ -223,39 +223,39 @@ constexpr std::int32_t kConditionTable[kCategories][kRaces][kConditionSlots] = {
     {{39, 40, 41, 0, 0, 0}, {39, 40, 41, 42, 0, 0}, {39, 40, 41, 0, 0, 0}, {39, 40, 41, 42, 0, 0}},    // 0x52ab6f
 };
 // The tooltips of the categories; category 4's depends on the race.
-constexpr std::int32_t kCategoryWithRaceTooltip = 4;
+constexpr int kCategoryWithRaceTooltip = 4;
 constexpr std::uint32_t kCategoryTooltips[kCategories] = {0x83, 0x84, 0x85, 0, 0x89, 0x8a, 0x8b, 0x8c, 0x8d};
 constexpr std::uint32_t kCategory4Tooltips[kRaces] = {0x86, 0x87, 0x88, 0x16f};
 
-std::int32_t LocalRace(Run& run) {
+int LocalRace(Run& run) {
     CGameData* world = run.world();
     return Value(world->players[world->local_player].race);
 }
 
-bool KnownRace(std::int32_t race) { return race >= 0 && race < kRaces; }
+bool KnownRace(int race) { return race >= 0 && race < kRaces; }
 
 // The category buttons (columns 2..7, rows 30 + 7 i .. 35 + 7 i) (0x529d3f).
 void ConditionCategories(Run& run) {
     if (!In(run.column, 2, 7)) {
         return;
     }
-    for (std::int32_t i = 0; i < kCategories; ++i) {
-        const std::int32_t category = i + 1;
+    for (int i = 0; i < kCategories; ++i) {
+        const int category = i + 1;
         if (!In(run.row, 30 + 7 * i, 35 + 7 * i)) {
             continue;
         }
         if (!run.Acting()) {
             if (category != kCategoryWithRaceTooltip) {
                 run.thread->tooltip = Tooltip(kCategoryTooltips[i]);
-            } else if (const std::int32_t race = LocalRace(run); KnownRace(race)) {  // 0x52a42a
+            } else if (const int race = LocalRace(run); KnownRace(race)) {  // 0x52a42a
                 run.thread->tooltip = Tooltip(kCategory4Tooltips[race]);
             }
             continue;
         }
         Ui2d2a4(run, kConditionCategory) = category;
         Feedback(run);
-        if (const std::int32_t race = LocalRace(run); KnownRace(race)) {
-            for (std::int32_t slot = 0; slot < kConditionSlots; ++slot) {
+        if (const int race = LocalRace(run); KnownRace(race)) {
+            for (int slot = 0; slot < kConditionSlots; ++slot) {
                 Ui2d2a4(run, kConditionKinds + slot) = kConditionTable[i][race][slot];
             }
         }
@@ -266,11 +266,11 @@ void ConditionCategories(Run& run) {
 
 // The sliders of the six kinds (columns 20..36, rows 35 + 11 i .. 38 + 11 i); an empty slot does not act (0x52ad0a).
 void ConditionSliders(Run& run) {
-    const std::int32_t column = run.column;
+    const int column = run.column;
     if (!In(column, kSliderFirstColumn, kSliderLastColumn)) {
         return;
     }
-    for (std::int32_t slot = 0; slot < kConditionSlots; ++slot) {
+    for (int slot = 0; slot < kConditionSlots; ++slot) {
         if (!In(run.row, 35 + 11 * slot, 38 + 11 * slot)) {
             continue;
         }
@@ -293,8 +293,8 @@ void ConditionSliders(Run& run) {
 struct MapPlace {
     std::int32_t column, row;
 };
-constexpr std::int32_t kMapGoods = 30;
-constexpr std::int32_t kMapButtonSize = 6;
+constexpr int kMapGoods = 30;
+constexpr int kMapButtonSize = 6;
 constexpr MapPlace kGoodsMap[kMapGoods] = {{2, 28},  {8, 29},  {14, 30}, {20, 31}, {26, 32}, {32, 33},   // goods 1..6
                                            {32, 39}, {26, 40}, {20, 41}, {14, 42}, {8, 43},  {2, 44},    // 7..12
                                            {2, 50},  {8, 51},  {14, 52}, {20, 53}, {26, 54}, {32, 55},   // 13..18
@@ -303,7 +303,7 @@ constexpr MapPlace kGoodsMap[kMapGoods] = {{2, 28},  {8, 29},  {14, 30}, {20, 31
 
 void GoodsMap(Run& run) {
     CLogicThread* thread = run.thread;
-    for (std::int32_t i = 0; i < kMapGoods; ++i) {
+    for (int i = 0; i < kMapGoods; ++i) {
         const MapPlace& place = kGoodsMap[i];
         if (!In(run.column, place.column, place.column + kMapButtonSize - 1) ||
             !In(run.row, place.row, place.row + kMapButtonSize - 1) || !run.Acting()) {
@@ -311,8 +311,7 @@ void GoodsMap(Run& run) {
         }
         Feedback(run);
         const auto good = static_cast<std::uint32_t>(i + 1);
-        Ui2d2a4(run, kTransportChoice) =
-            static_cast<std::int32_t>(thread->GoodsPriorityPosition(AreaNumber(thread), good));
+        Ui2d2a4(run, kTransportChoice) = static_cast<int>(thread->GoodsPriorityPosition(AreaNumber(thread), good));
         if (i == 0) {  // 0x52b1ee: only the first good logs
             game::DebugLog(texts::kGoodsPriorityLog.c_str(), static_cast<std::uint32_t>(Ui2d2a4(run, kTransportChoice)),
                            static_cast<std::uint32_t>(thread->area_high), static_cast<std::uint32_t>(thread->area_low));
@@ -355,9 +354,7 @@ void TransportButtons(Run& run) {
 }
 
 // The page is open and there is an area to act on.
-bool PageWithArea(Run& run, std::int32_t page) {
-    return run.world()->ui_2d290[0] == page && run.thread->area_in_view != 0;
-}
+bool PageWithArea(Run& run, int page) { return run.world()->ui_2d290[0] == page && run.thread->area_in_view != 0; }
 
 }  // namespace
 

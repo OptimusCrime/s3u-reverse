@@ -44,7 +44,7 @@ bool GameSettings::AddNetPlayer(framework::CPlayer* player, std::uint32_t netId)
             return false;
         }
         if (is_savegame != 0) {
-            return static_cast<std::uint32_t>(net_ids.At(static_cast<std::int32_t>(i))) == netId;
+            return static_cast<std::uint32_t>(net_ids.At(static_cast<int>(i))) == netId;
         }
         return by_clan == 0 || setup.Party() == team;
     };
@@ -89,7 +89,7 @@ S3RE_METHOD(0x00434a00, GameSettings::DestroyPlayer);
 // an open human slot).
 void GameSettings::DestroyPlayer(std::uint32_t id, std::uint32_t flag) {
     const GameLock locked(&this->lock);
-    const std::int32_t index = SetupIndexOf(id);
+    const int index = SetupIndexOf(id);
     DebugLog(texts::kParamsDestroyPlayer, id, index, flag & 0xff);
     player_setups.At(index).SetType((flag & 0xff) != 0 ? kTypeLeft : kTypeHuman);
 }

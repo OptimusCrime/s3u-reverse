@@ -157,7 +157,7 @@ void WriteEvents(CGameData* world, CMapFile* file) {
 
 // One chunk per tile row (0x50a32f).
 void WriteTiles(CGameData* world, CMapFile* file) {
-    for (std::int32_t row = 0; row < static_cast<std::int32_t>(world->map_size); ++row) {
+    for (int row = 0; row < static_cast<int>(world->map_size); ++row) {
         WriteChunkData(file, SaveChunk::TileRow, static_cast<std::uint32_t>(row),
                        world->map_size * sizeof(layout::Tile), world->tiles[row]);
     }
@@ -322,7 +322,7 @@ bool CLogicThread::SaveGame(const std::string* name) {
     WriteVersionedChunks(this->world.get(), file);
 
     // The result: no file error before or after Close (0x50abd6). The system's errors are HRESULTs, which are negative.
-    const auto failed = [&] { return static_cast<std::int32_t>(file->GetError()) < 0; };
+    const auto failed = [&] { return static_cast<int>(file->GetError()) < 0; };
     bool ok = !failed();
     file->Close();
     if (failed()) {

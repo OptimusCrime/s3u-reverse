@@ -122,7 +122,7 @@ void framework::CMemorySoundFile::Read(std::uint32_t count, void* dest) {
 S3RE_METHOD(0x005c15d0, framework::CDirectSoundException::CDirectSoundException);
 
 // The result code and the call's name are for the error report.
-framework::CDirectSoundException::CDirectSoundException(std::int32_t result_, const char* where_)
+framework::CDirectSoundException::CDirectSoundException(int result_, const char* where_)
     : CRunTimeError(texts::kEmpty.c_str()), result(result_), where(where_) {}
 
 S3RE_METHOD(0x005c1930, framework::CDirectSoundException::Describe);

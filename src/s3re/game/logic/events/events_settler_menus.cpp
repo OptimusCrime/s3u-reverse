@@ -38,9 +38,9 @@ namespace s3re::game::events {
 
 namespace {
 
-constexpr std::int32_t kPageShares = 2;    // and the specialists
-constexpr std::int32_t kPageSoldiers = 3;  // promotions and the tool percentages
-constexpr std::int32_t kPageGoods = 4;     // the goods history chart
+constexpr int kPageShares = 2;    // and the specialists
+constexpr int kPageSoldiers = 3;  // promotions and the tool percentages
+constexpr int kPageGoods = 4;     // the goods history chart
 
 // PushUiFeedback values of these buttons (probably sounds): a small and a
 // big step up and down (a switch: big up = on, big down = off).
@@ -52,7 +52,7 @@ constexpr std::uint32_t kFeedbackMuchLess = 0x32;
 constexpr std::uint8_t kCommandSize12 = 12;  // bytes (3 dwords)
 constexpr std::uint8_t kCommandSize8 = 8;    // bytes (2 dwords)
 
-constexpr std::int32_t kLastSoldierLevel = 2;
+constexpr int kLastSoldierLevel = 2;
 
 struct Rect {
     std::int32_t firstColumn, lastColumn, firstRow, lastRow;
@@ -129,7 +129,7 @@ struct ShareButton {
 constexpr ShareButton kShareButtons[] = {
     {30, 1, 1}, {33, 1, 0}, {38, 2, 1}, {41, 2, 0}, {46, 3, 1}, {49, 3, 0},
 };
-constexpr std::int32_t kShareFirstColumn = 2, kShareLastColumn = 5;
+constexpr int kShareFirstColumn = 2, kShareLastColumn = 5;
 
 void Shares(Run& run) {
     for (const ShareButton& button : kShareButtons) {
@@ -183,13 +183,13 @@ struct TilePoint {
 
 TilePoint ScreenCentreTile(const CGameData* world) {
     const auto rowOfCamera =
-        static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::uint32_t>(world->camera_y) + 1600) / 18);
+        static_cast<std::uint32_t>(static_cast<int>(static_cast<std::uint32_t>(world->camera_y) + 1600) / 18);
     const std::uint32_t top = 2 * rowOfCamera - 200;
     const auto left =
-        static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::uint32_t>(world->camera_x) - 208) / 16);
+        static_cast<std::uint32_t>(static_cast<int>(static_cast<std::uint32_t>(world->camera_x) - 208) / 16);
     const std::uint32_t column = left - ((world->map_size - top) >> 1);
-    const auto rows = static_cast<std::uint32_t>(static_cast<std::int32_t>(g_screenHeight + 255) / 9 + 11);
-    const auto columns = static_cast<std::uint32_t>(static_cast<std::int32_t>(g_screenWidth + 23) / 16 + 10);
+    const auto rows = static_cast<std::uint32_t>(static_cast<int>(g_screenHeight + 255) / 9 + 11);
+    const auto columns = static_cast<std::uint32_t>(static_cast<int>(g_screenWidth + 23) / 16 + 10);
     return {(rows >> 2) + column + (columns >> 1), top + (rows >> 1)};
 }
 
@@ -322,8 +322,8 @@ void AreaSwitch(Run& run) {
 // The goods grid, 6 x 6 cells per good from (2, 58); a real click only. The grid's last column and row (column 38, row
 // 94) give a seventh index (deliberately as the original: it reads on into the next row, or past the table) (0x52e0d8).
 constexpr Rect kGoodsGrid = {2, 38, 58, 94};
-constexpr std::int32_t kGoodsCell = 6;
-constexpr std::int32_t kGoodsPerRow = 6;
+constexpr int kGoodsCell = 6;
+constexpr int kGoodsPerRow = 6;
 
 void GoodsChart(Run& run) {
     CGameData* world = run.world();
@@ -333,7 +333,7 @@ void GoodsChart(Run& run) {
     world->chart_selection = (run.column - kGoodsGrid.firstColumn) / kGoodsCell +
                              kGoodsPerRow * ((run.row - kGoodsGrid.firstRow) / kGoodsCell) + 1;
     world = run.world();
-    const std::int32_t good = g_chartGoods[world->chart_selection];
+    const int good = g_chartGoods[world->chart_selection];
     const auto player = static_cast<std::uint32_t>(world->local_player);
     const std::uint32_t race =
         ((5 * player) & 0xffffff00u) | (static_cast<std::uint32_t>(world->players[world->local_player].race) & 0xffu);

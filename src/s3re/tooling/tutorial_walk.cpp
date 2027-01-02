@@ -41,7 +41,7 @@ namespace {
 
 using U = std::uint32_t;
 
-constexpr std::int32_t kTutorialMission = 99;
+constexpr int kTutorialMission = 99;
 constexpr U kTutorialStepEntries = 58;  // g_tutorialSteps: steps 0 .. 600
 
 // S3RE_TUTORIAL_WALK, or 0 if unset.
@@ -54,7 +54,7 @@ U WalkTicks() {
     return value;
 }
 
-bool InStepTable(std::int32_t step) {
+bool InStepTable(int step) {
     for (U i = 0; i < kTutorialStepEntries; ++i) {
         if (game::g_tutorialSteps[i].step == step) {
             return true;
@@ -63,7 +63,7 @@ bool InStepTable(std::int32_t step) {
     return false;
 }
 
-std::int32_t NextStep(std::int32_t step) {
+int NextStep(int step) {
     for (U i = 0; i < kTutorialStepEntries; ++i) {
         if (game::g_tutorialSteps[i].step == step) {
             return game::g_tutorialSteps[i].next;
@@ -73,7 +73,7 @@ std::int32_t NextStep(std::int32_t step) {
 }
 
 // Only touched by the logic thread.
-std::int32_t g_step = -1;
+int g_step = -1;
 U g_since = 0;
 U g_lastTick = 0xffffffffu;
 bool g_done = false;
@@ -86,7 +86,7 @@ void TutorialWalkIfDue(game::CLogicThread* self) {
         return;
     }
     game::CGameData* world = self->world.get();
-    const std::int32_t step = world->tutorial_step;
+    const int step = world->tutorial_step;
     const U tick = game::g_gameTick;
     // Once per tick: a step that does not advance the tick (it depends on
     // timing) must not see the world a second time.

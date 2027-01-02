@@ -29,10 +29,10 @@ using namespace ui::dialog;
 constexpr std::uint32_t kTextBytes = 0x800;
 constexpr std::uint32_t kOpenMode = 5;
 constexpr std::uint32_t kHeaderChunk = 0;
-constexpr std::int32_t kMinimumVersion = 150;
+constexpr int kMinimumVersion = 150;
 
-constexpr std::int32_t kNoMission = -1;
-constexpr std::int32_t kMission98 = 98;
+constexpr int kNoMission = -1;
+constexpr int kMission98 = 98;
 constexpr std::uint32_t kTextMission98 = 0x900ef;  // raw-ok: text ids
 constexpr std::uint32_t kColumnDate = 0x900e5;     // raw-ok
 constexpr std::uint32_t kColumnName = 0x900e6;     // raw-ok
@@ -54,9 +54,7 @@ constexpr Campaign kCampaigns[] = {
 
 using fileformats::SaveHeaderChunk;
 
-const SaveHeaderChunk& Header(CLoadGameDialog* self, std::uint32_t i) {
-    return self->chunks.At(static_cast<std::int32_t>(i));
-}
+const SaveHeaderChunk& Header(CLoadGameDialog* self, std::uint32_t i) { return self->chunks.At(static_cast<int>(i)); }
 
 // One save file: its header chunk and its name kept when the version fits.
 void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const std::string& folder, const char* fileName) {
@@ -64,7 +62,7 @@ void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const std::
     mapFile->Open(&path, kOpenMode);
     const auto* const chunk = static_cast<const SaveHeaderChunk*>(mapFile->GetChunk(kHeaderChunk, 0u));
     if (fileformats::IsWholeChunk(chunk)) {
-        const std::int32_t version = chunk->version;
+        const int version = chunk->version;
         if (version >= kMinimumVersion && version <= g_versionNumber.get()) {
             self->chunks.Append(*chunk);
             self->names.Append(fileName);

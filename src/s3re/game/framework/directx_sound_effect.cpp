@@ -35,10 +35,8 @@ using framework::CSoundEffectBuffer;
 
 constexpr std::uint32_t kStaticBuffer = 8;      // DSBCAPS_STATIC
 constexpr std::uint32_t kPurgeInterval = 2500;  // ms between duplicate purges
-constexpr std::int32_t kNewKey = -1;
-void CheckResult(framework::CDirectSoundBuffer* buffer, std::int32_t hr, const char* where) {
-    buffer->CheckResult(hr, where);
-}
+constexpr int kNewKey = -1;
+void CheckResult(framework::CDirectSoundBuffer* buffer, int hr, const char* where) { buffer->CheckResult(hr, where); }
 
 bool IsPlaying(framework::CSoundEffectBuffer* buffer) { return buffer->DSGetStatus() != 0; }
 
@@ -51,7 +49,7 @@ struct LockedParts {
 };
 
 void LockBuffer(framework::CSoundEffectBuffer* buffer, std::uint32_t bytes, LockedParts* parts) {
-    const std::int32_t hr =
+    const int hr =
         buffer->buffer->Lock(0, bytes, &parts->first, &parts->firstBytes, &parts->second, &parts->secondBytes, 0);
     CheckResult(buffer, hr, texts::kDSLock);
 }
@@ -62,7 +60,7 @@ void CopyIntoParts(const LockedParts& parts, const std::uint8_t* block) {
 }
 
 void UnlockBuffer(framework::CSoundEffectBuffer* buffer, const LockedParts& parts) {
-    const std::int32_t hr = buffer->buffer->Unlock(parts.first, parts.firstBytes, parts.second, parts.secondBytes);
+    const int hr = buffer->buffer->Unlock(parts.first, parts.firstBytes, parts.second, parts.secondBytes);
     CheckResult(buffer, hr, texts::kDSUnlock);
 }
 
@@ -74,11 +72,11 @@ std::vector<std::uint8_t> ReadSample(CSoundEffect* effect) {
     return block;
 }
 
-void SetPan(framework::CSoundEffectBuffer* buffer, std::int32_t pan) {
+void SetPan(framework::CSoundEffectBuffer* buffer, int pan) {
     CheckResult(buffer, buffer->buffer->SetPan(pan), texts::kDSSetPan);
 }
 
-void SetVolume(framework::CSoundEffectBuffer* buffer, std::int32_t volume) {
+void SetVolume(framework::CSoundEffectBuffer* buffer, int volume) {
     CheckResult(buffer, buffer->buffer->SetVolume(volume), texts::kDSSetVolume);
 }
 
@@ -161,9 +159,9 @@ S3RE_METHOD(0x005c2fc0, framework::CSoundEffect::Play);
 
 // Plays the effect with a volume and pan: on its own buffer if that is idle, else on a stopped duplicate, else on a new
 // duplicate. Returns the key of the buffer used (0 for the effect's own).
-void framework::CSoundEffect::Play(std::int32_t volume, std::int32_t pan, std::uint32_t flags) {
+void framework::CSoundEffect::Play(int volume, int pan, std::uint32_t flags) {
     CSoundEffect* const effect = this;
-    std::int32_t key = kNewKey;
+    int key = kNewKey;
     if (!IsPlaying(&effect->master)) {
         key = 0;
         SetPan(&effect->master, pan);
@@ -176,7 +174,7 @@ void framework::CSoundEffect::Play(std::int32_t volume, std::int32_t pan, std::u
             }
         }
         if (key == kNewKey) {
-            key = static_cast<std::int32_t>(g_soundDuplicateCounter);
+            key = static_cast<int>(g_soundDuplicateCounter);
             g_soundDuplicateCounter = g_soundDuplicateCounter + 1;
             effect->duplicates.Insert(key, CSoundEffectBuffer(nullptr));
             effect->master.DuplicateInto(effect->duplicates.Find(key));

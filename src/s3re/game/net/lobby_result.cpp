@@ -20,7 +20,7 @@ using namespace lobby_handlers;
 constexpr std::uint32_t kLogonPending = 3;      // LogonRetval while the logon runs
 constexpr std::uint32_t kResultUpdatesAll = 8;  // after it the index server's players are all updated
 
-constexpr std::int32_t kFoundLine = 1540;
+constexpr int kFoundLine = 1540;
 
 // The lobby server's answers to a logon.
 struct LogonResult {
@@ -45,8 +45,8 @@ constexpr IndexServerResult kIndexServerResults[] = {{8, 1616}, {9, 1621}};
 // A chat partner's answers.
 constexpr std::uint32_t kAcceptPrivateChat = 100;
 constexpr std::uint32_t kRefusePrivateChat = 101;
-constexpr std::int32_t kAcceptLine = 1629;
-constexpr std::int32_t kRefuseLine = 1637;
+constexpr int kAcceptLine = 1629;
+constexpr int kRefuseLine = 1637;
 constexpr std::uint32_t kStatusPrivateChat = 4;
 constexpr std::uint32_t kStatusChatAccepted = 0;
 constexpr std::uint32_t kStatusChatRefused = 3;
@@ -120,7 +120,7 @@ void OnLogonResult(LobbySession* session, lobby::SocketAddress* sender, const Lo
 
 // The private chat a partner answered.
 lobby::PrivateChat* AnsweredChat(LobbySession* session, const lobby::SocketAddress* sender, std::uint32_t partner,
-                                 std::int32_t firstLine) {
+                                 int firstLine) {
     lobby::PrivateChat* const chat = FindPrivateChat(session, partner);
     if (chat == nullptr) {
         FailWithSyncError(texts::kIndexFound, firstLine);

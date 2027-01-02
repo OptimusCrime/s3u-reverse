@@ -53,10 +53,10 @@ constexpr std::uint32_t kFlagsGame = 0x840401;          // raw-ok: flag bits
 constexpr std::uint32_t kAnyPlayers = 0xffffffffu;
 
 // The lines of the ASSERTs.
-constexpr std::int32_t kEnterStateLine = 181;
-constexpr std::int32_t kJoinStateGroupLine = 0x161;
-constexpr std::int32_t kHostGameLine = 740;
-constexpr std::int32_t kInvalidDirectionLine = 0x3b8;
+constexpr int kEnterStateLine = 181;
+constexpr int kJoinStateGroupLine = 0x161;
+constexpr int kHostGameLine = 740;
+constexpr int kInvalidDirectionLine = 0x3b8;
 
 const std::string kNoText;
 
@@ -424,7 +424,7 @@ void CLobbyManager::SetOptionMask(std::uint32_t mask) {
 // Joins or leaves the group of one of the game list's options.
 void CLobbyManager::SetOption(bool on, std::uint32_t id) {
     const lobby::Group option = GroupWithId(id);
-    std::int32_t index = zone_groups.IndexOf(option);
+    int index = zone_groups.IndexOf(option);
     if ((index >= 0) == on) {
         return;
     }
@@ -452,7 +452,7 @@ lobby::Groups CLobbyManager::MergeGroupLists() {
 // ---- The selected text (lobby and info pages) ---------------------------------
 
 // The position of a text's id in `entries`, -1: not there.
-std::int32_t CLobbyManager::FindEntry(std::uint32_t key) { return entries.IndexOf(key); }
+int CLobbyManager::FindEntry(std::uint32_t key) { return entries.IndexOf(key); }
 
 // The selected text, or null: none selected or not received yet.
 const CLobbyManager::Entry* CLobbyManager::SelectedEntry() {
@@ -467,8 +467,7 @@ const CLobbyManager::Entry* CLobbyManager::SelectedEntry() {
 // arrives.
 void CLobbyManager::MoveSelection(std::uint32_t direction) {
     enum Direction : std::uint32_t { kUp = 1, kDown = 2, kToLast = 4 };
-    const std::int32_t current =
-        selected_key != -1 ? FindEntry(static_cast<std::uint32_t>(selected_key)) : selected_index;
+    const int current = selected_key != -1 ? FindEntry(static_cast<std::uint32_t>(selected_key)) : selected_index;
     std::uint32_t key = 0;  // (the original leaves it unset at either end)
     switch (direction) {
     case kDown:
@@ -481,12 +480,12 @@ void CLobbyManager::MoveSelection(std::uint32_t direction) {
             key = entries.ValueAt(current - 1);
         }
         break;
-    case kToLast: key = entries.ValueAt(static_cast<std::int32_t>(entries.size() - 1)); break;
+    case kToLast: key = entries.ValueAt(static_cast<int>(entries.size() - 1)); break;
     default: Win32_ThrowAssertmentFailed(texts::kInvalidDirection, texts::kLobbyManagerFile, kInvalidDirectionLine);
     }
     // (The original looks for the text selected until now, not for the new one.)
     if (!texts.contains(entries.ValueAt(selected_index))) {
-        selected_key = static_cast<std::int32_t>(key);
+        selected_key = static_cast<int>(key);
         return;
     }
     selected_index = FindEntry(key);
@@ -495,12 +494,11 @@ void CLobbyManager::MoveSelection(std::uint32_t direction) {
 
 // Which ways the selection can move (MoveSelection's directions).
 std::uint32_t CLobbyManager::GetSelectionPosition() {
-    const std::int32_t index =
-        selected_key != -1 ? FindEntry(static_cast<std::uint32_t>(selected_key)) : selected_index;
+    const int index = selected_key != -1 ? FindEntry(static_cast<std::uint32_t>(selected_key)) : selected_index;
     if (index == -1) {
         return 0;
     }
-    const auto count = static_cast<std::int32_t>(entries.size());
+    const auto count = static_cast<int>(entries.size());
     return (index > 0 ? 1u : 0u) | (index + 1 < count ? 2u : 0u) | (index + 1 != count ? 4u : 0u);
 }
 

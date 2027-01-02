@@ -93,8 +93,8 @@ MapEffect EffectPicture(std::uint32_t tick, std::uint32_t duration, const Effect
     MapEffect effect{};
     effect.start_tick = tick;
     effect.duration = static_cast<std::int16_t>(duration);
-    effect.start_x = static_cast<std::int32_t>(place.screen_x);
-    effect.start_y = static_cast<std::int32_t>(place.screen_y);
+    effect.start_x = static_cast<int>(place.screen_x);
+    effect.start_y = static_cast<int>(place.screen_y);
     effect.start_tile_x = place.tile_x;
     effect.start_tile_y = place.tile_y;
     SetEffectEnd(effect, place);
@@ -110,8 +110,8 @@ MapEffect EffectSound(std::uint32_t tick, const EffectPlace& place, std::uint32_
     effect.start_tick = tick;
     effect.duration = -1;  // not known: until the sound has been played
     effect.anim_period = 1;
-    effect.start_x = effect.end_x = static_cast<std::int32_t>(place.screen_x);
-    effect.start_y = effect.end_y = static_cast<std::int32_t>(place.screen_y);
+    effect.start_x = effect.end_x = static_cast<int>(place.screen_x);
+    effect.start_y = effect.end_y = static_cast<int>(place.screen_y);
     effect.graphic = kUnset32;
     effect.colour = kUnset8;
     effect.sound = sound;
@@ -125,8 +125,8 @@ void SetEffectFrames(MapEffect& effect, std::uint32_t first, std::uint32_t count
 }
 
 void SetEffectEnd(MapEffect& effect, const EffectPlace& end, std::uint32_t arc) {
-    effect.end_x = static_cast<std::int32_t>(end.screen_x);
-    effect.end_y = static_cast<std::int32_t>(end.screen_y);
+    effect.end_x = static_cast<int>(end.screen_x);
+    effect.end_y = static_cast<int>(end.screen_y);
     effect.end_tile_x = end.tile_x;
     effect.end_tile_y = end.tile_y;
     effect.arc = static_cast<std::int16_t>(arc);
@@ -138,18 +138,16 @@ namespace {
 
 // The effect table's grid: blocks of 256 x 256 pixels, each with a list of
 // the effects that end in it.
-constexpr std::int32_t kBlockPixels = 256;
+constexpr int kBlockPixels = 256;
 constexpr std::uint32_t kTileWidthPixels = 24;
 constexpr std::uint32_t kTileHeightPixels = 9;
 
 // The number of blocks that cover `pixels` (> 0).
-std::int32_t BlocksFor(std::int32_t pixels) {
-    return static_cast<std::int32_t>(static_cast<std::uint32_t>(pixels) - 1) / kBlockPixels + 1;
-}
+int BlocksFor(int pixels) { return static_cast<int>(static_cast<std::uint32_t>(pixels) - 1) / kBlockPixels + 1; }
 
 // (a * b) / c with the 32-bit wrap-around of imul and a signed idiv.
-std::int32_t MulDiv32(std::int32_t a, std::int32_t b, std::int32_t c) {
-    const auto product = static_cast<std::int32_t>(static_cast<std::uint32_t>(a) * static_cast<std::uint32_t>(b));
+int MulDiv32(int a, int b, int c) {
+    const auto product = static_cast<int>(static_cast<std::uint32_t>(a) * static_cast<std::uint32_t>(b));
     return product / c;
 }
 
@@ -159,8 +157,8 @@ S3RE_METHOD(0x00544210, layout::MapEffect::PositionAt);
 
 // 0x544210: Where a moving map effect is at a given tick, in pixels: on the line between its two ends, and above it while it
 // flies (the arc: up until halfway, then down again).
-layout::Point layout::MapEffect::PositionAt(std::int32_t tick) {
-    const std::int32_t elapsed = tick - static_cast<std::int32_t>(start_tick);
+layout::Point layout::MapEffect::PositionAt(int tick) {
+    const int elapsed = tick - static_cast<int>(start_tick);
     Point at{start_x + MulDiv32(end_x - start_x, elapsed, duration),
              start_y + MulDiv32(end_y - start_y, elapsed, duration)};
     if (arc != 0) {
@@ -173,20 +171,19 @@ S3RE_METHOD(0x00544320, layout::MapEffectTable::SetMapSize);
 
 // 0x544320: Sets up the map effect table's grid of 256-pixel blocks for the map size at the start of a game (probably
 // to find the effects to draw). `a` is the map size in tiles, `b` a margin (200 at the only call).
-void layout::MapEffectTable::SetMapSize(std::int32_t a, std::int32_t b) {
+void layout::MapEffectTable::SetMapSize(int a, int b) {
     const auto ua = static_cast<std::uint32_t>(a), ub = static_cast<std::uint32_t>(b);
     // The map's size in pixels (24 per tile across, 9 down) plus twice the margin.
-    const auto width = static_cast<std::int32_t>(kTileWidthPixels * ua + 2 * ub);
-    const auto height = static_cast<std::int32_t>(kTileHeightPixels * ua + 2 * ub);
+    const auto width = static_cast<int>(kTileWidthPixels * ua + 2 * ub);
+    const auto height = static_cast<int>(kTileHeightPixels * ua + 2 * ub);
     this->width = width;
     this->height = height;
-    const std::int32_t blocksX = BlocksFor(width);
+    const int blocksX = BlocksFor(width);
     blocks_x = blocksX;
-    const std::int32_t blocksY = BlocksFor(height);
+    const int blocksY = BlocksFor(height);
     blocks_y = blocksY;
     // Meaning of the sixteenth unknown.
-    const std::int32_t cells =
-        static_cast<std::int32_t>(static_cast<std::uint32_t>(blocksY) * static_cast<std::uint32_t>(blocksX)) / 16;
+    const int cells = static_cast<int>(static_cast<std::uint32_t>(blocksY) * static_cast<std::uint32_t>(blocksX)) / 16;
     block_count_16 = cells;
 }
 
@@ -203,15 +200,15 @@ S3RE_METHOD(0x00545ee0, layout::MapEffectTable::FindFreeSlot);
 
 // 0x545ee0: Finds a free record in the map effect table (reusing freed ones first); 0 when all 4999 are taken.
 std::uint32_t layout::MapEffectTable::FindFreeSlot() {
-    const std::int32_t used = slots_used;
-    std::int32_t slot = 1;  // slot 0 is never used
+    const int used = slots_used;
+    int slot = 1;  // slot 0 is never used
     for (; slot <= used; ++slot) {
         if (records[slot].start_tick == 0) {  // a free record
             return static_cast<std::uint32_t>(slot);
         }
     }
     slot = used + 1;
-    if (slot < static_cast<std::int32_t>(kEffectSlots)) {
+    if (slot < static_cast<int>(kEffectSlots)) {
         slots_used = slot;
         return static_cast<std::uint32_t>(slot);
     }
@@ -223,10 +220,10 @@ S3RE_METHOD(0x00545eb0, layout::MapEffectTable::CellOfPosition);
 
 // 0x545eb0: The 256x256-pixel block of the map that a position (in pixels) falls into; each block keeps a list of the
 // effects in it (probably so the drawing only visits the effects on screen).
-std::int32_t layout::MapEffectTable::CellOfPosition(std::int32_t x, std::int32_t y) {
+int layout::MapEffectTable::CellOfPosition(int x, int y) {
     // Cells count from 1 (cell 0 is not used).
     const std::uint32_t row = static_cast<std::uint32_t>(y / kBlockPixels) * static_cast<std::uint32_t>(blocks_x);
-    return static_cast<std::int32_t>(row + static_cast<std::uint32_t>(x / kBlockPixels) + 1);
+    return static_cast<int>(row + static_cast<std::uint32_t>(x / kBlockPixels) + 1);
 }
 
 S3RE_METHOD(0x00545df0, layout::MapEffectTable::LinkIntoCell);
@@ -250,7 +247,7 @@ void layout::MapEffectTable::Add(const MapEffect& effect) {
         return;
     }
     records[slot] = effect;
-    const std::int32_t cell = CellOfPosition(effect.end_x, effect.end_y);
+    const int cell = CellOfPosition(effect.end_x, effect.end_y);
     LinkIntoCell(static_cast<std::uint32_t>(cell), slot);
 }
 

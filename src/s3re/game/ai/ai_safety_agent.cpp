@@ -170,7 +170,7 @@ void ai::SafetyAgent::CheckNextGridCell() {
         const auto x = static_cast<std::int16_t>(left + i);
         for (int j = 0; j <= 2 * kAround; ++j) {
             const auto y = static_cast<std::int16_t>(top + j);
-            if (x < 0 || x >= static_cast<std::int32_t>(width) || y < 0 || y >= static_cast<std::int32_t>(height)) {
+            if (x < 0 || x >= static_cast<int>(width) || y < 0 || y >= static_cast<int>(height)) {
                 continue;
             }
             const AiGridCell* cell = g_aiLandEvaluation->GridCell(x, y);

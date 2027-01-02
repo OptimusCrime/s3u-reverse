@@ -27,9 +27,9 @@ namespace {
 constexpr char kFirstLetter = '.';
 constexpr char kLastLetter = 'Z';
 
-constexpr std::int32_t kKindVideoMain = 1;  // file kinds of the video folders
-constexpr std::int32_t kKindVideoAddOn = 3;
-constexpr std::int32_t kKindVideoQuota = 5;
+constexpr int kKindVideoMain = 1;  // file kinds of the video folders
+constexpr int kKindVideoAddOn = 3;
+constexpr int kKindVideoQuota = 5;
 constexpr std::uint32_t kLineInvalidVideo = 1407;  // Dirk\DGlobals.cpp
 
 bool Accessible(const char* root, const std::string& file) {
@@ -55,7 +55,7 @@ S3RE_FUNCTION(0x004137e0, GameConfig_FindCDDrive);
 
 namespace {
 
-std::string VideoFolder(const GameConfig& config, std::int32_t kind, const char* suffix) {
+std::string VideoFolder(const GameConfig& config, int kind, const char* suffix) {
     return config.PathString(config.PathIndexForFileKind(kind)) + suffix;
 }
 
@@ -71,7 +71,7 @@ const char* AddOnSuffix(const GameConfig* config) {
 S3RE_METHOD(0x00412c30, GameConfig::GetCDVideoDirectory);
 
 // The folder (on the CD or the installation) of the videos: 0 and 1 the main game's two sets, 3 the Amazons'.
-std::string GameConfig::GetCDVideoDirectory(std::int32_t which) const {
+std::string GameConfig::GetCDVideoDirectory(int which) const {
     std::string folder;
     switch (which) {
     case 0: folder = VideoFolder(*this, kKindVideoMain, AddOnSuffix(this)); break;
@@ -95,7 +95,7 @@ constexpr std::uint32_t kLastPathSlot = 5;
 S3RE_METHOD(0x00412830, GameConfig::SetCDDrive);
 
 // Remembers where one of the game's data sets (CD or installation folder) was found.
-void GameConfig::SetCDDrive(std::int32_t which, const std::string& path) {
+void GameConfig::SetCDDrive(int which, const std::string& path) {
     DebugLog(texts::kSetCDDriveLog, which, path.c_str());
     paths[std::min(static_cast<std::uint32_t>(which), kLastPathSlot)] = path;
 }
@@ -104,21 +104,21 @@ void GameConfig::SetCDDrive(std::int32_t which, const std::string& path) {
 
 namespace {
 
-constexpr std::int32_t kGroupMain = -1;     // CD 1, CD 2, the mission CD, the Amazons CD
-constexpr std::int32_t kGroupAmazons = -2;  // CD 1, the Amazons CD
-constexpr std::int32_t kGroupGold = -3;     // the two Gold Edition CDs
-constexpr std::int32_t kCD1 = 0;
-constexpr std::int32_t kCD2 = 1;
-constexpr std::int32_t kMissionCD = 2;
-constexpr std::int32_t kAmazonsCD = 3;
-constexpr std::int32_t kGoldCD1 = 4;
-constexpr std::int32_t kGoldCD2 = 5;
+constexpr int kGroupMain = -1;     // CD 1, CD 2, the mission CD, the Amazons CD
+constexpr int kGroupAmazons = -2;  // CD 1, the Amazons CD
+constexpr int kGroupGold = -3;     // the two Gold Edition CDs
+constexpr int kCD1 = 0;
+constexpr int kCD2 = 1;
+constexpr int kMissionCD = 2;
+constexpr int kAmazonsCD = 3;
+constexpr int kGoldCD1 = 4;
+constexpr int kGoldCD2 = 5;
 
-bool FindByValue(GameConfig* config, std::int32_t which) { return config->FindCDByValue(which); }
+bool FindByValue(GameConfig* config, int which) { return config->FindCDByValue(which); }
 
 // Tries the CDs of a group in order (each only when its flag allows), sets
 // *which to the first one found; the last search's result.
-bool FindInGroup(GameConfig* config, std::int32_t* which, std::initializer_list<std::pair<std::int32_t, bool>> cds) {
+bool FindInGroup(GameConfig* config, int* which, std::initializer_list<std::pair<int, bool>> cds) {
     bool found = false;
     for (const auto& [cd, allowed] : cds) {
         if (!allowed) {
@@ -139,12 +139,12 @@ S3RE_METHOD(0x004131d0, GameConfig::FindCD);
 
 // Looks for one of the game's CDs (or the first CD of a group) in the drives by its marker file and remembers where it
 // is.
-bool GameConfig::FindCD(std::int32_t* which) {
+bool GameConfig::FindCD(int* which) {
     std::string file;
     std::string secondFile;
     std::string root;
 
-    const std::int32_t value = *which;
+    const int value = *which;
     if (value == kGroupMain || value == kGroupAmazons || value == kGroupGold) {
         bool found = false;
         if (value == kGroupMain) {

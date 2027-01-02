@@ -32,7 +32,7 @@ using gfx::CMouseSurface;
 S3RE_METHOD(0x00469130, gfx::CMouseSurface::SetHotspot);
 
 // Sets the cursor image's hotspot (the point of the image that is at the mouse position).
-void gfx::CMouseSurface::SetHotspot(std::int32_t x, std::int32_t y) {
+void gfx::CMouseSurface::SetHotspot(int x, int y) {
     lock.Enter();
     hotspot_y = y;
     hotspot_x = x;
@@ -63,8 +63,8 @@ void gfx::CMouseSurface::Clear() {
 
 namespace {
 
-constexpr std::int32_t kStartX = 400;
-constexpr std::int32_t kStartY = 300;
+constexpr int kStartX = 400;
+constexpr int kStartY = 300;
 // raw-ok: DDOVER flag bits, not an offset; DDOVER_SHOW | DDOVER_DDFX | 0x80000 (DDOVER_KEYDESTOVERRIDE)
 constexpr std::uint32_t kOverlayShow = 0x86000;
 
@@ -106,8 +106,8 @@ gfx::CMouseSurface::~CMouseSurface() noexcept(false) = default;
 S3RE_METHOD(0x004690c0, gfx::CMouseSurface::Create);
 
 // Creates the cursor overlay of the given size on the target surface, with the image's hotspot.
-void gfx::CMouseSurface::Create(framework::CPrimarySurface* target, std::uint32_t width, std::uint32_t height,
-                                std::int32_t hotX, std::int32_t hotY) {
+void gfx::CMouseSurface::Create(framework::CPrimarySurface* target, std::uint32_t width, std::uint32_t height, int hotX,
+                                int hotY) {
     lock.Enter();
     COverlaySurface::Create(width, height);
     hotspot_y = hotY;
@@ -144,7 +144,7 @@ void gfx::CMouseSurface::Hide() {
 S3RE_METHOD(0x004691e0, gfx::CMouseSurface::SetPosition);
 
 // Moves the cursor overlay to the mouse position (clipped to the target surface).
-void gfx::CMouseSurface::SetPosition(std::int32_t x, std::int32_t y) {
+void gfx::CMouseSurface::SetPosition(int x, int y) {
     lock.Enter();
     this->x = x;
     this->y = y;

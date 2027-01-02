@@ -6,6 +6,6 @@
 
 namespace s3re::game {
 
-[[noreturn]] void LobbyAssertFailed(const GameText& condition, std::int32_t line);
+[[noreturn]] void LobbyAssertFailed(const GameText& condition, int line);
 
 }  // namespace s3re::game

@@ -24,11 +24,11 @@ namespace {
 constexpr char16_t kFirstNonAscii = 0x80;
 constexpr std::uint8_t kBackspace = 8;
 
-constexpr std::int32_t kKeyEnd = 0x23;
-constexpr std::int32_t kKeyHome = 0x24;
-constexpr std::int32_t kKeyLeft = 0x25;
-constexpr std::int32_t kKeyRight = 0x27;
-constexpr std::int32_t kKeyDelete = 0x2e;
+constexpr int kKeyEnd = 0x23;
+constexpr int kKeyHome = 0x24;
+constexpr int kKeyLeft = 0x25;
+constexpr int kKeyRight = 0x27;
+constexpr int kKeyDelete = 0x2e;
 
 void NotifyChange(ui::CEditControl* self) {
     if (self->change_functor != nullptr) {
@@ -51,24 +51,23 @@ constexpr std::uint32_t kLineMoveTo = 0x57e;
 constexpr std::uint32_t kLineLineTo = 0x581;
 constexpr char kPasswordChar = '*';
 constexpr std::uint32_t kEditFormat = 0x24;  // DT_VCENTER | DT_SINGLELINE
-constexpr std::int32_t kCursorGap = 2;       // the cursor line is this far right of the text before it
+constexpr int kCursorGap = 2;                // the cursor line is this far right of the text before it
 
 constexpr std::uint32_t kEditFont = 1;
 constexpr std::uint32_t kLineEditFont = 0x528;
 constexpr std::uint32_t kLineExtent = 0x539;
-constexpr std::int32_t kScrollStep = 3;  // characters per step
+constexpr int kScrollStep = 3;  // characters per step
 
 // How many characters of text[first..] fit the width.
-std::int32_t FittingChars(DeviceContext dc, const std::u16string& text, std::int32_t width, std::uint32_t first) {
+int FittingChars(DeviceContext dc, const std::u16string& text, int width, std::uint32_t first) {
     const std::u16string visible = text.substr(first);
     const std::string draw = WideToNarrowString(visible);
     if (draw.empty()) {
         return 0;
     }
-    std::int32_t fit = 0;
+    int fit = 0;
     PixelSize size;
-    if (MeasureTextThatFits(dc, draw.c_str(), static_cast<std::int32_t>(draw.size()), width, &fit, nullptr, &size) ==
-        0) {
+    if (MeasureTextThatFits(dc, draw.c_str(), static_cast<int>(draw.size()), width, &fit, nullptr, &size) == 0) {
         ui::gdi::ThrowVerify(texts::kGetTextExtentExPoint, kLineExtent);
     }
     return fit;
@@ -87,9 +86,9 @@ void ui::CEditControl::ScrollToCursor() {
         ThrowVerify(texts::kSelectEditFont, kLineEditFont);
     }
     std::int32_t& first = first_visible;
-    const auto cursor = [this] { return static_cast<std::int32_t>(this->cursor); };
+    const auto cursor = [this] { return static_cast<int>(this->cursor); };
     if (first > cursor()) {
-        const std::int32_t back = cursor() - kScrollStep;
+        const int back = cursor() - kScrollStep;
         first = back < 0 ? 0 : back;
     }
     if (text.empty()) {
@@ -98,17 +97,17 @@ void ui::CEditControl::ScrollToCursor() {
         const PixelRect& rect = Element()->rect;
         bool again = true;
         while (again) {
-            const std::int32_t width = rect.right - rect.left;
-            const std::int32_t fit = FittingChars(dc, text, width, static_cast<std::uint32_t>(first));
-            const std::int32_t at = cursor();
-            std::int32_t distance = at - first;
+            const int width = rect.right - rect.left;
+            const int fit = FittingChars(dc, text, width, static_cast<std::uint32_t>(first));
+            const int at = cursor();
+            int distance = at - first;
             distance = distance < 0 ? -distance : distance;
             if (distance <= fit) {
                 again = false;
             } else if (at > first) {
                 first = at < first + kScrollStep ? at : first + kScrollStep;
             } else {
-                const std::int32_t back = first - kScrollStep;
+                const int back = first - kScrollStep;
                 first = back < 0 ? 0 : back;
             }
         }
@@ -135,15 +134,14 @@ void ui::CEditControl::Draw(framework::CSurface* surface, const PixelRect& area,
     if (SetPaperMode(dc, kTransparent) == 0) {
         ThrowVerify(texts::kVerifyRetval, kLineDrawBkMode);
     }
-    DrawTextInside(dc, shown.c_str(), static_cast<std::int32_t>(shown.size()), const_cast<PixelRect*>(&area),
-                   kEditFormat);
+    DrawTextInside(dc, shown.c_str(), static_cast<int>(shown.size()), const_cast<PixelRect*>(&area), kEditFormat);
 
     if (Element()->has_focus != 0) {
         const std::uint32_t before = cursor - first_visible;
         std::string head = shown.substr(0, before);
         PixelSize extent;
         const std::uint32_t count = cursor - first_visible;
-        const int measured = MeasureText(dc, head.c_str(), static_cast<std::int32_t>(count), &extent);
+        const int measured = MeasureText(dc, head.c_str(), static_cast<int>(count), &extent);
         if (measured == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineCursorExtent);
         }
@@ -154,8 +152,8 @@ void ui::CEditControl::Draw(framework::CSurface* surface, const PixelRect& area,
         if (UseForDrawing(dc, pen) == nullptr) {
             ThrowVerify(texts::kSelectPen, kLineSelectPen);
         }
-        const auto x = static_cast<std::int32_t>(static_cast<std::uint32_t>(area.left) +
-                                                 static_cast<std::uint32_t>(extent.width) + kCursorGap);
+        const auto x = static_cast<int>(static_cast<std::uint32_t>(area.left) +
+                                        static_cast<std::uint32_t>(extent.width) + kCursorGap);
         if (MovePen(dc, x, area.top, nullptr) == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineMoveTo);
         }
@@ -169,7 +167,7 @@ void ui::CEditControl::Draw(framework::CSurface* surface, const PixelRect& area,
 // Moves the edit control's cursor with End/Home/Left/Right and deletes the character under it (or the whole text) with
 // Delete.
 bool ui::CEditControl::OnKeyDown(ui::Message message) {
-    const std::int32_t key = static_cast<std::int8_t>(message.key);
+    const int key = static_cast<std::int8_t>(message.key);
     auto& cursor = this->cursor;
     auto* text = &this->text;
     const bool cursorKeys = cursor_keys != 0;
@@ -186,7 +184,7 @@ bool ui::CEditControl::OnKeyDown(ui::Message message) {
         break;
     case kKeyLeft:
         if (cursorKeys) {
-            const auto back = static_cast<std::int32_t>(cursor - 1);
+            const auto back = static_cast<int>(cursor - 1);
             cursor = back < 0 ? 0 : static_cast<std::uint32_t>(back);
         }
         break;
@@ -239,7 +237,7 @@ bool ui::CEditControl::OnChar(ui::Message message) {
             if (message.key != kBackspace) {
                 return false;
             }
-            if (static_cast<std::int32_t>(cursor) > 0) {
+            if (static_cast<int>(cursor) > 0) {
                 --cursor;
                 text.erase(cursor, 1);
                 handled = true;

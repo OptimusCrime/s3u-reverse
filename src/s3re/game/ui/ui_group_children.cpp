@@ -21,7 +21,7 @@ void ui::CScreenGroup::RemoveChild(ui::CScreenElement* child) {
         child->KillFocus();
         Element()->SetFocus(nullptr);
     }
-    if (const std::int32_t index = children.IndexOf(child); index >= 0) {
+    if (const int index = children.IndexOf(child); index >= 0) {
         children.RemoveAt(index);
     }
     child->SetParent(nullptr);

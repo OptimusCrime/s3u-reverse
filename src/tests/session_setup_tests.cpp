@@ -128,7 +128,7 @@ protected:
             setup.colour = 7 - k;
             g_gameSettings.player_setups.Append(setup);
         }
-        for (std::int32_t team = 0; team < 2; ++team) {
+        for (int team = 0; team < 2; ++team) {
             CTeam one(team);
             one.AddPlayerId(team == 0 ? 0 : 2);
             g_gameSettings.teams.Insert(one);

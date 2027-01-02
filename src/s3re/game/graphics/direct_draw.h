@@ -103,92 +103,90 @@ static_assert(sizeof(PixelFormat) == 0x20);
 
 using s3re::DeviceContext;
 
-constexpr std::int32_t kOk = 0;                                                   // DD_OK
-constexpr std::int32_t kWasStillDrawing = static_cast<std::int32_t>(0x8876021c);  // DDERR_WASSTILLDRAWING
-constexpr std::int32_t kSurfaceLost = static_cast<std::int32_t>(0x887601c2);      // DDERR_SURFACELOST
+constexpr int kOk = 0;                                          // DD_OK
+constexpr int kWasStillDrawing = static_cast<int>(0x8876021c);  // DDERR_WASSTILLDRAWING
+constexpr int kSurfaceLost = static_cast<int>(0x887601c2);      // DDERR_SURFACELOST
 
 // IDirectDrawSurface: the methods in the order of its vtable. The return
 // values are HRESULTs.
 struct Surface {
-    virtual std::int32_t QueryInterface(const void* id, void** object) = 0;
+    virtual int QueryInterface(const void* id, void** object) = 0;
     virtual std::uint32_t AddRef() = 0;
     virtual std::uint32_t Release() = 0;
-    virtual std::int32_t AddAttachedSurface(Surface* surface) = 0;
-    virtual std::int32_t AddOverlayDirtyRect(const void* rect) = 0;
-    virtual std::int32_t Blt(const void* to, Surface* from, const void* rect, std::uint32_t flags, void* fx) = 0;
-    virtual std::int32_t BltBatch(void* batch, std::uint32_t count, std::uint32_t flags) = 0;
-    virtual std::int32_t BltFast(std::uint32_t x, std::uint32_t y, Surface* from, const void* rect,
-                                 std::uint32_t flags) = 0;
-    virtual std::int32_t DeleteAttachedSurface(std::uint32_t flags, Surface* surface) = 0;
-    virtual std::int32_t EnumAttachedSurfaces(void* context, void* callback) = 0;
-    virtual std::int32_t EnumOverlayZOrders(std::uint32_t flags, void* context, void* callback) = 0;
-    virtual std::int32_t Flip(Surface* target, std::uint32_t flags) = 0;
-    virtual std::int32_t GetAttachedSurface(const std::uint32_t* caps, Surface** surface) = 0;
-    virtual std::int32_t GetBltStatus(std::uint32_t flags) = 0;
-    virtual std::int32_t GetCaps(std::uint32_t* caps) = 0;
-    virtual std::int32_t GetClipper(void** clipper) = 0;
-    virtual std::int32_t GetColorKey(std::uint32_t flags, ColorKey* key) = 0;
-    virtual std::int32_t GetDC(DeviceContext* dc) = 0;
-    virtual std::int32_t GetFlipStatus(std::uint32_t flags) = 0;
-    virtual std::int32_t GetOverlayPosition(std::int32_t* x, std::int32_t* y) = 0;
-    virtual std::int32_t GetPalette(void** palette) = 0;
-    virtual std::int32_t GetPixelFormat(PixelFormat* format) = 0;
-    virtual std::int32_t GetSurfaceDesc(SurfaceDesc* desc) = 0;
-    virtual std::int32_t Initialize(void* directDraw, SurfaceDesc* desc) = 0;
-    virtual std::int32_t IsLost() = 0;
-    virtual std::int32_t Lock(const void* rect, SurfaceDesc* desc, std::uint32_t flags, void* event) = 0;
-    virtual std::int32_t ReleaseDC(void* dc) = 0;
-    virtual std::int32_t Restore() = 0;
-    virtual std::int32_t SetClipper(void* clipper) = 0;
-    virtual std::int32_t SetColorKey(std::uint32_t flags, const ColorKey* key) = 0;
-    virtual std::int32_t SetOverlayPosition(std::int32_t x, std::int32_t y) = 0;
-    virtual std::int32_t SetPalette(void* palette) = 0;
-    virtual std::int32_t Unlock(void* pixels) = 0;
-    virtual std::int32_t UpdateOverlay(const void* from, Surface* target, const void* to, std::uint32_t flags,
-                                       void* fx) = 0;
-    virtual std::int32_t UpdateOverlayDisplay(std::uint32_t flags) = 0;
-    virtual std::int32_t UpdateOverlayZOrder(std::uint32_t flags, Surface* reference) = 0;
+    virtual int AddAttachedSurface(Surface* surface) = 0;
+    virtual int AddOverlayDirtyRect(const void* rect) = 0;
+    virtual int Blt(const void* to, Surface* from, const void* rect, std::uint32_t flags, void* fx) = 0;
+    virtual int BltBatch(void* batch, std::uint32_t count, std::uint32_t flags) = 0;
+    virtual int BltFast(std::uint32_t x, std::uint32_t y, Surface* from, const void* rect, std::uint32_t flags) = 0;
+    virtual int DeleteAttachedSurface(std::uint32_t flags, Surface* surface) = 0;
+    virtual int EnumAttachedSurfaces(void* context, void* callback) = 0;
+    virtual int EnumOverlayZOrders(std::uint32_t flags, void* context, void* callback) = 0;
+    virtual int Flip(Surface* target, std::uint32_t flags) = 0;
+    virtual int GetAttachedSurface(const std::uint32_t* caps, Surface** surface) = 0;
+    virtual int GetBltStatus(std::uint32_t flags) = 0;
+    virtual int GetCaps(std::uint32_t* caps) = 0;
+    virtual int GetClipper(void** clipper) = 0;
+    virtual int GetColorKey(std::uint32_t flags, ColorKey* key) = 0;
+    virtual int GetDC(DeviceContext* dc) = 0;
+    virtual int GetFlipStatus(std::uint32_t flags) = 0;
+    virtual int GetOverlayPosition(int* x, int* y) = 0;
+    virtual int GetPalette(void** palette) = 0;
+    virtual int GetPixelFormat(PixelFormat* format) = 0;
+    virtual int GetSurfaceDesc(SurfaceDesc* desc) = 0;
+    virtual int Initialize(void* directDraw, SurfaceDesc* desc) = 0;
+    virtual int IsLost() = 0;
+    virtual int Lock(const void* rect, SurfaceDesc* desc, std::uint32_t flags, void* event) = 0;
+    virtual int ReleaseDC(void* dc) = 0;
+    virtual int Restore() = 0;
+    virtual int SetClipper(void* clipper) = 0;
+    virtual int SetColorKey(std::uint32_t flags, const ColorKey* key) = 0;
+    virtual int SetOverlayPosition(int x, int y) = 0;
+    virtual int SetPalette(void* palette) = 0;
+    virtual int Unlock(void* pixels) = 0;
+    virtual int UpdateOverlay(const void* from, Surface* target, const void* to, std::uint32_t flags, void* fx) = 0;
+    virtual int UpdateOverlayDisplay(std::uint32_t flags) = 0;
+    virtual int UpdateOverlayZOrder(std::uint32_t flags, Surface* reference) = 0;
 };
 
 // IDirectDrawPalette: the methods in the order of its vtable.
 struct Palette {
-    virtual std::int32_t QueryInterface(const void* id, void** object) = 0;
+    virtual int QueryInterface(const void* id, void** object) = 0;
     virtual std::uint32_t AddRef() = 0;
     virtual std::uint32_t Release() = 0;
-    virtual std::int32_t GetCaps(std::uint32_t* caps) = 0;
-    virtual std::int32_t GetEntries(std::uint32_t flags, std::uint32_t base, std::uint32_t count, void* entries) = 0;
-    virtual std::int32_t Initialize(void* directDraw, std::uint32_t flags, void* colours) = 0;
-    virtual std::int32_t SetEntries(std::uint32_t flags, std::uint32_t start, std::uint32_t count, void* entries) = 0;
+    virtual int GetCaps(std::uint32_t* caps) = 0;
+    virtual int GetEntries(std::uint32_t flags, std::uint32_t base, std::uint32_t count, void* entries) = 0;
+    virtual int Initialize(void* directDraw, std::uint32_t flags, void* colours) = 0;
+    virtual int SetEntries(std::uint32_t flags, std::uint32_t start, std::uint32_t count, void* entries) = 0;
 };
 
 // IDirectDraw2: the methods in the order of its vtable.
 struct DirectDraw {
-    virtual std::int32_t QueryInterface(const void* id, void** object) = 0;
+    virtual int QueryInterface(const void* id, void** object) = 0;
     virtual std::uint32_t AddRef() = 0;
     virtual std::uint32_t Release() = 0;
-    virtual std::int32_t Compact() = 0;
-    virtual std::int32_t CreateClipper(std::uint32_t flags, void** clipper, void* outer) = 0;
-    virtual std::int32_t CreatePalette(std::uint32_t flags, void* entries, void** palette, void* outer) = 0;
-    virtual std::int32_t CreateSurface(SurfaceDesc* desc, Surface** surface, void* outer) = 0;
-    virtual std::int32_t DuplicateSurface(Surface* surface, Surface** copy) = 0;
-    virtual std::int32_t EnumDisplayModes(std::uint32_t flags, SurfaceDesc* desc, framework::CGameDrawer* context,
-                                          std::uint32_t (*callback)(const void* desc, void* drawer)) = 0;
-    virtual std::int32_t EnumSurfaces(std::uint32_t flags, SurfaceDesc* desc, void* context, void* callback) = 0;
-    virtual std::int32_t FlipToGDISurface() = 0;
-    virtual std::int32_t GetCaps(void* driver, void* emulation) = 0;
-    virtual std::int32_t GetDisplayMode(SurfaceDesc* desc) = 0;
-    virtual std::int32_t GetFourCCCodes(std::uint32_t* count, std::uint32_t* codes) = 0;
-    virtual std::int32_t GetGDISurface(Surface** surface) = 0;
-    virtual std::int32_t GetMonitorFrequency(std::uint32_t* frequency) = 0;
-    virtual std::int32_t GetScanLine(std::uint32_t* line) = 0;
-    virtual std::int32_t GetVerticalBlankStatus(std::int32_t* inBlank) = 0;
-    virtual std::int32_t Initialize(const void* device) = 0;
-    virtual std::int32_t RestoreDisplayMode() = 0;
-    virtual std::int32_t SetCooperativeLevel(void* window, std::uint32_t flags) = 0;
-    virtual std::int32_t SetDisplayMode(std::uint32_t width, std::uint32_t height, std::uint32_t bits,
-                                        std::uint32_t refreshRate, std::uint32_t flags) = 0;
-    virtual std::int32_t WaitForVerticalBlank(std::uint32_t flags, void* event) = 0;
-    virtual std::int32_t GetAvailableVidMem(std::uint32_t* caps, std::uint32_t* total, std::uint32_t* free) = 0;
+    virtual int Compact() = 0;
+    virtual int CreateClipper(std::uint32_t flags, void** clipper, void* outer) = 0;
+    virtual int CreatePalette(std::uint32_t flags, void* entries, void** palette, void* outer) = 0;
+    virtual int CreateSurface(SurfaceDesc* desc, Surface** surface, void* outer) = 0;
+    virtual int DuplicateSurface(Surface* surface, Surface** copy) = 0;
+    virtual int EnumDisplayModes(std::uint32_t flags, SurfaceDesc* desc, framework::CGameDrawer* context,
+                                 std::uint32_t (*callback)(const void* desc, void* drawer)) = 0;
+    virtual int EnumSurfaces(std::uint32_t flags, SurfaceDesc* desc, void* context, void* callback) = 0;
+    virtual int FlipToGDISurface() = 0;
+    virtual int GetCaps(void* driver, void* emulation) = 0;
+    virtual int GetDisplayMode(SurfaceDesc* desc) = 0;
+    virtual int GetFourCCCodes(std::uint32_t* count, std::uint32_t* codes) = 0;
+    virtual int GetGDISurface(Surface** surface) = 0;
+    virtual int GetMonitorFrequency(std::uint32_t* frequency) = 0;
+    virtual int GetScanLine(std::uint32_t* line) = 0;
+    virtual int GetVerticalBlankStatus(int* inBlank) = 0;
+    virtual int Initialize(const void* device) = 0;
+    virtual int RestoreDisplayMode() = 0;
+    virtual int SetCooperativeLevel(void* window, std::uint32_t flags) = 0;
+    virtual int SetDisplayMode(std::uint32_t width, std::uint32_t height, std::uint32_t bits, std::uint32_t refreshRate,
+                               std::uint32_t flags) = 0;
+    virtual int WaitForVerticalBlank(std::uint32_t flags, void* event) = 0;
+    virtual int GetAvailableVidMem(std::uint32_t* caps, std::uint32_t* total, std::uint32_t* free) = 0;
 };
 
 }  // namespace s3re::game::ddraw

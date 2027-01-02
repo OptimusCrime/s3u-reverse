@@ -134,7 +134,7 @@ protected:
     void SetTeams(const Teams& humans, const Teams& computers) {
         dialog_->team_setup = kTeams;
         dialog_->team_variant = kByHand;
-        dialog_->team_count = static_cast<std::int32_t>(humans.size());
+        dialog_->team_count = static_cast<int>(humans.size());
         dialog_->humans_per_team.Clear();
         dialog_->computers_per_team.Clear();
         for (std::size_t team = 0; team < humans.size(); ++team) {

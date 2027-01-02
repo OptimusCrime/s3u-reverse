@@ -16,10 +16,10 @@ GameConfig::GameConfig() { font_name = texts::kMsSansSerif.c_str(); }
 const std::string& GameConfig::FontName() const { return font_name; }
 
 // Whether a campaign's mission was won.
-bool GameConfig::HasCampaignId(std::int32_t id) { return campaign_ids.Contains(id); }
+bool GameConfig::HasCampaignId(int id) { return campaign_ids.Contains(id); }
 
 // Notes that a campaign's mission was won (or, without `won`, takes it out again); WriteCampaigns stores the list.
-void GameConfig::SetCampaignId(std::int32_t id, bool won) {
+void GameConfig::SetCampaignId(int id, bool won) {
     if (campaign_ids.Contains(id) == won) {
         return;
     }

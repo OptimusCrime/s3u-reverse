@@ -38,7 +38,7 @@ bool ui::CControl::OnTimer() {
         const auto offScreen = Element()->IsOffScreen();
         if (offScreen == 0 && tooltip == nullptr) {
             const std::uint32_t now = Milliseconds();
-            if (static_cast<std::int32_t>(now - last_move_time) >= static_cast<std::int32_t>(kTooltipDelay)) {
+            if (static_cast<int>(now - last_move_time) >= static_cast<int>(kTooltipDelay)) {
                 ShowTooltip();
             }
         }

@@ -54,18 +54,18 @@ void CLogicThread::DrawOverlayLine(std::uint32_t x0, std::uint32_t y0, std::uint
     MarkOverlayTile(world, OverlayTile(world, x0, y0), value);
     MarkOverlayTile(world, OverlayTile(world, x1, y1), value);
     const std::uint32_t steps = TileDistance(x0, y0, x1, y1);
-    if (static_cast<std::int32_t>(steps) < 1) {
+    if (static_cast<int>(steps) < 1) {
         return;
     }
     const std::uint32_t dx = x1 - x0;
     const std::uint32_t dy = y1 - y0;
     std::uint32_t sumX = dx;
     std::uint32_t sumY = dy;
-    const auto n = static_cast<std::int32_t>(steps);
+    const auto n = static_cast<int>(steps);
     for (std::uint32_t k = steps; k != 0; --k) {
-        const auto x = static_cast<std::int32_t>(static_cast<std::uint32_t>(static_cast<std::int32_t>(sumX) / n) + x0);
-        const auto y = static_cast<std::int32_t>(static_cast<std::uint32_t>(static_cast<std::int32_t>(sumY) / n) + y0);
-        const auto size = static_cast<std::int32_t>(world->map_size);
+        const auto x = static_cast<int>(static_cast<std::uint32_t>(static_cast<int>(sumX) / n) + x0);
+        const auto y = static_cast<int>(static_cast<std::uint32_t>(static_cast<int>(sumY) / n) + y0);
+        const auto size = static_cast<int>(world->map_size);
         if (x >= 0 && x < size && y >= 0 && y < size) {
             MarkOverlayTile(world, OverlayTile(world, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)),
                             value);

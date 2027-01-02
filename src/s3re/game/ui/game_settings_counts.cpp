@@ -16,7 +16,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kNoMaximum = -1;
+constexpr int kNoMaximum = -1;
 constexpr std::uint32_t kTypeHuman = 0;
 constexpr std::uint32_t kTypeLocal = 1;
 constexpr std::uint32_t kTypeComputer = 2;
@@ -40,7 +40,7 @@ constexpr std::uint32_t kOther = 0x100;
 // offer).
 std::uint32_t GameSettings::TeamLayoutKind() {
     // Whether every team has as many people as given, and no computer player.
-    const auto everyTeam = [this](std::int32_t least, std::int32_t most) {
+    const auto everyTeam = [this](int least, int most) {
         return std::all_of(teams.begin(), teams.end(),
                            [&](CTeam& team) { return team.FitsPlayerCounts(least, most, 0, 0); });
     };
@@ -73,7 +73,7 @@ std::uint32_t GameSettings::TeamLayoutKind() {
 
 // Changes the type of one player slot (human, computer, open...) from the game launch dialog, telling the network code
 // when the local player leaves its slot.
-void GameSettings::SetPlayerType(std::int32_t index, std::uint32_t type) {
+void GameSettings::SetPlayerType(int index, std::uint32_t type) {
     constexpr std::uint32_t kLocal = 1;
     GameLock lock(&this->lock);
     const std::uint32_t current = player_setups.At(index).Type();
@@ -107,7 +107,7 @@ std::uint32_t GameSettings::ComputerPlayerCount() {
 }
 
 // Gives one team of the game being set up (the game launch dialog's player rows).
-CTeam* GameSettings::TeamAt(std::int32_t index) {
+CTeam* GameSettings::TeamAt(int index) {
     const GameLock locked(&this->lock);
     return &teams.At(index);
 }

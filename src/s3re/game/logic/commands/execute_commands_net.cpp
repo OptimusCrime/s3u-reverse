@@ -49,13 +49,13 @@ constexpr std::uint32_t kTextYouLag = 0x8015d;              // raw-ok: text id, 
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 
 constexpr std::uint32_t kPlayers = 20;
-constexpr std::int32_t kPlayerActive = 1;
-constexpr std::int32_t kPlayerDropped = 2;
+constexpr int kPlayerActive = 1;
+constexpr int kPlayerDropped = 2;
 constexpr std::uint32_t kLagLimit = 5000;         // ms, probably (0x22)
 constexpr std::uint32_t kSaveRequestTicks = 937;  // 0xfa: a new save only this long after the last
 constexpr std::uint32_t kQuitMessage = 0x12;      // posted to the application window (FilmEnd)
 constexpr std::uint32_t kSyncKinds = 7;
-constexpr std::int32_t kPlayerFlagNoTempleMana = 1;  // Player::flags bit 0 (building_done.cpp)
+constexpr int kPlayerFlagNoTempleMana = 1;  // Player::flags bit 0 (building_done.cpp)
 // 0xfe / 0xff assertion lines (Volker\LogicHandleNet.cpp).
 
 std::uint32_t ColourOf(std::uint32_t player) { return g_playerColourIndex[player]; }
@@ -191,7 +191,7 @@ namespace {
 std::uint32_t BigEndian32(Run& run, std::size_t at) { return run.Word(at) << 16 | run.Word(at + 2); }
 
 void ReportDesync(Run& run, std::uint32_t kind) {
-    constexpr std::int32_t kDumpedRowTiles = 770;
+    constexpr int kDumpedRowTiles = 770;
     static_assert(kDumpedRowTiles * sizeof(layout::Tile) == 0x4830);
     struct Part {
         const GameWideText* wide;

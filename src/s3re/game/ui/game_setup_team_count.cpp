@@ -29,7 +29,7 @@ void CGameSetupDialog::OnTeamCountChanged(ui::CScreenElement*) {
     const auto teams = static_cast<std::uint32_t>(dialog->team_count);
     dialog->humans_per_team.Shorten(teams);
     dialog->computers_per_team.Shorten(teams);
-    for (std::int32_t i = dialog->shown_team_count; i < dialog->team_count; ++i) {
+    for (int i = dialog->shown_team_count; i < dialog->team_count; ++i) {
         dialog->humans_per_team.Append(dialog->humans_default);
         dialog->computers_per_team.Append(dialog->computers_default);
     }

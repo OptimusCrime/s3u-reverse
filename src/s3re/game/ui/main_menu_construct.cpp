@@ -37,11 +37,11 @@ constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kStaticTextFlags = 0x24;
 constexpr std::uint32_t kLoadGameResult = 22;
 constexpr std::uint32_t kQuitResult = 1;
-constexpr std::int32_t kVersionDivisor = 100;
+constexpr int kVersionDivisor = 100;
 constexpr PixelRect kScreen{0, 0, 800, 600};
 
 // A menu button's place: 20..63 wide, 8 high from `top` (in units of 4 pixels).
-constexpr PixelRect ButtonAt(std::int32_t top) { return Scaled(20, top, 63, top + 8); }
+constexpr PixelRect ButtonAt(int top) { return Scaled(20, top, 63, top + 8); }
 
 bool Flag(std::uint32_t value) { return static_cast<std::uint8_t>(value) != 0; }
 
@@ -160,7 +160,7 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
 
     // 0x47524b: the version text, "Version %i.%2i" (C division).
     char version[1024];
-    const std::int32_t number = g_versionNumber;
+    const int number = g_versionNumber;
     msvc6::Sprintf(version, texts::kVersionFormat.c_str(), number / kVersionDivisor, number % kVersionDivisor);
     SetLabel(version_text, version);
 }

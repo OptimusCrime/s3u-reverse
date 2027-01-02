@@ -24,11 +24,11 @@ namespace {
 constexpr std::uint32_t kUiFeedbackCapacity = 10;
 static_assert(sizeof(CGameData::ui_feedback) / sizeof(CGameData::ui_feedback[0]) == kUiFeedbackCapacity);
 
-std::uint32_t U32(std::int32_t value) { return static_cast<std::uint32_t>(value); }
+std::uint32_t U32(int value) { return static_cast<std::uint32_t>(value); }
 
 // Signed division by a positive constant, truncating toward zero, of a 32-bit wrapped sum.
-std::uint32_t DivideTruncating(std::uint32_t value, std::int32_t divisor) {
-    return static_cast<std::uint32_t>(static_cast<std::int32_t>(value) / divisor);
+std::uint32_t DivideTruncating(std::uint32_t value, int divisor) {
+    return static_cast<std::uint32_t>(static_cast<int>(value) / divisor);
 }
 
 // Rows of 9 pixels above the camera centre, offset by 0x640 pixels.
@@ -84,16 +84,16 @@ std::uint32_t CGameData::ClampCamera() {
         cameraX = 0;
     }
     const std::uint32_t maxX = size * 24u - width + 0x167u;
-    if (cameraX >= static_cast<std::int32_t>(maxX + 1u)) {
-        cameraX = static_cast<std::int32_t>(maxX);
+    if (cameraX >= static_cast<int>(maxX + 1u)) {
+        cameraX = static_cast<int>(maxX);
     }
     if (cameraY < 0) {
         cameraY = 0;
     }
     std::uint32_t result = size * 9u - width;
-    if (cameraY >= static_cast<std::int32_t>(result + 0x177u)) {
+    if (cameraY >= static_cast<int>(result + 0x177u)) {
         result += 0x176u;
-        cameraY = static_cast<std::int32_t>(result);
+        cameraY = static_cast<int>(result);
     }
     return result;
 }
@@ -111,13 +111,13 @@ void CGameData::PushUiFeedback(std::uint32_t value) {
 
 // Moves the camera so that a tile is in the middle of the screen (e.g. when jumping to a message's location).
 std::uint32_t CGameData::CenterCameraOnTile(std::uint32_t x, std::uint32_t y) {
-    const auto width = static_cast<std::int32_t>(g_screenWidth);
-    const auto height = static_cast<std::int32_t>(g_screenHeight);
+    const auto width = static_cast<int>(g_screenWidth);
+    const auto height = static_cast<int>(g_screenHeight);
     const std::uint32_t size = map_size;
-    camera_x = static_cast<std::int32_t>((size + x * 2u + 0x18u - y) * 8u - static_cast<std::uint32_t>(width / 2));
+    camera_x = static_cast<int>((size + x * 2u + 0x18u - y) * 8u - static_cast<std::uint32_t>(width / 2));
     // (x, y unchecked)
     const std::uint32_t height4 = TileAtOffset(this, TileOffset(x, y)).height;
-    camera_y = static_cast<std::int32_t>(0u - static_cast<std::uint32_t>(height / 2) - height4 + y * 9u + 0xc8u);
+    camera_y = static_cast<int>(0u - static_cast<std::uint32_t>(height / 2) - height4 + y * 9u + 0xc8u);
     return ClampCamera();
 }
 
@@ -158,7 +158,7 @@ S3RE_METHOD(0x00542990, CLogicThread::UpdateGroupMenu);
 // after the group changed or was selected.
 void CLogicThread::UpdateGroupMenu(std::uint32_t group) {
     CGameData* world = this->world.get();
-    const std::uint32_t count = SettlersInGroup(static_cast<std::int32_t>(group));  // (-1: no group)
+    const std::uint32_t count = SettlersInGroup(static_cast<int>(group));  // (-1: no group)
     const std::uint16_t* settlers = count != 0 ? GlobalSettlerGroups().lists[group] : nullptr;
     auto owner = [&](std::uint32_t settler) { return static_cast<std::uint32_t>(world->settlers[settler].owner); };
     auto type = [&](std::uint32_t settler) { return static_cast<std::uint32_t>(world->settlers[settler].art); };
@@ -193,7 +193,7 @@ void CLogicThread::UpdateGroupMenu(std::uint32_t group) {
             default: break;
             }
             if (menu != 0) {
-                world->ui_special_menu = static_cast<std::int32_t>(menu);
+                world->ui_special_menu = static_cast<int>(menu);
                 world->refresh_ui = 1;
                 return;
             }
@@ -202,7 +202,7 @@ void CLogicThread::UpdateGroupMenu(std::uint32_t group) {
     }
     if (world->ui_special_menu != 0) {
         world->ui_special_menu = 0;
-        world->refresh_ui = static_cast<std::int32_t>(changed);
+        world->refresh_ui = static_cast<int>(changed);
     }
 }
 
@@ -230,8 +230,8 @@ void CLogicThread::ClearPendingUiRefresh() {
 
 namespace {
 
-constexpr std::int32_t kPickRadiusSquared = 2000;
-constexpr std::int32_t kNoneYet = 0x7fffffff;
+constexpr int kPickRadiusSquared = 2000;
+constexpr int kNoneYet = 0x7fffffff;
 
 }  // namespace
 
@@ -247,20 +247,20 @@ bool CGameData::TutorialWaitDone() {
 
 // Finds the drawn object nearest to a click on the screen, at most about 45 pixels away (from the hit areas the draw
 // thread recorded) and puts its tile into last_search_x / _y; without one both are 0.
-std::uint32_t CGameData::PickHitArea(std::int32_t x, std::int32_t y) {
-    const std::int32_t count = Published(g_hitAreaReadCount);
+std::uint32_t CGameData::PickHitArea(int x, int y) {
+    const int count = Published(g_hitAreaReadCount);
     if (count == 0) {
         return 0;
     }
-    std::int32_t best = kNoneYet;
+    int best = kNoneYet;
     std::uint32_t value1 = 0, value2 = 0;
     if (count > 0) {
         // Every second entry, from entry g_hitAreaReadHalf (not checked).
         const HitArea* area = &g_hitAreas.get()[static_cast<std::uint32_t>(Published(g_hitAreaReadHalf))];
-        for (std::int32_t n = count; n != 0; --n, area += 2) {
+        for (int n = count; n != 0; --n, area += 2) {
             const std::uint32_t dx = static_cast<std::uint32_t>(x) - static_cast<std::uint32_t>(area->x);
             const std::uint32_t dy = static_cast<std::uint32_t>(y) - static_cast<std::uint32_t>(area->y);
-            const auto distance = static_cast<std::int32_t>(dy * dy + dx * dx);
+            const auto distance = static_cast<int>(dy * dy + dx * dx);
             if (distance < kPickRadiusSquared && distance < best) {
                 value1 = area->value1;
                 value2 = area->value2;
@@ -272,8 +272,8 @@ std::uint32_t CGameData::PickHitArea(std::int32_t x, std::int32_t y) {
         last_search_x = 0;
         last_search_y = 0;
     } else {
-        last_search_x = static_cast<std::int32_t>(value1);
-        last_search_y = static_cast<std::int32_t>(value2);
+        last_search_x = static_cast<int>(value1);
+        last_search_y = static_cast<int>(value2);
     }
     return 0;
 }
@@ -283,18 +283,18 @@ S3RE_METHOD(0x004ff0a0, CGameData::PickHitArea);
 
 namespace {
 
-constexpr std::int32_t kViewOriginX = 280;  // 0x118
-constexpr std::int32_t kViewOriginY = 200;  // 0xc8
-constexpr std::int32_t kColumnBias = 796;   // 0x31c
-constexpr std::int32_t kRowBias = 1800;     // 0x708
-constexpr std::int32_t kGridBias = 100;     // 0x64
-constexpr std::int32_t kRowPixels = 18;     // a tile row (two y steps)
-constexpr std::int32_t kHalfRowPixels = 9;
-constexpr std::int32_t kColumnPixels = 8;
+constexpr int kViewOriginX = 280;  // 0x118
+constexpr int kViewOriginY = 200;  // 0xc8
+constexpr int kColumnBias = 796;   // 0x31c
+constexpr int kRowBias = 1800;     // 0x708
+constexpr int kGridBias = 100;     // 0x64
+constexpr int kRowPixels = 18;     // a tile row (two y steps)
+constexpr int kHalfRowPixels = 9;
+constexpr int kColumnPixels = 8;
 
-std::int32_t Wrap(std::uint32_t value) { return static_cast<std::int32_t>(value); }
+int Wrap(std::uint32_t value) { return static_cast<int>(value); }
 // The sidebar shift per display mode.
-std::int32_t DisplayModeShift(std::int32_t mode) {
+int DisplayModeShift(int mode) {
     switch (mode) {
     case 1: return 32;
     case 2: return 64;
@@ -304,8 +304,8 @@ std::int32_t DisplayModeShift(std::int32_t mode) {
 }
 
 // The height of the tile at row offset `rowOffset` (x * 0x300) and y; 0 off the map.
-std::uint8_t HeightAt(const CGameData* world, std::int32_t rowOffset, std::int32_t y) {
-    const std::int32_t index = rowOffset + y;
+std::uint8_t HeightAt(const CGameData* world, int rowOffset, int y) {
+    const int index = rowOffset + y;
     return (&world->tiles[0][0] + index)->height;
 }
 
@@ -316,18 +316,18 @@ std::uint8_t HeightAt(const CGameData* world, std::int32_t rowOffset, std::int32
 // The point becomes a tile of the flat grid, then the tiles down the screen are walked (x + 1, y + 2: 18 pixels per
 // step) until a tile's height no longer reaches the point; of that tile and the one before the nearer is taken. Quirk
 // kept: the walk tests the row offset x * 0x300, not x, so positions far outside the map can read outside the world.
-void CGameData::TileAtScreenPoint(std::int32_t screenX, std::int32_t screenY) {
+void CGameData::TileAtScreenPoint(int screenX, int screenY) {
     if (screenX < g_sidebarWidth) {
         return;
     }
-    std::int32_t px = Plus(Plus(camera_drawn_x, screenX), -kViewOriginX);
+    int px = Plus(Plus(camera_drawn_x, screenX), -kViewOriginX);
     px = Plus(px, -DisplayModeShift(g_displayMode));
-    std::int32_t py = Plus(Plus(camera_drawn_y, screenY), -kViewOriginY);
-    const auto size = static_cast<std::int32_t>(map_size);
+    int py = Plus(Plus(camera_drawn_y, screenY), -kViewOriginY);
+    const auto size = static_cast<int>(map_size);
 
-    const std::int32_t column = Plus(Plus(Plus(px, kColumnBias) / kColumnPixels, -size), -kGridBias);
-    std::int32_t x;
-    std::int32_t y;
+    const int column = Plus(Plus(Plus(px, kColumnBias) / kColumnPixels, -size), -kGridBias);
+    int x;
+    int y;
     if ((column & 1) == 0) {
         x = column >> 1;
         y = 0;
@@ -336,29 +336,28 @@ void CGameData::TileAtScreenPoint(std::int32_t screenX, std::int32_t screenY) {
         y = 1;
         py = Plus(py, -kHalfRowPixels);
     }
-    const std::int32_t row = Plus(Plus(py, kRowBias) / kRowPixels, -kGridBias);
+    const int row = Plus(Plus(py, kRowBias) / kRowPixels, -kGridBias);
     x = Plus(x, row);
     y = Plus(y, Plus(row, row));
-    const std::int32_t offset =
-        Plus(py, Wrap(static_cast<std::uint32_t>(row) * static_cast<std::uint32_t>(-kRowPixels)));
+    const int offset = Plus(py, Wrap(static_cast<std::uint32_t>(row) * static_cast<std::uint32_t>(-kRowPixels)));
 
     // How far the point is below the start tile's top (its height counted).
-    std::int32_t below = offset;
+    int below = offset;
     if (x >= 0 && x < size && y >= 0 && y < size) {
         below = Plus(tiles[x][y].height, offset);
     }
     // Walk down until a tile's top is below the point.
-    std::int32_t step = -offset;
-    std::int32_t rowOffset = Wrap(static_cast<std::uint32_t>(x) * static_cast<std::uint32_t>(layout::kMapRowTiles));
-    std::int32_t above = 0;
+    int step = -offset;
+    int rowOffset = Wrap(static_cast<std::uint32_t>(x) * static_cast<std::uint32_t>(layout::kMapRowTiles));
+    int above = 0;
     while (above == 0) {
-        rowOffset = Plus(rowOffset, static_cast<std::int32_t>(layout::kMapRowTiles));
+        rowOffset = Plus(rowOffset, static_cast<int>(layout::kMapRowTiles));
         x = Plus(x, 1);
         y = Plus(y, 2);
         step = Plus(step, kRowPixels);
-        std::int32_t distance = step;
+        int distance = step;
         if (rowOffset >= 0 && x < size && y >= 0 && y < size) {
-            distance = Plus(step, -static_cast<std::int32_t>(HeightAt(this, rowOffset, y)));
+            distance = Plus(step, -static_cast<int>(HeightAt(this, rowOffset, y)));
         }
         if (distance < 0) {
             below = Wrap(0u - static_cast<std::uint32_t>(distance));
@@ -388,7 +387,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kTutorialWaitTicks = 100000;
+constexpr int kTutorialWaitTicks = 100000;
 
 }  // namespace
 

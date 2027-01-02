@@ -279,12 +279,11 @@ void OrderFromFarmTree(const BuildOrderRule& rule) {
 namespace {
 constexpr std::uint32_t kSidesPerRing = 4;
 // The step per side.
-constexpr std::int32_t kSideStepX[kSidesPerRing] = {-1, 0, 1, 0};
-constexpr std::int32_t kSideStepY[kSidesPerRing] = {0, 1, 0, -1};
+constexpr int kSideStepX[kSidesPerRing] = {-1, 0, 1, 0};
+constexpr int kSideStepY[kSidesPerRing] = {0, 1, 0, -1};
 
 bool CellHasType(AiLandEvaluation* land, std::int16_t cellX, std::int16_t cellY, std::uint32_t type) {
-    if (cellX < 0 || cellX >= static_cast<std::int32_t>(land->width) || cellY < 0 ||
-        cellY >= static_cast<std::int32_t>(land->height)) {
+    if (cellX < 0 || cellX >= static_cast<int>(land->width) || cellY < 0 || cellY >= static_cast<int>(land->height)) {
         return false;
     }
     AiGridCell* cell = land->GridCell(cellX, cellY);
@@ -304,18 +303,18 @@ S3RE_METHOD(0x00558f00, ai::AiLandEvaluation::HasBuildingTypeNear);
 // position, not a cell position.
 bool ai::AiLandEvaluation::HasBuildingTypeNear(std::uint32_t x, std::uint32_t y, std::uint32_t type,
                                                std::uint32_t radius) {
-    const std::int32_t rings = static_cast<std::int32_t>(radius & 0xffff);
+    const int rings = static_cast<int>(radius & 0xffff);
     if (rings < 1) {
         return false;
     }
     const std::uint32_t buildingType = type & 0xffff;
     // The ring counter is compared as a signed word.
     for (std::uint32_t ring = 1;; ++ring) {
-        const std::int32_t sideLength = 2 * static_cast<std::int16_t>(ring);
+        const int sideLength = 2 * static_cast<std::int16_t>(ring);
         std::uint32_t cellX = x + 1;  // (every ring starts here, see above)
         std::uint32_t cellY = y - 1;
         for (std::uint32_t side = 0; side < kSidesPerRing; ++side) {
-            for (std::int32_t step = 0; step < sideLength; step = static_cast<std::int16_t>(step + 1)) {
+            for (int step = 0; step < sideLength; step = static_cast<std::int16_t>(step + 1)) {
                 if (CellHasType(this, static_cast<std::int16_t>(cellX), static_cast<std::int16_t>(cellY),
                                 buildingType)) {
                     return true;

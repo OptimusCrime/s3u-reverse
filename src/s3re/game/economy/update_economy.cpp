@@ -161,7 +161,7 @@ void RequestInputBelow(CGameData* world, std::uint32_t n, std::uint32_t slot, Go
 // The output pile gets a carrier once five or more units wait in it.
 void CollectOutput(CGameData* world, std::uint32_t n) {
     const std::uint32_t pile = BuildingAt(world, n).pile_ring;
-    if (static_cast<std::int32_t>(Waiting(PileAt(world, pile))) >= static_cast<std::int32_t>(kUnitsWorthACarrier)) {
+    if (static_cast<int>(Waiting(PileAt(world, pile))) >= static_cast<int>(kUnitsWorthACarrier)) {
         world->DispatchPileCarrier(pile);
     }
 }
@@ -296,7 +296,7 @@ void UpdateConstructionSite(CGameData* world, std::uint32_t n) {
 // --- finished buildings --------------------------------------------------------
 
 // The soldier classes a military building holds, indexed 1..3.
-constexpr std::int32_t kSoldierClasses = 3;
+constexpr int kSoldierClasses = 3;
 bool IsSoldierClass(SettlerClass c) {
     return c == SettlerClass::Swordsman || c == SettlerClass::Bowman || c == SettlerClass::Pikeman;
 }
@@ -596,8 +596,8 @@ void TradeWantedSlots(CGameData* world, Building& building, std::uint32_t (&want
         const Pile& pile = PileAt(world, pileNumber);
         if (pile.good == Good::Empty) {
             ++freePiles;
-        } else if (static_cast<std::int32_t>((std::uint32_t{pile.leaving} >> 4) + std::uint32_t{pile.amount}) <
-                   static_cast<std::int32_t>(kPileCapacity)) {
+        } else if (static_cast<int>((std::uint32_t{pile.leaving} >> 4) + std::uint32_t{pile.amount}) <
+                   static_cast<int>(kPileCapacity)) {
             wanted[Value(pile.good)] = 1;
         }
         pileNumber = pile.next;
@@ -709,8 +709,8 @@ void UpdateOffering(CGameData* world, std::uint32_t n, Good drink, bool twice) {
     world->SubtractPlayerCounter(temple.owner, Value(PileAt(world, temple.piles[0]).good), 1u);
     const int offerings = twice ? 2 : 1;
     for (int k = 0; k < offerings; ++k) {
-        PlayerAt(world, temple.owner).mana += static_cast<std::int32_t>(g_ruleNumbers.get().mana_per_offering);
-        PlayerAt(world, temple.owner).mana_total += static_cast<std::int32_t>(g_ruleNumbers.get().mana_per_offering);
+        PlayerAt(world, temple.owner).mana += static_cast<int>(g_ruleNumbers.get().mana_per_offering);
+        PlayerAt(world, temple.owner).mana_total += static_cast<int>(g_ruleNumbers.get().mana_per_offering);
     }
     g_playerInfo[std::uint32_t{temple.owner}].stats.offerings += offerings;
 }
@@ -864,7 +864,7 @@ void StartEconomyCycle(CGameData* world) {
     // map_size / 16 as a signed division (re-read every time, as the
     // original's loop conditions do).
     auto blocks = [world]() -> std::uint32_t {
-        const auto size = static_cast<std::int32_t>(world->map_size);
+        const auto size = static_cast<int>(world->map_size);
         return static_cast<std::uint32_t>((size + ((size >> 31) & 0xf)) >> 4);
     };
     for (std::uint32_t bx = 0; bx < blocks(); ++bx) {
@@ -980,9 +980,8 @@ std::uint32_t ChooseConsumer(CGameData* world, Area& area, std::uint32_t good, s
         std::uint32_t share = 0xffffffffu;
         const std::uint8_t weight = area.condition_enabled[slot];
         if (weight != 0) {
-            share = static_cast<std::uint32_t>(
-                static_cast<std::int32_t>(std::uint32_t{area.counters_278[slot]} * 256 + 128) /
-                static_cast<std::int32_t>(weight));
+            share = static_cast<std::uint32_t>(static_cast<int>(std::uint32_t{area.counters_278[slot]} * 256 + 128) /
+                                               static_cast<int>(weight));
         }
         if (share >= best) {
             continue;

@@ -111,14 +111,14 @@ void CGameData::ChangePileGood(std::uint32_t pile, std::uint32_t good) {
 // Sets the mana price of the player's next soldier promotion, which rises with the promotions bought: 10, 20, 30, 50,
 // 60, 30 for 0..5 of them, else -1.
 void CGameData::SetPromotionCost(std::uint32_t player) {
-    static constexpr std::int32_t kCostByPromotions[] = {10, 20, 30, 50, 60, 30};
-    constexpr std::int32_t kNoMorePromotions = -1;
+    static constexpr int kCostByPromotions[] = {10, 20, 30, 50, 60, 30};
+    constexpr int kNoMorePromotions = -1;
     Player& record = players[player];
     // The soldier levels (swords, bows, pikes) and the price.
-    const auto promotions = static_cast<std::int32_t>(static_cast<std::uint32_t>(record.soldier_levels[2]) +
-                                                      static_cast<std::uint32_t>(record.soldier_levels[0]) +
-                                                      static_cast<std::uint32_t>(record.soldier_levels[1]));
-    const bool listed = promotions >= 0 && promotions < static_cast<std::int32_t>(std::size(kCostByPromotions));
+    const auto promotions = static_cast<int>(static_cast<std::uint32_t>(record.soldier_levels[2]) +
+                                             static_cast<std::uint32_t>(record.soldier_levels[0]) +
+                                             static_cast<std::uint32_t>(record.soldier_levels[1]));
+    const bool listed = promotions >= 0 && promotions < static_cast<int>(std::size(kCostByPromotions));
     record.promotion_cost = listed ? kCostByPromotions[promotions] : kNoMorePromotions;
 }
 
@@ -137,7 +137,7 @@ void CGameData::OpenDockLineTile(std::uint32_t x, std::uint32_t y, std::uint32_t
 namespace {
 
 constexpr std::uint32_t kDockSearchOffsets = 91;  // MapOffset entries searched around the chosen tile
-constexpr std::int32_t kMarkerClearance = 10;     // no line marker at offsets of a smaller distance
+constexpr int kMarkerClearance = 10;              // no line marker at offsets of a smaller distance
 constexpr std::uint32_t kDirections = 6;
 constexpr std::uint32_t kMaxWalk = 7;  // steps from a water tile towards the shore
 

@@ -21,10 +21,10 @@ namespace {
 using Message = ui::Message;
 
 constexpr std::uint8_t kCommandMessage = 0x40;  // message type of a button's command
-constexpr std::int32_t kListLeftOverhang = 4;
-constexpr std::int32_t kListGap = 2;
-constexpr std::int32_t kListRightInset = 10;
-constexpr std::int32_t kListExtra = 8;
+constexpr int kListLeftOverhang = 4;
+constexpr int kListGap = 2;
+constexpr int kListRightInset = 10;
+constexpr int kListExtra = 8;
 
 // A
 // pressed button is released: pressed = 0, the state functor, Invalidate.
@@ -122,7 +122,7 @@ void CButton::OnMouseLeave(Message message) {
 namespace {
 
 // The scroll functor with the new position, then Invalidate.
-void ScrollChanged(CVScrollBar* bar, std::int32_t position) {
+void ScrollChanged(CVScrollBar* bar, int position) {
     if (bar->scroll_functor != nullptr) {
         bar->scroll_functor->Invoke(bar->Element(), static_cast<std::uint32_t>(position));
     }
@@ -132,13 +132,13 @@ void ScrollChanged(CVScrollBar* bar, std::int32_t position) {
 }  // namespace
 
 // Scrolls a scroll bar by some steps, kept inside its range.
-void CVScrollBar::ScrollBy(std::int32_t delta) {
+void CVScrollBar::ScrollBy(int delta) {
     if (delta > 0 && this->position >= range - page) {
         return;
     }
     this->position += delta;
-    const std::int32_t end = range - page;
-    std::int32_t position = this->position < end ? this->position : end;
+    const int end = range - page;
+    int position = this->position < end ? this->position : end;
     this->position = position;
     if (position <= 0) {
         position = 0;
@@ -148,7 +148,7 @@ void CVScrollBar::ScrollBy(std::int32_t delta) {
 }
 
 // Moves a scroll bar to a position (no clamping).
-void CVScrollBar::SetPosition(std::int32_t position) {
+void CVScrollBar::SetPosition(int position) {
     if (this->position == position) {
         return;
     }
@@ -157,7 +157,7 @@ void CVScrollBar::SetPosition(std::int32_t position) {
 }
 
 // Sets a scroll bar's position, range and page size (after the list's contents changed).
-void CVScrollBar::SetRange(std::int32_t position, std::int32_t range, std::int32_t page) {
+void CVScrollBar::SetRange(int position, int range, int page) {
     if (this->range == range && this->position == position && this->page == page) {
         return;
     }

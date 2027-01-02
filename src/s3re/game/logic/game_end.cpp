@@ -30,7 +30,7 @@ CGameData* WorldOf(CLogicThread* self) { return self->world.get(); }
 
 // The owner of tile (x, y) of a point; the coordinates are not checked
 // (TileOffset keeps the original's 32-bit address arithmetic).
-std::uint32_t TileOwner(CGameData* world, const std::int32_t* point) {
+std::uint32_t TileOwner(CGameData* world, const int* point) {
     const std::uint32_t x = static_cast<std::uint32_t>(point[0]);
     const std::uint32_t y = static_cast<std::uint32_t>(point[1]);
     return TileAtOffset(world, TileOffset(x, y)).owner;
@@ -40,7 +40,7 @@ std::uint32_t TileOwner(CGameData* world, const std::int32_t* point) {
 
 // Counts each player's finished military buildings (small and large towers, castles) of the active players; a player
 // without any has lost. `out` is indexed by the building's owner without a check.
-void CLogicThread::CountMilitaryBuildings(std::int32_t* out) {
+void CLogicThread::CountMilitaryBuildings(int* out) {
     std::memset(out, 0, kPlayers * sizeof(std::int32_t));
     for (std::uint32_t building = 1; building <= WorldOf(this)->building_high_water; ++building) {
         CGameData* world = WorldOf(this);
@@ -60,9 +60,9 @@ void CLogicThread::CountMilitaryBuildings(std::int32_t* out) {
 }
 
 // How many of the `count` (x, y) pairs in `points` are tiles of a player (mission goals like 'hold these places').
-std::uint32_t CLogicThread::CountTilesOwnedBy(std::uint32_t player, const std::int32_t* points, std::int32_t count) {
+std::uint32_t CLogicThread::CountTilesOwnedBy(std::uint32_t player, const int* points, int count) {
     std::uint32_t result = 0;
-    for (std::int32_t i = 0; i < count; ++i) {
+    for (int i = 0; i < count; ++i) {
         if (TileOwner(WorldOf(this), points + i * 2) == player) {
             ++result;
         }
@@ -71,10 +71,10 @@ std::uint32_t CLogicThread::CountTilesOwnedBy(std::uint32_t player, const std::i
 }
 
 // Like CountTilesOwnedBy, for tiles owned by either of two players (probably allies).
-std::uint32_t CLogicThread::CountTilesOwnedByEither(std::uint32_t playerA, std::uint32_t playerB,
-                                                    const std::int32_t* points, std::int32_t count) {
+std::uint32_t CLogicThread::CountTilesOwnedByEither(std::uint32_t playerA, std::uint32_t playerB, const int* points,
+                                                    int count) {
     std::uint32_t result = 0;
-    for (std::int32_t i = 0; i < count; ++i) {
+    for (int i = 0; i < count; ++i) {
         const std::uint32_t owner = TileOwner(WorldOf(this), points + i * 2);
         if (owner == playerA || owner == playerB) {
             ++result;
@@ -84,7 +84,7 @@ std::uint32_t CLogicThread::CountTilesOwnedByEither(std::uint32_t playerA, std::
 }
 
 // How much gold each player has lying in their areas (campaign goals like 'don't let the enemy collect 70 gold').
-void CLogicThread::SumGoldPerPlayer(std::int32_t* out) {
+void CLogicThread::SumGoldPerPlayer(int* out) {
     std::memset(out, 0, kPlayers * sizeof(std::int32_t));
     std::uint32_t area = 1;
     for (; area <= WorldOf(this)->area_high_water; ++area) {
@@ -103,7 +103,7 @@ void CLogicThread::SumGoldPerPlayer(std::int32_t* out) {
 // For campaign mission goals: whether a finished building of a given type (of a given player, or of anyone for a
 // negative one) stands within a radius around a place, e.g. 'build a large temple near the river'.
 bool CLogicThread::IsBuildingNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t type,
-                                  std::int32_t player) {
+                                  int player) {
     CGameData* world = WorldOf(this);
     bool found = false;
     // The offset table is sorted by distance.
@@ -134,7 +134,7 @@ bool CLogicThread::IsBuildingNear(std::uint32_t x, std::uint32_t y, std::uint32_
 // For campaign mission goals: how many goods of a type lie on free piles (not in buildings) within a radius around a
 // place, of piles on one player's land or anywhere.
 std::uint32_t CLogicThread::SumGoodsNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t good,
-                                         std::int32_t player) {
+                                         int player) {
     CGameData* world = WorldOf(this);
     std::uint32_t sum = 0;
     if (static_cast<std::uint32_t>(world->offsets[0].distance) > radius) {

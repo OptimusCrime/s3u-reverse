@@ -8,7 +8,7 @@
 namespace s3re::game {
 
 // Adds a player setup's number to a team's sorted list (the game settings when they build the teams).
-void CTeam::AddPlayerId(std::int32_t player) { player_ids.Insert(player); }
+void CTeam::AddPlayerId(int player) { player_ids.Insert(player); }
 
 S3RE_METHOD(0x004a0200, CTeam::CTeam);
 S3RE_METHOD(0x004a02d0, CTeam::CTeam);

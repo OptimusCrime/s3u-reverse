@@ -133,12 +133,12 @@ namespace s3re {
 using namespace portable;
 using namespace portable::windows;
 
-std::int32_t PointerPlace(void* point) {
+int PointerPlace(void* point) {
     *static_cast<PixelPoint*>(point) = {g_mouseX, g_mouseY};
     return 1;
 }
 
-std::int32_t KeepPointerInside(const void* rect) {
+int KeepPointerInside(const void* rect) {
     OnWindowThread([&] { platform::HoldPointer(rect != nullptr); });
     return 1;
 }
@@ -149,7 +149,7 @@ void* SetPointerPicture(void* cursor) {
     return const_cast<Pointer*>(before);
 }
 
-std::int32_t CountPointerShown(std::int32_t show) {
+int CountPointerShown(int show) {
     PointerChanged();
     return g_pointerCount += show != 0 ? 1 : -1;
 }

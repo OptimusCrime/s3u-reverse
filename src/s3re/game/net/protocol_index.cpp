@@ -48,7 +48,7 @@ bool lobby_protocol::LobbyProtocol::HasPlayer(s3re::game::lobby::SocketAddress* 
 
 // The key of the player at a position of the lobby protocol's index (positions outside are clamped).
 s3re::game::lobby::SocketAddress* lobby_protocol::LobbyProtocol::GetPlayerKeyAt(std::uint32_t index) {
-    return players.At(static_cast<std::int32_t>(index)).key;
+    return players.At(static_cast<int>(index)).key;
 }
 
 // The protocol state of the player with this key (an unknown key gives the first entry's; an empty index first gets an

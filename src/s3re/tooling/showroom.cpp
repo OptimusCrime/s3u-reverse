@@ -41,12 +41,12 @@ using U = std::uint32_t;
 
 constexpr U kCheckOnly = 0;
 constexpr U kPlaceSite = 1;
-constexpr std::int32_t kMargin = 24;                   // tiles kept free at the map's edge
-constexpr std::int32_t kBuildingSearchDistance = 110;  // tiles from the home
-constexpr std::int32_t kUnitSearchDistance = 20;
+constexpr int kMargin = 24;                   // tiles kept free at the map's edge
+constexpr int kBuildingSearchDistance = 110;  // tiles from the home
+constexpr int kUnitSearchDistance = 20;
 constexpr std::uint16_t kNewTowerGarrison = 0xffff;  // while its land is claimed (PlaceTown)
 constexpr std::uint8_t kTileFlagsTaken = 0x0f;
-constexpr std::int32_t kSevenTiles[7][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}, {-1, 0}, {-1, -1}, {0, -1}};
+constexpr int kSevenTiles[7][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}, {-1, 0}, {-1, -1}, {0, -1}};
 
 bool IsMilitary(U type) {
     return type == Value(BuildingType::SmallTower) || type == Value(BuildingType::LargeTower) ||
@@ -95,8 +95,8 @@ U BuildingAtPlace(const game::CGameData* world, U player, U type, U x, U y) {
     return 0;
 }
 
-bool FreeFor(const game::CGameData* world, std::int32_t x, std::int32_t y, bool ship) {
-    const auto size = static_cast<std::int32_t>(world->map_size);
+bool FreeFor(const game::CGameData* world, int x, int y, bool ship) {
+    const auto size = static_cast<int>(world->map_size);
     if (x < 1 || y < 1 || x >= size - 1 || y >= size - 1) {
         return false;
     }
@@ -114,7 +114,7 @@ std::uint32_t MakeBuilding(game::CGameData* world, std::uint32_t type, std::uint
     if (type == 0 || type >= game::kBuildingTypeCount || !FindPlayerHome(world, player, homeX, homeY)) {
         return 0;
     }
-    const auto size = static_cast<std::int32_t>(world->map_size);
+    const auto size = static_cast<int>(world->map_size);
     // The nearest place; for a castle the one farthest from home, which makes the most room.
     const bool farthest = type == Value(BuildingType::Castle) && stage == 0;
     bool found = false;
@@ -124,8 +124,8 @@ std::uint32_t MakeBuilding(game::CGameData* world, std::uint32_t type, std::uint
         if (offset.distance > kBuildingSearchDistance || (found && !farthest)) {
             break;
         }
-        const std::int32_t tx = static_cast<std::int32_t>(homeX) + offset.dx;
-        const std::int32_t ty = static_cast<std::int32_t>(homeY) + offset.dy;
+        const int tx = static_cast<int>(homeX) + offset.dx;
+        const int ty = static_cast<int>(homeY) + offset.dy;
         if (tx < kMargin || ty < kMargin || tx >= size - kMargin || ty >= size - kMargin ||
             world->tiles[tx][ty].owner != player ||
             world->CheckBuildingSite(static_cast<U>(tx), static_cast<U>(ty), type, player, kCheckOnly) == 0) {
@@ -170,8 +170,8 @@ std::uint32_t MakeUnits(game::CGameData* world, std::uint32_t type, std::uint32_
         if (made == count || (!ship && offset.distance > kUnitSearchDistance)) {
             break;
         }
-        const std::int32_t tx = static_cast<std::int32_t>(x) + offset.dx;
-        const std::int32_t ty = static_cast<std::int32_t>(y) + offset.dy;
+        const int tx = static_cast<int>(x) + offset.dx;
+        const int ty = static_cast<int>(y) + offset.dy;
         bool free = true;
         for (const auto& part : kSevenTiles) {
             free = free && FreeFor(world, tx + part[0], ty + part[1], ship);

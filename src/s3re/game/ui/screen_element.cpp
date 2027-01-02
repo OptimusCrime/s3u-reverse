@@ -33,7 +33,7 @@ namespace {
 constexpr std::uint32_t kDefaultBackground = 0x1111;
 // A control's tooltip closes once the mouse moved this far (pixels, in x or
 // y) from where it opened.
-constexpr std::int32_t kTooltipCloseDistance = 50;  // compared signed, like the original
+constexpr int kTooltipCloseDistance = 50;  // compared signed, like the original
 // DDPIXELFORMAT is 32 bytes (Dialog::PixelFormat copies it as dwords).
 constexpr int kPixelFormatDwords = sizeof(ddraw::PixelFormat) / 4;
 static_assert(kPixelFormatDwords == 8);
@@ -95,7 +95,7 @@ void ui::CScreenElement::SetRect(const PixelRect& rect) {
 S3RE_METHOD(0x00415780, ui::CScreenElement::MoveBy);
 
 // Moves an element by an offset.
-void ui::CScreenElement::MoveBy(std::int32_t dx, std::int32_t dy) {
+void ui::CScreenElement::MoveBy(int dx, int dy) {
     const PixelRect& own = rect;
     const PixelRect moved{own.left + dx, own.top + dy, own.right + dx, own.bottom + dy};
     SetRect(moved);
@@ -105,7 +105,7 @@ S3RE_METHOD(0x00415800, ui::CScreenElement::ContainsPoint);
 
 // Whether a screen point (16-bit coordinates) lies inside the element.
 bool ui::CScreenElement::ContainsPoint(std::uint32_t x, std::uint32_t y) {
-    const PixelPoint point{static_cast<std::int32_t>(x & 0xffff), static_cast<std::int32_t>(y & 0xffff)};
+    const PixelPoint point{static_cast<int>(x & 0xffff), static_cast<int>(y & 0xffff)};
     return PointInside(rect, point);
 }
 
@@ -386,9 +386,7 @@ S3RE_METHOD(0x0041c3c0, ui::CStaticControl::CStaticControl);
 
 namespace {
 
-CScreenElement* Child(CScreenGroup* group, std::uint32_t index) {
-    return group->children.At(static_cast<std::int32_t>(index));
-}
+CScreenElement* Child(CScreenGroup* group, std::uint32_t index) { return group->children.At(static_cast<int>(index)); }
 
 }  // namespace
 
@@ -506,10 +504,10 @@ bool ui::CScreen::RouteMessage(Message message) { return CScreenGroup::RouteMess
 
 namespace {
 
-std::int32_t AbsoluteDifference(std::uint32_t a, std::uint32_t b) {
+int AbsoluteDifference(std::uint32_t a, std::uint32_t b) {
     const std::uint32_t d = a - b;
-    const std::uint32_t sign = static_cast<std::uint32_t>(static_cast<std::int32_t>(d) >> 31);
-    return static_cast<std::int32_t>((d ^ sign) - sign);  // (-2^31 stays negative)
+    const std::uint32_t sign = static_cast<std::uint32_t>(static_cast<int>(d) >> 31);
+    return static_cast<int>((d ^ sign) - sign);  // (-2^31 stays negative)
 }
 
 }  // namespace

@@ -15,8 +15,8 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kScreenWidth = 800;  // a screen's rect: the menu resolution
-constexpr std::int32_t kScreenHeight = 600;
+constexpr int kScreenWidth = 800;  // a screen's rect: the menu resolution
+constexpr int kScreenHeight = 600;
 
 }  // namespace
 

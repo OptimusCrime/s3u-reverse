@@ -30,16 +30,16 @@ namespace s3re::game::events {
 
 namespace {
 
-constexpr std::int32_t kTab = 0;       // Button::page of the four page tabs (on every page)
-constexpr std::int32_t kAnyRace = -1;  // Button::race of the items every race has
+constexpr int kTab = 0;       // Button::page of the four page tabs (on every page)
+constexpr int kAnyRace = -1;  // Button::race of the items every race has
 // The campaign mission in which the forester (page 1, item 4) is not
 // offered (the drawer greys it out, panel_build_menu.cpp).
-constexpr std::int32_t kNoForesterMission = 55;
+constexpr int kNoForesterMission = 55;
 
-constexpr std::int32_t kLastColumn = 39;
-constexpr std::int32_t kLeftColumn = 1, kLeftColumnEnd = 19, kRightColumn = 21;
-constexpr std::int32_t kTabFirstRow = 11, kTabLastRow = 18;
-constexpr std::int32_t kItemFirstRow = 22, kItemRowStep = 12, kItemRows = 10;
+constexpr int kLastColumn = 39;
+constexpr int kLeftColumn = 1, kLeftColumnEnd = 19, kRightColumn = 21;
+constexpr int kTabFirstRow = 11, kTabLastRow = 18;
+constexpr int kItemFirstRow = 22, kItemRowStep = 12, kItemRows = 10;
 
 struct Button {
     std::int32_t page;    // the page it is on (kTab: a tab)
@@ -51,26 +51,26 @@ struct Button {
     std::uint32_t tooltip;  // the text index (group 8) of the hover event
 };
 
-constexpr std::int32_t kAll = kAnyRace;
-constexpr std::int32_t kRoman = static_cast<std::int32_t>(Race::Roman);
-constexpr std::int32_t kEgyptian = static_cast<std::int32_t>(Race::Egyptian);
-constexpr std::int32_t kAsian = static_cast<std::int32_t>(Race::Asian);
-constexpr std::int32_t kAmazon = static_cast<std::int32_t>(Race::Amazon);
+constexpr int kAll = kAnyRace;
+constexpr int kRoman = static_cast<int>(Race::Roman);
+constexpr int kEgyptian = static_cast<int>(Race::Egyptian);
+constexpr int kAsian = static_cast<int>(Race::Asian);
+constexpr int kAmazon = static_cast<int>(Race::Amazon);
 
-constexpr Button Tab(std::int32_t firstColumn, std::int32_t lastColumn, std::int32_t page, std::uint32_t tooltip) {
+constexpr Button Tab(int firstColumn, int lastColumn, int page, std::uint32_t tooltip) {
     return {kTab,         kAnyRace,    false, firstColumn,        lastColumn,
             kTabFirstRow, kTabLastRow, page,  BuildingType::None, tooltip};
 }
 // An item in the left / right column of picture row `row` (0..5).
-constexpr Button Left(std::int32_t page, std::int32_t race, std::int32_t row, std::int32_t item, BuildingType building,
-                      std::uint32_t tooltip, bool notInMission55 = false) {
-    const std::int32_t first = kItemFirstRow + kItemRowStep * row;
+constexpr Button Left(int page, int race, int row, int item, BuildingType building, std::uint32_t tooltip,
+                      bool notInMission55 = false) {
+    const int first = kItemFirstRow + kItemRowStep * row;
     return {page, race,     notInMission55, kLeftColumn, kLeftColumnEnd, first, first + kItemRows - 1,
             item, building, tooltip};
 }
-constexpr Button Right(std::int32_t page, std::int32_t race, std::int32_t row, std::int32_t item, BuildingType building,
-                       std::uint32_t tooltip, bool notInMission55 = false) {
-    const std::int32_t first = kItemFirstRow + kItemRowStep * row;
+constexpr Button Right(int page, int race, int row, int item, BuildingType building, std::uint32_t tooltip,
+                       bool notInMission55 = false) {
+    const int first = kItemFirstRow + kItemRowStep * row;
     return {page, race,     notInMission55, kRightColumn, kLastColumn, first, first + kItemRows - 1,
             item, building, tooltip};
 }
@@ -174,7 +174,7 @@ void Act(Run& run, const Button& button) {
     } else {
         world->ui_selection_param2 = button.value;
         world->refresh_ui = 1;
-        world->ui_cursor_mode = static_cast<std::int32_t>(button.building);
+        world->ui_cursor_mode = static_cast<int>(button.building);
         world->NextSearchGeneration();
     }
     run.thread->ClearSelection();

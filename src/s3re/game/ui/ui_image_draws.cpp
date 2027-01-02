@@ -26,7 +26,7 @@ using gfx::Point16;
 
 constexpr std::uint32_t kOpaque = 0xff;          // the draws' alpha (or palette) argument
 constexpr std::uint32_t kSpriteScale = 0x10000;  // DrawSprite's last argument (1.0 in 16.16, probably)
-constexpr std::int32_t kNone = -1;
+constexpr int kNone = -1;
 constexpr std::uint32_t kNoPicture = 0xffffffff;  // the same, as the controls keep it
 
 using gfx::SurfaceDesc;
@@ -78,7 +78,7 @@ void GuardedBody(ControlDrawState<Control>& state, void (*body)(ControlDrawState
 
 // The sprite of frame `frame` of animation `file`, drawn (CStaticFrame,
 // CImageButton).
-void DrawAnimationFrame(DrawState& state, std::uint32_t file, std::int32_t frame) {
+void DrawAnimationFrame(DrawState& state, std::uint32_t file, int frame) {
     state.sprite = gfx::FrameOf(Dialog_GraphicsData()->AnimationPointer(file), frame);
     state.sprite.DrawSprite(&state.desc, &state.point, state.clip, kOpaque, kSpriteScale);
 }
@@ -92,7 +92,7 @@ void EndStatic(DrawState& state, ui::CScreenElement* element, const PixelRect& b
 }
 
 void StaticImageBody(ControlDrawState<CStaticImage>& state) {
-    const auto image = static_cast<std::int32_t>(state.control->image);
+    const auto image = static_cast<int>(state.control->image);
     if (image == kNone) {
         state.nothingDrawn = true;
         return;
@@ -104,8 +104,8 @@ void StaticImageBody(ControlDrawState<CStaticImage>& state) {
 
 void StaticFrameBody(ControlDrawState<CStaticFrame>& state) {
     const CStaticFrame& picture = *state.control;
-    const auto file = static_cast<std::int32_t>(picture.file);
-    const auto frame = static_cast<std::int32_t>(picture.frame);
+    const auto file = static_cast<int>(picture.file);
+    const auto frame = static_cast<int>(picture.frame);
     if (file == kNone || frame == kNone) {
         state.nothingDrawn = true;
         return;
@@ -123,7 +123,7 @@ void ColorIndexedFrameBody(ControlDrawState<CStaticColorIndexedFrame>& state) {
 
 void AnimatedButtonBody(ControlDrawState<CAnimatedButton>& state) {
     const CAnimatedButton& button = *state.control;
-    const std::uint32_t sequence = button.sequences[static_cast<std::int32_t>(button.state)];
+    const std::uint32_t sequence = button.sequences[static_cast<int>(button.state)];
     const std::uint32_t frame = button.frame;
     if (sequence == kNoPicture || frame == kNoPicture) {
         state.nothingDrawn = true;
@@ -140,16 +140,16 @@ bool PressedOrChecked(CButton& button) { return button.IsPressed() || button.IsC
 void ImageButtonBody(ControlDrawState<CImageButton>& state) {
     CImageButton& button = *state.control;
     if (PressedOrChecked(button) && button.file != kNoPicture && button.pressed != kNoPicture) {
-        DrawAnimationFrame(state, button.file, static_cast<std::int32_t>(button.pressed));
+        DrawAnimationFrame(state, button.file, static_cast<int>(button.pressed));
         return;
     }
     if (!PressedOrChecked(button) && button.Element()->mouse_inside != 0 && button.file != kNoPicture &&
         button.hover != kNoPicture) {
-        DrawAnimationFrame(state, button.file, static_cast<std::int32_t>(button.hover));
+        DrawAnimationFrame(state, button.file, static_cast<int>(button.hover));
         return;
     }
     if (!PressedOrChecked(button) && button.file != kNoPicture && button.normal != kNoPicture) {
-        DrawAnimationFrame(state, button.file, static_cast<std::int32_t>(button.normal));
+        DrawAnimationFrame(state, button.file, static_cast<int>(button.normal));
         return;
     }
     state.nothingDrawn = true;

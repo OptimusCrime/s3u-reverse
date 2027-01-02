@@ -15,11 +15,11 @@ namespace s3re::game {
 namespace {
 
 // The pending packet `message` is for, or -1.
-std::int32_t FindPending(const net::AnnounceVector& pending, const std::uint8_t* message) {
+int FindPending(const net::AnnounceVector& pending, const std::uint8_t* message) {
     for (std::uint32_t i = 0; i < pending.size(); ++i) {
         const net::PacketBytes& data = pending[i].data;
         if (data[4] == message[4] && data[5] == message[5]) {
-            return static_cast<std::int32_t>(i);
+            return static_cast<int>(i);
         }
     }
     return -1;
@@ -44,7 +44,7 @@ void net::NetThread::OnNetAcknowledge(const std::uint8_t* message, std::uint32_t
                  static_cast<std::uint32_t>(message[5]));
     }
     ++view->acknowledges;
-    const std::int32_t at = FindPending(view->pending, message);
+    const int at = FindPending(view->pending, message);
     if (at < 0) {
         ++view->unmatched;
         return;

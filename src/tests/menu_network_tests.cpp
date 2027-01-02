@@ -69,8 +69,8 @@ protected:
     void SetUp() override { ASSERT_TRUE(host::NetworkOptionsOfLauncher().loopback_only); }
 
     void SetState(MenuNetState state) const {
-        shared_->net_state = static_cast<std::int32_t>(state);
-        shared_->requested_state = static_cast<std::int32_t>(state);
+        shared_->net_state = static_cast<int>(state);
+        shared_->requested_state = static_cast<int>(state);
     }
     MenuNetState State() const { return static_cast<MenuNetState>(shared_->net_state); }
     MenuNetState Requested() const { return static_cast<MenuNetState>(shared_->requested_state); }
@@ -203,7 +203,7 @@ TEST_F(OwnGame, LeavingItForgetsThePlayerAndClosesTheGame) {
 }
 
 TEST_F(OwnGame, AnotherRequestMeanwhileIsKept) {
-    shared_->requested_state = static_cast<std::int32_t>(MenuNetState::kCreate);
+    shared_->requested_state = static_cast<int>(MenuNetState::kCreate);
     thread_->LeaveSession(static_cast<std::uint32_t>(MenuNetState::kIdle), false);
     EXPECT_EQ(State(), MenuNetState::kIdle);
     EXPECT_EQ(Requested(), MenuNetState::kCreate);

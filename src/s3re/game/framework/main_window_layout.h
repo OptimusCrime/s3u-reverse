@@ -109,7 +109,7 @@ struct CSiedlerMainWindow : framework::CGameMainWindow {
     void ClipCursorToPoint();
     void FlushMouseDelta();
     void OnMouseData(const framework::DirectInputEvent* data);
-    void PostMouseDelta(std::int32_t dx, std::int32_t dy, bool post);
+    void PostMouseDelta(int dx, int dy, bool post);
     void ReleaseCursorClip();
 
     void SetActiveMode(std::uint32_t mode, bool active);

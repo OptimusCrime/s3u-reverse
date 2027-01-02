@@ -31,16 +31,16 @@ using layout::kMapRowTiles;
 
 namespace {
 
-constexpr std::int32_t kMissionWithoutRomanSpells = 67;  // campaign mission in which the Romans cast nothing
-constexpr std::size_t kSearchOffsets = 500;              // map offsets tried around the mage
-constexpr std::int32_t kManyEnemies = 5;         // 0x595910, CastConvertEnemies, CastAmazonSpell24: enemies needed
-constexpr std::int32_t kTeleportEnemies = 4;     // 0x595bb0: enemies needed
-constexpr std::int32_t kHealthShareDivisor = 3;  // 0x595fd0: cast at a third of the health
-constexpr std::size_t kFirstGroup = 1;           // 0x595fd0 sums the groups 1..9
+constexpr int kMissionWithoutRomanSpells = 67;  // campaign mission in which the Romans cast nothing
+constexpr std::size_t kSearchOffsets = 500;     // map offsets tried around the mage
+constexpr int kManyEnemies = 5;                 // 0x595910, CastConvertEnemies, CastAmazonSpell24: enemies needed
+constexpr int kTeleportEnemies = 4;             // 0x595bb0: enemies needed
+constexpr int kHealthShareDivisor = 3;          // 0x595fd0: cast at a third of the health
+constexpr std::size_t kFirstGroup = 1;          // 0x595fd0 sums the groups 1..9
 
 constexpr std::uint32_t kEnemySearchDistance = 20;  // 0x5955b8: enemy soldiers counted within 20 of the mage
 constexpr std::uint16_t kCastDrawAbove = 25000;     // 0x5955ee: a cast needs a draw above it (about 24 %)
-constexpr std::int32_t kNoMinimum = 0;              // CastBattleSpells passes minimum 0
+constexpr int kNoMinimum = 0;                       // CastBattleSpells passes minimum 0
 
 enum class Slot : std::uint32_t { First = 0, Second = 1, Third = 2 };
 enum class Side { Own, Enemy };
@@ -73,11 +73,11 @@ void CastAt(std::uint32_t player, std::uint32_t mage, Slot slot, std::uint32_t x
 std::uint32_t FindSettlerNear(std::uint32_t player, std::uint32_t mage, Side side, bool (*wanted)(SettlerType)) {
     const CGameData* world = g_aiMapWorld;
     const layout::Settler& caster = world->settlers[mage];  // (not range-checked)
-    const std::int32_t mageX = caster.x, mageY = caster.y;
+    const int mageX = caster.x, mageY = caster.y;
     for (std::size_t i = 0; i < kSearchOffsets; ++i) {
         world = g_aiMapWorld;
-        const std::int32_t x = world->offsets[i].dx + mageX;
-        const std::int32_t y = world->offsets[i].dy + mageY;
+        const int x = world->offsets[i].dx + mageX;
+        const int y = world->offsets[i].dy + mageY;
         if (!AI_IsOnMap(x) || !AI_IsOnMap(y)) {
             continue;
         }
@@ -111,7 +111,7 @@ void CastAtSettlerNear(std::uint32_t player, std::uint32_t mage, Side side, bool
 
 // 0x5957c0: A Roman computer player's mage weakens nearby enemy soldiers (they deal half damage) when enough enemies
 // are close.
-void AI_CastHalfDamage(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum) {
+void AI_CastHalfDamage(std::uint32_t player, std::uint32_t mage, int enemies, int minimum) {
     if (g_campaignMission == kMissionWithoutRomanSpells || enemies <= minimum) {
         return;
     }
@@ -121,7 +121,7 @@ void AI_CastHalfDamage(std::uint32_t player, std::uint32_t mage, std::int32_t en
 S3RE_FUNCTION(0x005957c0, AI_CastHalfDamage);
 
 // 0x595910: A Roman computer player's mage turns nearby enemy units to its side when at least five enemies are close.
-void AI_CastConvertEnemies(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t /*minimum*/) {
+void AI_CastConvertEnemies(std::uint32_t player, std::uint32_t mage, int enemies, int /*minimum*/) {
     if (g_campaignMission == kMissionWithoutRomanSpells || enemies < kManyEnemies) {
         return;
     }
@@ -132,7 +132,7 @@ S3RE_FUNCTION(0x00595910, AI_CastConvertEnemies);
 
 // 0x595a60: An Egyptian computer player's mage doubles the damage of its own soldiers near it when enough enemies are
 // close.
-void AI_CastDoubleDamage(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum) {
+void AI_CastDoubleDamage(std::uint32_t player, std::uint32_t mage, int enemies, int minimum) {
     if (enemies <= minimum) {
         return;
     }
@@ -143,14 +143,14 @@ S3RE_FUNCTION(0x00595a60, AI_CastDoubleDamage);
 
 // 0x595bb0: An Egyptian computer player's mage casts its teleport spell at a random map position when at least four
 // enemies are close (probably meant to scatter them).
-void AI_CastTeleportEnemies(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t /*minimum*/) {
+void AI_CastTeleportEnemies(std::uint32_t player, std::uint32_t mage, int enemies, int /*minimum*/) {
     if (enemies < kTeleportEnemies) {
         return;
     }
     // Each draw: (Random & 0xffff) % map size, signed.
     const auto draw = [&] {
-        const auto value = static_cast<std::int32_t>(g_aiMapWorld->Random() & 0xffff);
-        return static_cast<std::uint32_t>(value % static_cast<std::int32_t>(g_aiMapWorld.get()->map_size));
+        const auto value = static_cast<int>(g_aiMapWorld->Random() & 0xffff);
+        return static_cast<std::uint32_t>(value % static_cast<int>(g_aiMapWorld.get()->map_size));
     };
     const std::uint32_t y = draw();  // the first draw is y
     const std::uint32_t x = draw();
@@ -161,7 +161,7 @@ S3RE_FUNCTION(0x00595bb0, AI_CastTeleportEnemies);
 
 // 0x595c10: An Egyptian computer player's mage turns a nearby enemy bowman into a pioneer when enough enemies are
 // close.
-void AI_CastDisarmBowmen(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum) {
+void AI_CastDisarmBowmen(std::uint32_t player, std::uint32_t mage, int enemies, int minimum) {
     if (enemies <= minimum) {
         return;
     }
@@ -171,7 +171,7 @@ void AI_CastDisarmBowmen(std::uint32_t player, std::uint32_t mage, std::int32_t 
 S3RE_FUNCTION(0x00595c10, AI_CastDisarmBowmen);
 
 // 0x595d30: An Asian computer player's mage strengthens its own soldiers near it when enough enemies are close.
-void AI_CastThreeQuarterDamage(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum) {
+void AI_CastThreeQuarterDamage(std::uint32_t player, std::uint32_t mage, int enemies, int minimum) {
     if (enemies <= minimum) {
         return;
     }
@@ -182,7 +182,7 @@ S3RE_FUNCTION(0x00595d30, AI_CastThreeQuarterDamage);
 
 // 0x595e80: An Asian computer player's mage gives its own soldiers near it the strong hit when enough enemies are
 // close.
-void AI_CastStrongHit(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum) {
+void AI_CastStrongHit(std::uint32_t player, std::uint32_t mage, int enemies, int minimum) {
     if (enemies <= minimum) {
         return;
     }
@@ -193,22 +193,21 @@ S3RE_FUNCTION(0x00595e80, AI_CastStrongHit);
 
 // 0x595fd0: An Asian computer player's mage gathers its units at the start position when enough enemies are close and
 // its unit groups have lost two thirds of their health.
-void AI_CastGatherUnits(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum) {
+void AI_CastGatherUnits(std::uint32_t player, std::uint32_t mage, int enemies, int minimum) {
     const CGameData* world = g_aiMapWorld;
     std::uint32_t startHealth = 0;  // (both sums wrap)
     std::uint32_t health = 0;
     for (std::size_t group = kFirstGroup; group < kUnitGroups; ++group) {
         // (player not range-checked: the rows run on through the world)
-        const std::int32_t length = (&world->active_settler_counts[0][0])[player * kUnitGroups + group];
+        const int length = (&world->active_settler_counts[0][0])[player * kUnitGroups + group];
         const std::uint16_t* members = &world->active_settlers[0][0][0] + (player * kUnitGroups + group) * 100;
-        for (std::int32_t i = 0; i < length; ++i) {
+        for (int i = 0; i < length; ++i) {
             const layout::Settler& settler = world->settlers[members[i]];
             startHealth += static_cast<std::uint32_t>((&g_settlerTypeStartHealth[0])[Value(settler.art)]);
             health += settler.health;
         }
     }
-    if (enemies <= minimum ||
-        static_cast<std::int32_t>(health) > static_cast<std::int32_t>(startHealth) / kHealthShareDivisor) {
+    if (enemies <= minimum || static_cast<int>(health) > static_cast<int>(startHealth) / kHealthShareDivisor) {
         return;
     }
     const layout::Player& owner = (&world->players[0])[player];
@@ -220,7 +219,7 @@ S3RE_FUNCTION(0x00595fd0, AI_CastGatherUnits);
 
 // 0x5960d0: An Amazon computer player's mage casts its first battle spell at a nearby enemy soldier when at least five
 // enemies are close.
-void AI_CastAmazonSpell24(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t /*minimum*/) {
+void AI_CastAmazonSpell24(std::uint32_t player, std::uint32_t mage, int enemies, int /*minimum*/) {
     if (enemies < kManyEnemies) {
         return;
     }
@@ -231,7 +230,7 @@ S3RE_FUNCTION(0x005960d0, AI_CastAmazonSpell24);
 
 // 0x596210: An Amazon computer player's mage casts its second battle spell at a nearby enemy bowman when enough enemies
 // are close.
-void AI_CastAmazonSpell25(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum) {
+void AI_CastAmazonSpell25(std::uint32_t player, std::uint32_t mage, int enemies, int minimum) {
     if (enemies <= minimum) {
         return;
     }
@@ -243,7 +242,7 @@ S3RE_FUNCTION(0x00596210, AI_CastAmazonSpell25);
 namespace {
 
 // Lets a mage cast one of its race's spells if that makes sense with so many enemies near.
-using Caster = void (*)(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum);
+using Caster = void (*)(std::uint32_t player, std::uint32_t mage, int enemies, int minimum);
 
 // A caster CastBattleSpells may start, with the mana bit that allows it.
 struct CastOption {
@@ -298,7 +297,7 @@ void CastWithMage(std::uint32_t player, std::uint32_t mage) {
     if (bits == 0) {
         return;
     }
-    const std::int32_t enemies = AI_CountEnemySoldiersNear(x, y, kEnemySearchDistance, player);
+    const int enemies = AI_CountEnemySoldiersNear(x, y, kEnemySearchDistance, player);
     for (std::size_t i = 0; i < raceOptions.count; ++i) {
         const CastOption& option = raceOptions.options[i];
         if ((bits & option.bit) == 0) {

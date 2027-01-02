@@ -36,9 +36,7 @@ framework::CLMMessageBlock::CLMMessageBlock(const CLMMessageBlock& other) : bloc
 }
 
 // A rectangle of four values times 4 (finer units for the menus).
-PixelRect ScaledBy4(std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom) {
-    return {left * 4, top * 4, right * 4, bottom * 4};
-}
+PixelRect ScaledBy4(int left, int top, int right, int bottom) { return {left * 4, top * 4, right * 4, bottom * 4}; }
 
 S3RE_FUNCTION(0x0044c450, ScaledBy4);
 

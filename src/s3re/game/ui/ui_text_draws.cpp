@@ -43,7 +43,7 @@ constexpr std::uint32_t kFontHeaderShadow = 11;
 constexpr std::uint32_t kFontTooltip = 12;
 constexpr std::uint32_t kFontTooltipShadow = 13;
 
-constexpr std::int32_t kTextInset = 2;
+constexpr int kTextInset = 2;
 
 // CTextView::Draw's checks.
 constexpr std::uint32_t kLineViewRegion = 0xaf7;
@@ -53,7 +53,7 @@ constexpr std::uint32_t kLineViewBkMode = 0xb00;
 constexpr std::uint32_t kLineViewFont = 0xb03;
 constexpr std::uint32_t kLineViewColour = 0xb04;
 
-constexpr std::int32_t kWholeText = -1;  // DrawTextA's length: up to the zero
+constexpr int kWholeText = -1;  // DrawTextA's length: up to the zero
 
 // A clip region of `box` selected into the DC (GetClippedDC's code, with
 // the callers' own lines).
@@ -85,15 +85,14 @@ void TextColourChecked(DeviceContext dc, std::uint32_t colour, const char* expre
 
 void DrawLabelText(DeviceContext dc, const ui::CStaticText* label, PixelRect* box) {
     if (!label->text.empty()) {
-        DrawTextInside(dc, label->text.c_str(), static_cast<std::int32_t>(label->text.size()), box, label->format);
+        DrawTextInside(dc, label->text.c_str(), static_cast<int>(label->text.size()), box, label->format);
     }
 }
 
 }  // namespace
 
 // Gets the dialog surface's device context, clipped to the area being redrawn, for drawing a control's text with GDI.
-DeviceContext ui::CScreenElement::GetClippedDC(framework::CSurface* surface, std::int32_t left, std::int32_t top,
-                                               std::int32_t right, std::int32_t bottom) {
+DeviceContext ui::CScreenElement::GetClippedDC(framework::CSurface* surface, int left, int top, int right, int bottom) {
     DeviceContext dc = nullptr;
     ddraw::GetDCChecked(surface, &dc);
     void* region = NewDrawingArea(left, top, right, bottom);
@@ -134,7 +133,7 @@ void ui::CStaticText::Draw(framework::CSurface* surface, const PixelRect& clip, 
         SelectFontChecked(dc, Dialog_Font(font_type), texts::kSelectFontType, kLineTypeFont);
         if (font_type == kFontHeader || font_type == kFontTooltip) {
             const bool header = font_type == kFontHeader;
-            const std::int32_t down = header ? 2 : 1;
+            const int down = header ? 2 : 1;
             PixelRect shadow{box.left + 1, box.top + down, box.right + 1, box.bottom + down};
             Intersect(&shadow, shadow, clip);
             if (header) {
@@ -172,8 +171,8 @@ void ui::CTextView::Draw(framework::CSurface* surface, const PixelRect& clip, co
         TextColourChecked(dc, Dialog_Color(kFontStaticText), texts::kStaticTextColor, kLineViewColour);
         const PixelRect& client = this->client;
         const std::uint32_t scrolled = static_cast<std::uint32_t>(first_line) * static_cast<std::uint32_t>(line_height);
-        PixelRect area{client.left, static_cast<std::int32_t>(static_cast<std::uint32_t>(client.top) - scrolled),
-                       client.right, client.bottom};
+        PixelRect area{client.left, static_cast<int>(static_cast<std::uint32_t>(client.top) - scrolled), client.right,
+                       client.bottom};
         const auto& text = this->text;
         DrawTextInside(dc, text.c_str(), kWholeText, &area, format);
     }
@@ -226,12 +225,11 @@ void ui::CListBox::Draw(framework::CSurface* surface, const PixelRect& clip, con
                 SelectFontChecked(dc, Dialog_Font(kFontListBox), texts::kSelectListBoxFontNoScope, kLineItemFont);
                 TextColourChecked(dc, Dialog_Color(kFontListBox), texts::kListBoxTextColor, kLineItemColour);
             }
-            const std::uint32_t length = items.At(static_cast<std::int32_t>(first + row)).size();
-            const char* text = items.At(static_cast<std::int32_t>(first + row)).c_str();
+            const std::uint32_t length = items.At(static_cast<int>(first + row)).size();
+            const char* text = items.At(static_cast<int>(first + row)).c_str();
             const PixelRect& itemRect = text_rect;
             const std::uint32_t y = line_height * row + static_cast<std::uint32_t>(itemRect.top);
-            if (DrawTextAt(dc, itemRect.left, static_cast<std::int32_t>(y), text, static_cast<std::int32_t>(length)) ==
-                0) {
+            if (DrawTextAt(dc, itemRect.left, static_cast<int>(y), text, static_cast<int>(length)) == 0) {
                 ThrowVerify(texts::kVerifyRetval, kLineItemText);
             }
         }
@@ -252,16 +250,16 @@ constexpr std::uint32_t kLineButtonText = 0x715;
 
 constexpr std::uint32_t kFontButtonShadow = 8;
 constexpr std::uint32_t kFontWithoutShadow = 10;  // a text button font drawn without a shadow
-constexpr std::int32_t kPressedShift = 2;         // the text moves this far while pressed or checked
+constexpr int kPressedShift = 2;                  // the text moves this far while pressed or checked
 
-void TextOutChecked(DeviceContext dc, std::int32_t x, std::int32_t y, const std::string& text, std::uint32_t line) {
-    if (DrawTextAt(dc, x, y, text.c_str(), static_cast<std::int32_t>(text.size())) == 0) {
+void TextOutChecked(DeviceContext dc, int x, int y, const std::string& text, std::uint32_t line) {
+    if (DrawTextAt(dc, x, y, text.c_str(), static_cast<int>(text.size())) == 0) {
         ThrowVerify(texts::kVerifyRetval, line);
     }
 }
 
 // (a - b) / 2 rounded toward zero.
-std::int32_t HalfDifference(std::int32_t a, std::int32_t b) { return Minus(a, b) / 2; }
+int HalfDifference(int a, int b) { return Minus(a, b) / 2; }
 
 }  // namespace
 
@@ -277,19 +275,17 @@ void ui::CTextButton::Draw(framework::CSurface* surface, const PixelRect& area, 
     SelectFontChecked(dc, Dialog_Font(style), texts::kSelectFontId, kLineButtonFont);
     const auto& text = this->text;
     PixelSize extent;
-    if (MeasureText(dc, text.c_str(), static_cast<std::int32_t>(text.size()), &extent) == 0) {
+    if (MeasureText(dc, text.c_str(), static_cast<int>(text.size()), &extent) == 0) {
         ThrowVerify(texts::kVerifyRetval, kLineButtonExtent);
     }
     FontMetrics metrics;
     if (MeasureFont(dc, &metrics) == 0) {
         ThrowVerify(texts::kGetTextMetrics, kLineButtonMetrics);
     }
-    std::int32_t x =
-        static_cast<std::int32_t>(static_cast<std::uint32_t>(HalfDifference(area.right - area.left, extent.width)) +
-                                  static_cast<std::uint32_t>(area.left));
-    std::int32_t y =
-        static_cast<std::int32_t>(static_cast<std::uint32_t>(HalfDifference(area.bottom - area.top, metrics.height)) +
-                                  static_cast<std::uint32_t>(area.top));
+    int x = static_cast<int>(static_cast<std::uint32_t>(HalfDifference(area.right - area.left, extent.width)) +
+                             static_cast<std::uint32_t>(area.left));
+    int y = static_cast<int>(static_cast<std::uint32_t>(HalfDifference(area.bottom - area.top, metrics.height)) +
+                             static_cast<std::uint32_t>(area.top));
     if (IsPressed() || IsChecked()) {
         x += kPressedShift;
         y += kPressedShift;

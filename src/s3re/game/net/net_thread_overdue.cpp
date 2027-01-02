@@ -42,18 +42,18 @@ bool net::NetThread::CheckPlayersOverdue() {
                 overdue = true;
             }
         }
-        if (static_cast<std::int32_t>(this->now - last_overdue - kRepeatMs) >= 0) {
+        if (static_cast<int>(this->now - last_overdue - kRepeatMs) >= 0) {
             overdue = true;
         }
     } else if (ttp_refused != 0) {
-        if (static_cast<std::int32_t>(now - new_host_time) >= static_cast<std::int32_t>(kSilenceMs)) {
+        if (static_cast<int>(now - new_host_time) >= static_cast<int>(kSilenceMs)) {
             overdue = true;
         }
     } else if (now - player_times[host_index] >= kSilenceMs) {
         overdue = true;
     }
     const std::uint32_t at = this->now;
-    if (static_cast<std::int32_t>(at - last_overdue) <= static_cast<std::int32_t>(kSilenceMs)) {
+    if (static_cast<int>(at - last_overdue) <= static_cast<int>(kSilenceMs)) {
         overdue = false;
     } else if (overdue) {
         last_overdue = at;

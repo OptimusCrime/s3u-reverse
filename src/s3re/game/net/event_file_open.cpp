@@ -26,7 +26,7 @@ using net::CEventFile;
 constexpr std::uint32_t kReadMode = 0;   // -play
 constexpr std::uint32_t kWriteMode = 1;  // -record
 constexpr std::uint32_t kHeaderBytes = 8;
-constexpr std::int32_t kWrongModeLine = 289;
+constexpr int kWrongModeLine = 289;
 
 using framework::GameFile;
 
@@ -42,10 +42,10 @@ void OpenInGameFolder(CEventFile* file, const std::string* path) {
 void ReadWholeFile(CEventFile* file) {
     GameFile& stream = file->stream;
     stream.Read(file->header, kHeaderBytes);
-    file->size = stream.Size() - static_cast<std::int32_t>(kHeaderBytes);
+    file->size = stream.Size() - static_cast<int>(kHeaderBytes);
     stream.MoveTo(kHeaderBytes);
     file->buffer = std::make_unique<std::uint8_t[]>(static_cast<std::uint32_t>(file->size));
-    const std::int32_t bytesRead = stream.Read(file->buffer.get(), static_cast<std::uint32_t>(file->size));
+    const int bytesRead = stream.Read(file->buffer.get(), static_cast<std::uint32_t>(file->size));
     DebugLog(texts::kEventFileSizesLog, bytesRead, file->size);
     stream.Close();
     file->position = 0;

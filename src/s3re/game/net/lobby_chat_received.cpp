@@ -18,12 +18,12 @@ using namespace lobby_handlers;
 constexpr std::uint32_t kPrivateLine = 1;  // ChatMessage's last field
 
 // The ASSERTs' lines: the first one's; the others follow at +2, +13, +15, +16.
-constexpr std::int32_t kChatMessageLine = 1701;
-constexpr std::int32_t kChatMessage2Line = 1733;
+constexpr int kChatMessageLine = 1701;
+constexpr int kChatMessage2Line = 1733;
 
 // (Line: a ChatLine or a ChatLine2)
 template <typename Line>
-void OnGroupMessage(LobbySession* session, const Line& received, std::int32_t line) {
+void OnGroupMessage(LobbySession* session, const Line& received, int line) {
     const std::uint32_t groupId = received.GroupId();
     const std::uint32_t playerId = received.PlayerId();
     lobby::Group* const group = FindGroup(session, groupId);
@@ -43,8 +43,7 @@ void OnGroupMessage(LobbySession* session, const Line& received, std::int32_t li
 }
 
 template <typename Line>
-void OnPrivateMessage(LobbySession* session, const lobby::SocketAddress* sender, const Line& received,
-                      std::int32_t line) {
+void OnPrivateMessage(LobbySession* session, const lobby::SocketAddress* sender, const Line& received, int line) {
     const std::uint32_t playerId = received.PlayerId();
     const lobby::PrivateChat* const chat = FindPrivateChat(session, playerId);
     if (chat == nullptr) {
@@ -62,7 +61,7 @@ void OnPrivateMessage(LobbySession* session, const lobby::SocketAddress* sender,
 }
 
 template <typename Line>
-void HandleChat(LobbySession* session, const lobby::SocketAddress* sender, const Line& received, std::int32_t line) {
+void HandleChat(LobbySession* session, const lobby::SocketAddress* sender, const Line& received, int line) {
     if (received.GroupId() != 0) {
         OnGroupMessage(session, received, line);
     } else {

@@ -24,8 +24,8 @@ namespace {
 constexpr std::uint32_t kKindPen = 1;  // UsedForDrawing
 constexpr std::uint32_t kKindFont = 6;
 constexpr std::uint32_t kKindBitmap = 7;
-constexpr std::int32_t kNoBrush = 5;  // SystemDrawingObject
-constexpr std::int32_t kDialogFont = 17;
+constexpr int kNoBrush = 5;  // SystemDrawingObject
+constexpr int kDialogFont = 17;
 constexpr std::uint8_t kSharpLetters = 3;  // FontDescription::quality
 
 Font* DefaultFont() {
@@ -109,12 +109,12 @@ PixelRect Bounds(const Context& context) {
     if (context.bitmap == nullptr) {
         return {0, 0, 0, 0};
     }
-    return {(std::max)(context.clip.left, std::int32_t{0}), (std::max)(context.clip.top, std::int32_t{0}),
-            (std::min)(context.clip.right, std::int32_t{context.bitmap->width}),
-            (std::min)(context.clip.bottom, std::int32_t{context.bitmap->height})};
+    return {(std::max)(context.clip.left, int{0}), (std::max)(context.clip.top, int{0}),
+            (std::min)(context.clip.right, int{context.bitmap->width}),
+            (std::min)(context.clip.bottom, int{context.bitmap->height})};
 }
 
-void Put(Bitmap* bitmap, std::int32_t x, std::int32_t y, std::uint32_t colour, int coverage) {
+void Put(Bitmap* bitmap, int x, int y, std::uint32_t colour, int coverage) {
     std::uint8_t* const row = bitmap->bytes.data() + static_cast<std::size_t>(y) * bitmap->pitch;
     const Channels wanted = ChannelsOf(colour);
     if (bitmap->bits == 1) {
@@ -142,8 +142,8 @@ void FillArea(Context* context, PixelRect area, std::uint32_t colour) {
     const PixelRect bounds = Bounds(*context);
     area = {(std::max)(area.left, bounds.left), (std::max)(area.top, bounds.top), (std::min)(area.right, bounds.right),
             (std::min)(area.bottom, bounds.bottom)};
-    for (std::int32_t y = area.top; y < area.bottom; ++y) {
-        for (std::int32_t x = area.left; x < area.right; ++x) {
+    for (int y = area.top; y < area.bottom; ++y) {
+        for (int x = area.left; x < area.right; ++x) {
             Put(context->bitmap, x, y, colour, 255);
         }
     }
@@ -173,14 +173,14 @@ void* ScreenDeviceContext(void*) { return NewDeviceContext(nullptr); }
 int ReleaseScreenDeviceContext(void*, void* dc) { return DropDeviceContext(dc); }
 int FinishDrawing() { return 1; }
 
-std::int32_t DeviceProperty(void*, std::int32_t index) {
-    constexpr std::int32_t kPixelsAnInchAcross = 88;
-    constexpr std::int32_t kPixelsAnInchDown = 90;
+int DeviceProperty(void*, int index) {
+    constexpr int kPixelsAnInchAcross = 88;
+    constexpr int kPixelsAnInchDown = 90;
     return index == kPixelsAnInchDown || index == kPixelsAnInchAcross ? 96 : 0;
 }
 
 void* NewDrawingPicture(void*, const void* info, std::uint32_t, void** bits, void*, std::uint32_t) {
-    std::int32_t header[4];  // the size, width, height, then planes and bits a pixel
+    int header[4];  // the size, width, height, then planes and bits a pixel
     std::memcpy(header, info, sizeof(header));
     auto* const bitmap = new Bitmap;
     bitmap->width = header[1];
@@ -207,9 +207,9 @@ void* NewFontLike(const void* logFont) {
     return HandleOf(font);
 }
 
-void* NewFont(std::int32_t height, std::int32_t width, std::int32_t, std::int32_t, std::int32_t weight,
-              std::uint32_t italic, std::uint32_t underline, std::uint32_t strikeOut, std::uint32_t charSet,
-              std::uint32_t, std::uint32_t, std::uint32_t quality, std::uint32_t pitchAndFamily, const char* face) {
+void* NewFont(int height, int width, int, int, int weight, std::uint32_t italic, std::uint32_t underline,
+              std::uint32_t strikeOut, std::uint32_t charSet, std::uint32_t, std::uint32_t, std::uint32_t quality,
+              std::uint32_t pitchAndFamily, const char* face) {
     FontDescription font{};
     font.height = height;
     font.width = width;
@@ -224,20 +224,20 @@ void* NewFont(std::int32_t height, std::int32_t width, std::int32_t, std::int32_
     return NewFontLike(&font);
 }
 
-void* NewPen(std::int32_t, std::int32_t width, std::uint32_t colour) {
+void* NewPen(int, int width, std::uint32_t colour) {
     auto* const pen = new Pen;
     pen->width = width;
     pen->colour = colour;
     return HandleOf(pen);
 }
 
-void* NewDrawingArea(std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom) {
+void* NewDrawingArea(int left, int top, int right, int bottom) {
     auto* const region = new Region;
     region->rect = {(std::min)(left, right), (std::min)(top, bottom), (std::max)(left, right), (std::max)(top, bottom)};
     return HandleOf(region);
 }
 
-void* SystemDrawingObject(std::int32_t object) {
+void* SystemDrawingObject(int object) {
     if (object == kDialogFont) {
         return HandleOf(DefaultFont());
     }
@@ -295,8 +295,8 @@ void* UsedForDrawing(void* dc, std::uint32_t type) {
     }
 }
 
-std::int32_t DrawOnlyInside(void* dc, void* region) {
-    constexpr std::int32_t kFailed = 0, kNoArea = 1, kOneRectangle = 2;
+int DrawOnlyInside(void* dc, void* region) {
+    constexpr int kFailed = 0, kNoArea = 1, kOneRectangle = 2;
     Context* const context = ContextOf(dc);
     if (region == nullptr) {
         context->clip = Context{}.clip;
@@ -313,13 +313,13 @@ std::int32_t DrawOnlyInside(void* dc, void* region) {
 
 std::uint32_t SetTextColour(void* dc, std::uint32_t colour) { return std::exchange(ContextOf(dc)->text, colour); }
 std::uint32_t SetPaperColour(void* dc, std::uint32_t colour) { return std::exchange(ContextOf(dc)->back, colour); }
-std::int32_t SetPaperMode(void* dc, std::int32_t mode) { return std::exchange(ContextOf(dc)->backMode, mode); }
+int SetPaperMode(void* dc, int mode) { return std::exchange(ContextOf(dc)->backMode, mode); }
 
 // ---------------------------------------------------------------------------
 // Lines
 // ---------------------------------------------------------------------------
 
-int MovePen(void* dc, std::int32_t x, std::int32_t y, void* point) {
+int MovePen(void* dc, int x, int y, void* point) {
     Context* const context = ContextOf(dc);
     if (point != nullptr) {
         *static_cast<PixelPoint*>(point) = context->position;
@@ -330,7 +330,7 @@ int MovePen(void* dc, std::int32_t x, std::int32_t y, void* point) {
 
 // As in Windows, the end point stays out with a pen of one pixel; one of two pixels (the text
 // fields' cursor, a line downwards, is the game's only one) also covers the end and the column before.
-int DrawLineTo(void* dc, std::int32_t x, std::int32_t y) {
+int DrawLineTo(void* dc, int x, int y) {
     Context* const context = ContextOf(dc);
     const PixelPoint from = context->position;
     context->position = {x, y};
@@ -338,15 +338,15 @@ int DrawLineTo(void* dc, std::int32_t x, std::int32_t y) {
         return 1;
     }
     const PixelRect bounds = Bounds(*context);
-    const std::int32_t dx = x - from.x;
-    const std::int32_t dy = y - from.y;
-    const std::int32_t steps = (std::max)(dx < 0 ? -dx : dx, dy < 0 ? -dy : dy);
+    const int dx = x - from.x;
+    const int dy = y - from.y;
+    const int steps = (std::max)(dx < 0 ? -dx : dx, dy < 0 ? -dy : dy);
     const std::uint32_t colour = context->pen != nullptr ? context->pen->colour : 0;
     const bool wide = context->pen != nullptr && context->pen->width == 2 && steps > 0;
-    for (std::int32_t k = 0; k < (wide ? steps + 1 : steps); ++k) {
-        const std::int32_t right = from.x + dx * k / steps;
-        const std::int32_t py = from.y + dy * k / steps;
-        for (std::int32_t px = wide ? right - 1 : right; px <= right; ++px) {
+    for (int k = 0; k < (wide ? steps + 1 : steps); ++k) {
+        const int right = from.x + dx * k / steps;
+        const int py = from.y + dy * k / steps;
+        for (int px = wide ? right - 1 : right; px <= right; ++px) {
             if (px >= bounds.left && px < bounds.right && py >= bounds.top && py < bounds.bottom) {
                 Put(context->bitmap, px, py, colour, 255);
             }

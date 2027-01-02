@@ -277,7 +277,7 @@ void ShiftResourceSum(AiGridCell& cell, BuildingType type, std::uint32_t count) 
     }
 }
 
-AiGridCell& CellAt(std::int32_t cellX, std::int32_t cellY) {
+AiGridCell& CellAt(int cellX, int cellY) {
     return *g_aiLandEvaluation->GridCell(static_cast<std::uint32_t>(cellX), static_cast<std::uint32_t>(cellY));
 }
 
@@ -285,17 +285,16 @@ AiGridCell& CellAt(std::int32_t cellX, std::int32_t cellY) {
 // each walked from its top-right corner: left, down, right, up (jump table
 // 0x59bf18). The player's cells (owner of the centre tile) get their sum
 // shifted by 3 - ring.
-void DiscountRingsAround(std::int32_t cellX, std::int32_t cellY, std::uint16_t player,
-                         const layout::Building& building) {
-    constexpr std::int32_t kSideX[4] = {-1, 0, 1, 0};
-    constexpr std::int32_t kSideY[4] = {0, 1, 0, -1};
-    std::int32_t x = cellX, y = cellY;
-    std::int32_t side_length = 2;
+void DiscountRingsAround(int cellX, int cellY, std::uint16_t player, const layout::Building& building) {
+    constexpr int kSideX[4] = {-1, 0, 1, 0};
+    constexpr int kSideY[4] = {0, 1, 0, -1};
+    int x = cellX, y = cellY;
+    int side_length = 2;
     for (std::uint16_t ring = 1; ring <= kDiscountRings; ++ring, side_length += 2) {
         ++x;
         --y;
         for (int side = 0; side < 4; ++side) {
-            for (std::int32_t step = 0; step < side_length; ++step) {
+            for (int step = 0; step < side_length; ++step) {
                 const auto owner = AI_CellCentreOwner(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
                 if (owner == player) {
                     // the type is read again from the record for every cell
@@ -334,7 +333,7 @@ void AI_DiscountExploitedResources(std::uint32_t player) {
         if (workX != building->x && workY != building->y) {
             continue;
         }
-        const std::int32_t cellX = building->x >> kCellShift, cellY = building->y >> kCellShift;
+        const int cellX = building->x >> kCellShift, cellY = building->y >> kCellShift;
         ShiftResourceSum(CellAt(cellX, cellY), type, kExploitedShift);
         DiscountRingsAround(cellX, cellY, owner, *building);
     }
@@ -367,8 +366,8 @@ bool AI_HasForeignCellAround(std::uint16_t x, std::uint16_t y) {
             if (cellY < 0 || static_cast<std::uint32_t>(cellY) >= height) {
                 continue;
             }
-            const auto cx = static_cast<std::uint32_t>(static_cast<std::int32_t>(cellX));
-            const auto cy = static_cast<std::uint32_t>(static_cast<std::int32_t>(cellY));
+            const auto cx = static_cast<std::uint32_t>(static_cast<int>(cellX));
+            const auto cy = static_cast<std::uint32_t>(static_cast<int>(cellY));
             const auto owner = AI_CellCentreOwner(cx, cy);
             if (owner == g_aiPlayerNumber) {
                 continue;
@@ -393,9 +392,9 @@ bool AI_FewUnownedTilesNear(std::uint16_t x, std::uint16_t y) {
     const CGameData* world = g_aiWorld;
     std::uint32_t unowned = 0;
     for (std::uint16_t j = 0; j < 3; ++j) {
-        const std::int32_t tileY = static_cast<std::int16_t>(top + j);
+        const int tileY = static_cast<std::int16_t>(top + j);
         for (std::uint16_t i = 0; i < 3; ++i) {
-            const std::int32_t tileX = static_cast<std::int16_t>(left + i);
+            const int tileX = static_cast<std::int16_t>(left + i);
             if (((&world->tiles[0][0])[tileX * kMapRowTiles + tileY].flags & layout::kTileOwned) == 0) {
                 ++unowned;
             }

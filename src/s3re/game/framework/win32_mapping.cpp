@@ -103,7 +103,7 @@ void framework::CFile::Write(const void* buffer, std::uint32_t size, std::uint32
 S3RE_METHOD(0x00619d50, framework::CFile::Seek);
 
 // Moves the file position (SetFilePointer).
-std::uint32_t framework::CFile::Seek(std::int32_t low, std::int32_t* high, std::uint32_t method) {
+std::uint32_t framework::CFile::Seek(int low, int* high, std::uint32_t method) {
     const std::uint32_t result = MoveInFile(handle, low, high, method);
     CheckSizeResult(result, high != nullptr, kLineSeek, kLineSeekHigh);
     return result;

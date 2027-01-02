@@ -20,7 +20,7 @@ namespace s3re::game::panel {
 namespace {
 
 constexpr std::uint32_t kWhite = 0xffff;
-constexpr std::int32_t kGridSize = 6;
+constexpr int kGridSize = 6;
 
 // Kinds of g_raceSettlerImages.
 enum SettlerPicture : std::uint32_t {
@@ -50,7 +50,7 @@ void PanelDrawer::DrawSettlerMenus() {
     if (data_->panel_menu != kMenuSettlers) {
         return;
     }
-    const std::int32_t page = data_->settlers_page;
+    const int page = data_->settlers_page;
     Gui(page == 1 ? Img(kPanelGui, 246) : Img(kPanelGui, 234), X(0), Y(12));
     Gui(page == 2 ? Img(kPanelGui, 249) : Img(kPanelGui, 237), X(10), Y(12));
     Gui(page == 3 ? Img(kPanelGui, 252) : Img(kPanelGui, 240), X(20), Y(12));
@@ -116,7 +116,7 @@ void PanelDrawer::DrawSettlerMenus() {
         PanelTextArg(32, 1, Txt(271), static_cast<std::uint32_t>(Value(0xdc)));
         PanelTextIndentedArg(40, 1, Txt(272), static_cast<std::uint32_t>(Value(0xe0)));
         // Each of the three choices: the picture of its value 0, 10, 1 or 11.
-        static constexpr std::int32_t kChoiceValues[4] = {0, 10, 1, 11};
+        static constexpr int kChoiceValues[4] = {0, 10, 1, 11};
         for (std::uint32_t choice = 0; choice < 3; ++choice) {
             for (std::uint32_t k = 0; k < 4; ++k) {
                 if (Value(0xb0 + 4 * choice) == kChoiceValues[k]) {
@@ -152,12 +152,12 @@ void PanelDrawer::DrawSettlerMenus() {
         ClearPanelText();
         PanelText(25, 1, Txt(337));
         const std::uint32_t good = data_->chart_good;
-        if (good != 0 && GoodsGridImage(static_cast<std::int32_t>(good)) != kNoImage) {
+        if (good != 0 && GoodsGridImage(static_cast<int>(good)) != kNoImage) {
             DrawHistoryChart();
         }
-        for (std::int32_t row = 0; row < kGridSize; ++row) {
-            for (std::int32_t column = 0; column < kGridSize; ++column) {
-                const std::int32_t slot = row * kGridSize + column;
+        for (int row = 0; row < kGridSize; ++row) {
+            for (int column = 0; column < kGridSize; ++column) {
+                const int slot = row * kGridSize + column;
                 const std::uint32_t image = g_goodsGridImages[slot];
                 if (image != kNoImage) {
                     const auto r = static_cast<std::uint32_t>(row);
@@ -168,7 +168,7 @@ void PanelDrawer::DrawSettlerMenus() {
         }
         // The marker on the chosen good's slot.
         const std::uint32_t chosen = data_->chart_good;
-        if (chosen != 0 && GoodsGridImage(static_cast<std::int32_t>(chosen)) != kNoImage) {
+        if (chosen != 0 && GoodsGridImage(static_cast<int>(chosen)) != kNoImage) {
             std::uint32_t column = chosen % 6;
             std::uint32_t row = chosen / 6 + 1;
             if (column == 0) {

@@ -123,8 +123,7 @@ bool SetupFits(const Chunks& chunks) {
 
 // The chunks that came with later versions of the game, and those of the computer players.
 bool LaterChunksFit(const Chunks& chunks) {
-    const auto version =
-        static_cast<std::int32_t>(chunks.Number(SaveChunk::Header, offsetof(SaveHeaderChunk, version)));
+    const auto version = static_cast<int>(chunks.Number(SaveChunk::Header, offsetof(SaveHeaderChunk, version)));
     struct Later {
         std::int32_t version;
         SaveChunk type;

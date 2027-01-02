@@ -140,7 +140,7 @@ constexpr std::uint32_t kStateVideo = 10;
 // different in every run; a fixed one gives ours and the original the same map).
 constexpr const char* kRandomMapSeed = "4321";
 constexpr std::uint32_t kLaunchRows = 20;  // rows searched for the local player (at most 20 players)
-constexpr std::int32_t kNoPlayer = -1;
+constexpr int kNoPlayer = -1;
 
 constexpr int kSettleFrames = 4;  // (the menus draw about twice a second)
 
@@ -228,7 +228,7 @@ int LocalPlayerRow(game::CGameLaunchDialog* dialog) {
         return -1;
     }
     for (std::uint32_t row = 0; row < kLaunchRows; ++row) {
-        const std::int32_t player = dialog->PlayerIdForRow(row);
+        const int player = dialog->PlayerIdForRow(row);
         if (player == kNoPlayer) {
             continue;
         }
@@ -244,7 +244,7 @@ std::vector<LanPlayerState> PlayerStates() {
     std::vector<LanPlayerState> players;
     const std::uint32_t count = PlayerCount();
     for (std::uint32_t i = 0; i < count && i < kLaunchRows; ++i) {
-        game::DirkPlayer* const setup = Settings().PlayerSetup(static_cast<std::int32_t>(i));
+        game::DirkPlayer* const setup = Settings().PlayerSetup(static_cast<int>(i));
         players.push_back({setup->SyncFlags(), static_cast<std::uint8_t>(setup->IsReady() ? 1 : 0), setup->type});
     }
     return players;
@@ -257,7 +257,7 @@ bool LocalPlayerReady() {
     }
     const std::uint32_t count = PlayerCount();
     for (std::uint32_t i = 0; i < count && i < kLaunchRows; ++i) {
-        game::DirkPlayer* const setup = Settings().PlayerSetup(static_cast<std::int32_t>(i));
+        game::DirkPlayer* const setup = Settings().PlayerSetup(static_cast<int>(i));
         if (setup->player_id == local) {
             return setup->IsReady();
         }
@@ -336,7 +336,7 @@ void AddHumanPlayers(LanState& s, game::CGameSetupDialog* dialog) {
 
 void LogSlotTypes(game::CGameLaunchDialog* dialog, const char* when) {
     for (std::uint32_t row = 0; row < kLaunchRows; ++row) {
-        const std::int32_t player = dialog->PlayerIdForRow(row);
+        const int player = dialog->PlayerIdForRow(row);
         if (player == kNoPlayer) {
             continue;
         }
@@ -351,7 +351,7 @@ void ClickCells(game::CGameLaunchDialog* dialog) {
     Click(&dialog->race_button1);
     int open = -1;
     for (std::uint32_t row = 0; row < kLaunchRows && open < 0; ++row) {
-        const std::int32_t player = dialog->PlayerIdForRow(row);
+        const int player = dialog->PlayerIdForRow(row);
         if (player != kNoPlayer && Settings().PlayerSetup(player)->type == 0) {
             open = static_cast<int>(row);
         }
@@ -435,7 +435,7 @@ bool GuestCells(LanState& s, game::CGameLaunchDialog* dialog) {
 constexpr std::uint32_t kNoParty = 0xffffffffu;
 
 std::uint32_t RowParty(game::CGameLaunchDialog* dialog, std::uint32_t row) {
-    const std::int32_t player = dialog->PlayerIdForRow(row);
+    const int player = dialog->PlayerIdForRow(row);
     return player == kNoPlayer ? kNoParty : Settings().PlayerSetup(player)->party;
 }
 
@@ -518,7 +518,7 @@ bool HostKick(LanState& s, game::CGameLaunchDialog* dialog) {
         const std::vector<LanPlayerState> players = PlayerStates();
         const int own = LocalPlayerRow(dialog);
         for (std::uint32_t row = 0; row < kLaunchRows; ++row) {
-            const std::int32_t player = dialog->PlayerIdForRow(row);
+            const int player = dialog->PlayerIdForRow(row);
             if (player == kNoPlayer || static_cast<int>(row) == own || players[player].filled == 0 ||
                 players[player].sync_flags != 0) {
                 continue;
@@ -605,7 +605,7 @@ void DriveWaitingRoom(LanState& s, game::CGameLaunchDialog* dialog) {
         }
         if (open && allReady && filled >= static_cast<std::size_t>(s.humansWanted)) {
             for (std::uint32_t row = 0; row < kLaunchRows; ++row) {
-                const std::int32_t player = dialog->PlayerIdForRow(row);
+                const int player = dialog->PlayerIdForRow(row);
                 if (player != kNoPlayer && Settings().PlayerSetup(player)->type == 0) {
                     S3RE_LOG("lan: host: open slot: closing row %u (player %u)", row, player);
                     dialog->OnCloseSlotCell(nullptr, row, 0);

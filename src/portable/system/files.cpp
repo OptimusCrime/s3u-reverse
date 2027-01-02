@@ -300,7 +300,7 @@ int WriteToFile(void* handle, const void* buffer, std::uint32_t size, std::uint3
     return 1;
 }
 
-std::uint32_t MoveInFile(void* handle, std::int32_t low, std::int32_t* high, std::uint32_t from) {
+std::uint32_t MoveInFile(void* handle, int low, int* high, std::uint32_t from) {
     constexpr std::uint32_t kFailed = 0xffffffff;
     auto* const file = ObjectOf<File>(handle);
     if (file == nullptr) {
@@ -319,7 +319,7 @@ std::uint32_t MoveInFile(void* handle, std::int32_t low, std::int32_t* high, std
         return kFailed;
     }
     if (high != nullptr) {
-        *high = static_cast<std::int32_t>(place >> 32);
+        *high = static_cast<int>(place >> 32);
     }
     SetLastSystemError(kErrorNone);
     return static_cast<std::uint32_t>(place);

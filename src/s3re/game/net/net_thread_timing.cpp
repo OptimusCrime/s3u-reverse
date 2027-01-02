@@ -38,7 +38,7 @@ double Clamp(double value, float low, float high) {
 }
 
 // Truncation toward zero.
-std::int32_t Truncate(double value) { return static_cast<std::int32_t>(value); }
+int Truncate(double value) { return static_cast<int>(value); }
 
 }  // namespace
 
@@ -52,7 +52,7 @@ void net::NetThread::SetTimesFromPing() {
     ping_steps22c = Truncate(Clamp(p * kLongFactor + kZero, kMinLead, kMaxLongLead) * kStepsPerMs);
     ping_steps228 = Truncate(Clamp(p * kShortFactor + kZero, kMinLead, kMaxShortLead) * kStepsPerMs);
     transfer_interval = Truncate(Clamp(p * kIntervalFactor + kZero, kMinInterval, kMaxInterval));
-    transfer_min = static_cast<std::int32_t>(ping < kMaxTransferMin ? ping : kMaxTransferMin);
+    transfer_min = static_cast<int>(ping < kMaxTransferMin ? ping : kMaxTransferMin);
 }
 
 }  // namespace s3re::game

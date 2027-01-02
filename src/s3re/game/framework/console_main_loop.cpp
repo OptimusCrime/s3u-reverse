@@ -53,8 +53,8 @@ void HandleInputError(CConsoleThread* thread, const framework::CDirectInputExcep
 // Gives the buffered mouse events to the window.
 void FeedMouseEvents(CConsoleThread* thread, MouseEvent* events) {
     while (thread->mouse->HasBufferedData()) {
-        const std::int32_t count = static_cast<std::int32_t>(thread->mouse->ReadBufferedData(events, kEventsAsked, 0));
-        for (std::int32_t i = 0; i < count; ++i) {
+        const int count = static_cast<int>(thread->mouse->ReadBufferedData(events, kEventsAsked, 0));
+        for (int i = 0; i < count; ++i) {
             thread->main_window->OnMouseData(&events[i]);
         }
         thread->main_window->FlushMouseDelta();
@@ -99,7 +99,7 @@ std::uint32_t CConsoleThread::Main() {
             while (HasPendingMessage()) {
                 if (ProcessMessage(&code) == kQuitMessage) {
                     main_window->ReleaseCursorClip();
-                    PostQuit(static_cast<std::int32_t>(code));
+                    PostQuit(static_cast<int>(code));
                 }
             }
             continue;

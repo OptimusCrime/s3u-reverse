@@ -44,7 +44,7 @@ std::unique_ptr<framework::CSemaphore> g_graphicsDataLock;
 std::unique_ptr<framework::CEvent> g_mouseTypeChanged;
 
 namespace {
-constexpr std::int32_t kInvalidGameStateLine = 0x251;
+constexpr int kInvalidGameStateLine = 0x251;
 constexpr std::uint32_t kStateZero = 0;
 constexpr std::uint32_t kStateOne = 1;
 }  // namespace
@@ -55,7 +55,7 @@ s3re::game::framework::CGameDrawThread* CConsoleThread::CurrentDrawThread() cons
     case kStateZero: return menu_draw_thread;
     case kStateOne: return draw_thread;
     default: {
-        using ThrowFn = void (*)(const char* expression, const char* file, std::int32_t line);
+        using ThrowFn = void (*)(const char* expression, const char* file, int line);
         Win32_ThrowAssertmentFailed(texts::kInvalidGameState, texts::kConsoleFile, kInvalidGameStateLine);
         return nullptr;  // (not reached: the assert throws)
     }
@@ -146,8 +146,8 @@ void CConsoleThread::LeaveMenus() {
 
 namespace {
 
-void ThrowOutOfMemory(const GameText& name, std::int32_t line) {
-    using ThrowFn = void (*)(const char* name, const char* file, std::int32_t line);
+void ThrowOutOfMemory(const GameText& name, int line) {
+    using ThrowFn = void (*)(const char* name, const char* file, int line);
     Win32_ThrowOutOfMemory(name.c_str(), texts::kConsoleFile.c_str(), line);
 }
 
@@ -168,7 +168,7 @@ void CConsoleThread::EnterMenus() {
 namespace {
 
 constexpr std::uint32_t kQueueSize = 0x1000;
-constexpr std::int32_t kDrawThreadLine = 0x214;
+constexpr int kDrawThreadLine = 0x214;
 
 void StartAndAdd(CConsoleThread* self, framework::CGameThread* thread) {
     thread->Start();

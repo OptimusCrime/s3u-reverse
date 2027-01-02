@@ -32,9 +32,9 @@ constexpr int kNeighbours[6][2] = {{1, 0}, {1, 1}, {0, 1}, {-1, 0}, {-1, -1}, {0
 
 // 0x519210: Changes every tile of one terrain type into another. Used by map generation and by GrowTerrain.
 void CGameData::ReplaceTerrainType(std::uint32_t oldType, std::uint32_t newType) {
-    const auto last = static_cast<std::int32_t>(map_size) - 1;
-    for (std::int32_t x = 1; x < last; ++x) {
-        for (std::int32_t y = 1; y < last; ++y) {
+    const auto last = static_cast<int>(map_size) - 1;
+    for (int x = 1; x < last; ++x) {
+        for (int y = 1; y < last; ++y) {
             std::uint8_t& terrain = TileAt(this, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)).terrain;
             if (terrain == oldType) {
                 terrain = static_cast<std::uint8_t>(newType);

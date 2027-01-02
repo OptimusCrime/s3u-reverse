@@ -17,7 +17,7 @@ namespace s3re::game::panel {
 namespace {
 
 constexpr std::uint32_t kRankWithout = 64;          // 0x40: the brightness of a missing rank's sprite
-constexpr std::int32_t kDimmingMission = 67;        // g_campaignMission that greys out the Roman pictures
+constexpr int kDimmingMission = 67;                 // g_campaignMission that greys out the Roman pictures
 constexpr std::uint32_t kMissionUnlocked = 0x1000;  // +0x9c bit: not greyed out in that mission
 
 // One kind of soldier: its picture (g_raceSettlerImages kind) and number.
@@ -71,7 +71,7 @@ void PanelDrawer::DrawSoldiers() {
         }
         PanelText(25, 1, Txt(267));
         {
-            const std::int32_t race = Race();
+            const int race = Race();
             if (race >= 0 && race <= 3) {
                 std::uint32_t brightness = kFullBrightness;
                 if (race == 0 && g_campaignMission == kDimmingMission &&
@@ -106,9 +106,9 @@ void PanelDrawer::DrawSoldierCounts() {
     };
     static constexpr Group kGroups[3] = {{4, 1, 0xa4}, {5, 14, 0xb0}, {6, 27, 0xbc}};
     for (const Group& group : kGroups) {
-        const std::int32_t low = Value(group.offset);
-        const std::int32_t middle = Value(group.offset + 4);
-        const std::int32_t high = Value(group.offset + 8);
+        const int low = Value(group.offset);
+        const int middle = Value(group.offset + 4);
+        const int high = Value(group.offset + 8);
         if (low + middle + high == 0) {
             Gui(RaceSettlerImage(group.picture), X(group.column), Y(30), kHalfDimmed);
             continue;
@@ -125,7 +125,7 @@ void PanelDrawer::DrawSoldierCounts() {
     static constexpr Kind kKinds[4] = {
         {8, 1, 48, 5, 0xc8}, {10, 11, 48, 15, 0xcc}, {9, 21, 48, 25, 0xd0}, {7, 31, 48, 35, 0xd4}};
     for (const Kind& kind : kKinds) {
-        const std::int32_t count = Value(kind.offset);
+        const int count = Value(kind.offset);
         if (count == 0) {
             Gui(RaceSettlerImage(kind.picture), X(kind.column), Y(kind.row), kHalfDimmed);
         } else {
@@ -152,7 +152,7 @@ void PanelDrawer::DrawSoldierCounts() {
             if (unit >= static_cast<std::uint32_t>(Value(0xd8)) || unit >= 6) {
                 continue;
             }
-            const std::int32_t rank = Value(0xdc + 4 * unit);
+            const int rank = Value(0xdc + 4 * unit);
             const std::uint32_t* animations = g_raceRankAnimations.get();
             SelectSpriteInline(animations[Race()], rank == 0 ? 5 : rank - 1);
             DrawSprite(X(6 * column + 18), Y(8 * row + 70), &screen_, rank == 0 ? kRankWithout : kFullBrightness);

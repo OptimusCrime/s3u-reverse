@@ -46,7 +46,7 @@ void lobby::LobbySession::IgnorePlayer(const std::string* name, const lobby::Gro
                 ignoredPlayers.Insert(player.id);
                 AddLine(this, group, texts::kIgnoringAllFrom.c_str() + trimmed);
             } else if (!ignore && ignored != nullptr) {
-                ignoredPlayers.RemoveAt(static_cast<std::int32_t>(ignored - ignoredPlayers.data()));
+                ignoredPlayers.RemoveAt(static_cast<int>(ignored - ignoredPlayers.data()));
                 AddLine(this, group, texts::kNoLongerIgnoring.c_str() + trimmed);
             }
         }

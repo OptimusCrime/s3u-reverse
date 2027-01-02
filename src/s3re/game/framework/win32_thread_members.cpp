@@ -61,7 +61,7 @@ void framework::CMessagedThread::Start(void* parent) {
 // Copies the game's executable into memory (all of it, or only some sections) so that the CD can be taken out while the
 // game runs.
 void framework::CApplication::DetachFromMedium(bool all) {
-    const auto result = static_cast<std::int32_t>(Win32_DetachModule(instance, all ? kDetachAll : kDetachSome));
+    const auto result = static_cast<int>(Win32_DetachModule(instance, all ? kDetachAll : kDetachSome));
     if (result < 0) {
         std::string message = texts::kEmpty.c_str();
         Win32_ThrowHResult(texts::kErrorCheck.c_str(), texts::kClassesFile.c_str(), kLineDetach, result, &message);

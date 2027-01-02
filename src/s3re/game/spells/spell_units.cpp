@@ -43,7 +43,7 @@ constexpr std::uint32_t kEffectSettlerGraphics = 0xd0031;  // raw-ok: graphics (
 constexpr std::uint32_t kEffectChangeGraphics = 0xd0030;   // raw-ok: graphics, not an offset
 constexpr std::uint32_t kArrivalDelay = 5;                 // the effect at the new place starts 5 ticks later
 
-constexpr std::int32_t kCampaignConvertMission = 67;  // counts converted Amazons
+constexpr int kCampaignConvertMission = 67;  // counts converted Amazons
 constexpr std::uint32_t kConvertCountMask = 0xfff;
 
 // Tile::flags bit 2: a geologist's or pioneer's claimed tile.
@@ -112,7 +112,7 @@ void CGameData::ReleaseSpellTarget(std::uint32_t settler) {
 
 // 0x549f40: Spells 10, 12, 16, 17, 24 and 25: for a while, strengthens the caster's soldiers or weakens the enemy's
 // around a spot (a settler flag that the fight code reads).
-void CGameData::SpellMarkSoldiers(std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t spell) {
+void CGameData::SpellMarkSoldiers(std::uint32_t player, int x, int y, std::uint32_t spell) {
     DebugLog(texts::kChangeSettler, player, x, y, spell);
     struct Mark {
         std::uint8_t bit;
@@ -135,15 +135,15 @@ void CGameData::SpellMarkSoldiers(std::uint32_t player, std::int32_t x, std::int
         return;
     }
     bool done = false;
-    std::int32_t count = 0;
-    for (std::int32_t i = 0; i < g_spellRingCounts[spell]; ++i) {
+    int count = 0;
+    for (int i = 0; i < g_spellRingCounts[spell]; ++i) {
         if (count >= g_spellMaxObjects[spell]) {
             break;
         }
         const MapOffset& o = offsets[i];
-        const std::int32_t tx = o.dx + x;
-        const std::int32_t ty = o.dy + y;
-        const auto size = static_cast<std::int32_t>(map_size);
+        const int tx = o.dx + x;
+        const int ty = o.dy + y;
+        const auto size = static_cast<int>(map_size);
         if (tx < 0 || tx >= size || ty < 0 || ty >= size) {
             continue;
         }
@@ -185,7 +185,7 @@ void CastOnUnits(CGameData* world, std::uint32_t player, Spell spell, Centre cen
     if (!world->HasManaForSpell(player, kind)) {
         return;
     }
-    std::int32_t count = 0;
+    int count = 0;
     // (One tile more than the ring has, in the original too.)
     for (std::uint32_t i = 0;
          i <= static_cast<std::uint32_t>(g_spellRingCounts[kind]) && count < g_spellMaxObjects[kind]; ++i) {
@@ -232,8 +232,8 @@ void CGameData::SpellConvertSettlers(std::uint32_t player, std::uint32_t x, std:
         ++converted;
         if (g_campaignMission == kCampaignConvertMission && s.race == Race::Amazon) {
             // CheckGameEnd reads mission_state. Original quirk: each one adds the number of units converted so far.
-            caster.mission_state = static_cast<std::int32_t>(static_cast<std::uint32_t>(caster.mission_state) +
-                                                             (converted & kConvertCountMask));
+            caster.mission_state =
+                static_cast<int>(static_cast<std::uint32_t>(caster.mission_state) + (converted & kConvertCountMask));
         }
         s.race = caster.race;
         ClearSettlerJob(number);

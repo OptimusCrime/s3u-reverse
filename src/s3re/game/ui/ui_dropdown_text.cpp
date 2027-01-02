@@ -25,7 +25,7 @@ void ui::CEditControl::SetText(const std::string& text) {
 void CDropdown::OnListSelect(ui::CScreenElement* /*list*/, std::uint32_t index) {
     RemoveChild(list.Element());
     open = 0;
-    edit.SetText(list.GetItems().At(static_cast<std::int32_t>(index)));
+    edit.SetText(list.GetItems().At(static_cast<int>(index)));
     ui::IndexCallback* listener = this->listener;
     if (listener == nullptr) {
         return;

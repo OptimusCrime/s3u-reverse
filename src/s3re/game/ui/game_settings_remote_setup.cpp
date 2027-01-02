@@ -157,7 +157,7 @@ bool GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a
         failed = OpenMap(this, checksum);
     }
 
-    for (auto n = static_cast<std::int32_t>(playerCount); n > 0; --n) {
+    for (auto n = static_cast<int>(playerCount); n > 0; --n) {
         player_setups.Append(DirkPlayer());
     }
 

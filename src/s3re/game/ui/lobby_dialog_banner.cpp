@@ -37,7 +37,7 @@ void CopyPixels(const BannerPicture& picture, const ddraw::SurfaceDesc& desc) {
     const bool is565 = desc.pixel_format.red_mask == kRedMask565;
     for (Dword y = 0; y < std::min<Dword>(picture.height, desc.height); ++y) {
         const std::uint8_t* row = picture.Row(y);
-        const Dword rowStart = static_cast<Dword>(static_cast<std::int32_t>(desc.pitch * y) >> 1);  // in words
+        const Dword rowStart = static_cast<Dword>(static_cast<int>(desc.pitch * y) >> 1);  // in words
         for (Dword x = 0; x < std::min<Dword>(picture.width, desc.width); ++x) {
             pixels[rowStart + x] = Pixel16(row + x * 4, is565);
         }

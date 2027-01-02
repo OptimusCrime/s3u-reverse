@@ -37,8 +37,8 @@ namespace {
 
 using net::NetThread;
 
-constexpr std::int32_t kStatusIntervalMs = 2500;  // NetThread::PostStatus's minimum interval
-constexpr std::uint32_t kStatusDwords = 22;       // its message (0x58 bytes)
+constexpr int kStatusIntervalMs = 2500;      // NetThread::PostStatus's minimum interval
+constexpr std::uint32_t kStatusDwords = 22;  // its message (0x58 bytes)
 
 constexpr std::uint32_t kBounceHeaderExtra = 5;  // CNetBounceThread writes step + 5
 constexpr std::uint32_t kCrcPolynomial = 0xedb88320u;
@@ -99,12 +99,12 @@ void net::NetThread::InitCrcTable() {
 }
 
 // The CRC-32 of a packet (given in dwords).
-std::uint32_t net::NetThread::Crc32(const void* data, std::int32_t dwords) {
+std::uint32_t net::NetThread::Crc32(const void* data, int dwords) {
     const NetThread* const thread = this;
     const auto* const bytes = static_cast<const std::uint8_t*>(data);  // the CRC runs over the bytes
-    const std::int32_t size = static_cast<std::int32_t>(static_cast<std::uint32_t>(dwords) * 4);
+    const int size = static_cast<int>(static_cast<std::uint32_t>(dwords) * 4);
     std::uint32_t crc = 0xffffffffu;
-    for (std::int32_t i = 0; i < size; ++i) {
+    for (int i = 0; i < size; ++i) {
         crc = (crc >> 8) ^ thread->crc_table[(bytes[i] ^ crc) & 0xff];
     }
     return ~crc;
@@ -238,7 +238,7 @@ void net::NetThread::OnNetCurrentStep(const s3re::game::net::CurrentStepMessage*
 // and delay filled in.
 void net::NetThread::PostStatus(const net::PingInfoMessage* message) {
     alignas(4) net::PingInfoMessage copy = *message;
-    if (static_cast<std::int32_t>(now - last_status - kStatusIntervalMs) < 0) {
+    if (static_cast<int>(now - last_status - kStatusIntervalMs) < 0) {
         return;
     }
     if (is_host != 0) {

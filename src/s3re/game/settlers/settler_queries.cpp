@@ -58,7 +58,7 @@ constexpr std::uint32_t kMaxShipDistance = 40;
 
 // A pile holds up to 8 units; a trade building's pile counts the units on
 // the way to it in the high nibble of `leaving`.
-constexpr std::int32_t kPileCapacity = 8;
+constexpr int kPileCapacity = 8;
 constexpr std::uint8_t kOneUnitComing = 0x10;
 
 }  // namespace
@@ -347,7 +347,7 @@ void CGameData::FetchGoodsToTradeBuilding(std::uint32_t area, std::uint32_t buil
     // The last ring pile of these goods with room (units there plus units coming)...
     for (std::uint32_t k = 0; k < kBuildingPiles; ++k) {
         const Pile& p = piles[pile];
-        if (Value(p.good) == goods && static_cast<std::int32_t>((p.leaving >> 4) + p.amount) < kPileCapacity) {
+        if (Value(p.good) == goods && static_cast<int>((p.leaving >> 4) + p.amount) < kPileCapacity) {
             target = pile;
         }
         pile = p.next;

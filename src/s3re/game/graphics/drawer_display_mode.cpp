@@ -26,7 +26,7 @@ namespace {
 
 constexpr std::uint32_t kMessageSetDisplayMode = 0x804;  // to the game window: wParam = mode index
 constexpr std::uint32_t kBitsPerPixel = 16;
-constexpr std::int32_t kAnyMode = 250;         // options +0xa0: passes the check
+constexpr int kAnyMode = 250;                  // options +0xa0: passes the check
 constexpr std::uint32_t kRedoFirstStep = 250;  // g_logicStartState
 
 using ddraw::SurfaceDesc;
@@ -54,7 +54,7 @@ void ApplyModeLayout(const ModeLayout& layout) {
     g_displayMode = layout.mode;
     g_displayWidth = layout.width;
     g_displayHeight = layout.height;
-    g_displayBitsPerPixel = static_cast<std::int32_t>(kBitsPerPixel);
+    g_displayBitsPerPixel = static_cast<int>(kBitsPerPixel);
     g_screenWidth = static_cast<std::uint32_t>(layout.viewWidth);
     g_screenHeight = static_cast<std::uint32_t>(layout.viewHeight);
     g_layout730f20 = layout.layout20;
@@ -103,13 +103,13 @@ std::uint32_t CDrawer::SetDisplayMode(std::uint32_t width, std::uint32_t height,
 // Applies the display resolution chosen in the in-game options: sets the screen layout for it and switches the display
 // mode.
 bool CDrawer::ChangeDisplayMode(const DrawDataView* data) {
-    const std::int32_t chosen = static_cast<std::int32_t>(data->logic_start_state);
+    const int chosen = static_cast<int>(data->logic_start_state);
     const bool known = (chosen >= 1 && chosen <= 3) || chosen == kAnyMode;  // (1..3 compared unsigned)
     if (!known && g_fastForwarding == 0) {
         return false;
     }
     for (const ModeLayout& layout : kModeLayouts) {
-        if (static_cast<std::int32_t>(data->logic_start_state) == layout.mode && g_displayMode != layout.mode) {
+        if (static_cast<int>(data->logic_start_state) == layout.mode && g_displayMode != layout.mode) {
             ApplyModeLayout(layout);
             SetDisplayMode(static_cast<std::uint32_t>(layout.width), static_cast<std::uint32_t>(layout.height),
                            kBitsPerPixel, 0, 0);

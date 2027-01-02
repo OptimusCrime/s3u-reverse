@@ -22,11 +22,11 @@ namespace {
 
 constexpr std::uint8_t kNoStage = 0xff;
 constexpr std::size_t kShares = 3;
-constexpr std::int32_t kShareStep = 5;  // one command moves a share by 5
+constexpr int kShareStep = 5;  // one command moves a share by 5
 
 // 0x56a842: the stage for the population, or -1 when the shares
 // stay as they are.
-std::int32_t NewStage(std::uint16_t population, std::uint8_t current) {
+int NewStage(std::uint16_t population, std::uint8_t current) {
     const auto& stages = g_aiPopulationStages;
     std::uint8_t stage = 0;
     if (population > static_cast<std::uint16_t>(stages[3] >> 1)) {
@@ -50,7 +50,7 @@ S3RE_METHOD(0x0056a840, ai::EconomyAgent::AdjustSoldierShares);
 // towards the stage's split. Once per stage.
 void ai::EconomyAgent::AdjustSoldierShares() {
     AiArea* data = g_aiPlayerData;
-    const std::int32_t stage = NewStage(population, data->share_stage);
+    const int stage = NewStage(population, data->share_stage);
     if (stage < 0) {
         return;
     }
@@ -63,9 +63,9 @@ void ai::EconomyAgent::AdjustSoldierShares() {
         if (current == targets[k]) {
             continue;
         }
-        const std::int32_t steps = (static_cast<std::int32_t>(targets[k]) - current) / kShareStep;
+        const int steps = (static_cast<int>(targets[k]) - current) / kShareStep;
         std::uint8_t up = steps > 0 ? 1 : 0;
-        for (std::int32_t n = std::abs(steps); n > 0; --n) {
+        for (int n = std::abs(steps); n > 0; --n) {
             std::uint8_t kind = static_cast<std::uint8_t>(k + 1);
             AI_SendChangeToolSettings(g_aiPlayerNumber, this->area, kind, up);
         }

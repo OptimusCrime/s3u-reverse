@@ -26,8 +26,8 @@ using lobby::received::AddedGroup;
 using lobby::received::AddedGroup2;
 
 // The ASSERTs' lines: the first one's; the others at +8, +24, +28, +37, +41.
-constexpr std::int32_t kAddGroupLine = 1789;
-constexpr std::int32_t kAddGroup2Line = 1855;
+constexpr int kAddGroupLine = 1789;
+constexpr int kAddGroup2Line = 1855;
 
 // The group the message describes.
 lobby::Group ReadGroup(const AddedGroup& added, bool joined) {
@@ -38,7 +38,7 @@ lobby::Group ReadGroup(const AddedGroup& added, bool joined) {
                         added.DataSize());
 }
 
-void AddTopLevel(LobbySession* session, const AddedGroup& added, std::int32_t line) {
+void AddTopLevel(LobbySession* session, const AddedGroup& added, int line) {
     if (FindGroup(session, added.GroupId()) != nullptr) {
         FailWithSyncError(texts::kNotJoinedGroupsContain, line + 8);
     }
@@ -51,7 +51,7 @@ void AddTopLevel(LobbySession* session, const AddedGroup& added, std::int32_t li
 }
 
 // A player (not the server) opens a private chat.
-void OpenPrivateChat(LobbySession* session, lobby::SocketAddress* sender, const AddedGroup& added, std::int32_t line) {
+void OpenPrivateChat(LobbySession* session, lobby::SocketAddress* sender, const AddedGroup& added, int line) {
     if (added.GroupId() != 0) {
         FailWithDataError(texts::kGroupIdIsZero, line + 24);
     }
@@ -74,7 +74,7 @@ void OpenPrivateChat(LobbySession* session, lobby::SocketAddress* sender, const 
     AppendStatus(session, kStatusPrivateChat, 0, player->id);
 }
 
-void HandleAddGroup(LobbySession* session, lobby::SocketAddress* sender, const AddedGroup& added, std::int32_t line) {
+void HandleAddGroup(LobbySession* session, lobby::SocketAddress* sender, const AddedGroup& added, int line) {
     if (sender != session->server) {
         OpenPrivateChat(session, sender, added, line);
     } else if (added.ParentId() != 0) {

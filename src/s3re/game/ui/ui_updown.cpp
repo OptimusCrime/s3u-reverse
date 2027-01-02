@@ -19,7 +19,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kInvalidSenderLine = 3075;  // dialog.cpp line of the assert
+constexpr int kInvalidSenderLine = 3075;  // dialog.cpp line of the assert
 
 constexpr std::size_t kTextBufferSize = 1024;
 
@@ -32,10 +32,10 @@ S3RE_METHOD(0x00422c20, CUpDown::UpdateText);
 S3RE_METHOD(0x00422e50, CUpDown::OnButtonClicked);
 
 // Returns the number a spinner shows.
-std::int32_t CUpDown::GetValue() { return value; }
+int CUpDown::GetValue() { return value; }
 
 // Sets the number a spinner shows (kept within its range); on a change the text is updated and the owner notified.
-void CUpDown::SetValue(std::int32_t value) {
+void CUpDown::SetValue(int value) {
     if (value < min) {
         value = min;
     } else if (value > max) {
@@ -53,9 +53,9 @@ void CUpDown::SetValue(std::int32_t value) {
 }
 
 // Sets a spinner's range and re-clamps its value.
-void CUpDown::SetRange(std::int32_t min, std::int32_t max) {
+void CUpDown::SetRange(int min, int max) {
     this->min = min;
-    const std::int32_t value = this->value;
+    const int value = this->value;
     this->max = max;
     SetValue(value);
 }
@@ -70,7 +70,7 @@ void CUpDown::UpdateText() {
 
 // Reacts to a click on a spinner's up or down button: one step up or down within the range.
 void CUpDown::OnButtonClicked(ui::CScreenElement* button) {
-    std::int32_t value = this->value;
+    int value = this->value;
     if (button == up.Element()) {
         if (value < max) {
             ++value;

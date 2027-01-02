@@ -21,7 +21,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kLineResolve = 2348;  // Dirk\Lobby.cpp, ASSERT(host != NULL)
+constexpr int kLineResolve = 2348;  // Dirk\Lobby.cpp, ASSERT(host != NULL)
 
 }  // namespace
 
@@ -32,7 +32,7 @@ S3RE_METHOD(0x005ed710, lobby::SocketAddress::Resolve);
 
 // Constructor of the exception thrown when a WinSock call of the lobby fails (keeps the message and the WinSock error
 // code).
-lobby::CSocketError::CSocketError(const std::string& text, std::int32_t code_) : CRunTimeError(text), code(code_) {}
+lobby::CSocketError::CSocketError(const std::string& text, int code_) : CRunTimeError(text), code(code_) {}
 
 // The error report's text of the lobby's WinSock exception: "Winsock Error #<code> at <message>".
 std::string lobby::CSocketError::Describe() const {
@@ -42,7 +42,7 @@ std::string lobby::CSocketError::Describe() const {
 
 // Throws the lobby's WinSock exception with a message naming the failed condition, the source file and line, and the
 // WinSock error code.
-void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line, std::int32_t code) {
+void Lobby_ThrowSocketError(const char* condition, const char* file, int line, int code) {
     throw lobby::CSocketError(std::string(OrEmpty(condition)) + texts::kCommaFile.c_str() + OrEmpty(file) +
                                   texts::kCommaLine.c_str() + std::to_string(line),
                               code);
@@ -60,7 +60,7 @@ void lobby::SocketAddress::Resolve() {
     const char* name = address->host.c_str();
     const lobby::HostEnt* const host = Lobby_Winsock_gethostbyname(name);
     if (host == nullptr) {
-        const auto error = static_cast<std::int32_t>(Lobby_Winsock_WSAGetLastError());
+        const auto error = static_cast<int>(Lobby_Winsock_WSAGetLastError());
         Lobby_ThrowSocketError(texts::kHostNotNull.c_str(), texts::kLobbyFile.c_str(), kLineResolve, error);
     }
     std::memcpy(&address->address, host->addresses[0], static_cast<std::size_t>(host->length));

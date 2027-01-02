@@ -38,13 +38,13 @@ namespace {
 // Kinds of values and answers, in Windows' numbers.
 constexpr std::uint32_t kSettingText = 1;
 constexpr std::uint32_t kSettingNumber = 4;
-constexpr std::int32_t kDone = 0;
-constexpr std::int32_t kNotFound = 2;
-constexpr std::int32_t kAccessDenied = 5;
-constexpr std::int32_t kInvalidHandle = 6;
-constexpr std::int32_t kInvalidParameter = 87;
-constexpr std::int32_t kMoreData = 234;
-constexpr std::int32_t kNoMoreItems = 259;
+constexpr int kDone = 0;
+constexpr int kNotFound = 2;
+constexpr int kAccessDenied = 5;
+constexpr int kInvalidHandle = 6;
+constexpr int kInvalidParameter = 87;
+constexpr int kMoreData = 234;
+constexpr int kNoMoreItems = 259;
 constexpr std::uint32_t kMade = 1;
 constexpr std::uint32_t kWasThere = 2;
 
@@ -337,7 +337,7 @@ std::shared_ptr<Key> Walk(std::shared_ptr<Key> key, const std::string& text, boo
     return key;
 }
 
-std::int32_t GiveName(const std::string& text, char* name, std::uint32_t* length) {
+int GiveName(const std::string& text, char* name, std::uint32_t* length) {
     if (text.size() >= *length) {
         return kMoreData;
     }
@@ -346,7 +346,7 @@ std::int32_t GiveName(const std::string& text, char* name, std::uint32_t* length
     return kDone;
 }
 
-std::int32_t GiveData(const Value& value, std::uint32_t* type, std::uint8_t* data, std::uint32_t* size) {
+int GiveData(const Value& value, std::uint32_t* type, std::uint8_t* data, std::uint32_t* size) {
     if (type != nullptr) {
         *type = value.type;
     }
@@ -370,8 +370,8 @@ std::int32_t GiveData(const Value& value, std::uint32_t* type, std::uint8_t* dat
 
 using namespace portable;
 
-std::int32_t OpenSettingsKey(RegistryKeyHandle key, const char* subKey, std::uint32_t, std::uint32_t,
-                             RegistryKeyHandle* result) {
+int OpenSettingsKey(RegistryKeyHandle key, const char* subKey, std::uint32_t, std::uint32_t,
+                    RegistryKeyHandle* result) {
     std::lock_guard lock(g_lock);
     const std::shared_ptr<Key> found = Walk(KeyOf(key), subKey == nullptr ? "" : subKey, nullptr);
     if (found == nullptr) {
@@ -381,8 +381,8 @@ std::int32_t OpenSettingsKey(RegistryKeyHandle key, const char* subKey, std::uin
     return kDone;
 }
 
-std::int32_t MakeSettingsKey(RegistryKeyHandle key, const char* subKey, std::uint32_t, const char*, std::uint32_t,
-                             std::uint32_t, const void*, RegistryKeyHandle* result, std::uint32_t* disposition) {
+int MakeSettingsKey(RegistryKeyHandle key, const char* subKey, std::uint32_t, const char*, std::uint32_t, std::uint32_t,
+                    const void*, RegistryKeyHandle* result, std::uint32_t* disposition) {
     std::lock_guard lock(g_lock);
     bool made = false;
     const std::shared_ptr<Key> found = Walk(KeyOf(key), subKey == nullptr ? "" : subKey, &made);
@@ -397,7 +397,7 @@ std::int32_t MakeSettingsKey(RegistryKeyHandle key, const char* subKey, std::uin
     return kDone;
 }
 
-std::int32_t CloseSettingsKey(RegistryKeyHandle key) {
+int CloseSettingsKey(RegistryKeyHandle key) {
     std::lock_guard lock(g_lock);
     auto* const open = reinterpret_cast<std::shared_ptr<Key>*>(key);
     const auto it = std::find(g_open.begin(), g_open.end(), open);
@@ -412,7 +412,7 @@ std::int32_t CloseSettingsKey(RegistryKeyHandle key) {
     return kDone;
 }
 
-std::int32_t RemoveSettingsKey(RegistryKeyHandle key, const char* subKey) {
+int RemoveSettingsKey(RegistryKeyHandle key, const char* subKey) {
     std::lock_guard lock(g_lock);
     const std::string path = subKey;
     const std::size_t slash = path.rfind('\\');
@@ -431,10 +431,10 @@ std::int32_t RemoveSettingsKey(RegistryKeyHandle key, const char* subKey) {
     return kDone;
 }
 
-std::int32_t DescribeSettingsKey(RegistryKeyHandle key, char* keyClass, std::uint32_t* classLength, std::uint32_t*,
-                                 std::uint32_t* subKeys, std::uint32_t* longestSubKey, std::uint32_t* longestClass,
-                                 std::uint32_t* values, std::uint32_t* longestName, std::uint32_t* longestValue,
-                                 std::uint32_t* security, void* written) {
+int DescribeSettingsKey(RegistryKeyHandle key, char* keyClass, std::uint32_t* classLength, std::uint32_t*,
+                        std::uint32_t* subKeys, std::uint32_t* longestSubKey, std::uint32_t* longestClass,
+                        std::uint32_t* values, std::uint32_t* longestName, std::uint32_t* longestValue,
+                        std::uint32_t* security, void* written) {
     std::lock_guard lock(g_lock);
     const std::shared_ptr<Key> found = KeyOf(key);
     if (found == nullptr) {
@@ -462,8 +462,8 @@ std::int32_t DescribeSettingsKey(RegistryKeyHandle key, char* keyClass, std::uin
     return kDone;
 }
 
-std::int32_t NameOfSubkey(RegistryKeyHandle key, std::uint32_t index, char* name, std::uint32_t* nameLength,
-                          std::uint32_t*, char*, std::uint32_t*, void*) {
+int NameOfSubkey(RegistryKeyHandle key, std::uint32_t index, char* name, std::uint32_t* nameLength, std::uint32_t*,
+                 char*, std::uint32_t*, void*) {
     std::lock_guard lock(g_lock);
     const std::shared_ptr<Key> found = KeyOf(key);
     if (found == nullptr) {
@@ -472,8 +472,8 @@ std::int32_t NameOfSubkey(RegistryKeyHandle key, std::uint32_t index, char* name
     return index >= found->keys.size() ? kNoMoreItems : GiveName(found->keys[index]->name, name, nameLength);
 }
 
-std::int32_t SettingByNumber(RegistryKeyHandle key, std::uint32_t index, char* name, std::uint32_t* nameLength,
-                             std::uint32_t*, std::uint32_t* type, void* data, std::uint32_t* size) {
+int SettingByNumber(RegistryKeyHandle key, std::uint32_t index, char* name, std::uint32_t* nameLength, std::uint32_t*,
+                    std::uint32_t* type, void* data, std::uint32_t* size) {
     std::lock_guard lock(g_lock);
     const std::shared_ptr<Key> found = KeyOf(key);
     if (found == nullptr) {
@@ -482,12 +482,12 @@ std::int32_t SettingByNumber(RegistryKeyHandle key, std::uint32_t index, char* n
     if (index >= found->values.size()) {
         return kNoMoreItems;
     }
-    const std::int32_t result = GiveName(found->values[index].name, name, nameLength);
+    const int result = GiveName(found->values[index].name, name, nameLength);
     return result != kDone ? result : GiveData(found->values[index], type, static_cast<std::uint8_t*>(data), size);
 }
 
-std::int32_t ReadSetting(RegistryKeyHandle key, const char* name, std::uint32_t*, std::uint32_t* type, void* data,
-                         std::uint32_t* size) {
+int ReadSetting(RegistryKeyHandle key, const char* name, std::uint32_t*, std::uint32_t* type, void* data,
+                std::uint32_t* size) {
     std::lock_guard lock(g_lock);
     const std::shared_ptr<Key> found = KeyOf(key);
     if (found == nullptr) {
@@ -501,8 +501,8 @@ std::int32_t ReadSetting(RegistryKeyHandle key, const char* name, std::uint32_t*
     return value == nullptr ? kNotFound : GiveData(*value, type, static_cast<std::uint8_t*>(data), size);
 }
 
-std::int32_t WriteSetting(RegistryKeyHandle key, const char* name, std::uint32_t, std::uint32_t type, const void* data,
-                          std::uint32_t size) {
+int WriteSetting(RegistryKeyHandle key, const char* name, std::uint32_t, std::uint32_t type, const void* data,
+                 std::uint32_t size) {
     const auto* const bytes = static_cast<const std::uint8_t*>(data);
     std::lock_guard lock(g_lock);
     const std::shared_ptr<Key> found = KeyOf(key);

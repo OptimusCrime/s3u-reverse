@@ -27,7 +27,7 @@ constexpr std::uint32_t kType3 = 3;                  // shown as "(name)"
 constexpr std::uint32_t kTextLocalPlayer = 0x900c1;  // the single player's name (a text id, raw-ok)
 constexpr std::uint32_t kTextComputer = 0x90053;     // a computer player's name (a text id, raw-ok)
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
-constexpr std::int32_t kOutcomeUndecided = -1;
+constexpr int kOutcomeUndecided = -1;
 
 const DirkPlayer* SetupOf(std::uint32_t player) { return g_gameSettings.PlayerSetup(player); }
 
@@ -65,8 +65,8 @@ void CGameData::InitPlayerInfo() {
         SetName(&info.name, p);
         layout::Player& player = players[p];
         info.stats.team = player.team;
-        info.stats.player = static_cast<std::int32_t>(p);
-        for (std::int32_t* counter = &info.stats.score; counter <= &info.stats.kills; ++counter) {
+        info.stats.player = static_cast<int>(p);
+        for (int* counter = &info.stats.score; counter <= &info.stats.kills; ++counter) {
             *counter = 0;
         }
         if (player.active != 0) {

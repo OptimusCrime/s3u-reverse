@@ -70,20 +70,20 @@ void PushDock(game::CLogicThread* self, game::CommandId id, U player, U building
     PushCommand(self, message);
 }
 
-bool OnMap(const game::CGameData* world, std::int32_t x, std::int32_t y) {
-    const auto size = static_cast<std::int32_t>(world->map_size);
+bool OnMap(const game::CGameData* world, int x, int y) {
+    const auto size = static_cast<int>(world->map_size);
     return x >= 0 && y >= 0 && x < size && y < size;
 }
 
-bool FindSite(game::CGameData* world, U player, game::BuildingType type, U homeX, U homeY, std::int32_t minDistance,
-              std::int32_t maxDistance, U& nextOffset, U& x, U& y) {
+bool FindSite(game::CGameData* world, U player, game::BuildingType type, U homeX, U homeY, int minDistance,
+              int maxDistance, U& nextOffset, U& x, U& y) {
     for (U i = nextOffset; i < kSearchOffsets; ++i) {
         const game::layout::MapOffset& offset = world->offsets[i];
         if (offset.distance < minDistance || offset.distance > maxDistance) {
             continue;
         }
-        const std::int32_t siteX = static_cast<std::int32_t>(homeX) + offset.dx;
-        const std::int32_t siteY = static_cast<std::int32_t>(homeY) + offset.dy;
+        const int siteX = static_cast<int>(homeX) + offset.dx;
+        const int siteY = static_cast<int>(homeY) + offset.dy;
         if (!OnMap(world, siteX, siteY)) {
             continue;
         }
@@ -111,8 +111,8 @@ U SiteBuilding(const game::CGameData* world, U player, game::BuildingType type, 
 
 bool FindOpenWater(const game::CGameData* world, U fromX, U fromY, U& x, U& y) {
     for (U i = 0; i < kDockOffsets; ++i) {
-        const std::int32_t waterX = static_cast<std::int32_t>(fromX) + world->offsets[i].dx;
-        const std::int32_t waterY = static_cast<std::int32_t>(fromY) + world->offsets[i].dy;
+        const int waterX = static_cast<int>(fromX) + world->offsets[i].dx;
+        const int waterY = static_cast<int>(fromY) + world->offsets[i].dy;
         if (OnMap(world, waterX, waterY) && world->tiles[waterX][waterY].terrain == game::kTerrainWater5) {
             x = static_cast<U>(waterX);
             y = static_cast<U>(waterY);

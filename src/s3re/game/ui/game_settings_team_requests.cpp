@@ -34,8 +34,8 @@ public:
     void Run();
 
 private:
-    DirkPlayer& Setup(std::uint32_t index) { return self_->player_setups.At(static_cast<std::int32_t>(index)); }
-    CTeam& Team(std::uint32_t index) { return self_->teams.At(static_cast<std::int32_t>(index)); }
+    DirkPlayer& Setup(std::uint32_t index) { return self_->player_setups.At(static_cast<int>(index)); }
+    CTeam& Team(std::uint32_t index) { return self_->teams.At(static_cast<int>(index)); }
 
     void CollectRequests();
     void SortByStamp();
@@ -68,7 +68,7 @@ void Resolver::SortByStamp() {
         for (std::uint32_t k = 0; k < players_.size(); ++k) {
             const int player = players_[k];
             if (Setup(player).GetRequestStamp() == static_cast<std::uint32_t>(stamp)) {
-                players_.RemoveAt(static_cast<std::int32_t>(k));
+                players_.RemoveAt(static_cast<int>(k));
                 players_.Append(player);
                 break;
             }
@@ -110,15 +110,15 @@ void Resolver::MovePlayers() {
             const std::uint32_t player = players_[i];
             const std::uint32_t party = Setup(player).Party();
             const std::uint32_t request = Setup(player).RequestedParty();
-            missing.At(static_cast<std::int32_t>(party)) -= 1;
-            missing.At(static_cast<std::int32_t>(request)) += 1;
+            missing.At(static_cast<int>(party)) -= 1;
+            missing.At(static_cast<int>(request)) += 1;
             if (std::none_of(missing.begin(), missing.end(), [](int count) { return count > 0; })) {
                 MovePlayer(player, party, request);
                 break;
             }
         }
         // The moved player is done; when none could move, the first is dropped.
-        players_.RemoveAt(i < players_.size() ? static_cast<std::int32_t>(i) : 0);
+        players_.RemoveAt(i < players_.size() ? static_cast<int>(i) : 0);
     }
 }
 

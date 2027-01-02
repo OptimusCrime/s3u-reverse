@@ -18,17 +18,17 @@ namespace {
 
 using namespace ui::gdi;  // NOLINT: Surface, SurfaceGetDC, SurfaceReleaseDC, ThrowVerify, ComMethod
 
-constexpr int kLogPixelsY = 90;        // GetDeviceCaps(LOGPIXELSY)
-constexpr std::int32_t kPenSolid = 0;  // CreatePen(PS_SOLID)
-constexpr int kDefaultGuiFont = 17;    // GetStockObject(DEFAULT_GUI_FONT)
+constexpr int kLogPixelsY = 90;      // GetDeviceCaps(LOGPIXELSY)
+constexpr int kPenSolid = 0;         // CreatePen(PS_SOLID)
+constexpr int kDefaultGuiFont = 17;  // GetStockObject(DEFAULT_GUI_FONT)
 constexpr std::uint32_t kLineDefaultFont = 0x1e0;
 constexpr std::uint32_t kJapanese = 7;  // GameConfig::Language for SHIFTJIS_CHARSET
 constexpr std::uint8_t kShiftJisCharset = 0x80;
 constexpr std::uint8_t kDefaultCharset = 1;
-constexpr std::int32_t kBold = 700;
-constexpr std::int32_t kLargeScale = 18;    // the third font: FontSize * 18 / 15
-constexpr std::int32_t kLargestScale = 24;  // the fourth: FontSize * 24 / 15
-constexpr std::int32_t kScaleBase = 15;
+constexpr int kBold = 700;
+constexpr int kLargeScale = 18;    // the third font: FontSize * 18 / 15
+constexpr int kLargestScale = 24;  // the fourth: FontSize * 24 / 15
+constexpr int kScaleBase = 15;
 constexpr std::size_t kFontSlots = 14;
 constexpr std::size_t kBoldSlots[2] = {6, 3};  // stored in this order
 constexpr std::size_t kLargeSlots[2] = {7, 11};
@@ -50,8 +50,8 @@ void* CreateFont(const FontDescription* font, void* defaultFont) {
     return handle;
 }
 
-std::int32_t Scaled(std::uint32_t size, std::int32_t scale) {
-    return static_cast<std::int32_t>(size * static_cast<std::uint32_t>(scale)) / kScaleBase;
+int Scaled(std::uint32_t size, int scale) {
+    return static_cast<int>(size * static_cast<std::uint32_t>(scale)) / kScaleBase;
 }
 
 }  // namespace
@@ -88,7 +88,7 @@ void Dialog_Init(s3re::game::framework::CSurface* surface, gfx::CGraphicsData* g
     FontDescription& font = logFont.font;
     std::strcpy(font.face, g_config.FontName().c_str());
 
-    font.height = static_cast<std::int32_t>(g_config.FontSize());
+    font.height = static_cast<int>(g_config.FontSize());
     font.char_set = g_config.Language() == kJapanese ? kShiftJisCharset : kDefaultCharset;
     void* const normal = CreateFont(&font, defaultFont);
     for (std::size_t i = 0; i < kFontSlots; ++i) {

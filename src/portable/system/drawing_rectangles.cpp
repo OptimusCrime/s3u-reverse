@@ -6,7 +6,7 @@
 
 namespace s3re {
 
-int FillRectangle(void* rect, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom) {
+int FillRectangle(void* rect, int left, int top, int right, int bottom) {
     *static_cast<PixelRect*>(rect) = {left, top, right, bottom};
     return 1;
 }

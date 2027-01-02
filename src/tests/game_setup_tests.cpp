@@ -30,13 +30,13 @@ protected:
 
     // Adds a team with players of these kinds.
     static void AddTeam(std::initializer_list<std::uint32_t> kinds) {
-        const auto party = static_cast<std::int32_t>(g_gameSettings.teams.size());
+        const auto party = static_cast<int>(g_gameSettings.teams.size());
         CTeam team(party);
         for (const std::uint32_t kind : kinds) {
             DirkPlayer player;
             player.type = kind;
             player.party = static_cast<std::uint32_t>(party);
-            team.AddPlayerId(static_cast<std::int32_t>(g_gameSettings.player_setups.size()));
+            team.AddPlayerId(static_cast<int>(g_gameSettings.player_setups.size()));
             g_gameSettings.player_setups.Append(player);
         }
         g_gameSettings.teams.Insert(team);

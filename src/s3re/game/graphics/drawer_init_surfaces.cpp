@@ -23,7 +23,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kTransparent = 1;      // TRANSPARENT
+constexpr int kTransparent = 1;               // TRANSPARENT
 constexpr std::uint32_t kWordBreak = 0x10;    // DT_WORDBREAK
 constexpr std::uint32_t kLineSetBkMode = 28;  // DrawInitSurfaces.cpp
 

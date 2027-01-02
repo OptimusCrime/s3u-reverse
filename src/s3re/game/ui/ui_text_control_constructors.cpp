@@ -37,7 +37,7 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
 
-constexpr std::int32_t kSideButtonWidth = 12;  // the scroll bars' and the arrow's width
+constexpr int kSideButtonWidth = 12;  // the scroll bars' and the arrow's width
 constexpr std::uint32_t kNoFrame = 0xffffffffu;
 
 // Where a text view or list box has its scroll bar and a dropdown its arrow.
@@ -57,10 +57,10 @@ constexpr std::uint32_t kNone = 0xffffffffu;
 constexpr std::uint32_t kWrappedFormat = 0x2810;    // DT_WORDBREAK | DT_NOPREFIX | DT_EDITCONTROL
 constexpr std::uint32_t kSingleLineFormat = 0x810;  // DT_NOPREFIX | DT_EDITCONTROL
 constexpr std::uint32_t kTextViewLineFont = 5;      // GetLineHeight's argument
-constexpr std::int32_t kTextInset = 4;
+constexpr int kTextInset = 4;
 
 // CListBox's.
-constexpr std::int32_t kNoSelection = -1;
+constexpr int kNoSelection = -1;
 constexpr std::uint32_t kFixedRangeFlag = 1;
 constexpr std::uint32_t kNoScrollBarFlag = 2;
 constexpr std::uint32_t kDisabledFlag = 4;
@@ -69,12 +69,12 @@ constexpr std::uint32_t kLineSelectFont = 0x933;
 constexpr std::uint32_t kLineTextMetrics = 0x934;
 
 // CDropdown's.
-constexpr std::int32_t kFieldArrowGap = 14;
+constexpr int kFieldArrowGap = 14;
 constexpr std::uint32_t kArrowImage = 0x20009;
-constexpr std::int32_t kListLeftInset = 4;
-constexpr std::int32_t kListTopGap = 2;
-constexpr std::int32_t kListRightInset = 10;
-constexpr std::int32_t kListHeight = 40;
+constexpr int kListLeftInset = 4;
+constexpr int kListTopGap = 2;
+constexpr int kListRightInset = 10;
+constexpr int kListHeight = 40;
 constexpr std::uint32_t kListFlags = kNoScrollBarFlag;
 
 }  // namespace
@@ -171,7 +171,7 @@ ui::CListBox::CListBox(PixelRect place, std::uint32_t flags)
 
     text_rect.bottom = Minus(place.bottom, kTextInset);
     text_rect.top = Plus(place.top, kTextInset);
-    visible = Minus(Minus(text_rect.bottom, text_rect.top), 1) / static_cast<std::int32_t>(line_height);
+    visible = Minus(Minus(text_rect.bottom, text_rect.top), 1) / static_cast<int>(line_height);
     scroll_bar.SetRange(first_visible, range, visible);
     UpdateLayout();
 }

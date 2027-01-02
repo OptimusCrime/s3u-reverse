@@ -25,9 +25,9 @@ namespace {
 
 // The drawn camera position after loading: far off, so the next frame
 // redraws everything (0x508fd9).
-constexpr std::int32_t kCameraNotDrawn = 10000000;
+constexpr int kCameraNotDrawn = 10000000;
 constexpr std::uint32_t kMinimapCycleAfterLoad = 63;
-constexpr std::int32_t kDefaultObjectiveTimeout = 60;
+constexpr int kDefaultObjectiveTimeout = 60;
 constexpr std::uint32_t kAreaCount = 4096;
 constexpr std::uint8_t kFreeArea = 0xff;
 
@@ -97,7 +97,7 @@ void LoadEvents(CGameData* world, CMapFile* file) {
 
 // One chunk per tile row (the map size is re-read each row, as the original does) (0x50920e).
 void LoadTiles(CGameData* world, CMapFile* file) {
-    for (std::int32_t row = 0; row < static_cast<std::int32_t>(world->map_size); ++row) {
+    for (int row = 0; row < static_cast<int>(world->map_size); ++row) {
         const auto* chunk =
             GetChunk<fileformats::SaveDataChunk>(file, SaveChunk::TileRow, static_cast<std::uint32_t>(row));
         CopyFrom(world->tiles[row], chunk->data, world->map_size * sizeof(layout::Tile));
@@ -178,7 +178,7 @@ void LoadMessagesAndWarMap(CGameData* world, CMapFile* file) {
 }
 
 // The chunks newer savegames have, or their defaults (0x5096b4).
-void LoadVersionedChunks(CGameData* world, CMapFile* file, std::int32_t version) {
+void LoadVersionedChunks(CGameData* world, CMapFile* file, int version) {
     constexpr std::uint32_t kColourEntries = 20;
     if (version >= fileformats::kVersionVictoryAndColours) {
         DebugLog(texts::kLoadingVictoryConditions);
@@ -247,9 +247,9 @@ void LoadVersionedChunks(CGameData* world, CMapFile* file, std::int32_t version)
 // (0x5098c7).
 void DropUnusedSectors(CGameData* world) {
     std::uint8_t used[kAreaCount] = {};
-    const std::int32_t size = static_cast<std::int32_t>(world->map_size);
-    for (std::int32_t x = 0; x < size; ++x) {
-        for (std::int32_t y = 0; y < size; ++y) {
+    const int size = static_cast<int>(world->map_size);
+    for (int x = 0; x < size; ++x) {
+        for (int y = 0; y < size; ++y) {
             const std::uint16_t area = world->tiles[x][y].area;
             if (area != 0 && area < kAreaCount) {
                 used[area] = 1;

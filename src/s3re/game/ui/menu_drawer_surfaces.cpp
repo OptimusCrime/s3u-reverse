@@ -40,7 +40,7 @@ constexpr std::uint32_t kLineGetCursorPos = 6471;
 constexpr std::uint32_t kNoLanguage = 0xffffffffu;
 constexpr std::uint32_t kMessageSurfacesChanged = 0x803;
 constexpr std::uint32_t kLockTimeout = 5000;  // ms
-constexpr std::int32_t kCursorWait = 6;
+constexpr int kCursorWait = 6;
 constexpr std::uint32_t kMouseSurfaceSize = 32;
 constexpr std::uint32_t kMouseHotspot = 10;
 constexpr std::uint32_t kCursorAnimation = 0x20014;  // GFX group 2, animation list 0x14: the cursor images
@@ -73,8 +73,7 @@ void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     const std::uint32_t soundFormat = g_config.GetSoundFormat();
     self->sound->Open(static_cast<WindowHandle>(self->window), g_gameFolder, g_config.GetDetachFlags(), soundFormat);
     std::uint32_t language = self->sound->GetSetNumber();
-    if (language == kNoLanguage ||
-        static_cast<std::int32_t>(language) >= static_cast<std::int32_t>(self->graphics->LanguageCount())) {
+    if (language == kNoLanguage || static_cast<int>(language) >= static_cast<int>(self->graphics->LanguageCount())) {
         language = 0;
     }
     g_config.SetLanguage(language);
@@ -84,8 +83,7 @@ void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
 
 // The inner try: frame 0 of the cursor images at (10, 10).
 void DrawCursorImage(CDrawer* self, const ddraw::SurfaceDesc* desc) {
-    const gfx::ClipRect clip{0, 0, static_cast<std::int32_t>(kMouseSurfaceSize),
-                             static_cast<std::int32_t>(kMouseSurfaceSize)};
+    const gfx::ClipRect clip{0, 0, static_cast<int>(kMouseSurfaceSize), static_cast<int>(kMouseSurfaceSize)};
     try {
         const gfx::GfxDword cursors = self->graphics->AnimationPointer(kCursorAnimation);
         gfx::GfxDword image{cursors.image + gfx::RecordOf<gfx::ImageList>(cursors)->offsets[0]};

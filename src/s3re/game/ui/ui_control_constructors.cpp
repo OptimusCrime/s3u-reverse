@@ -19,11 +19,11 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
 
-constexpr std::int32_t kSideButtonWidth = 12;  // the up-down buttons' and the scroll bar's width
-constexpr std::int32_t kProgressInset = 2;
+constexpr int kSideButtonWidth = 12;  // the up-down buttons' and the scroll bar's width
+constexpr int kProgressInset = 2;
 
 // The middle between top and bottom, rounded toward 0.
-std::int32_t Middle(const PixelRect& rect) { return Plus(rect.top, rect.bottom) / 2; }
+int Middle(const PixelRect& rect) { return Plus(rect.top, rect.bottom) / 2; }
 
 // CProgressBar's.
 constexpr std::uint32_t kProgressFont = 0x24;
@@ -78,9 +78,9 @@ CUpDown::CUpDown(const PixelRect& place, std::uint32_t minimum, std::uint32_t ma
       up({Minus(place.right, kSideButtonWidth), place.top, place.right, Middle(place)}, 0, kUpImage, 0, 1, kNoFrame),
       down({Minus(place.right, kSideButtonWidth), Middle(place), place.right, place.bottom}, 0, kDownImage, 0, 1,
            kNoFrame),
-      min(static_cast<std::int32_t>(minimum)),
-      max(static_cast<std::int32_t>(maximum)),
-      value(static_cast<std::int32_t>(minimum)),
+      min(static_cast<int>(minimum)),
+      max(static_cast<int>(maximum)),
+      value(static_cast<int>(minimum)),
       button_callback(this, ui::On<&CUpDown::OnButtonClicked>) {
     up.click_functor = &button_callback;
     down.click_functor = &button_callback;
@@ -115,7 +115,7 @@ ui::CListView::CListView(const PixelRect& place, std::uint32_t flags, std::uint3
     if (headers_shown != 0) {
         const std::uint32_t header = GetLineHeight(kHeaderLineHeight);
         header_height = header;
-        const PixelRect placed{Minus(place.right, kSideButtonWidth), Plus(place.top, static_cast<std::int32_t>(header)),
+        const PixelRect placed{Minus(place.right, kSideButtonWidth), Plus(place.top, static_cast<int>(header)),
                                place.right, place.bottom};
         scroll_bar.Element()->SetRect(placed);
     }

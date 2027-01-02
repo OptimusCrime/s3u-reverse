@@ -63,7 +63,7 @@ void PushScreenPoint(const CSiedlerMainWindow* self, std::uint8_t type, SystemWi
                      std::uint32_t y, std::uint32_t line) {
     InputMessage message{};
     message.type = type;
-    PixelPoint point{static_cast<std::int32_t>(x), static_cast<std::int32_t>(y)};
+    PixelPoint point{static_cast<int>(x), static_cast<int>(y)};
     if (PointOnScreen(hwnd, &point) == 0) {
         std::string location = texts::kEmpty.c_str();
         const std::uint32_t error = LastSystemError();
@@ -240,7 +240,7 @@ void CSiedlerMainWindow::SetSoftwareCursor(SystemWindow* hwnd, s3re::game::gfx::
 
 // The mouse moved in the window: moves the software cursor and posts a mouse-move message (in screen coordinates).
 void CSiedlerMainWindow::OnMouseMove(SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t) {
-    PixelPoint point{static_cast<std::int32_t>(x), static_cast<std::int32_t>(y)};
+    PixelPoint point{static_cast<int>(x), static_cast<int>(y)};
     if (PointOnScreen(hwnd, &point) == 0) {
         std::string location = texts::kEmpty.c_str();
         ThrowVerify(texts::kVerifyClientToScreen, kLineMouseMove, &location);

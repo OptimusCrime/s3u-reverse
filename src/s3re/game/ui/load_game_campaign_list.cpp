@@ -25,9 +25,9 @@ constexpr std::uint32_t kColumnWidth = 400;
 constexpr std::uint32_t kColumnHeight = 32;
 constexpr std::uint32_t kAppendRow = 0xffffffffu;
 
-constexpr std::int32_t kMissionsBase = 24;
-constexpr std::int32_t kMissionsWithCd = 48;
-constexpr std::int32_t kMissionsWithAmazons = 72;
+constexpr int kMissionsBase = 24;
+constexpr int kMissionsWithCd = 48;
+constexpr int kMissionsWithAmazons = 72;
 
 // The campaigns: the first mission index after each, its name's text id
 // and the number of its first mission minus one.
@@ -42,7 +42,7 @@ constexpr Campaign kCampaigns[] = {
     {60, 0x9015b, 48}, {72, 0x9015c, 60},                     // Amazon, 3 Gods
 };
 
-void AddMission(CLoadGameDialog* self, std::int32_t row, std::int32_t mission) {
+void AddMission(CLoadGameDialog* self, int row, int mission) {
     self->list.AddLine(kAppendRow, 0u);
     self->indices.Append(mission);
     char label[1024];  // the original's frame buffer (unwritten past the last campaign: unreachable)
@@ -64,7 +64,7 @@ S3RE_METHOD(0x0047ad90, CLoadGameDialog::FillCampaignList);
 
 // Fills the load dialog's list with the campaign missions the player has unlocked, labelled "number. campaign".
 void CLoadGameDialog::FillCampaignList() {
-    std::int32_t missions = kMissionsBase;
+    int missions = kMissionsBase;
     list.Clear();
     list.AddColumnWithTextId(kColumnTitle, 0u, kColumnWidth, kColumnHeight, nullptr);
     indices.Clear();
@@ -74,8 +74,8 @@ void CLoadGameDialog::FillCampaignList() {
     if ((g_config.HasAmazons() & 0xff) != 0) {
         missions = kMissionsWithAmazons;
     }
-    std::int32_t mission = 0;
-    std::int32_t row = -1;
+    int mission = 0;
+    int row = -1;
     for (; mission < missions; ++mission) {
         if (g_config.HasCampaignId(mission)) {
             ++row;

@@ -35,7 +35,7 @@ constexpr std::uint16_t kWareOk = 2;
 constexpr std::uint16_t kBothOk = kGroundOk | kWareOk;
 constexpr std::uint16_t kExpectedReports = 2;
 // COMPUTER_PLAYER_AGENT.
-constexpr std::int32_t kRunsPerInterval = 14;
+constexpr int kRunsPerInterval = 14;
 constexpr std::uint32_t kSmallTowerPriority = 20000;
 constexpr std::uint32_t kAnyPlace = 0xffffffff;
 
@@ -97,9 +97,8 @@ std::uint32_t HouseGroundRequestAgent::WorkOnNote(BlackBoardNote* activeNote) {
                 note->found = 1;
                 g_aiPlayer->DeactivateNoteOf(note);
                 note->SetFlags(kNoteFlagReported);
-                const std::uint32_t site =
-                    (static_cast<std::uint32_t>(static_cast<std::int32_t>(note->spiral.y)) << 16) +
-                    static_cast<std::uint32_t>(static_cast<std::int32_t>(note->spiral.x));
+                const std::uint32_t site = (static_cast<std::uint32_t>(static_cast<int>(note->spiral.y)) << 16) +
+                                           static_cast<std::uint32_t>(static_cast<int>(note->spiral.x));
                 note->ReportToRequester(kSucceeded, site);
                 return kSucceeded;
             }
@@ -119,9 +118,9 @@ std::uint32_t HouseGroundRequestAgent::WorkOnNote(BlackBoardNote* activeNote) {
 // small tower, to expand.
 void ComputerPlayerAgent::Run() {
     ++runs;
-    const std::int32_t limit =
-        g_aiPlayerSetup.get()->small_tower_interval * kRunsPerInterval + static_cast<std::int32_t>(g_aiPlayerNumber);
-    if (static_cast<std::int32_t>(runs) <= limit) {
+    const int limit =
+        g_aiPlayerSetup.get()->small_tower_interval * kRunsPerInterval + static_cast<int>(g_aiPlayerNumber);
+    if (static_cast<int>(runs) <= limit) {
         return;
     }
     runs = 0;

@@ -50,7 +50,7 @@ void lobby::Group::Clear() { *this = Group(); }
 
 // Removes a player from the group's player list (probably when the server reports that the player left the group).
 void lobby::Group::RemovePlayer(lobby::Player* player) {
-    if (const std::int32_t index = players.IndexOf(*player); index >= 0) {
+    if (const int index = players.IndexOf(*player); index >= 0) {
         players.RemoveAt(index);
     }
 }

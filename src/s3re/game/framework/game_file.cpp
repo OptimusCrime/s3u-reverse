@@ -55,16 +55,16 @@ void GameFile::Write(const void* data, std::uint32_t size) {
     }
 }
 
-std::int32_t GameFile::Read(void* data, std::uint32_t size) {
+int GameFile::Read(void* data, std::uint32_t size) {
     return IsOpen() ? std::max(system_c::Read(number_, data, size), 0) : 0;
 }
 
-void GameFile::MoveTo(std::int32_t place) {
+void GameFile::MoveTo(int place) {
     if (IsOpen()) {
         system_c::Seek(number_, place, SEEK_SET);
     }
 }
 
-std::int32_t GameFile::Size() { return IsOpen() ? system_c::Seek(number_, 0, SEEK_END) : 0; }
+int GameFile::Size() { return IsOpen() ? system_c::Seek(number_, 0, SEEK_END) : 0; }
 
 }  // namespace s3re::game::framework

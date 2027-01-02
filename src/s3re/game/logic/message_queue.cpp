@@ -60,13 +60,13 @@ std::uint32_t* MessageQueue::Pop() {
 }
 
 // Appends a message (a few dwords) to a logic/network message queue and, if asked, wakes the thread waiting for it.
-void MessageQueue::Push(const void* data, std::int32_t count, bool signal) {
+void MessageQueue::Push(const void* data, int count, bool signal) {
     const auto* const dwords = static_cast<const std::uint32_t*>(data);
     Enter(this);
-    if (this->count + count > static_cast<std::int32_t>(capacity)) {
+    if (this->count + count > static_cast<int>(capacity)) {
         ThrowOverflow();
     }
-    for (std::int32_t i = 0; i < count; ++i) {
+    for (int i = 0; i < count; ++i) {
         buffer[write] = dwords[i];
         write = (capacity - 1) & (write + 1);
     }

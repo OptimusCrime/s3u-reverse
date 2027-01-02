@@ -96,8 +96,8 @@ PlayerInfo g_playerInfo[20];
 
 namespace {
 
-constexpr std::size_t kStages = 4;               // the AI's population stages with a slope
-constexpr std::int32_t kFirstEnemySearch = 500;  // (AI::RunMilitary sets it again)
+constexpr std::size_t kStages = 4;      // the AI's population stages with a slope
+constexpr int kFirstEnemySearch = 500;  // (AI::RunMilitary sets it again)
 
 // How many more of something are wanted per additional settler, for each population stage; stored last stage first.
 // (Calculated in double and stored as float, as the original does.)

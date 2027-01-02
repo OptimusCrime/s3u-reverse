@@ -23,7 +23,7 @@ namespace {
 using namespace ui::dialog;
 
 constexpr std::uint32_t kTextBusy = 0x900b3;  // raw-ok: a text id
-constexpr std::int32_t kRequestedState = 1;   // probably "close / pick a connection"
+constexpr int kRequestedState = 1;            // probably "close / pick a connection"
 
 // The part under the lock.
 void SelectConnection(CConnectionDialog* self) {
@@ -39,7 +39,7 @@ void SelectConnection(CConnectionDialog* self) {
 
 // The connection dialog's network type list: when a connection is picked, shows the IP address field and tells the
 // menu's net thread to drop the current connection (refused while a network task runs).
-void CConnectionDialog::OnProviderSelected(ui::CScreenElement* /*sender*/, std::int32_t /*index*/) {
+void CConnectionDialog::OnProviderSelected(ui::CScreenElement* /*sender*/, int /*index*/) {
     if (shared->busy != 0) {
         draw_thread->ShowText(kTextBusy);
         return;

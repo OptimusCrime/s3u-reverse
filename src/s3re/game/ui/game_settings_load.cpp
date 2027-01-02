@@ -57,7 +57,7 @@ void CreateGameGuid(GameSettings* self, std::uint32_t line) {
         return;
     }
     const std::string location(texts::kEmpty.c_str());
-    const std::int32_t result = NewUniqueNumber(&self->game_guid);
+    const int result = NewUniqueNumber(&self->game_guid);
     Win32_ThrowHResult(texts::kErrorCheck.c_str(), texts::kGameParamsFile.c_str(), line, result, &location);
 }
 
@@ -103,27 +103,27 @@ void TakePlayerRecord(GameSettings* self, const fileformats::SavedPlayerSetup& s
     const std::uint8_t savedType = record.type;
     TeamVector& teams = self->teams;
     while (party >= teams.size()) {
-        teams.Insert(CTeam(static_cast<std::int32_t>(teams.size())));
+        teams.Insert(CTeam(static_cast<int>(teams.size())));
     }
     self->net_ids.Append(static_cast<int>(netId));
-    teams[party].AddPlayerId(static_cast<std::int32_t>(slot));
+    teams[party].AddPlayerId(static_cast<int>(slot));
     std::uint32_t type = savedType;
     if (savedType == kSavedLocalPlayer) {
         type = kHuman;
     } else if (savedType == kSavedType3) {
         type = kComputer;
     }
-    DirkPlayer& setup = self->player_setups.At(static_cast<std::int32_t>(slot));
+    DirkPlayer& setup = self->player_setups.At(static_cast<int>(slot));
     setup.Set(type, type == kComputer ? 1 : 0, party, record.race, 1, record.saved_values[0], record.saved_values[1],
               record.saved_values[2], record.zero_a);
     setup.LogSlot();
 }
 
 void TakePlayers(GameSettings* self, const fileformats::SaveSetupPlayersChunk* chunk) {
-    for (std::int32_t i = 0; i < static_cast<std::int32_t>(chunk->count); ++i) {
+    for (int i = 0; i < static_cast<int>(chunk->count); ++i) {
         self->player_setups.Append(DirkPlayer());
     }
-    for (std::int32_t i = 0; i < static_cast<std::int32_t>(chunk->count); ++i) {
+    for (int i = 0; i < static_cast<int>(chunk->count); ++i) {
         TakePlayerRecord(self, chunk->players[i]);
     }
 }
@@ -188,7 +188,7 @@ std::uint32_t GameSettings::LoadSaveGame(const std::string& path, std::uint32_t 
     map_file = std::make_unique<CMapFile>(0);
     map_file->Open(&path, fileformats::kOpenRead);
     std::uint32_t result = kUnreadable;
-    if (static_cast<std::int32_t>(map_file->GetError()) >= 0 && fileformats::IsWholeSavegame(*map_file)) {
+    if (static_cast<int>(map_file->GetError()) >= 0 && fileformats::IsWholeSavegame(*map_file)) {
         result = ReadSetup(this, multiplayer);
     }
     if (result != kLoaded) {

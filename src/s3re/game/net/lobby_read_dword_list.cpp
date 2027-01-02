@@ -15,7 +15,7 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uint32_t kHeaderBytes = 4;  // sizeof (MsgHeader)
-constexpr std::int32_t kLineSizeIsDwords = 693;
+constexpr int kLineSizeIsDwords = 693;
 
 }  // namespace
 
@@ -25,8 +25,7 @@ containers::SortedVector<std::uint32_t> framework::CLMGeneric::ReadDwordList() {
     if ((GetSize() & 3) != 0) {
         protocol::CheckFailed(texts::kSizeIsDwords, kLineSizeIsDwords);
     }
-    for (std::uint32_t pos = kHeaderBytes; static_cast<std::int32_t>(pos) < static_cast<std::int32_t>(GetSize());
-         pos += 4) {
+    for (std::uint32_t pos = kHeaderBytes; static_cast<int>(pos) < static_cast<int>(GetSize()); pos += 4) {
         std::uint32_t value;
         std::memcpy(&value, GetData()->CheckedAt(pos), sizeof(value));
         list.Insert(value);

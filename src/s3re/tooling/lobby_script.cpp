@@ -317,7 +317,7 @@ void DumpSession(game::lobby::LobbySession* session) {
         S3RE_LOG("lobby-dump: private chat with %u %s in group %u accepted=%u flag175=%u", c.partner.id,
                  Quote(c.partner.name).c_str(), c.group.id, c.flag174, c.flag175);
     }
-    S3RE_LOG("lobby-dump: text %d %s", static_cast<std::int32_t>(session->textId), Quote(session->text).c_str());
+    S3RE_LOG("lobby-dump: text %d %s", static_cast<int>(session->textId), Quote(session->text).c_str());
 }
 
 void DumpDialog(const game::CLobbyDialog* dialog) {
@@ -325,10 +325,10 @@ void DumpDialog(const game::CLobbyDialog* dialog) {
         "lobby-dump: dialog %s rooms=%u channels=%u games=%u players=%u chats=%u selected=%d slots=%d,%d,%d "
         "slotflags=%u,%u,%u requests=%u",
         Quote(dialog->group_name).c_str(), dialog->zones.size(), dialog->channels.size(), dialog->games.size(),
-        dialog->players.size(), dialog->private_chats.size(), static_cast<std::int32_t>(dialog->selected),
-        static_cast<std::int32_t>(dialog->slot_ids[0]), static_cast<std::int32_t>(dialog->slot_ids[1]),
-        static_cast<std::int32_t>(dialog->slot_ids[2]), dialog->slot_flags[0], dialog->slot_flags[1],
-        dialog->slot_flags[2], dialog->messages.size());
+        dialog->players.size(), dialog->private_chats.size(), static_cast<int>(dialog->selected),
+        static_cast<int>(dialog->slot_ids[0]), static_cast<int>(dialog->slot_ids[1]),
+        static_cast<int>(dialog->slot_ids[2]), dialog->slot_flags[0], dialog->slot_flags[1], dialog->slot_flags[2],
+        dialog->messages.size());
     const auto& players = dialog->players;
     for (std::uint32_t i = 0; i < players.size(); ++i) {
         DumpPlayer("list ", players[i]);

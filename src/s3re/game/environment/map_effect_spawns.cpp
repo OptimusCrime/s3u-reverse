@@ -36,22 +36,20 @@ constexpr std::uint32_t kSmoke =
 constexpr std::uint32_t kForge = EffectGraphic(13, 43);  // a smith's fire
 
 // Arc height = (dx*dx + 4*dy*dy) / divisor: a flat arc for arrows and most shots, a high one for the catapult's.
-constexpr std::int32_t kFlatArcDivisor = 12000;
-constexpr std::int32_t kHighArcDivisor = 1500;
+constexpr int kFlatArcDivisor = 12000;
+constexpr int kHighArcDivisor = 1500;
 
 // Signed division by 256 rounding towards zero of a product that wraps in 32 bits.
-std::uint32_t Div256(std::uint32_t product) {
-    return static_cast<std::uint32_t>(static_cast<std::int32_t>(product) / 256);
-}
+std::uint32_t Div256(std::uint32_t product) { return static_cast<std::uint32_t>(static_cast<int>(product) / 256); }
 
 // |v| (INT_MIN stays INT_MIN).
-std::uint32_t Abs(std::uint32_t v) { return static_cast<std::int32_t>(v) < 0 ? 0u - v : v; }
+std::uint32_t Abs(std::uint32_t v) { return static_cast<int>(v) < 0 ? 0u - v : v; }
 
 // _ftol(sqrt((double)(int32)squares) * factor), factor read from S3.EXE's data.
 std::uint32_t FlightTime(std::uint32_t squares, const double& factorInData) {
     const double factor = factorInData;
     return static_cast<std::uint32_t>(
-        msvc6::Truncated(std::sqrt(static_cast<double>(static_cast<std::int32_t>(squares))) * factor));
+        msvc6::Truncated(std::sqrt(static_cast<double>(static_cast<int>(squares))) * factor));
 }
 
 struct Flight {
@@ -61,12 +59,12 @@ struct Flight {
     std::uint32_t time;     // FlightTime
 };
 
-Flight MakeFlight(const EffectPlace& from, const EffectPlace& to, std::int32_t divisor, const double& factor) {
+Flight MakeFlight(const EffectPlace& from, const EffectPlace& to, int divisor, const double& factor) {
     Flight f{};
     f.dx = to.screen_x - from.screen_x;
     f.dy = to.screen_y - from.screen_y;
     f.squares = f.dx * f.dx + f.dy * f.dy;
-    f.arc = static_cast<std::uint32_t>(static_cast<std::int32_t>(f.dx * f.dx + 4 * (f.dy * f.dy)) / divisor);
+    f.arc = static_cast<std::uint32_t>(static_cast<int>(f.dx * f.dx + 4 * (f.dy * f.dy)) / divisor);
     f.time = FlightTime(f.squares, factor);
     return f;
 }
@@ -74,9 +72,9 @@ Flight MakeFlight(const EffectPlace& from, const EffectPlace& to, std::int32_t d
 // The graphics id of a flight by direction: `base` + 0..5.
 std::uint32_t DirectionGraphics(const Flight& f, std::uint32_t base) {
     const std::uint32_t adx = Abs(f.dx), twice = Abs(f.dy) + Abs(f.dy);
-    const bool steep = static_cast<std::int32_t>(adx) <= static_cast<std::int32_t>(twice);
-    const bool down = static_cast<std::int32_t>(f.dy) > 0;
-    if (static_cast<std::int32_t>(f.dx) >= 0) {
+    const bool steep = static_cast<int>(adx) <= static_cast<int>(twice);
+    const bool down = static_cast<int>(f.dy) > 0;
+    if (static_cast<int>(f.dx) >= 0) {
         return !steep ? base + 4 : down ? base + 5 : base + 3;
     }
     return !steep ? base + 1 : down ? base + 0 : base + 2;
@@ -156,10 +154,10 @@ void layout::MapEffectTable::Unlink(std::uint32_t slot) {
 void layout::MapEffectTable::RemoveMatching(std::uint32_t kind, std::uint32_t id, std::uint32_t x, std::uint32_t y) {
     auto matches = [&](const MapEffect& r) {
         return r.source_kind == kind &&
-               static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(r.source_id))) == id;
+               static_cast<std::uint32_t>(static_cast<int>(static_cast<std::int16_t>(r.source_id))) == id;
     };
     if (x != kAnyPosition && y != kAnyPosition) {
-        const std::int32_t cell = CellOfPosition(static_cast<std::int32_t>(x), static_cast<std::int32_t>(y));
+        const int cell = CellOfPosition(static_cast<int>(x), static_cast<int>(y));
         std::uint32_t slot = cell_heads[cell];
         while (slot != 0) {
             MapEffect& record = records[slot];
@@ -172,7 +170,7 @@ void layout::MapEffectTable::RemoveMatching(std::uint32_t kind, std::uint32_t id
         }
         return;
     }
-    for (std::int32_t slot = 0; slot <= slots_used; ++slot) {
+    for (int slot = 0; slot <= slots_used; ++slot) {
         MapEffect& record = records[slot];
         if (matches(record)) {
             this->Unlink(static_cast<std::uint32_t>(slot));

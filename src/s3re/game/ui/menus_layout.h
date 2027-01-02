@@ -136,7 +136,7 @@ struct CDrawer : framework::CGameDrawer {
 
     void DrawAndFlip(ui::CScreenElement* element);
     std::uint32_t PlayVideo(const std::string& file);
-    void SetCursor(std::int32_t cursor);
+    void SetCursor(int cursor);
     void StopVideo();
 
     framework::CSurface* GetBackSurface() const;

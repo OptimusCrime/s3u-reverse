@@ -117,18 +117,18 @@ S3RE_METHOD(0x0051b640, CGameData::ClearTileOwner);
 
 namespace {
 
-constexpr std::int32_t kScratchRadius = 50;  // the scratch covers (x - 50 .. x + 50, y - 50 .. y + 50)
-constexpr std::int32_t kScratchSide = 2 * kScratchRadius + 1;
-constexpr std::int32_t kScratchLast = kScratchSide - 1;
-constexpr std::int32_t kBuildingSearchRadius = 100;  // buildings whose claims can reach the window
-constexpr std::int32_t kBorderRadius = kScratchRadius + 1;
+constexpr int kScratchRadius = 50;  // the scratch covers (x - 50 .. x + 50, y - 50 .. y + 50)
+constexpr int kScratchSide = 2 * kScratchRadius + 1;
+constexpr int kScratchLast = kScratchSide - 1;
+constexpr int kBuildingSearchRadius = 100;  // buildings whose claims can reach the window
+constexpr int kBorderRadius = kScratchRadius + 1;
 constexpr std::uint32_t kNoPlayer = 0xff;
 
 // A claim: 255 on the building's tile and its neighbours, else 50 - distance
 // added to what is there, capped at 254.
 constexpr std::uint8_t kFullClaim = 255;
-constexpr std::int32_t kMaxAddedClaim = 254;
-constexpr std::int32_t kClaimStrength = 50;
+constexpr int kMaxAddedClaim = 254;
+constexpr int kClaimStrength = 50;
 
 // Influence of a garrisoned, finished military building: the number of
 // offset-table entries (rings around it) it claims.
@@ -149,15 +149,14 @@ std::uint32_t InfluenceEntries(const layout::Building& building) {
 }
 
 // The byte of the scratch for player byte `player` in cell (i, j) of the 101 x 101 window (the player is not range-checked).
-std::uint8_t& ScratchCell(CGameData* world, std::int32_t i, std::int32_t j, std::uint32_t player) {
+std::uint8_t& ScratchCell(CGameData* world, int i, int j, std::uint32_t player) {
     std::uint8_t* base = world->territory_scratch[0][0].player;
-    return base[static_cast<std::uint32_t>((i * kScratchSide + j) * static_cast<std::int32_t>(layout::kPlayers)) +
-                player];
+    return base[static_cast<std::uint32_t>((i * kScratchSide + j) * static_cast<int>(layout::kPlayers)) + player];
 }
 
 // The player with the strongest claim on a cell (first of equals), or 0xff
 // if nobody has one.
-std::uint32_t StrongestClaim(CGameData* world, std::int32_t i, std::int32_t j) {
+std::uint32_t StrongestClaim(CGameData* world, int i, int j) {
     std::uint32_t best = 0;
     std::uint32_t player = kNoPlayer;
     for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
@@ -179,15 +178,15 @@ std::uint32_t StrongestClaim(CGameData* world, std::int32_t i, std::int32_t j) {
 void CGameData::RecalculateTerritory(std::uint32_t x, std::uint32_t y) {
     draw_call_counter = 0;
     std::memset(territory_scratch, 0, sizeof(territory_scratch));
-    const std::int32_t cx = static_cast<std::int32_t>(x);
-    const std::int32_t cy = static_cast<std::int32_t>(y);
-    const std::int32_t mapSize = static_cast<std::int32_t>(map_size);
+    const int cx = static_cast<int>(x);
+    const int cy = static_cast<int>(y);
+    const int mapSize = static_cast<int>(map_size);
 
     // 1. Claims of the military buildings within 100 tiles.
-    for (std::int32_t i = -kBuildingSearchRadius; i <= kBuildingSearchRadius; ++i) {
-        for (std::int32_t j = -kBuildingSearchRadius; j <= kBuildingSearchRadius; ++j) {
-            const std::int32_t tx = cx + i;
-            const std::int32_t ty = cy + j;
+    for (int i = -kBuildingSearchRadius; i <= kBuildingSearchRadius; ++i) {
+        for (int j = -kBuildingSearchRadius; j <= kBuildingSearchRadius; ++j) {
+            const int tx = cx + i;
+            const int ty = cy + j;
             if (tx < 0 || tx >= mapSize || ty < 0 || ty >= mapSize) {
                 continue;
             }
@@ -200,8 +199,8 @@ void CGameData::RecalculateTerritory(std::uint32_t x, std::uint32_t y) {
             const std::uint32_t owner = building.owner;
             for (std::uint32_t k = 0; k < entries; ++k) {
                 const layout::MapOffset& offset = offsets[k];
-                const std::int32_t ci = offset.dx + i + kScratchRadius;
-                const std::int32_t cj = offset.dy + j + kScratchRadius;
+                const int ci = offset.dx + i + kScratchRadius;
+                const int cj = offset.dy + j + kScratchRadius;
                 if (ci < 0 || ci > kScratchLast || cj < 0 || cj > kScratchLast) {
                     continue;
                 }
@@ -209,7 +208,7 @@ void CGameData::RecalculateTerritory(std::uint32_t x, std::uint32_t y) {
                 if (offset.distance <= 1) {
                     cell = kFullClaim;
                 } else {
-                    std::int32_t value = static_cast<std::int32_t>(cell) - offset.distance + kClaimStrength;
+                    int value = static_cast<int>(cell) - offset.distance + kClaimStrength;
                     if (value > kMaxAddedClaim) {
                         value = kMaxAddedClaim;
                     }
@@ -220,18 +219,18 @@ void CGameData::RecalculateTerritory(std::uint32_t x, std::uint32_t y) {
     }
 
     // 2. Ownership of the tiles within 50 (not on the map's outer ring).
-    for (std::int32_t i = -kScratchRadius; i <= kScratchRadius; ++i) {
-        for (std::int32_t j = -kScratchRadius; j <= kScratchRadius; ++j) {
-            const std::int32_t tx = cx + i;
-            const std::int32_t ty = cy + j;
+    for (int i = -kScratchRadius; i <= kScratchRadius; ++i) {
+        for (int j = -kScratchRadius; j <= kScratchRadius; ++j) {
+            const int tx = cx + i;
+            const int ty = cy + j;
             if (tx < 1 || tx >= mapSize - 1 || ty < 1 || ty >= mapSize - 1) {
                 continue;
             }
             const auto ux = static_cast<std::uint32_t>(tx);
             const auto uy = static_cast<std::uint32_t>(ty);
             layout::Tile& tile = TileAt(this, ux, uy);
-            const std::int32_t ci = i + kScratchRadius;
-            const std::int32_t cj = j + kScratchRadius;
+            const int ci = i + kScratchRadius;
+            const int cj = j + kScratchRadius;
             const std::uint8_t owner = tile.owner;
             if (owner == kFree) {
                 const std::uint32_t player = StrongestClaim(this, ci, cj);
@@ -261,8 +260,8 @@ void CGameData::RecalculateTerritory(std::uint32_t x, std::uint32_t y) {
     }
 
     // 3. Border marks.
-    for (std::int32_t i = -kBorderRadius; i <= kBorderRadius; ++i) {
-        for (std::int32_t j = -kBorderRadius; j <= kBorderRadius; ++j) {
+    for (int i = -kBorderRadius; i <= kBorderRadius; ++i) {
+        for (int j = -kBorderRadius; j <= kBorderRadius; ++j) {
             UpdateBorderFlagsAround(x + static_cast<std::uint32_t>(i), y + static_cast<std::uint32_t>(j));
         }
     }

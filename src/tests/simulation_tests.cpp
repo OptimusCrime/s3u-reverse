@@ -262,7 +262,7 @@ TEST(MapEffects, APictureStaysAndASoundHasNone) {
 TEST(MapEffects, FlyInAnArcAndCountFrames) {
     layout::MapEffect stone = EffectPicture(5, 10, {100, 200, 10, 20}, 7);
     SetEffectEnd(stone, {200, 100, 20, 10}, 50);
-    const auto at = [&](std::int32_t tick) {
+    const auto at = [&](int tick) {
         const layout::Point point = stone.PositionAt(tick);
         return std::pair(point.x, point.y);
     };

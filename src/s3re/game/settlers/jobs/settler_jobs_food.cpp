@@ -112,10 +112,11 @@ JobResult WeaponSmithFinish(SettlerContext& ctx) {
         // compared unsigned, ties go to the earlier weapon.
         std::uint32_t ratio[3];
         for (std::uint32_t k = 0; k < 3; ++k) {
-            const std::int32_t share = area.goods_share[kWeapons[k]];
-            ratio[k] = share == 0 ? 0xffffffffu
-                                  : static_cast<std::uint32_t>(
-                                        (static_cast<std::int32_t>(area.goods_made[kWeapons[k]]) * 256 + 128) / share);
+            const int share = area.goods_share[kWeapons[k]];
+            ratio[k] =
+                share == 0
+                    ? 0xffffffffu
+                    : static_cast<std::uint32_t>((static_cast<int>(area.goods_made[kWeapons[k]]) * 256 + 128) / share);
         }
         choice = ratio[0] <= ratio[1] && ratio[0] <= ratio[2] ? 0 : ratio[1] <= ratio[2] ? 1 : 2;
         if (area.goods_made[kWeapons[choice]] == 0xff) {
@@ -341,7 +342,7 @@ JobResult RunMills(SettlerContext& ctx, Job job) {
 // checks of 0x4f1bfa and 0x4f1eba..0x4f1fef). TileSlope runs
 // only if everything else passes.
 bool CanSow(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    const std::int32_t around[7][2] = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}};
+    const int around[7][2] = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}};
     for (const auto& d : around) {
         const Tile& tile = TileAt(world, x + d[0], y + d[1]);
         if (tile.object != 0 || tile.object_number != 0) {
@@ -417,7 +418,7 @@ JobResult FarmerSow(SettlerContext& ctx) {
     if (!CanSow(world, ctx.settler.x, ctx.settler.y)) {
         return WalkHome(ctx, Job::FarmerWalkHome);
     }
-    const std::int32_t patches[7][2] = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}};
+    const int patches[7][2] = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}};
     for (const auto& d : patches) {
         const std::uint32_t x = ctx.settler.x + d[0];
         const std::uint32_t y = ctx.settler.y + d[1];
@@ -483,7 +484,7 @@ JobResult RunFarmer(SettlerContext& ctx, Job job) {
 
 // A tile next to water: one of its six neighbours has terrain class 0.
 bool NextToWater(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    const std::int32_t around[6][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, 1}};
+    const int around[6][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, 1}};
     for (const auto& d : around) {
         if ((TileAt(world, x + d[0], y + d[1]).terrain & kTerrainClassMask) == kTerrainClassWater) {
             return true;

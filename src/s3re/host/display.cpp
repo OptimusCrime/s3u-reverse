@@ -55,13 +55,13 @@ using game::framework::Guid;
 constexpr Guid kClsidDirectDraw = {{0xd7b70ee0, 0x11cf4340, 0x200063b0, 0x35cdc2af}};
 
 // DirectDraw's results (HRESULTs).
-constexpr std::int32_t kInvalidRect = static_cast<std::int32_t>(0x88760096);    // DDERR_INVALIDRECT
-constexpr std::int32_t kInvalidParams = static_cast<std::int32_t>(0x80070057);  // DDERR_INVALIDPARAMS
-constexpr std::int32_t kUnsupported = static_cast<std::int32_t>(0x80004001);    // DDERR_UNSUPPORTED
-constexpr std::int32_t kNotFound = static_cast<std::int32_t>(0x887600ff);       // DDERR_NOTFOUND
-constexpr std::int32_t kNotFlippable = static_cast<std::int32_t>(0x88760246);   // DDERR_NOTFLIPPABLE
-constexpr std::int32_t kNoOverlays = static_cast<std::int32_t>(0x887600f0);     // DDERR_NOOVERLAYHW
-constexpr std::int32_t kOutOfMemory = static_cast<std::int32_t>(0x8007000e);    // DDERR_OUTOFMEMORY
+constexpr int kInvalidRect = static_cast<int>(0x88760096);    // DDERR_INVALIDRECT
+constexpr int kInvalidParams = static_cast<int>(0x80070057);  // DDERR_INVALIDPARAMS
+constexpr int kUnsupported = static_cast<int>(0x80004001);    // DDERR_UNSUPPORTED
+constexpr int kNotFound = static_cast<int>(0x887600ff);       // DDERR_NOTFOUND
+constexpr int kNotFlippable = static_cast<int>(0x88760246);   // DDERR_NOTFLIPPABLE
+constexpr int kNoOverlays = static_cast<int>(0x887600f0);     // DDERR_NOOVERLAYHW
+constexpr int kOutOfMemory = static_cast<int>(0x8007000e);    // DDERR_OUTOFMEMORY
 
 // DDSURFACEDESC::flags.
 constexpr std::uint32_t kHasCaps = 0x1;
@@ -133,8 +133,8 @@ static_assert(sizeof(BitmapInfo) == 52);
 
 BitmapInfo InfoOf(std::uint32_t width, std::uint32_t height) {
     BitmapInfo info{};
-    info.width = static_cast<std::int32_t>(width);
-    info.height = -static_cast<std::int32_t>(height);  // the top row first
+    info.width = static_cast<int>(width);
+    info.height = -static_cast<int>(height);  // the top row first
     return info;
 }
 
@@ -195,7 +195,7 @@ public:
     bool Create() { return pixels_.Create(width_, height_); }
     void Attach(Surface* back) { back_ = back; }
 
-    std::int32_t QueryInterface(const void* /*id*/, void** object) override {
+    int QueryInterface(const void* /*id*/, void** object) override {
         AddRef();
         *object = this;
         return ddraw::kOk;
@@ -216,8 +216,7 @@ public:
         return left;
     }
 
-    std::int32_t Blt(const void* to, ddraw::Surface* from, const void* fromRect, std::uint32_t flags,
-                     void* effects) override {
+    int Blt(const void* to, ddraw::Surface* from, const void* fromRect, std::uint32_t flags, void* effects) override {
         const std::lock_guard<std::recursive_mutex> guard(g_lock);
         const auto* const fx = static_cast<const ddraw::BltFx*>(effects);
         PixelRect target;
@@ -261,8 +260,8 @@ public:
         return ddraw::kOk;
     }
 
-    std::int32_t BltFast(std::uint32_t x, std::uint32_t y, ddraw::Surface* from, const void* fromRect,
-                         std::uint32_t flags) override {
+    int BltFast(std::uint32_t x, std::uint32_t y, ddraw::Surface* from, const void* fromRect,
+                std::uint32_t flags) override {
         const std::lock_guard<std::recursive_mutex> guard(g_lock);
         auto* const source = static_cast<Surface*>(from);
         PixelRect area;
@@ -272,9 +271,9 @@ public:
         if (!source->TakeRect(fromRect, &area)) {
             return kInvalidRect;
         }
-        const PixelRect wanted = {static_cast<std::int32_t>(x), static_cast<std::int32_t>(y),
-                                  static_cast<std::int32_t>(x) + area.right - area.left,
-                                  static_cast<std::int32_t>(y) + area.bottom - area.top};
+        const PixelRect wanted = {static_cast<int>(x), static_cast<int>(y),
+                                  static_cast<int>(x) + area.right - area.left,
+                                  static_cast<int>(y) + area.bottom - area.top};
         PixelRect target;
         if (!TakeRect(&wanted, &target)) {
             return kInvalidRect;
@@ -287,7 +286,7 @@ public:
         return ddraw::kOk;
     }
 
-    std::int32_t Flip(ddraw::Surface* /*target*/, std::uint32_t /*flags*/) override {
+    int Flip(ddraw::Surface* /*target*/, std::uint32_t /*flags*/) override {
         if (back_ == nullptr) {
             return kNotFlippable;
         }
@@ -305,7 +304,7 @@ public:
         return ddraw::kOk;
     }
 
-    std::int32_t GetAttachedSurface(const std::uint32_t* /*caps*/, ddraw::Surface** surface) override {
+    int GetAttachedSurface(const std::uint32_t* /*caps*/, ddraw::Surface** surface) override {
         if (back_ == nullptr) {
             return kNotFound;
         }
@@ -314,7 +313,7 @@ public:
         return ddraw::kOk;
     }
 
-    std::int32_t Lock(const void* rect, ddraw::SurfaceDesc* desc, std::uint32_t /*flags*/, void* /*event*/) override {
+    int Lock(const void* rect, ddraw::SurfaceDesc* desc, std::uint32_t /*flags*/, void* /*event*/) override {
         PixelRect area;
         if (!TakeRect(rect, &area)) {
             return kInvalidRect;
@@ -327,41 +326,41 @@ public:
         desc->surface = Row(area.top) + area.left;
         return ddraw::kOk;
     }
-    std::int32_t Unlock(void* /*pixels*/) override {
+    int Unlock(void* /*pixels*/) override {
         const std::lock_guard<std::recursive_mutex> guard(g_lock);
         ShowIfFront();
         return ddraw::kOk;
     }
 
-    std::int32_t GetDC(ddraw::DeviceContext* dc) override {
+    int GetDC(ddraw::DeviceContext* dc) override {
         const std::lock_guard<std::recursive_mutex> guard(g_lock);
         *dc = static_cast<SystemDeviceContext*>(pixels_.DeviceContext());
         return ddraw::kOk;
     }
-    std::int32_t ReleaseDC(void* /*dc*/) override {
+    int ReleaseDC(void* /*dc*/) override {
         const std::lock_guard<std::recursive_mutex> guard(g_lock);
         FinishDrawing();
         ShowIfFront();
         return ddraw::kOk;
     }
 
-    std::int32_t GetSurfaceDesc(ddraw::SurfaceDesc* desc) override {
+    int GetSurfaceDesc(ddraw::SurfaceDesc* desc) override {
         Describe(desc);
         return ddraw::kOk;
     }
-    std::int32_t GetPixelFormat(ddraw::PixelFormat* format) override {
+    int GetPixelFormat(ddraw::PixelFormat* format) override {
         FillFormat(format, kGameBits);
         return ddraw::kOk;
     }
-    std::int32_t GetCaps(std::uint32_t* caps) override {
+    int GetCaps(std::uint32_t* caps) override {
         *caps = caps_;
         return ddraw::kOk;
     }
-    std::int32_t GetColorKey(std::uint32_t /*flags*/, ddraw::ColorKey* key) override {
+    int GetColorKey(std::uint32_t /*flags*/, ddraw::ColorKey* key) override {
         *key = sourceKey_;
         return ddraw::kOk;
     }
-    std::int32_t SetColorKey(std::uint32_t flags, const ddraw::ColorKey* key) override {
+    int SetColorKey(std::uint32_t flags, const ddraw::ColorKey* key) override {
         if ((flags & kKeySourceBlt) == 0) {
             LogOnce("a colour key other than the source's", flags);
         }
@@ -369,36 +368,36 @@ public:
         return ddraw::kOk;
     }
     // Copies are done when the call returns, and nothing is ever lost.
-    std::int32_t GetBltStatus(std::uint32_t /*flags*/) override { return ddraw::kOk; }
-    std::int32_t GetFlipStatus(std::uint32_t /*flags*/) override { return ddraw::kOk; }
-    std::int32_t IsLost() override { return ddraw::kOk; }
-    std::int32_t Restore() override { return ddraw::kOk; }
+    int GetBltStatus(std::uint32_t /*flags*/) override { return ddraw::kOk; }
+    int GetFlipStatus(std::uint32_t /*flags*/) override { return ddraw::kOk; }
+    int IsLost() override { return ddraw::kOk; }
+    int Restore() override { return ddraw::kOk; }
 
-    std::int32_t AddAttachedSurface(ddraw::Surface*) override { return No("AddAttachedSurface"); }
-    std::int32_t AddOverlayDirtyRect(const void*) override { return No("AddOverlayDirtyRect"); }
-    std::int32_t BltBatch(void*, std::uint32_t, std::uint32_t) override { return No("BltBatch"); }
-    std::int32_t DeleteAttachedSurface(std::uint32_t, ddraw::Surface*) override { return No("DeleteAttachedSurface"); }
-    std::int32_t EnumAttachedSurfaces(void*, void*) override { return No("EnumAttachedSurfaces"); }
-    std::int32_t EnumOverlayZOrders(std::uint32_t, void*, void*) override { return No("EnumOverlayZOrders"); }
-    std::int32_t GetClipper(void**) override { return No("GetClipper"); }
-    std::int32_t GetOverlayPosition(std::int32_t*, std::int32_t*) override { return No("GetOverlayPosition"); }
-    std::int32_t GetPalette(void**) override { return No("GetPalette"); }
-    std::int32_t Initialize(void*, ddraw::SurfaceDesc*) override { return No("Surface::Initialize"); }
-    std::int32_t SetClipper(void*) override { return No("SetClipper"); }
-    std::int32_t SetOverlayPosition(std::int32_t, std::int32_t) override { return No("SetOverlayPosition"); }
-    std::int32_t SetPalette(void*) override { return No("SetPalette"); }
-    std::int32_t UpdateOverlay(const void*, ddraw::Surface*, const void*, std::uint32_t, void*) override {
+    int AddAttachedSurface(ddraw::Surface*) override { return No("AddAttachedSurface"); }
+    int AddOverlayDirtyRect(const void*) override { return No("AddOverlayDirtyRect"); }
+    int BltBatch(void*, std::uint32_t, std::uint32_t) override { return No("BltBatch"); }
+    int DeleteAttachedSurface(std::uint32_t, ddraw::Surface*) override { return No("DeleteAttachedSurface"); }
+    int EnumAttachedSurfaces(void*, void*) override { return No("EnumAttachedSurfaces"); }
+    int EnumOverlayZOrders(std::uint32_t, void*, void*) override { return No("EnumOverlayZOrders"); }
+    int GetClipper(void**) override { return No("GetClipper"); }
+    int GetOverlayPosition(int*, int*) override { return No("GetOverlayPosition"); }
+    int GetPalette(void**) override { return No("GetPalette"); }
+    int Initialize(void*, ddraw::SurfaceDesc*) override { return No("Surface::Initialize"); }
+    int SetClipper(void*) override { return No("SetClipper"); }
+    int SetOverlayPosition(int, std::int32_t) override { return No("SetOverlayPosition"); }
+    int SetPalette(void*) override { return No("SetPalette"); }
+    int UpdateOverlay(const void*, ddraw::Surface*, const void*, std::uint32_t, void*) override {
         return No("UpdateOverlay");
     }
-    std::int32_t UpdateOverlayDisplay(std::uint32_t) override { return No("UpdateOverlayDisplay"); }
-    std::int32_t UpdateOverlayZOrder(std::uint32_t, ddraw::Surface*) override { return No("UpdateOverlayZOrder"); }
+    int UpdateOverlayDisplay(std::uint32_t) override { return No("UpdateOverlayDisplay"); }
+    int UpdateOverlayZOrder(std::uint32_t, ddraw::Surface*) override { return No("UpdateOverlayZOrder"); }
 
     // The methods later versions of the interface add, in their order.
-    virtual std::int32_t GetDDInterface(void**) { return No("GetDDInterface"); }
-    virtual std::int32_t PageLock(std::uint32_t) { return ddraw::kOk; }
-    virtual std::int32_t PageUnlock(std::uint32_t) { return ddraw::kOk; }
-    virtual std::int32_t SetSurfaceDesc(ddraw::SurfaceDesc*, std::uint32_t) { return No("SetSurfaceDesc"); }
-    virtual std::int32_t SetPrivateData(const Guid& tag, void* data, std::uint32_t size, std::uint32_t flags) {
+    virtual int GetDDInterface(void**) { return No("GetDDInterface"); }
+    virtual int PageLock(std::uint32_t) { return ddraw::kOk; }
+    virtual int PageUnlock(std::uint32_t) { return ddraw::kOk; }
+    virtual int SetSurfaceDesc(ddraw::SurfaceDesc*, std::uint32_t) { return No("SetSurfaceDesc"); }
+    virtual int SetPrivateData(const Guid& tag, void* data, std::uint32_t size, std::uint32_t flags) {
         const std::lock_guard<std::recursive_mutex> guard(g_lock);
         Data entry;
         entry.isObject = (flags & 1) != 0;  // DDSPD_IUNKNOWNPOINTER: `data` is the object itself
@@ -416,7 +415,7 @@ public:
         data_[tag] = std::move(entry);
         return ddraw::kOk;
     }
-    virtual std::int32_t GetPrivateData(const Guid& tag, void* data, std::uint32_t* size) {
+    virtual int GetPrivateData(const Guid& tag, void* data, std::uint32_t* size) {
         const std::lock_guard<std::recursive_mutex> guard(g_lock);
         const auto it = data_.find(tag);
         if (it == data_.end() || *size < it->second.bytes.size()) {
@@ -444,20 +443,20 @@ private:
         bool operator()(const Guid& a, const Guid& b) const { return std::memcmp(&a, &b, sizeof(a)) < 0; }
     };
 
-    static std::int32_t No(const char* method) {
+    static int No(const char* method) {
         LogOnce(method, 0);
         return kUnsupported;
     }
 
     std::uint32_t Pitch() const { return (width_ * 2 + 3) & ~3u; }  // a DIB's rows are whole dwords
-    std::uint16_t* Row(std::int32_t y) const { return pixels_.pixels + static_cast<std::ptrdiff_t>(y) * (Pitch() / 2); }
+    std::uint16_t* Row(int y) const { return pixels_.pixels + static_cast<std::ptrdiff_t>(y) * (Pitch() / 2); }
 
     void Describe(ddraw::SurfaceDesc* desc) const {
         ClearDesc(desc);
         desc->flags = kHasCaps | kHasHeight | kHasWidth | kHasPitch | kHasPixelFormat;
         desc->width = width_;
         desc->height = height_;
-        desc->pitch = static_cast<std::int32_t>(Pitch());
+        desc->pitch = static_cast<int>(Pitch());
         desc->src_blt = sourceKey_;
         desc->caps = caps_;
         if (back_ != nullptr) {
@@ -469,7 +468,7 @@ private:
 
     // The rectangle, or the whole surface; false when it is empty or reaches outside.
     bool TakeRect(const void* rect, PixelRect* out) const {
-        *out = {0, 0, static_cast<std::int32_t>(width_), static_cast<std::int32_t>(height_)};
+        *out = {0, 0, static_cast<int>(width_), static_cast<int>(height_)};
         if (rect == nullptr) {
             return true;
         }
@@ -480,7 +479,7 @@ private:
     }
 
     void Fill(const PixelRect& target, std::uint16_t colour) {
-        for (std::int32_t y = target.top; y < target.bottom; ++y) {
+        for (int y = target.top; y < target.bottom; ++y) {
             std::uint16_t* const row = Row(y);
             std::fill(row + target.left, row + target.right, colour);
         }
@@ -489,27 +488,26 @@ private:
     // Copies `area` of `source` onto `target` (scaled by taking the nearest
     // pixel when the sizes differ), without the pixels in `key`'s range.
     void Copy(const PixelRect& target, const Surface& source, const PixelRect& area, const ddraw::ColorKey* key) {
-        const std::int32_t width = target.right - target.left;
-        const std::int32_t height = target.bottom - target.top;
-        const std::int32_t sourceWidth = area.right - area.left;
-        const std::int32_t sourceHeight = area.bottom - area.top;
+        const int width = target.right - target.left;
+        const int height = target.bottom - target.top;
+        const int sourceWidth = area.right - area.left;
+        const int sourceHeight = area.bottom - area.top;
         const bool scaled = width != sourceWidth || height != sourceHeight;
         const bool upwards = &source == this && target.top > area.top;  // (overlapping: the last row first)
         std::vector<std::uint16_t> line(static_cast<std::size_t>(width));
-        for (std::int32_t k = 0; k < height; ++k) {
-            const std::int32_t y = upwards ? height - 1 - k : k;
-            const std::int32_t fromY =
-                scaled ? static_cast<std::int32_t>(static_cast<std::int64_t>(y) * sourceHeight / height) : y;
+        for (int k = 0; k < height; ++k) {
+            const int y = upwards ? height - 1 - k : k;
+            const int fromY = scaled ? static_cast<int>(static_cast<std::int64_t>(y) * sourceHeight / height) : y;
             const std::uint16_t* const from = source.Row(area.top + fromY) + area.left;
             std::uint16_t* const to = Row(target.top + y) + target.left;
             if (!scaled && key == nullptr) {
                 std::memmove(to, from, static_cast<std::size_t>(width) * 2);
                 continue;
             }
-            for (std::int32_t x = 0; x < width; ++x) {
+            for (int x = 0; x < width; ++x) {
                 line[x] = from[scaled ? static_cast<std::int64_t>(x) * sourceWidth / width : x];
             }
-            for (std::int32_t x = 0; x < width; ++x) {
+            for (int x = 0; x < width; ++x) {
                 if (key == nullptr || line[x] < (key->low & 0xffff) || line[x] > (key->high & 0xffff)) {
                     to[x] = line[x];
                 }
@@ -543,7 +541,7 @@ private:
 
 class DirectDraw final : public ddraw::DirectDraw {
 public:
-    std::int32_t QueryInterface(const void* /*id*/, void** object) override {
+    int QueryInterface(const void* /*id*/, void** object) override {
         AddRef();
         *object = this;
         return ddraw::kOk;
@@ -558,9 +556,9 @@ public:
         return left;
     }
 
-    std::int32_t Initialize(const void* /*device*/) override { return ddraw::kOk; }
+    int Initialize(const void* /*device*/) override { return ddraw::kOk; }
 
-    std::int32_t SetCooperativeLevel(void* window, std::uint32_t flags) override {
+    int SetCooperativeLevel(void* window, std::uint32_t flags) override {
         const std::lock_guard<std::recursive_mutex> guard(g_lock);
         if ((flags & kExclusive) != 0) {
             screen::UseWindow(window);
@@ -568,8 +566,8 @@ public:
         return ddraw::kOk;
     }
 
-    std::int32_t SetDisplayMode(std::uint32_t width, std::uint32_t height, std::uint32_t bits,
-                                std::uint32_t /*refreshRate*/, std::uint32_t /*flags*/) override {
+    int SetDisplayMode(std::uint32_t width, std::uint32_t height, std::uint32_t bits, std::uint32_t /*refreshRate*/,
+                       std::uint32_t /*flags*/) override {
         if (bits != kGameBits) {
             LogOnce("a screen mode of other than 16 bits", bits);
             return kUnsupported;
@@ -580,13 +578,13 @@ public:
         return ddraw::kOk;
     }
 
-    std::int32_t RestoreDisplayMode() override {
+    int RestoreDisplayMode() override {
         const std::lock_guard<std::recursive_mutex> guard(g_lock);
         screen::LeaveMode();
         return ddraw::kOk;
     }
 
-    std::int32_t GetDisplayMode(ddraw::SurfaceDesc* desc) override {
+    int GetDisplayMode(ddraw::SurfaceDesc* desc) override {
         const std::lock_guard<std::recursive_mutex> guard(g_lock);
         const std::uint32_t bits = screen::HasMode() ? kGameBits : 32;
         DescribeMode(desc, screen::GameSize(), bits);
@@ -595,9 +593,8 @@ public:
 
     // Every size the screen has, in 8, 16 and 32 bits, as DirectDraw lists
     // them for S3.EXE.
-    std::int32_t EnumDisplayModes(std::uint32_t /*flags*/, ddraw::SurfaceDesc* /*desc*/,
-                                  game::framework::CGameDrawer* context,
-                                  std::uint32_t (*callback)(const void* desc, void* drawer)) override {
+    int EnumDisplayModes(std::uint32_t /*flags*/, ddraw::SurfaceDesc* /*desc*/, game::framework::CGameDrawer* context,
+                         std::uint32_t (*callback)(const void* desc, void* drawer)) override {
         std::vector<Size> sizes = screen::Sizes();
         // The game's own sizes always work (scaled when the screen has no such mode).
         for (const Size size : {Size{640, 480}, Size{800, 600}, Size{1024, 768}}) {
@@ -621,7 +618,7 @@ public:
         return ddraw::kOk;
     }
 
-    std::int32_t CreateSurface(ddraw::SurfaceDesc* desc, ddraw::Surface** surface, void* /*outer*/) override {
+    int CreateSurface(ddraw::SurfaceDesc* desc, ddraw::Surface** surface, void* /*outer*/) override {
         const std::uint32_t caps = (desc->flags & kHasCaps) != 0 ? desc->caps : 0;
         if ((caps & kCapsOverlay) != 0) {
             return kNoOverlays;
@@ -654,7 +651,7 @@ public:
     }
 
     // The sizes only: no overlays, plenty of memory.
-    std::int32_t GetCaps(void* driver, void* emulation) override {
+    int GetCaps(void* driver, void* emulation) override {
         constexpr std::uint32_t kCapsBlt = 0x40;                   // DDCAPS_BLT
         constexpr std::uint32_t kCapsStretchAndFill = 0x04000200;  // raw-ok: DDCAPS_BLTSTRETCH, DDCAPS_BLTCOLORFILL
         constexpr std::uint32_t kCapsColourKey = 0x00400000;       // raw-ok: DDCAPS_COLORKEY
@@ -673,19 +670,19 @@ public:
         return ddraw::kOk;
     }
 
-    std::int32_t WaitForVerticalBlank(std::uint32_t /*flags*/, void* /*event*/) override {
+    int WaitForVerticalBlank(std::uint32_t /*flags*/, void* /*event*/) override {
         screen::WaitForRefresh();
         return ddraw::kOk;
     }
-    std::int32_t GetVerticalBlankStatus(std::int32_t* inBlank) override {
+    int GetVerticalBlankStatus(int* inBlank) override {
         *inBlank = 1;
         return ddraw::kOk;
     }
-    std::int32_t GetMonitorFrequency(std::uint32_t* frequency) override {
+    int GetMonitorFrequency(std::uint32_t* frequency) override {
         *frequency = 60;
         return ddraw::kOk;
     }
-    std::int32_t GetAvailableVidMem(std::uint32_t*, std::uint32_t* total, std::uint32_t* free) override {
+    int GetAvailableVidMem(std::uint32_t*, std::uint32_t* total, std::uint32_t* free) override {
         constexpr std::uint32_t kMemory = 64 * 1024 * 1024;
         if (total != nullptr) {
             *total = kMemory;
@@ -695,19 +692,19 @@ public:
         }
         return ddraw::kOk;
     }
-    std::int32_t Compact() override { return ddraw::kOk; }
-    std::int32_t FlipToGDISurface() override { return ddraw::kOk; }
+    int Compact() override { return ddraw::kOk; }
+    int FlipToGDISurface() override { return ddraw::kOk; }
 
-    std::int32_t CreateClipper(std::uint32_t, void**, void*) override { return No("CreateClipper"); }
-    std::int32_t CreatePalette(std::uint32_t, void*, void**, void*) override { return No("CreatePalette"); }
-    std::int32_t DuplicateSurface(ddraw::Surface*, ddraw::Surface**) override { return No("DuplicateSurface"); }
-    std::int32_t EnumSurfaces(std::uint32_t, ddraw::SurfaceDesc*, void*, void*) override { return No("EnumSurfaces"); }
-    std::int32_t GetFourCCCodes(std::uint32_t*, std::uint32_t*) override { return No("GetFourCCCodes"); }
-    std::int32_t GetGDISurface(ddraw::Surface**) override { return No("GetGDISurface"); }
-    std::int32_t GetScanLine(std::uint32_t*) override { return No("GetScanLine"); }
+    int CreateClipper(std::uint32_t, void**, void*) override { return No("CreateClipper"); }
+    int CreatePalette(std::uint32_t, void*, void**, void*) override { return No("CreatePalette"); }
+    int DuplicateSurface(ddraw::Surface*, ddraw::Surface**) override { return No("DuplicateSurface"); }
+    int EnumSurfaces(std::uint32_t, ddraw::SurfaceDesc*, void*, void*) override { return No("EnumSurfaces"); }
+    int GetFourCCCodes(std::uint32_t*, std::uint32_t*) override { return No("GetFourCCCodes"); }
+    int GetGDISurface(ddraw::Surface**) override { return No("GetGDISurface"); }
+    int GetScanLine(std::uint32_t*) override { return No("GetScanLine"); }
 
 private:
-    static std::int32_t No(const char* method) {
+    static int No(const char* method) {
         LogOnce(method, 0);
         return kUnsupported;
     }
@@ -727,7 +724,7 @@ private:
         desc->flags = kHasWidth | kHasHeight | kHasPitch | kHasPixelFormat | kHasRefreshRate;
         desc->width = size.width;
         desc->height = size.height;
-        desc->pitch = static_cast<std::int32_t>(size.width * bits / 8);
+        desc->pitch = static_cast<int>(size.width * bits / 8);
         FillFormat(&desc->pixel_format, bits);
         if (bits == 8) {
             constexpr std::uint32_t kPalette8 = 0x20;  // DDPF_PALETTEINDEXED8

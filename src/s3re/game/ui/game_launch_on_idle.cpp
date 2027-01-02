@@ -33,7 +33,7 @@ using namespace ui::dialog;
 
 // The shared data (CMenuSharedData).
 
-constexpr std::int32_t kStateSetup = 4;  // requested states below this end the launch screen
+constexpr int kStateSetup = 4;  // requested states below this end the launch screen
 constexpr std::uint32_t kInvalidGoodsLine = 4508;
 
 // Text ids.

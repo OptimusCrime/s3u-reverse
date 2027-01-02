@@ -16,7 +16,7 @@ namespace {
 
 constexpr std::uint32_t kKeepGraphics = 1;
 constexpr std::uint32_t kMessageVideoStarts = 0x804;  // to the window thread
-constexpr std::int32_t kHiddenCursor = -1;
+constexpr int kHiddenCursor = -1;
 
 }  // namespace
 

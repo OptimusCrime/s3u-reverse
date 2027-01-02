@@ -24,20 +24,20 @@ namespace s3re::game::events {
 
 namespace {
 
-constexpr std::int32_t kPanelColumns = 40;  // 0..39
-constexpr std::int32_t kPanelRows = 106;    // 0..105
-constexpr std::int32_t kMinimapButtonColumns = 20;
-constexpr std::int32_t kMinimapButtonRows = 40;
+constexpr int kPanelColumns = 40;  // 0..39
+constexpr int kPanelRows = 106;    // 0..105
+constexpr int kMinimapButtonColumns = 20;
+constexpr int kMinimapButtonRows = 40;
 constexpr std::uint32_t kNoTooltip = 0xffffffff;
-constexpr std::int32_t kTutorialMission = 99;
+constexpr int kTutorialMission = 99;
 // The tutorial's "continue" area: the bottom left corner of the view.
-constexpr std::int32_t kTutorialAreaWidth = 50;
-constexpr std::int32_t kTutorialAreaHeight = 210;
+constexpr int kTutorialAreaWidth = 50;
+constexpr int kTutorialAreaHeight = 210;
 
 // The menus (world ui_selection_mode), as the tabs and buttons open them.
-constexpr std::int32_t kMinimapModes = 3;  // g_minimapMode, g_minimapShowSettlers cycle 0..2
+constexpr int kMinimapModes = 3;  // g_minimapMode, g_minimapShowSettlers cycle 0..2
 
-bool In(std::int32_t value, std::int32_t low, std::int32_t high) { return value >= low && value <= high; }
+bool In(int value, int low, int high) { return value >= low && value <= high; }
 
 }  // namespace
 
@@ -46,12 +46,12 @@ bool In(std::int32_t value, std::int32_t low, std::int32_t high) { return value 
 void CenterCameraOnMinimapPoint(Run& run) {
     CLogicThread* thread = run.thread;
     CGameData* world = run.world();
-    const std::int32_t size = static_cast<std::int32_t>(world->map_size);
-    const std::int32_t y = thread->mouse_y - g_minimapTop;
-    const std::int32_t width = g_minimapWidth;
-    std::int32_t tileX = ((y / 2 - width / 2 - g_minimapLeft + thread->mouse_x) * size) / width;
-    std::int32_t tileY = (size * y) / width;
-    const std::int32_t last = size - 1;
+    const int size = static_cast<int>(world->map_size);
+    const int y = thread->mouse_y - g_minimapTop;
+    const int width = g_minimapWidth;
+    int tileX = ((y / 2 - width / 2 - g_minimapLeft + thread->mouse_x) * size) / width;
+    int tileY = (size * y) / width;
+    const int last = size - 1;
     if (tileX < 0) {
         tileX = 0;
     }
@@ -73,9 +73,9 @@ namespace {
 // The buttons left of the minimap (0x5258e5).
 void MinimapButtons(Run& run) {
     CLogicThread* thread = run.thread;
-    const std::int32_t cell = g_uiCellSize;
-    const std::int32_t column = (thread->mouse_x - g_minimapLeft) / cell;
-    const std::int32_t row = (thread->mouse_y - g_minimapTop) / cell;
+    const int cell = g_uiCellSize;
+    const int column = (thread->mouse_x - g_minimapLeft) / cell;
+    const int row = (thread->mouse_y - g_minimapTop) / cell;
     if (column < 0 || column >= kMinimapButtonColumns || row < 0 || row >= kMinimapButtonRows) {
         return;
     }
@@ -113,8 +113,8 @@ void MinimapButtons(Run& run) {
 // The menu tabs and the buttons below the menus (0x526b05).
 void TabsAndButtons(Run& run) {
     CLogicThread* thread = run.thread;
-    const std::int32_t column = run.column;
-    const std::int32_t row = run.row;
+    const int column = run.column;
+    const int row = run.row;
     if (In(column, 2, 13) && In(row, 1, 8) && Press(run, Tooltip(0x4a))) {  // the build menu tab
         CGameData* world = run.world();
         world->ui_selection_mode = kMenuBuild;
@@ -138,8 +138,8 @@ void TabsAndButtons(Run& run) {
         thread->ClearSelection();
     }
     // The four notification lists (a button acts only when its list has an entry) (0x526c60).
-    for (std::int32_t list = 0; list < 4; ++list) {
-        const std::int32_t left = 8 + 8 * list;
+    for (int list = 0; list < 4; ++list) {
+        const int left = 8 + 8 * list;
         const bool inColumns = list < 3 ? In(column, left, left + 7) : column >= left;
         if (!inColumns || !In(row, 97, 103)) {
             continue;
@@ -162,9 +162,9 @@ void TabsAndButtons(Run& run) {
 // A click in the panel (0x526aaa).
 void PanelClick(Run& run) {
     CLogicThread* thread = run.thread;
-    const std::int32_t cell = g_uiCellSize;
-    run.column = (thread->mouse_x - static_cast<std::int32_t>(g_drawOriginX.get())) / cell;
-    run.row = (thread->mouse_y - static_cast<std::int32_t>(g_drawOriginY.get())) / cell;
+    const int cell = g_uiCellSize;
+    run.column = (thread->mouse_x - static_cast<int>(g_drawOriginX.get())) / cell;
+    run.row = (thread->mouse_y - static_cast<int>(g_drawOriginY.get())) / cell;
     if (run.column < 0 || run.column >= kPanelColumns || run.row < 0 || run.row >= kPanelRows) {
         return;
     }
@@ -187,10 +187,10 @@ void PanelClick(Run& run) {
 // The click by where it is (0x5258aa).
 void ClickByPosition(Run& run) {
     CLogicThread* thread = run.thread;
-    const std::int32_t x = thread->mouse_x;
-    const std::int32_t y = thread->mouse_y;
+    const int x = thread->mouse_x;
+    const int y = thread->mouse_y;
     if (y < g_minimapBottom) {
-        const std::int32_t half = (g_minimapBottom - y) / 2;
+        const int half = (g_minimapBottom - y) / 2;
         if (x < half + g_sidebarWidth) {
             if (x < half + g_minimapLeft) {
                 MinimapButtons(run);

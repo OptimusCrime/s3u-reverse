@@ -25,7 +25,7 @@ namespace {
 using namespace ui::dialog;
 
 constexpr std::uint32_t kNone = 0xffffffffu;
-constexpr std::int32_t kMinLineHeight = 16;
+constexpr int kMinLineHeight = 16;
 constexpr std::uint32_t kSeparatorHeight = 4;
 
 enum Column : std::uint32_t {
@@ -162,20 +162,19 @@ void SetOtherCells(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t ro
 
 void RebuildRows(CGameLaunchDialog* self) {
     auto* list = &self->player_list;
-    const std::int32_t wanted =
-        static_cast<std::int32_t>(g_gameSettings.TeamCount() + g_gameSettings.PlayerCount() - 1);
-    if (static_cast<std::int32_t>(list->GetLineCount()) == wanted) {
+    const int wanted = static_cast<int>(g_gameSettings.TeamCount() + g_gameSettings.PlayerCount() - 1);
+    if (static_cast<int>(list->GetLineCount()) == wanted) {
         return;
     }
     list->RemoveAllLines();
     std::uint32_t team = 0;
-    for (std::int32_t i = 0; i < static_cast<std::int32_t>(g_gameSettings.PlayerCount()); ++i) {
+    for (int i = 0; i < static_cast<int>(g_gameSettings.PlayerCount()); ++i) {
         const DirkPlayer& player = *g_gameSettings.PlayerSetup(i);
         if (player.Party() != kNone && player.Party() != team) {
             list->AddLine(kSeparatorHeight, 1u);
             ++team;
         }
-        std::int32_t height = self->Element()->GetLineHeight(1);
+        int height = self->Element()->GetLineHeight(1);
         if (height < kMinLineHeight) {
             height = kMinLineHeight;
         } else {
@@ -189,7 +188,7 @@ void Fill(CGameLaunchDialog* self) {
     RebuildRows(self);
     std::uint32_t row = 0;
     std::uint32_t team = 0;
-    for (std::int32_t slot = 0; slot < static_cast<std::int32_t>(g_gameSettings.PlayerCount()); ++slot) {
+    for (int slot = 0; slot < static_cast<int>(g_gameSettings.PlayerCount()); ++slot) {
         DirkPlayer player(*g_gameSettings.PlayerSetup(slot));
         if (player.Party() != kNone && player.Party() != team) {
             ++team;

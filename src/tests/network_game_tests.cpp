@@ -197,7 +197,7 @@ protected:
         thread.ProcessLogicMessages();
         thread.ReportSilentPlayers();
         thread.UpdatePlayerPresence();
-        const auto since = static_cast<std::int32_t>(thread.now - thread.last_transfer);
+        const auto since = static_cast<int>(thread.now - thread.last_transfer);
         if ((since >= thread.transfer_interval || (thread.step_changed != 0 && since >= thread.transfer_min)) &&
             (thread.is_host != 0 || thread.host_player != nullptr)) {
             thread.SendStepMessages();

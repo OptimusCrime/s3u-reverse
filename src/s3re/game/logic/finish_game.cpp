@@ -19,10 +19,10 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uint32_t kMessageGameFinished = 0x801;  // probably "show the end-of-game screen"
-constexpr std::int32_t kRanks = 20;
+constexpr int kRanks = 20;
 
 // The statistics as the original adds and compares them (32-bit, unsigned).
-std::uint32_t Unsigned(std::int32_t value) { return static_cast<std::uint32_t>(value); }
+std::uint32_t Unsigned(int value) { return static_cast<std::uint32_t>(value); }
 
 std::uint32_t ScoreOf(const PlayerInfo& info) { return Unsigned(info.stats.score); }
 
@@ -33,20 +33,20 @@ void ComputeScores() {
                                     2 * (Unsigned(stats.soldiers_trained) + Unsigned(stats.houses_left)) +
                                     Unsigned(stats.offerings) + Unsigned(stats.materials_used) +
                                     Unsigned(stats.ore_found) + Unsigned(stats.meals) + Unsigned(stats.points);
-        stats.score = static_cast<std::int32_t>(score);
-        stats.points = static_cast<std::int32_t>(Unsigned(stats.points) >> 1);
+        stats.score = static_cast<int>(score);
+        stats.points = static_cast<int>(Unsigned(stats.points) >> 1);
     }
 }
 
 void RankPlayers(const CGameData* world) {
-    for (std::int32_t rank = 1; rank <= kRanks; ++rank) {
+    for (int rank = 1; rank <= kRanks; ++rank) {
         std::uint32_t best = 0;
-        std::int32_t winner = -1;
+        int winner = -1;
         for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
             const PlayerInfo& info = g_playerInfo[p];
             if (info.rank == 0 && world->players[p].active != 0 && ScoreOf(info) >= best) {
                 best = ScoreOf(info);
-                winner = static_cast<std::int32_t>(p);
+                winner = static_cast<int>(p);
             }
         }
         if (winner != -1) {

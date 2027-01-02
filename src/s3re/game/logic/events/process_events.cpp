@@ -75,8 +75,7 @@ Next NormalEvent(Run& run) {
     const UiEventType type = run.type();
     if (type == UiEventType::KeyDown) {
         // An open chat input takes the key first; Enter is passed on (it sends the line) (0x52545a).
-        const bool consumed =
-            thread->chat_open != 0 && thread->ChatInputKey(static_cast<std::int32_t>(run.event().key));
+        const bool consumed = thread->chat_open != 0 && thread->ChatInputKey(static_cast<int>(run.event().key));
         if (!consumed) {
             KeyDown(run);
         }

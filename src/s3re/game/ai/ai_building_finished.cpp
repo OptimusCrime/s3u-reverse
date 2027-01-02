@@ -29,7 +29,7 @@ using namespace ai;
 
 namespace {
 
-constexpr std::int32_t kComputerControlled = 2;  // Player::active of a computer player
+constexpr int kComputerControlled = 2;  // Player::active of a computer player
 constexpr std::uint32_t kGarrisonOp = 1;
 constexpr std::uint8_t kGoods13 = 13;  // the goods the residences ask for (EnsureGoodsSupply)
 constexpr std::uint8_t kGoods12 = 12;

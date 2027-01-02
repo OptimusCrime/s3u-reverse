@@ -26,9 +26,9 @@ using layout::Building;
 using layout::Settler;
 using layout::Tile;
 
-constexpr std::int32_t kWon = 1;
-constexpr std::int32_t kLost = 0;
-constexpr std::int32_t kUndecided = -1;
+constexpr int kWon = 1;
+constexpr int kLost = 0;
+constexpr int kUndecided = -1;
 constexpr std::uint8_t kNotChecked = 0xff;  // when the check didn't run
 
 constexpr std::uint32_t kCheckInterval = 50;  // game ticks
@@ -54,13 +54,13 @@ struct Check {
     Counts military;
 
     CGameData* World() const { return self->world.get(); }
-    std::int32_t Local() const { return self->world->local_player; }
+    int Local() const { return self->world->local_player; }
     void CountMilitary() { self->CountMilitaryBuildings(military); }
-    std::int32_t LocalMilitary() const { return military[self->world->local_player]; }
-    std::uint32_t TilesOwnedBy(std::uint32_t player, const Point* points, std::int32_t count) {
+    int LocalMilitary() const { return military[self->world->local_player]; }
+    std::uint32_t TilesOwnedBy(std::uint32_t player, const Point* points, int count) {
         return self->CountTilesOwnedBy(player, Coordinates(points), count);
     }
-    bool BuildingNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, BuildingType type, std::int32_t player) {
+    bool BuildingNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, BuildingType type, int player) {
         return self->IsBuildingNear(x, y, radius, Value(type), player);
     }
     bool LocalBuildingNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, BuildingType type) {
@@ -71,7 +71,7 @@ struct Check {
 void Win() { g_gameOutcome = kWon; }
 void Lose() { g_gameOutcome = kLost; }
 // The common ending of most missions: lost when the player has no military building left.
-void LoseWithoutMilitary(std::int32_t count) {
+void LoseWithoutMilitary(int count) {
     if (count == 0) {
         Lose();
     }
@@ -119,8 +119,8 @@ std::uint32_t CountSettlers(CGameData* world, std::uint32_t owner, Select select
 // Soldiers of `owner` standing within `radius` (offset table, signed
 // distances) of (cx, cy); stops once more than `limit` are counted.
 template <typename Select>
-std::uint32_t CountSoldiersAround(CGameData* world, std::uint32_t cx, std::uint32_t cy, std::int32_t radius,
-                                  std::uint32_t limit, std::uint32_t owner, Select select) {
+std::uint32_t CountSoldiersAround(CGameData* world, std::uint32_t cx, std::uint32_t cy, int radius, std::uint32_t limit,
+                                  std::uint32_t owner, Select select) {
     std::uint32_t count = 0;
     if (world->offsets[0].distance > radius) {
         return 0;
@@ -146,7 +146,7 @@ std::uint32_t SumLocalAreaGoods(CGameData* world, Good good) {
     std::uint32_t sum = 0;
     const std::uint32_t count = world->area_high_water;
     for (std::uint32_t area = 1; area <= count; ++area) {
-        if (static_cast<std::int32_t>(world->areas[area].player) != world->local_player) {
+        if (static_cast<int>(world->areas[area].player) != world->local_player) {
             continue;
         }
         for (std::uint32_t pile = world->areas[area].piles_by_goods[Value(good)]; pile != 0;
@@ -170,7 +170,7 @@ void OpenAlliedMarketplace(CGameData* world, std::uint32_t x, std::uint32_t y, s
         return;
     }
     const std::uint32_t owner = tile.owner;
-    const std::int32_t local = world->local_player;
+    const int local = world->local_player;
     if (world->players[owner].team != world->players[local].team || owner == static_cast<std::uint32_t>(local)) {
         return;
     }
@@ -276,7 +276,7 @@ void DefeatPlayer2(Check& m) {
 }
 
 // Lost if player 0 owns none of the places, or has no military.
-void KeepAPlace(Check& m, const Point* places, std::int32_t count) {
+void KeepAPlace(Check& m, const Point* places, int count) {
     if (m.TilesOwnedBy(0, places, count) == 0) {
         Lose();
     } else {
@@ -310,7 +310,7 @@ void Mission5(Check& m) {
     if (m.military[2] == 0 && m.military[3] == 0 && m.military[4] == 0) {
         Win();
     }
-    constexpr std::int32_t kRivalGold = 70;
+    constexpr int kRivalGold = 70;
     if (gold[2] >= kRivalGold || gold[3] >= kRivalGold || gold[4] >= kRivalGold) {
         Lose();
         return;
@@ -326,7 +326,7 @@ void Mission6(Check& m) {
     if (m.military[2] == 0) {
         Win();
     }
-    constexpr std::int32_t kRivalGold = 100;
+    constexpr int kRivalGold = 100;
     if (gold[2] >= kRivalGold) {
         Lose();
         return;
@@ -402,7 +402,7 @@ void Mission22(Check& m) {
     if (m.military[1] == 0) {
         Win();
     }
-    constexpr std::int32_t kMinimumBuildings = 4;
+    constexpr int kMinimumBuildings = 4;
     if (m.military[0] < kMinimumBuildings) {
         Lose();
     }
@@ -477,8 +477,8 @@ void Mission33(Check& m) {
     m.CountMilitary();
     CGameData* world = m.World();
     auto ally = [](std::uint8_t owner) { return owner == 1 || owner == 2; };
-    const std::int32_t player1 = m.military[1];
-    const std::int32_t player2 = m.military[2];
+    const int player1 = m.military[1];
+    const int player2 = m.military[2];
     if (ally(world->tiles[295][194].owner) && ally(world->tiles[314][208].owner) &&
         ally(world->tiles[300][222].owner) && ally(world->tiles[319][249].owner) && player1 != 0 && player2 != 0) {
         Lose();
@@ -501,7 +501,7 @@ void Mission34(Check& m) {
     const std::uint32_t count = world->building_high_water;
     for (std::uint32_t b = 1; b <= count; ++b) {
         const Building& building = world->buildings[b];
-        if (building.buildup != 0 || static_cast<std::int32_t>(building.owner) != world->local_player) {
+        if (building.buildup != 0 || static_cast<int>(building.owner) != world->local_player) {
             continue;
         }
         switch (building.art) {
@@ -585,7 +585,7 @@ void Mission37(Check& m) {
 void Mission38(Check& m) {
     CGameData* world = m.World();
     const Tile& temple = world->tiles[118][541];
-    const bool templeHarmless = static_cast<std::int32_t>(temple.owner) == world->local_player ||
+    const bool templeHarmless = static_cast<int>(temple.owner) == world->local_player ||
                                 (temple.flags & layout::kTileHasBuilding) == 0 ||
                                 world->buildings[temple.object_number].art != BuildingType::LargeTemple;
     if (m.LocalBuildingNear(540, 47, 40, BuildingType::Fishery) && templeHarmless) {
@@ -712,7 +712,7 @@ void Mission46(Check& m) {
     std::uint32_t liquor = 0;
     for (std::uint32_t area = 1; area <= m.World()->area_high_water; ++area) {
         world = m.World();
-        if (static_cast<std::int32_t>(world->areas[area].player) != world->local_player) {
+        if (static_cast<int>(world->areas[area].player) != world->local_player) {
             continue;
         }
         for (std::uint32_t pile = world->areas[area].piles_by_goods[Value(Good::RiceLiquor)]; pile != 0;
@@ -774,7 +774,7 @@ void Mission51(Check& m) {
     }
     constexpr std::uint32_t kSummonTick = 65625;
     constexpr std::uint8_t kSummonTerrain = 0x80;
-    constexpr std::int32_t kSummonRadius = 10;
+    constexpr int kSummonRadius = 10;
     CGameData* world = m.World();
     if (g_gameTick >= kSummonTick && world->tiles[207][358].terrain == kSummonTerrain) {
         world->players[1].mana += 30;
@@ -818,7 +818,7 @@ void Mission51(Check& m) {
         if (world->IsOnMap(x, y)) {
             world = m.World();
             const std::uint32_t settler = world->tiles[x][y].settler;
-            if (settler != 0 && static_cast<std::int32_t>(world->settlers[settler].owner) == world->local_player &&
+            if (settler != 0 && static_cast<int>(world->settlers[settler].owner) == world->local_player &&
                 IsSoldier(world->settlers[settler].art)) {
                 ++soldiersNear;
             }
@@ -909,7 +909,7 @@ void Mission56(Check& m) {
                     continue;
                 }
                 const Building& building = world->buildings[tile.object_number];
-                if (building.buildup == 0 && static_cast<std::int32_t>(building.owner) == world->local_player &&
+                if (building.buildup == 0 && static_cast<int>(building.owner) == world->local_player &&
                     building.art == BuildingType::LargeResidence) {
                     ++residences;
                 }
@@ -961,7 +961,7 @@ void Mission62(Check& m) {
     }
     CGameData* world = m.World();
     for (const Point& place : kMission62Places) {
-        if (static_cast<std::int32_t>(world->tiles[place.x][place.y].owner) != world->local_player) {
+        if (static_cast<int>(world->tiles[place.x][place.y].owner) != world->local_player) {
             return;
         }
     }
@@ -984,9 +984,9 @@ void Mission64(Check& m) {
 // or (260, 551) before tick 70,312 wins, one after it loses.
 void Mission66(Check& m) {
     CGameData* world = m.World();
-    const std::int32_t local = world->local_player;
+    const int local = world->local_player;
     std::uint32_t settler = 0;
-    while (static_cast<std::int32_t>(world->settlers[settler].owner) != local) {
+    while (static_cast<int>(world->settlers[settler].owner) != local) {
         ++settler;
         if (settler > world->settler_high_water) {
             Lose();
@@ -1019,8 +1019,8 @@ void Mission67(Check& m) {
     if (m.military[2] != 0) {
         return;
     }
-    constexpr std::int32_t kCounting = 0x1000;
-    constexpr std::int32_t kCountMask = 0xfff;
+    constexpr int kCounting = 0x1000;
+    constexpr int kCountMask = 0xfff;
     m.World()->players[m.Local()].mission_state |= kCounting;
     if ((m.World()->players[m.Local()].mission_state & kCountMask) < 10) {
         return;
@@ -1059,7 +1059,7 @@ void Mission68(Check& m) {
             return;
         }
         if (towers) {
-            world->players[0].mission_state = static_cast<std::int32_t>(tick);
+            world->players[0].mission_state = static_cast<int>(tick);
         }
     } else {
         if (!towers) {
@@ -1221,7 +1221,7 @@ std::uint8_t CLogicThread::CheckGameEnd() {
     if (world->objectives_enabled != 0 &&
         g_gameTick >= (static_cast<std::uint32_t>(world->objective_timeout) * kMsPerMinute) >> kTickShift) {
         world->counters_disabled = 1;
-        g_gameOutcome = static_cast<std::int32_t>(this->world->DecideNgoOutcome());
+        g_gameOutcome = static_cast<int>(this->world->DecideNgoOutcome());
         return static_cast<std::uint8_t>(g_gameOutcome);
     }
     const auto mission = static_cast<std::uint32_t>(g_campaignMission.get());

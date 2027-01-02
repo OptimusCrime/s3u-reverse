@@ -44,10 +44,10 @@ std::uint32_t NextDirection(std::uint32_t direction) { return direction == 5 ? 0
 
 // 0x5037f0: Given how far apart two tiles are, picks which of the six directions points most closely from one to the
 // other. Used to decide which way a settler should step towards a goal.
-std::uint32_t DirectionFromDelta(std::int32_t dx, std::int32_t dy) {
+std::uint32_t DirectionFromDelta(int dx, int dy) {
     // Comparisons are signed; negations and doublings wrap.
-    auto neg = [](std::int32_t v) { return static_cast<std::int32_t>(0u - static_cast<std::uint32_t>(v)); };
-    auto twice = [](std::int32_t v) { return static_cast<std::int32_t>(static_cast<std::uint32_t>(v) * 2u); };
+    auto neg = [](int v) { return static_cast<int>(0u - static_cast<std::uint32_t>(v)); };
+    auto twice = [](int v) { return static_cast<int>(static_cast<std::uint32_t>(v) * 2u); };
     if (dx > 0) {
         if (dy < 0) {
             return dx >= neg(dy) ? 0 : 5;  // setge, dec, and 5
@@ -57,11 +57,11 @@ std::uint32_t DirectionFromDelta(std::int32_t dx, std::int32_t dy) {
         }
         return twice(dx) < dy ? 2 : 1;
     }
-    const std::int32_t mx = neg(dx);
+    const int mx = neg(dx);
     if (dy > 0) {
         return mx > dy ? 3 : 2;
     }
-    const std::int32_t my = neg(dy);
+    const int my = neg(dy);
     if (mx > my) {
         return mx <= twice(my) ? 4 : 3;
     }

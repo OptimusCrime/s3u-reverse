@@ -13,24 +13,24 @@ namespace s3re::game::ddraw {
 
 // call() checked as `where`; once more when the surface was lost.
 template <typename Call>
-__forceinline std::int32_t CheckedTwice(framework::CSimpleSurface* surface, const char* where, Call call) {
-    const auto result = static_cast<std::int32_t>(surface->CheckResult(call(), where));
+__forceinline int CheckedTwice(framework::CSimpleSurface* surface, const char* where, Call call) {
+    const auto result = static_cast<int>(surface->CheckResult(call(), where));
     if (result != kSurfaceLost) {
         return result;
     }
-    return static_cast<std::int32_t>(surface->CheckResult(call(), where));
+    return static_cast<int>(surface->CheckResult(call(), where));
 }
 
-__forceinline std::int32_t UnlockChecked(framework::CSimpleSurface* surface, void* pixels) {
+__forceinline int UnlockChecked(framework::CSimpleSurface* surface, void* pixels) {
     return CheckedTwice(surface, texts::kDDUnlock.c_str(), [&] { return surface->surface->Unlock(pixels); });
 }
 
-__forceinline std::int32_t GetSurfaceDescChecked(framework::CSurface* surface, SurfaceDesc* desc) {
+__forceinline int GetSurfaceDescChecked(framework::CSurface* surface, SurfaceDesc* desc) {
     return CheckedTwice(surface, texts::kDDGetSurfaceDesc.c_str(),
                         [&] { return surface->surface->GetSurfaceDesc(desc); });
 }
 
-__forceinline std::int32_t ReleaseDCChecked(framework::CSurface* surface, void* dc) {
+__forceinline int ReleaseDCChecked(framework::CSurface* surface, void* dc) {
     return CheckedTwice(surface, texts::kDDReleaseDC.c_str(), [&] { return surface->surface->ReleaseDC(dc); });
 }
 
@@ -39,7 +39,7 @@ __forceinline std::int32_t ReleaseDCChecked(framework::CSurface* surface, void* 
 // *dc as it was.
 __forceinline void GetDCChecked(framework::CSurface* surface, DeviceContext* dc) {
     for (;;) {
-        std::int32_t hr = surface->surface->GetDC(dc);
+        int hr = surface->surface->GetDC(dc);
         if (hr != kOk && hr != kWasStillDrawing) {
             hr = surface->CheckResult(hr, texts::kDDGetDC.c_str());
         }

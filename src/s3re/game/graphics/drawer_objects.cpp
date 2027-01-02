@@ -43,7 +43,7 @@ void CDrawer::QueueCellObject(const DrawDataView* data, std::uint32_t column, st
     }
     const std::uint32_t typeBase = ((cell.pile_or_building >> 7) & 0xff) * kAnimationsPerType;
     const std::uint32_t param = static_cast<std::uint32_t>(cell.direction & 0x3f) * 4;
-    const std::int32_t frame = static_cast<std::int32_t>(frames) - 1;
+    const int frame = static_cast<int>(frames) - 1;
     const std::uint32_t screenY = y - cell.lift;
 
     // The shadow.

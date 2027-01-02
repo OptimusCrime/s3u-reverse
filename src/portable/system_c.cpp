@@ -201,7 +201,7 @@ int Write(int number, const void* buffer, unsigned size) {
     return static_cast<int>(done - ((file->flags & kText) != 0 ? std::count(bytes, bytes + done, '\r') : 0));
 }
 
-std::int32_t Seek(int number, std::int32_t offset, int origin) {
+int Seek(int number, int offset, int origin) {
     const auto file = EntryOf(number);
     if (file == nullptr) {
         errno = EBADF;
@@ -214,7 +214,7 @@ std::int32_t Seek(int number, std::int32_t offset, int origin) {
         errno = EINVAL;
         return -1;
     }
-    return static_cast<std::int32_t>(place);
+    return static_cast<int>(place);
 }
 
 std::FILE* OpenFile(const char* path, const char* mode) {

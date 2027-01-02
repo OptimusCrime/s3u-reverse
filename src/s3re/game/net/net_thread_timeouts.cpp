@@ -53,7 +53,7 @@ void net::NetThread::ReportSilentPlayers() {
             if (packet.IsAcknowledged(static_cast<std::uint32_t>(player))) {
                 continue;
             }
-            if (static_cast<std::int32_t>(packet.GetSentTime()) < static_cast<std::int32_t>(oldest)) {
+            if (static_cast<int>(packet.GetSentTime()) < static_cast<int>(oldest)) {
                 oldest = packet.GetSentTime();
             }
         }

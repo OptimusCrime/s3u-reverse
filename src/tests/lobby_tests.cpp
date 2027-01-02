@@ -541,7 +541,7 @@ TEST_F(Lobby, OtherCommandsAreTheServersBusiness) {
     std::vector<CLMGeneric> asked = ToServer();
     ASSERT_EQ(1u, asked.size());
     EXPECT_EQ(34u, asked[0].GetId() & 0xff);
-    std::int32_t cursor = 8;  // behind the group and a number
+    int cursor = 8;  // behind the group and a number
     EXPECT_EQ("/who", asked[0].ReadString(&cursor));
     EXPECT_TRUE(ChatLines().empty());
 }
@@ -905,8 +905,8 @@ protected:
         std::vector<std::int32_t> winners;
         for (CLMGeneric& message : ToServer()) {
             EXPECT_EQ(kGame, message.FirstDword());
-            std::int32_t cursor = 8;  // behind the group and the flags
-            winners.push_back(static_cast<std::int32_t>(message.ReadDword(&cursor)));
+            int cursor = 8;  // behind the group and the flags
+            winners.push_back(static_cast<int>(message.ReadDword(&cursor)));
         }
         session.connection->GetPlayer(&server)->sendQueue.Clear();
         return winners;

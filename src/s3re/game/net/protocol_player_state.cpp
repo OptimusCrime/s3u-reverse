@@ -32,20 +32,20 @@ using lobby_protocol::PlayerProtocol;
 // The protocol states: 0 idle, 1 opening (our CLMOpenConnection sent), 2 answered (an incoming open answered, its
 // acknowledgement awaited), 3 open (also after a refusing Answer), 4 closed by the peer (its CLMCloseConnection arrived
 // while open), 5 close me (our Close sent while open), 6 closed (both sides), 7 timed out, 8 SetClosed.
-constexpr std::int32_t kStateOpen = 3;          // iStateOpen; Close: 3 -> 5
-constexpr std::int32_t kStateClosedByPeer = 4;  // Close: 4 -> 6
-constexpr std::int32_t kStateCloseMe = 5;       // iStateCloseMe
-constexpr std::int32_t kStateClosed = 6;
-constexpr std::int32_t kInvalidStateLine = 1010;  // protocol.cpp
+constexpr int kStateOpen = 3;          // iStateOpen; Close: 3 -> 5
+constexpr int kStateClosedByPeer = 4;  // Close: 4 -> 6
+constexpr int kStateCloseMe = 5;       // iStateCloseMe
+constexpr int kStateClosed = 6;
+constexpr int kInvalidStateLine = 1010;  // protocol.cpp
 constexpr std::uint32_t kConnectionNotifyArg2 = 1;
 constexpr std::uint32_t kConnectionNotifyArg3 = 2;
-constexpr std::int32_t kStateOpenCheckLine = 1508;  // protocol.cpp
+constexpr int kStateOpenCheckLine = 1508;  // protocol.cpp
 
 constexpr std::uint32_t kDefaultTimeout = 60000;  // ms
 constexpr int kRandomIdRange = 255;
-constexpr std::int32_t kStateIdle = 0;
-constexpr std::int32_t kStateOpening = 1;   // only the opening message is taken
-constexpr std::int32_t kStateAnswered = 2;  // (Answer: accepted; the acknowledgement awaited)
+constexpr int kStateIdle = 0;
+constexpr int kStateOpening = 1;   // only the opening message is taken
+constexpr int kStateAnswered = 2;  // (Answer: accepted; the acknowledgement awaited)
 constexpr std::uint32_t kOpeningId = 1;
 
 std::uint32_t Now() { return Milliseconds(); }
@@ -92,7 +92,7 @@ void lobby_protocol::PlayerProtocol::Reset() {
     p->ackedBlocks = 0;
     p->accepted = 0;
     p->peerRandomId = 0;
-    const auto random = static_cast<std::int32_t>(msvc6::Rand());
+    const auto random = static_cast<int>(msvc6::Rand());
     p->timeout = kDefaultTimeout;
     p->randomId = static_cast<std::uint32_t>(random % kRandomIdRange + 1);
 }
@@ -117,7 +117,7 @@ void lobby_protocol::PlayerProtocol::Close() {
     }
     lobby::CLMCloseConnection message;
     p->sendQueue.Append(message);
-    const std::int32_t state = p->state;
+    const int state = p->state;
     if (state == kStateOpen) {
         p->state = kStateCloseMe;
     } else if (state == kStateClosedByPeer) {
@@ -163,7 +163,7 @@ void lobby_protocol::PlayerProtocol::ReceivedCloseConnection() {
         p->connection->OnConnectionClosed(p->key, false, 0);
         return;
     }
-    const std::int32_t state = p->state;
+    const int state = p->state;
     if (state == kStateCloseMe) {
         p->closeRequested = 0;
         p->state = kStateClosed;

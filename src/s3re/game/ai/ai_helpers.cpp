@@ -61,7 +61,7 @@ bool AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::uint32_t c
     for (std::uint16_t i = 0; i < n; ++i) {
         const std::uint16_t entry = list[i];
         if (entry == static_cast<std::uint16_t>(value)) {
-            for (std::int32_t j = i; j < static_cast<std::int32_t>(n) - 1; ++j) {
+            for (int j = i; j < static_cast<int>(n) - 1; ++j) {
                 list[j] = list[j + 1];
             }
             list[n - 1] = kFreeSlot;
@@ -77,19 +77,19 @@ bool AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::uint32_t c
 S3RE_FUNCTION(0x005519b0, AI_WordListRemove);
 
 // 0x572090: Whether a coordinate lies on the map, for the computer players.
-bool AI_IsOnMap(std::int32_t v) { return v >= 0 && v < static_cast<std::int32_t>(g_aiWorld.get()->map_size); }
+bool AI_IsOnMap(int v) { return v >= 0 && v < static_cast<int>(g_aiWorld.get()->map_size); }
 
 S3RE_FUNCTION(0x00572090, AI_IsOnMap);
 
 // 0x572050: Pulls a position a computer player computed back onto the map.
-void AI_ClampToMap(std::int32_t* x, std::int32_t* y) {
+void AI_ClampToMap(int* x, int* y) {
     if (*x < 0) {
         *x = 0;
     }
     if (*y < 0) {
         *y = 0;
     }
-    const auto size = static_cast<std::int32_t>(g_aiWorld.get()->map_size);
+    const auto size = static_cast<int>(g_aiWorld.get()->map_size);
     if (*x > size) {
         *x = size;
     }
@@ -156,7 +156,7 @@ S3RE_METHOD(0x00554700, ai::AiLandEvaluation::GridCell);
 // 0x554700: The cell at (x, y) of a computer player's map evaluation grid (Cevaland, "evaluate land").
 ai::AiGridCell* ai::AiLandEvaluation::GridCell(std::uint32_t x, std::uint32_t y) {
     // The index wraps for any x, y (callers pass sign-extended coordinates left of or above the grid).
-    const auto index = static_cast<std::int32_t>(y * width + x);
+    const auto index = static_cast<int>(y * width + x);
     return cells.data() + index;
 }
 
@@ -175,17 +175,17 @@ S3RE_FUNCTION(0x00599610, AI_BuildingArea);
 
 // 0x58b480: The economy area at a map position for the computer players, skipping blocked tiles in the +x direction; -1
 // off the map.
-std::uint32_t AI_FreeTileArea(std::int32_t x, std::int32_t y) {
+std::uint32_t AI_FreeTileArea(int x, int y) {
     if (!AI_IsOnMap(x) || !AI_IsOnMap(y)) {
         return 0xffffffffu;
     }
     CGameData* world = g_aiMapWorld;
     // At x = map size the tile is the one just past the row.
-    auto tile = [&](std::int32_t tx) -> layout::Tile& {
+    auto tile = [&](int tx) -> layout::Tile& {
         return TileAtOffset(world, TileOffset(static_cast<std::uint32_t>(tx), static_cast<std::uint32_t>(y)));
     };
     if ((tile(x).flags & layout::kTileBlocked) != 0) {
-        const auto size = static_cast<std::int32_t>(world->map_size);
+        const auto size = static_cast<int>(world->map_size);
         do {
             ++x;
         } while (x < size && (tile(x).flags & layout::kTileBlocked) != 0);
@@ -277,8 +277,8 @@ void ai::AiLandEvaluation::GridSumAround(std::uint32_t x, std::uint32_t y) {
         for (std::uint32_t j = 0; j < 3; ++j) {
             const auto cx = static_cast<std::int16_t>(i + x - 1);
             const auto cy = static_cast<std::int16_t>(j + y - 1);
-            if (cx < 0 || static_cast<std::uint32_t>(static_cast<std::int32_t>(cx)) >= width || cy < 0 ||
-                static_cast<std::uint32_t>(static_cast<std::int32_t>(cy)) >= height) {
+            if (cx < 0 || static_cast<std::uint32_t>(static_cast<int>(cx)) >= width || cy < 0 ||
+                static_cast<std::uint32_t>(static_cast<int>(cy)) >= height) {
                 continue;
             }
             const auto* other = GridCell(static_cast<std::uint32_t>(cx), static_cast<std::uint32_t>(cy));

@@ -48,7 +48,7 @@ void net::NetThread::OnPingTimeReceived(std::uint32_t player, std::uint32_t ping
     view->ping_ring[player][view->ping_next[player]] = ping;
     view->ping_next[player] = (view->ping_next[player] + 1) % kRingSize;
     // sorted
-    auto slot = static_cast<std::int32_t>(ping);
+    auto slot = static_cast<int>(ping);
     for (std::uint32_t k = 0; k < view->ping_count[player]; ++k) {
         slot = sorted.Insert(view->ping_ring[player][k]);
     }

@@ -16,12 +16,12 @@ constexpr std::uint32_t kLineNoFont = 0x133;
 constexpr std::uint32_t kLineTextExtent = 0x16f;
 constexpr std::uint32_t kLineTextMetrics = 0x170;
 
-constexpr std::int32_t kWeightNormal = 400;  // FW_NORMAL
-constexpr std::int32_t kWeightBold = 700;    // FW_BOLD
+constexpr int kWeightNormal = 400;  // FW_NORMAL
+constexpr int kWeightBold = 700;    // FW_BOLD
 constexpr std::uint32_t kNonAntialiasedQuality = 3;
 constexpr std::uint32_t kVariablePitch = 2;
-constexpr std::int32_t kTransparent = 1;  // SetBkMode
-constexpr std::int32_t kObjFont = 6;      // GetCurrentObject
+constexpr int kTransparent = 1;  // SetBkMode
+constexpr int kObjFont = 6;      // GetCurrentObject
 
 struct Size {
     std::int32_t cx, cy;
@@ -39,7 +39,7 @@ FontCache g_fonts;
     ThrowCreditsError(message.c_str(), texts::kCreditsTextSource.c_str(), line);
 }
 
-std::int32_t Length(const std::string& text) { return static_cast<std::int32_t>(text.size()); }
+int Length(const std::string& text) { return static_cast<int>(text.size()); }
 
 }  // namespace
 
@@ -90,7 +90,7 @@ void TextPiece::Measure(void* dc) {
 }
 
 // Draws a piece of the credits text (font, colour, transparent).
-void TextPiece::Draw(void* dc, std::int32_t scrolled, void** current) const {
+void TextPiece::Draw(void* dc, int scrolled, void** current) const {
     if (font != *current) {
         UseForDrawing(dc, font);
         *current = font;
@@ -101,12 +101,12 @@ void TextPiece::Draw(void* dc, std::int32_t scrolled, void** current) const {
 }
 
 // Draws the credits text at its scroll position (only the pieces that can be seen).
-void Scroller::Draw(void* dc, std::int32_t width, std::int32_t height) const {
+void Scroller::Draw(void* dc, int width, int height) const {
     void* const previous = UsedForDrawing(dc, kObjFont);
     void* current = previous;
-    const auto scrolled = static_cast<std::int32_t>(offset_);
+    const auto scrolled = static_cast<int>(offset_);
     for (const TextPiece& piece : layout_->Pieces()) {
-        const std::int32_t top = piece.y + scrolled;
+        const int top = piece.y + scrolled;
         if (piece.x < width - 1 && 0 < piece.width + piece.x - 1 && top < height - 1 && 0 < piece.height + top - 1) {
             piece.Draw(dc, scrolled, &current);
         }

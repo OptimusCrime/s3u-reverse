@@ -682,9 +682,9 @@ struct MapEffect {             // made by EffectPicture and EffectSound (environ
     std::uint32_t next;          // 0x48 next slot (0 = end)
 
     void DefaultConstruct();
-    bool IsVisibleIn(std::int32_t tick, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
-    DrawExtraSprite DrawRecordAt(std::int32_t tick, std::uint32_t light);
-    Point PositionAt(std::int32_t tick);
+    bool IsVisibleIn(int tick, int left, int top, int right, int bottom);
+    DrawExtraSprite DrawRecordAt(int tick, std::uint32_t light);
+    Point PositionAt(int tick);
     void SetLinks(std::uint32_t list, std::uint32_t previous, std::uint32_t next);
     Point TileAt(std::uint32_t tick);
 
@@ -723,14 +723,14 @@ struct MapEffectTable {               // records 1..4999 (0 unused)
     std::int32_t width;               // 0x668b4 map width in pixels + margin
     std::int32_t height;              // 0x668b8 map height in pixels + margin
 
-    std::int32_t CellOfPosition(std::int32_t x, std::int32_t y);
-    std::int32_t CollectVisible(const CGameData* world, std::int32_t tick, std::int32_t left, std::int32_t top,
-                                std::int32_t right, std::int32_t bottom, DrawExtraSprite* out, std::int32_t max);
+    int CellOfPosition(int x, int y);
+    int CollectVisible(const CGameData* world, int tick, int left, int top, int right, int bottom, DrawExtraSprite* out,
+                       int max);
     void ExpireSome(std::uint32_t tick);
     std::uint32_t FindFreeSlot();
     void LinkIntoCell(std::uint32_t cell, std::uint32_t slot);
     void RemoveMatching(std::uint32_t kind, std::uint32_t id, std::uint32_t x, std::uint32_t y);
-    void SetMapSize(std::int32_t a, std::int32_t b);
+    void SetMapSize(int a, int b);
     void SpawnArrow(std::uint32_t tick, const EffectPlace& from, const EffectPlace& to);
     std::uint32_t SpawnShot(std::uint32_t tick, Race race, const EffectPlace& from, const EffectPlace& to);
     std::uint32_t SpawnCatapultShot(std::uint32_t tick, const EffectPlace& from, const EffectPlace& to);
@@ -959,7 +959,7 @@ struct CGameData : layout::CGameDataFields {
     void DropStoragePile(std::uint32_t number);
     void DumpTableToFile(const std::uint8_t* start, const std::uint8_t* end, std::uint32_t kind);
     void EnterBuildingSlot(std::uint32_t settler);
-    void ExecuteSpell(std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t settler, std::uint32_t spell);
+    void ExecuteSpell(std::uint32_t player, int x, int y, std::uint32_t settler, std::uint32_t spell);
     void ExpandTerrain(std::uint32_t terrain, std::uint32_t into);
     void FetchGoodsToTradeBuilding(std::uint32_t area, std::uint32_t building, std::uint32_t goods);
     std::uint32_t NewWalkRegionId();
@@ -975,7 +975,7 @@ struct CGameData : layout::CGameDataFields {
     void FloodMoveArea(std::uint32_t x, std::uint32_t y, std::uint32_t newArea);
     void FloodNewWalkRegion(std::uint32_t x, std::uint32_t y, std::uint32_t value);
     void FloodNewWideRegion(std::uint32_t x, std::uint32_t y, std::uint32_t value);
-    void GenerateRandomMap(std::uint32_t seed, std::int32_t mapSize, std::uint32_t symmetry);
+    void GenerateRandomMap(std::uint32_t seed, int mapSize, std::uint32_t symmetry);
     std::uint32_t GoodsRequestPriority(std::uint32_t amount, std::uint32_t coming);
     void GrowTerrain(std::uint32_t from, std::uint32_t into, std::uint32_t percent);
     bool HasAtMostTwoRidgeNeighbours(std::uint32_t x, std::uint32_t y);
@@ -1040,7 +1040,7 @@ struct CGameData : layout::CGameDataFields {
     void PlaceTown(std::uint32_t player, std::uint32_t x, std::uint32_t y);
     std::uint32_t PlanSiteLevelling(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player,
                                     std::uint32_t height);
-    std::int32_t PlayerOfColour(std::uint32_t colour);
+    int PlayerOfColour(std::uint32_t colour);
     void PrepareLoadedTerrain();
     void PushUiFeedback(std::uint32_t value);
     void QueueEvent(std::uint32_t type, std::uint32_t a, std::uint32_t b, std::uint32_t c);
@@ -1101,25 +1101,25 @@ struct CGameData : layout::CGameDataFields {
                              std::uint32_t y);
     void SpawnSettlersOnWater(std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x,
                               std::uint32_t y);
-    void SpawnSpellEffects(std::uint32_t arg1, std::int32_t x, std::int32_t y, std::uint32_t arg4, std::uint32_t spell);
-    void SpellAddFish(std::uint32_t player, std::int32_t x, std::int32_t y);
-    void SpellBurnTrees(std::uint32_t player, std::int32_t x, std::int32_t y);
+    void SpawnSpellEffects(std::uint32_t arg1, int x, int y, std::uint32_t arg4, std::uint32_t spell);
+    void SpellAddFish(std::uint32_t player, int x, int y);
+    void SpellBurnTrees(std::uint32_t player, int x, int y);
     void SpellConvertGoods(std::uint32_t player, std::uint32_t x, std::uint32_t y);
     void SpellConvertSettlers(std::uint32_t player, std::uint32_t x, std::uint32_t y);
-    void SpellCreateStones(std::uint32_t player, std::int32_t x, std::int32_t y);
+    void SpellCreateStones(std::uint32_t player, int x, int y);
     void SpellDisarmBowmen(std::uint32_t player, std::uint32_t x, std::uint32_t y);
     void SpellGatherUnits(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t centreSettler);
     void SpellGodlyGoods(std::uint32_t player, std::uint32_t x, std::uint32_t y);
     void SpellGoodsBan(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t settler);
     void SpellGoodsSummon(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t settler);
-    void SpellGrowCrops(std::uint32_t player, std::int32_t x, std::int32_t y);
-    void SpellHalveResources(std::uint32_t player, std::int32_t x, std::int32_t y);
-    void SpellMarkSoldiers(std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t spell);
+    void SpellGrowCrops(std::uint32_t player, int x, int y);
+    void SpellHalveResources(std::uint32_t player, int x, int y);
+    void SpellMarkSoldiers(std::uint32_t player, int x, int y, std::uint32_t spell);
     void SpellRevealMap(std::uint32_t player);
-    void SpellRevealSpot(std::uint32_t player, std::int32_t x, std::int32_t y);
+    void SpellRevealSpot(std::uint32_t player, int x, int y);
     void SpellTeleportEnemies(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t centreSettler);
-    void SpellTransformLand(std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t spell);
-    void SpellTreeCurse(std::uint32_t player, std::int32_t x, std::int32_t y);
+    void SpellTransformLand(std::uint32_t player, int x, int y, std::uint32_t spell);
+    void SpellTreeCurse(std::uint32_t player, int x, int y);
     void SplitAreaAtTile(std::uint32_t x, std::uint32_t y);
     void SplitWalkRegionAt(std::uint32_t x, std::uint32_t y);
     void SplitWideRegionAt(std::uint32_t x, std::uint32_t y);
@@ -1132,7 +1132,7 @@ struct CGameData : layout::CGameDataFields {
     void TakeGoodFromPile(std::uint32_t pile);
     std::uint32_t TileShade(std::uint32_t x, std::uint32_t y);
     std::uint32_t TileSlope(std::uint32_t x, std::uint32_t y);
-    bool TransformTerrainAround(std::uint32_t kind, std::int32_t x, std::int32_t y);
+    bool TransformTerrainAround(std::uint32_t kind, int x, int y);
     bool TutorialWaitDone();
     void UnblockCastleTiles();
     void UnblockTile(std::uint32_t x, std::uint32_t y);
@@ -1169,7 +1169,7 @@ struct CGameData : layout::CGameDataFields {
     void GoToNotification(std::uint32_t list);
     bool IsOnMap(std::uint32_t x, std::uint32_t y);
     void NextSearchGeneration();
-    std::uint32_t PickHitArea(std::int32_t x, std::int32_t y);
+    std::uint32_t PickHitArea(int x, int y);
     void PlaceDockLine(std::uint32_t number, std::uint32_t x, std::uint32_t y);
     bool PlaceSettlerNear(std::uint32_t settler, std::uint32_t x, std::uint32_t y);
     std::uint16_t Random();
@@ -1186,7 +1186,7 @@ struct CGameData : layout::CGameDataFields {
     void SetPromotionCost(std::uint32_t player);
     std::uint16_t SettlerStartHealth(std::uint32_t settler);
     void SubtractPlayerCounter(std::uint32_t player, std::uint32_t index, std::uint32_t amount);
-    void TileAtScreenPoint(std::int32_t screenX, std::int32_t screenY);
+    void TileAtScreenPoint(int screenX, int screenY);
     std::uint32_t TileScreenX(std::uint32_t x, std::uint32_t y);
     std::uint32_t TileScreenY(std::uint32_t x, std::uint32_t y);
 };

@@ -26,11 +26,11 @@ namespace {
 
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 constexpr std::uint32_t kLineCharacters = 75;
-constexpr std::int32_t kShownLines = 4;
+constexpr int kShownLines = 4;
 constexpr char16_t kSpace = 0x20;
-constexpr std::int32_t kKindTutorial = 253;    // a text that waits for the player (probably)
-constexpr std::int32_t kKindLastLine = 252;    // its last line
-constexpr std::int32_t kKindFollowLine = 255;  // the second to fourth line of a text
+constexpr int kKindTutorial = 253;    // a text that waits for the player (probably)
+constexpr int kKindLastLine = 252;    // its last line
+constexpr int kKindFollowLine = 255;  // the second to fourth line of a text
 
 }  // namespace
 
@@ -60,7 +60,7 @@ std::uint32_t Residences(CGameData* world) {
 bool WaitDone(CGameData* world) { return world->TutorialWaitDone(); }
 
 // Whether the goal of tutorial step `step` is reached (0x53fbb0).
-bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
+bool TutorialGoalReached(CLogicThread* self, int step) {
     CGameData* world = self->world.get();
     switch (step) {
     case 1:
@@ -148,7 +148,7 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
 
 // The tutorial's progress: goes on to the next step (and its text) once the player did what the current step asks.
 void CLogicThread::UpdateTutorial() {
-    const std::int32_t step = world->tutorial_step;
+    const int step = world->tutorial_step;
     if (step == 0 || TutorialGoalReached(this, step)) {
         AdvanceTutorialStep();
     }
@@ -157,10 +157,10 @@ void CLogicThread::UpdateTutorial() {
 // Shows a tutorial text in the message area: cut into lines of at most 75 characters at spaces, the first four lines
 // shown: the first with `kind`, the others with 255; with kind 253 the last line of the text gets 252 instead. (The
 // search for a space goes back without a limit, as in the original.)
-void CLogicThread::ShowTutorialText(const std::u16string* text, std::int32_t kind) {
+void CLogicThread::ShowTutorialText(const std::u16string* text, int kind) {
     ClearMessages();
     auto length = static_cast<std::uint32_t>(text->size());
-    std::int32_t line = 0;
+    int line = 0;
     for (std::uint32_t pos = 0; pos < length; ++line) {
         std::uint32_t end = pos + kLineCharacters;
         if (end >= length) {
@@ -171,7 +171,7 @@ void CLogicThread::ShowTutorialText(const std::u16string* text, std::int32_t kin
             }
         }
         if (line < kShownLines) {
-            std::int32_t lineKind = line == 0 ? kind : kKindFollowLine;
+            int lineKind = line == 0 ? kind : kKindFollowLine;
             if (kind == kKindTutorial && end >= length) {
                 lineKind = kKindLastLine;
             }

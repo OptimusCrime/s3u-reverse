@@ -108,7 +108,7 @@ const std::string* GameConfig::PlayerName() const { return &player_name; }
 std::uint32_t GameConfig::FontSize() const { return font_size; }
 
 // Looks for the game CD `which` (or a group of them, -1..-3); the CD found is not told.
-bool GameConfig::FindCDByValue(std::int32_t which) { return FindCD(&which); }
+bool GameConfig::FindCDByValue(int which) { return FindCD(&which); }
 
 S3RE_METHOD(0x004120a0, GameConfig::Language);
 S3RE_METHOD(0x00412310, GameConfig::ScrollMode);

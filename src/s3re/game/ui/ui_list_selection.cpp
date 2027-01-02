@@ -16,26 +16,24 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
 
-constexpr std::int32_t kScrollMargin = 2;  // lines kept visible above a selection scrolled to
-constexpr std::int32_t kNoSelection = -1;
+constexpr int kScrollMargin = 2;  // lines kept visible above a selection scrolled to
+constexpr int kNoSelection = -1;
 
 // The scroll-into-view rule of the list box and list view selections.
 template <typename Scroll>
-void EnsureVisible(std::int32_t selection, const std::int32_t& firstLine, const std::int32_t& visibleLines,
-                   Scroll scroll) {
+void EnsureVisible(int selection, const int& firstLine, const int& visibleLines, Scroll scroll) {
     if (selection == kNoSelection) {
         return;
     }
-    const std::int32_t top = firstLine;
-    const std::int32_t visible = visibleLines;
-    const auto end = static_cast<std::int32_t>(static_cast<std::uint32_t>(top) + static_cast<std::uint32_t>(visible));
+    const int top = firstLine;
+    const int visible = visibleLines;
+    const auto end = static_cast<int>(static_cast<std::uint32_t>(top) + static_cast<std::uint32_t>(visible));
     if (selection >= top && selection < end) {
         return;
     }
-    const std::int32_t margin = visible > kScrollMargin ? kScrollMargin : visible;
+    const int margin = visible > kScrollMargin ? kScrollMargin : visible;
     // The original tests the sign of the wrapped difference.
-    const auto target =
-        static_cast<std::int32_t>(static_cast<std::uint32_t>(selection) - static_cast<std::uint32_t>(margin));
+    const auto target = static_cast<int>(static_cast<std::uint32_t>(selection) - static_cast<std::uint32_t>(margin));
     scroll(target < 0 ? 0u : static_cast<std::uint32_t>(target));
 }
 

@@ -756,7 +756,7 @@ void ChooseMission(game::menus::CDrawThread* thread) {
         S3RE_LOG("menu-script: no mission (S3RE_MENU_MISSION '%s'); the dialog stays", text.c_str());
         return;
     }
-    thread->campaign_mission = static_cast<std::int32_t>(mission - 1);
+    thread->campaign_mission = static_cast<int>(mission - 1);
     thread->SetActualScreen(kStateCampaign);
     S3RE_LOG("menu-script: mission %lu: campaign dialog of index %lu (menu state %u)", mission, mission - 1,
              thread->menuState);
@@ -765,8 +765,8 @@ void ChooseMission(game::menus::CDrawThread* thread) {
 // The screen after the last mission of a campaign (0..8, eight missions
 // each), as OnGameEnded shows it: the mission index already at the next one.
 void ShowCampaignEnd(game::menus::CDrawThread* thread, std::uint32_t campaign) {
-    constexpr std::int32_t kMissionsPerCampaign = 8;
-    thread->campaign_mission = static_cast<std::int32_t>(campaign + 1) * kMissionsPerCampaign;
+    constexpr int kMissionsPerCampaign = 8;
+    thread->campaign_mission = static_cast<int>(campaign + 1) * kMissionsPerCampaign;
     thread->SetActualScreen(kStateCampaignEnd);
     S3RE_LOG("menu-script: the end of campaign %u (menu state %u)", campaign, thread->menuState);
 }

@@ -15,8 +15,8 @@ using namespace ui::lobby_pages;
 namespace {
 
 constexpr int kSlots = 3;
-constexpr std::int32_t kInvalidSenderLine = 1625;
-constexpr std::int32_t kNoFreeSlotLine = 0x908;
+constexpr int kInvalidSenderLine = 1625;
+constexpr int kNoFreeSlotLine = 0x908;
 
 CTextView& View(CLobbyDialog& dialog, int slot) {
     return slot == 0 ? dialog.private_view0 : slot == 1 ? dialog.private_view1 : dialog.private_view2;
@@ -117,7 +117,7 @@ void CLobbyDialog::OnPrivateChatSend(ui::CScreenElement* sender) {
 // Closes up the places of the private chats that ended, and empties the view of one that was answered.
 void CLobbyDialog::UpdatePrivateChatSlots() {
     for (int k = 0; k < kSlots; ++k) {
-        const std::int32_t index = private_chats.IndexOf(game::lobby::PrivateChat(slot_ids[k]));
+        const int index = private_chats.IndexOf(game::lobby::PrivateChat(slot_ids[k]));
         if (index != -1) {
             if (private_chats[index].flag174 != 0 && slot_flags[k] != 0) {
                 slot_flags[k] = 0;

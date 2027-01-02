@@ -20,8 +20,7 @@ constexpr std::size_t kMaxRects = 4;
 
 // A RECT from the unsigned pixel positions of the computation below.
 PixelRect Rect(std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom) {
-    return {static_cast<std::int32_t>(left), static_cast<std::int32_t>(top), static_cast<std::int32_t>(right),
-            static_cast<std::int32_t>(bottom)};
+    return {static_cast<int>(left), static_cast<int>(top), static_cast<int>(right), static_cast<int>(bottom)};
 }
 
 }  // namespace

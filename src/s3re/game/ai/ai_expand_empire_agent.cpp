@@ -43,7 +43,7 @@ constexpr std::uint32_t kTowerNoteDistance = 24;
 constexpr std::uint32_t kTowerNoteValue = 32;
 constexpr std::uint16_t kRootNote = kNoNote;
 constexpr const BlackBoardAgent* kNoRequester = nullptr;
-constexpr std::int32_t kTilesPerCellShift = 3;  // 8 x 8 tiles per grid cell
+constexpr int kTilesPerCellShift = 3;  // 8 x 8 tiles per grid cell
 // Resource amounts a cell needs (GridSumAround's sums, AiGridCell).
 constexpr std::uint8_t kManyTrees = 10;
 constexpr std::uint16_t kManyStones = 10;
@@ -204,24 +204,24 @@ const GameText* ResourceFound(const AiGridCell& cell, const WantedResources& wan
 }
 
 // Signed division by 8 rounding toward zero (cdq / and 7 / add / sar 3).
-std::int32_t CellOf(std::int16_t tile) { return tile / (1 << kTilesPerCellShift); }
+int CellOf(std::int16_t tile) { return tile / (1 << kTilesPerCellShift); }
 
 // 0x56d1cc: looks for a grid cell around the position with a
 // wanted resource. Returns true when one is found (logged).
 bool FindResourceCell(const WrappedPos& pos, const WantedResources& wanted, std::uint16_t race, std::uint16_t area,
                       std::uint8_t region) {
     DebugLog(texts::kExpandResources);
-    const std::int32_t cellX0 = CellOf(pos.x);
-    const std::int32_t cellY0 = CellOf(pos.y);
+    const int cellX0 = CellOf(pos.x);
+    const int cellY0 = CellOf(pos.y);
     // The radius word; the loops count in dwords and compare their low
     // words, signed, with it.
     const auto radius = static_cast<std::int16_t>(g_aiPlayerSetup.get()->expand_search_radius);
-    const std::int32_t start = -static_cast<std::int32_t>(static_cast<std::uint16_t>(radius));
+    const int start = -static_cast<int>(static_cast<std::uint16_t>(radius));
     auto* land = g_aiLandEvaluation.get();
-    for (std::int32_t j = start; static_cast<std::int16_t>(j) <= radius; ++j) {
-        for (std::int32_t i = start; static_cast<std::int16_t>(i) <= radius; ++i) {
-            const std::int32_t cellX = cellX0 + i;
-            const std::int32_t cellY = cellY0 + j;
+    for (int j = start; static_cast<std::int16_t>(j) <= radius; ++j) {
+        for (int i = start; static_cast<std::int16_t>(i) <= radius; ++i) {
+            const int cellX = cellX0 + i;
+            const int cellY = cellY0 + j;
             const auto cx = static_cast<std::int16_t>(cellX);
             const auto cy = static_cast<std::int16_t>(cellY);
             if (cx < 0 || static_cast<std::uint32_t>(cx) >= land->width || cy < 0 ||

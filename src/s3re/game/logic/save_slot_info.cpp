@@ -26,12 +26,12 @@ using fileformats::CMapFile;
 using fileformats::SaveHeaderChunk;
 
 constexpr std::uint32_t kOpenForReading = 5;
-constexpr std::int32_t kOldestLoadableVersion = 150;
+constexpr int kOldestLoadableVersion = 150;
 constexpr std::uint32_t kTextBuffer = 0x800;
 constexpr std::uint32_t kCurrentLanguage = 0xffffffffu;
 constexpr std::uint32_t kSecondsCharacters = 3;  // ":SS" at the end of the "%c" text
-constexpr std::int32_t kFreeGame = -1;
-constexpr std::int32_t kTutorial = 98;  // mission 99 minus one
+constexpr int kFreeGame = -1;
+constexpr int kTutorial = 98;  // mission 99 minus one
 
 // The race names (game texts) of races 0..3.
 constexpr std::uint32_t kRaceTexts[] = {0x9002d, 0x9002e, 0x9002f, 0x90155};
@@ -57,8 +57,8 @@ void ReadDate(char* buffer, const SaveHeaderChunk* header, std::string* date) {
 
 // The race's name; another race leaves `race` alone (0x50bb2f).
 void ReadRace(const SaveHeaderChunk* header, std::string* race) {
-    const std::int32_t saved = header->local_race;
-    if (saved < 0 || saved >= static_cast<std::int32_t>(sizeof(kRaceTexts) / sizeof(kRaceTexts[0]))) {
+    const int saved = header->local_race;
+    if (saved < 0 || saved >= static_cast<int>(sizeof(kRaceTexts) / sizeof(kRaceTexts[0]))) {
         return;
     }
     *race = OrEmpty(g_gfxData->TextAddress(kRaceTexts[saved]));
@@ -67,7 +67,7 @@ void ReadRace(const SaveHeaderChunk* header, std::string* race) {
 // The map name, the tutorial or the campaign mission (0x50bcd8). Quirk kept: mission 72 or more gets what the buffer
 // holds, the date's text.
 void ReadLabel(char* buffer, const SaveHeaderChunk* header, std::string* label) {
-    const std::int32_t mission = header->mission_minus_one;
+    const int mission = header->mission_minus_one;
     if (mission == kFreeGame) {
         *label = OrEmpty(header->map_name);
         return;
@@ -92,7 +92,7 @@ S3RE_METHOD(0x0050b670, CLogicThread::ReadSaveSlotInfo);
 
 // Reads what the save/load menu shows for one savegame slot: the map or mission, the race and the date, and whether the
 // slot can be loaded.
-bool CLogicThread::ReadSaveSlotInfo(std::int32_t slot, std::string* label, std::string* race, std::string* date) {
+bool CLogicThread::ReadSaveSlotInfo(int slot, std::string* label, std::string* race, std::string* date) {
     CMapFile file(0);
     bool valid = false;
 

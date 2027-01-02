@@ -20,11 +20,11 @@
 
 namespace s3re::game {
 
-constexpr std::int32_t kLineInvalidMessage = 821;  // Dirk\protocol.cpp
+constexpr int kLineInvalidMessage = 821;  // Dirk\protocol.cpp
 
 // A failed ASSERT(condition) at Dirk\Lobby.cpp `line` (`condition`: the
 // expression's text): throws the lobby's data error.
-[[noreturn]] void LobbyAssertFailed(const GameText& condition, std::int32_t line) {
+[[noreturn]] void LobbyAssertFailed(const GameText& condition, int line) {
     const std::string file = texts::kLobbyFile.c_str();
     const std::string text = condition.c_str();
     Lobby_ThrowDataError(&text, &file, line);
@@ -32,7 +32,7 @@ constexpr std::int32_t kLineInvalidMessage = 821;  // Dirk\protocol.cpp
 }
 
 // ASSERT(false) at Dirk\Lobby.cpp `line`: throws the lobby's data error.
-[[noreturn]] void LobbyAssertFalse(std::int32_t line) { LobbyAssertFailed(texts::kFalse, line); }
+[[noreturn]] void LobbyAssertFalse(int line) { LobbyAssertFailed(texts::kFalse, line); }
 
 // A lobby message the client doesn't expect: an assertion that throws (the lobby session then reports the error and
 // closes).

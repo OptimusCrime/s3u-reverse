@@ -37,7 +37,7 @@ const T* RecordOf(GfxDword image) {
 }
 
 // One image of a list, image 0 when the index is out of range (ListImageChecked does the same for an unsigned one).
-inline GfxDword FrameOf(GfxDword list, std::int32_t frame) {
+inline GfxDword FrameOf(GfxDword list, int frame) {
     const ImageList* const images = RecordOf<ImageList>(list);
     const std::uint32_t offset = frame >= 0 && frame < images->count ? images->offsets[frame] : images->offsets[0];
     return {list.image + offset};

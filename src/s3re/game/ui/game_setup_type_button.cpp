@@ -28,12 +28,12 @@ constexpr std::uint32_t kVariantPairs = 4;           // the variant chosen for t
 constexpr std::uint32_t kTextNgoQuestion = 0x90174;  // raw-ok: a text id
 constexpr std::uint32_t kTextNgoRange = 0x90175;     // raw-ok: a text id
 constexpr std::uint32_t kAskValue = 5;               // AskInMessageBox's kind: probably a value input
-constexpr std::int32_t kMinMinutes = 15;
-constexpr std::int32_t kMaxMinutes = 120;
+constexpr int kMinMinutes = 15;
+constexpr int kMaxMinutes = 120;
 constexpr std::uint32_t kDefaultMinutes = 60;
-constexpr std::int32_t kPairTeams = 2;
-constexpr std::int32_t kMinPairSize = 2;
-constexpr std::int32_t kAnySize = 0;
+constexpr int kPairTeams = 2;
+constexpr int kMinPairSize = 2;
+constexpr int kAnySize = 0;
 
 void SetSetup(CGameSetupDialog* self, std::uint32_t setup, std::uint32_t variant) {
     self->team_setup = setup;
@@ -41,7 +41,7 @@ void SetSetup(CGameSetupDialog* self, std::uint32_t setup, std::uint32_t variant
 }
 
 // Two teams of equal size (at least `minSize`) play without computers, as pairs; other teams keep their players.
-void ChoosePairsIfEqual(CGameSetupDialog* self, std::int32_t minSize) {
+void ChoosePairsIfEqual(CGameSetupDialog* self, int minSize) {
     SetSetup(self, kSetupFixed, 0);
     const containers::Vector<int>& humans = self->humans_per_team;
     if (self->team_count == kPairTeams && humans.ValueAt(0) == humans.ValueAt(1) && humans.ValueAt(0) >= minSize) {
@@ -53,11 +53,11 @@ void ChoosePairsIfEqual(CGameSetupDialog* self, std::int32_t minSize) {
 
 // The goods objective's button: asks for its minutes.
 void OnGoodsObjective(CGameSetupDialog* self) {
-    std::string value = std::to_string(static_cast<std::int32_t>(self->ngo_minutes));
+    std::string value = std::to_string(static_cast<int>(self->ngo_minutes));
     self->draw_thread->AskInMessageBox(self->graphics->Text(kTextNgoQuestion), value, kAskValue);
     const std::uint32_t minutes = static_cast<std::uint32_t>(msvc6::NumberOf(value.c_str()));
     self->ngo_minutes = minutes;
-    if (static_cast<std::int32_t>(minutes) < kMinMinutes || static_cast<std::int32_t>(minutes) > kMaxMinutes) {
+    if (static_cast<int>(minutes) < kMinMinutes || static_cast<int>(minutes) > kMaxMinutes) {
         self->ngo_minutes = kDefaultMinutes;
         self->draw_thread->ShowMessageBox(self->graphics->Text(kTextNgoRange));
     }

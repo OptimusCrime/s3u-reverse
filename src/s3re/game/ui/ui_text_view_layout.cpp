@@ -14,12 +14,12 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kClientInset = 4;
-constexpr std::int32_t kClientRightWithBar = 16;
-constexpr std::int32_t kScrollBarWidth = 12;
-constexpr std::int32_t kResizeInset = 2;   // OnResized's client top/bottom inset
-constexpr std::int32_t kEndMargin = 3;     // fewer lines below the first than this: scroll to the end
-constexpr std::int32_t kEndOvershoot = 4;  // the end scroll leaves this many lines of room
+constexpr int kClientInset = 4;
+constexpr int kClientRightWithBar = 16;
+constexpr int kScrollBarWidth = 12;
+constexpr int kResizeInset = 2;   // OnResized's client top/bottom inset
+constexpr int kEndMargin = 3;     // fewer lines below the first than this: scroll to the end
+constexpr int kEndOvershoot = 4;  // the end scroll leaves this many lines of room
 
 using Message = ui::Message;
 
@@ -58,19 +58,19 @@ void ui::CTextView::OnResized(const PixelRect& rect) {
     if (!showedEnd) {
         return;
     }
-    const std::int32_t lines = line_count;
-    const std::int32_t first = first_line;
+    const int lines = line_count;
+    const int first = first_line;
     if (lines - first >= kEndMargin && lines < visible_lines + first) {
         return;
     }
-    const std::int32_t target = lines - visible_lines + kEndOvershoot;
+    const int target = lines - visible_lines + kEndOvershoot;
     ScrollTo(target < 0 ? 0u : static_cast<std::uint32_t>(target));
 }
 
 // Selects the list box item that was clicked and tells the listener.
 bool ui::CListBox::OnLButtonDown(Message message) {
-    const auto x = static_cast<std::int32_t>(message.x);
-    const auto y = static_cast<std::int32_t>(message.y);
+    const auto x = static_cast<int>(message.x);
+    const auto y = static_cast<int>(message.y);
     CControl::OnLButtonDown(message);
     if (disabled != 0) {
         return false;
@@ -79,7 +79,7 @@ bool ui::CListBox::OnLButtonDown(Message message) {
         return false;
     }
     std::int32_t& selection = this->selection;
-    selection = (y - text_rect.top) / static_cast<std::int32_t>(line_height) + first_visible;
+    selection = (y - text_rect.top) / static_cast<int>(line_height) + first_visible;
     if (static_cast<std::uint32_t>(selection) >= items.size()) {
         selection = -1;
     }

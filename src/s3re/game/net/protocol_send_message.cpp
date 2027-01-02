@@ -30,7 +30,7 @@ void SendToEntry(LobbyProtocol* self, std::uint32_t index, const framework::CLMG
 }
 
 // The position of the player `key` in the index (-1: none).
-std::int32_t FindPlayer(LobbyProtocol* self, lobby::SocketAddress* key) {
+int FindPlayer(LobbyProtocol* self, lobby::SocketAddress* key) {
     const PlayerIndex probe(key);
     return self->players.IndexOf(probe);
 }

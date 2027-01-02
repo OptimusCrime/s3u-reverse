@@ -27,7 +27,7 @@ struct CUDPSession : framework::CWaitable, CWinsockLoader {
     void Open(std::uint32_t port);
     std::uint32_t Receive(char* buffer, std::uint32_t length, SocketAddress** lplpFrom);
     void RemoveSender(const SocketAddress* address);
-    std::int32_t SendTo(SocketAddress* to, const void* data, std::uint32_t size);
+    int SendTo(SocketAddress* to, const void* data, std::uint32_t size);
 };
 
 }  // namespace s3re::game::lobby

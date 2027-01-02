@@ -36,12 +36,12 @@ std::uint16_t Shading::Of(std::uint16_t pixel) const {
     return static_cast<std::uint16_t>(sum);
 }
 
-void Shading::Draw(std::uint16_t* to, const std::uint8_t* from, std::int32_t count) const {
+void Shading::Draw(std::uint16_t* to, const std::uint8_t* from, int count) const {
     if (copy_) {
         std::memcpy(to, from, static_cast<std::size_t>(count) * sizeof(*to));
         return;
     }
-    for (std::int32_t i = 0; i < count; ++i) {
+    for (int i = 0; i < count; ++i) {
         std::uint16_t pixel;
         std::memcpy(&pixel, from + static_cast<std::size_t>(i) * sizeof(pixel), sizeof(pixel));
         to[i] = Of(pixel);
@@ -60,9 +60,9 @@ Shading DissolvingShadingOf(std::uint32_t brightness) {
 
 void SetDitheredShadows(bool dithered) { g_ditheredShadows = dithered; }
 
-void DrawShadowSpan(std::uint16_t* pixels, std::int32_t count, std::int32_t phase) {
+void DrawShadowSpan(std::uint16_t* pixels, int count, int phase) {
     if (g_ditheredShadows) {
-        for (std::int32_t i = 0; i < count; ++i) {
+        for (int i = 0; i < count; ++i) {
             if (((phase + i) & 1) != 0) {
                 pixels[i] = 0;
             }

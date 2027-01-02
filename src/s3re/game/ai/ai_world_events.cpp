@@ -32,14 +32,14 @@ namespace s3re::game {
 using namespace ai;
 using layout::kPlayers;
 
-std::int32_t AI_MilitaryBuildingNearestStart(std::uint32_t player);  // below
+int AI_MilitaryBuildingNearestStart(std::uint32_t player);  // below
 
 namespace {
 
 constexpr std::uint32_t kFirstGroup = 1;
 constexpr std::uint32_t kLastGroup = 9;
-constexpr std::int32_t kFarthest = 0x7fffffff;
-constexpr std::int32_t kComputerControlled = 2;
+constexpr int kFarthest = 0x7fffffff;
+constexpr int kComputerControlled = 2;
 constexpr std::uint32_t kOrderBits = 32000;
 constexpr std::uint32_t kGarrisonBits = 4000;
 constexpr std::uint32_t kEventRing = 1000;
@@ -48,7 +48,7 @@ constexpr std::uint32_t kDigInDelay = 2800;    // - up to 699
 constexpr std::uint32_t kDigInDelaySpread = 700;
 constexpr std::uint32_t kDefendDelay = 100;  // - up to 24
 constexpr std::uint32_t kDefendDelaySpread = 25;
-constexpr std::int32_t kDefendRounds = 20;
+constexpr int kDefendRounds = 20;
 
 enum EventType : std::int32_t {
     kSettlerGone = 1,
@@ -89,7 +89,7 @@ const layout::Settler& FirstMember(std::uint32_t index) {
 std::uint8_t& Defending(std::uint32_t index) { return (&g_aiCensus.get().group_defending[0][0])[index]; }
 std::uint8_t& StealFlag(std::uint32_t index) { return (&g_aiGroupOrders.get().group_flags[0][0])[index]; }
 // 0x590de7: events 1 and 5.
-void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player) {
+void SettlerGone(std::uint32_t settler, int type, std::uint32_t player) {
     AiGroupOrders& orders = g_aiGroupOrders.get();
     if (settler >= kOrderBits) {
         msvc6::ThrowBitsetPosition();
@@ -141,8 +141,7 @@ void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player)
     }
     // 0x591036: empty groups dissolved
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
-        if (ListLength(player * kUnitGroups + group) != 0 ||
-            static_cast<std::int32_t>(group) > orders.highest_group[player]) {
+        if (ListLength(player * kUnitGroups + group) != 0 || static_cast<int>(group) > orders.highest_group[player]) {
             continue;
         }
         LogDebugString(texts::kAiArmyKilled, player, group);
@@ -265,7 +264,7 @@ void BuildingTaken(std::uint32_t building, std::uint32_t oldOwner, std::uint32_t
 
 // Every group with members retreats into the castle (or tower) nearest to the start.
 void DigIn(std::uint32_t player) {
-    const std::int32_t castle = AI_MilitaryBuildingNearestStart(player);
+    const int castle = AI_MilitaryBuildingNearestStart(player);
     if (castle <= 0) {
         return;
     }
@@ -292,27 +291,27 @@ void DigIn(std::uint32_t player) {
 }
 
 // 0x59180b: event 4, the nearest groups defend the building.
-void DefendBuilding(std::uint32_t player, std::uint32_t building, std::int32_t enemies) {
+void DefendBuilding(std::uint32_t player, std::uint32_t building, int enemies) {
     // (indexed by group 1..highest group, which the army keeps at most 9)
     bool chosen[2 * kUnitGroups] = {};
-    std::int32_t members = 0;
-    for (std::int32_t round = 0;; ++round) {
-        std::int32_t nearest = kFarthest;
+    int members = 0;
+    for (int round = 0;; ++round) {
+        int nearest = kFarthest;
         std::uint32_t best = 0;
-        for (std::int32_t group = 1; group <= g_aiGroupOrders.get().highest_group[player]; ++group) {
+        for (int group = 1; group <= g_aiGroupOrders.get().highest_group[player]; ++group) {
             const std::uint32_t index = player * kUnitGroups + static_cast<std::uint32_t>(group);
             if (ListLength(index) == 0 || chosen[group]) {
                 continue;
             }
             const layout::Building& record = BuildingAt(building);
             const layout::Settler& first = FirstMember(index);
-            const std::int32_t distance = TileDistance(record.x, record.y, first.x, first.y);
+            const int distance = TileDistance(record.x, record.y, first.x, first.y);
             if (distance < nearest) {
                 nearest = distance;
                 best = static_cast<std::uint32_t>(group);
             }
         }
-        if (static_cast<std::int32_t>(best) > 0) {
+        if (static_cast<int>(best) > 0) {
             chosen[best] = true;
             members += ListLength(player * kUnitGroups + best);
         }
@@ -346,18 +345,18 @@ void BuildingAttacked(std::uint32_t building, std::uint32_t defender, std::uint3
         return;
     }
     const layout::Building& record = BuildingAt(building);
-    const std::int32_t enemies = AI_CountEnemySoldiersNear(record.x, record.y, kThreatDistance, defender);
+    const int enemies = AI_CountEnemySoldiersNear(record.x, record.y, kThreatDistance, defender);
     g_aiGroupOrders->CountSpareSoldiers(defender);
-    const std::int32_t attackers = CensusSoldiers(attacker);
-    const std::int32_t own = CensusSoldiers(defender);
-    const std::int32_t highest = g_aiGroupOrders.get().highest_group[defender];
+    const int attackers = CensusSoldiers(attacker);
+    const int own = CensusSoldiers(defender);
+    const int highest = g_aiGroupOrders.get().highest_group[defender];
     const std::uint32_t* buildings = g_aiCensus.get().buildings[defender];
     const auto towers =
-        static_cast<std::int32_t>(buildings[Value(BuildingType::Castle)] + buildings[Value(BuildingType::LargeTower)] +
-                                  buildings[Value(BuildingType::SmallTower)]);
-    const bool outnumbered = static_cast<std::int32_t>(static_cast<std::uint32_t>(highest) * 2) < towers &&
-                             attackers > static_cast<std::int32_t>(static_cast<std::uint32_t>(own) * 3);
-    if (outnumbered || enemies > static_cast<std::int32_t>(static_cast<std::uint32_t>(own) * 2)) {
+        static_cast<int>(buildings[Value(BuildingType::Castle)] + buildings[Value(BuildingType::LargeTower)] +
+                         buildings[Value(BuildingType::SmallTower)]);
+    const bool outnumbered = static_cast<int>(static_cast<std::uint32_t>(highest) * 2) < towers &&
+                             attackers > static_cast<int>(static_cast<std::uint32_t>(own) * 3);
+    if (outnumbered || enemies > static_cast<int>(static_cast<std::uint32_t>(own) * 2)) {
         DigIn(defender);
     } else {
         DefendBuilding(defender, building, enemies);
@@ -429,22 +428,22 @@ S3RE_FUNCTION(0x00590da0, AI_ProcessWorldEvents);
 
 // 0x58b1a0: The computer player's castle (else large, else small tower) nearest to its start position: where its unit
 // groups retreat when it is attacked by a much stronger enemy.
-std::int32_t AI_MilitaryBuildingNearestStart(std::uint32_t player) {
+int AI_MilitaryBuildingNearestStart(std::uint32_t player) {
     const layout::Player& record = g_aiMapWorld.get()->players[player];
     const auto startX = static_cast<std::uint32_t>(record.start_x);
     const auto startY = static_cast<std::uint32_t>(record.start_y);
-    std::int32_t nearest = kFarthest;
-    std::int32_t result = 0;
+    int nearest = kFarthest;
+    int result = 0;
     const auto search = [&](BuildingType type) {
         for (std::uint32_t id = 1; id < g_aiMapWorld.get()->building_high_water + 1; ++id) {
             const layout::Building& building = BuildingAt(id);
             if (building.owner != player || building.buildup != 0 || building.art != type) {
                 continue;
             }
-            const std::int32_t distance = TileDistance(startX, startY, building.x, building.y);
+            const int distance = TileDistance(startX, startY, building.x, building.y);
             if (distance < nearest) {
                 nearest = distance;
-                result = static_cast<std::int32_t>(id);
+                result = static_cast<int>(id);
             }
         }
     };

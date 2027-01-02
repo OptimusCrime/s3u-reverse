@@ -17,7 +17,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kNoSequence = -1;
+constexpr int kNoSequence = -1;
 
 using Message = ui::Message;
 
@@ -25,18 +25,18 @@ using Message = ui::Message;
 
 // Jumps a scroll bar to where its track was clicked and tells the listener.
 bool CVScrollBar::OnLButtonDown(Message message) {
-    const auto x = static_cast<std::int32_t>(message.x);
-    const auto y = static_cast<std::int32_t>(message.y);
+    const auto x = static_cast<int>(message.x);
+    const auto y = static_cast<int>(message.y);
     CControl::OnLButtonDown(message);
     if (!PointInside(this->track, PixelPoint{x, y})) {
         return false;
     }
-    const std::int32_t range = this->range;
+    const int range = this->range;
     if (range == 0) {
         return true;
     }
     const PixelRect& track = this->track;
-    const std::int32_t page = this->page;
+    const int page = this->page;
     // The int operands exactly, each result rounded to double.
     const double fraction = static_cast<double>(y - track.top) / static_cast<double>(track.bottom - track.top);
     auto position = msvc6::Truncated(fraction * static_cast<double>(range));
@@ -62,13 +62,13 @@ bool CVScrollBar::OnLButtonDown(Message message) {
 bool ui::CAnimatedButton::OnTimer() {
     std::int32_t& state = this->state;
     std::int32_t& countdown = frame;
-    auto sequenceOf = [&](std::int32_t s) {  // the original indexes without a bounds check
-        return static_cast<std::int32_t>(static_cast<const std::uint32_t*>(sequences)[s]);
+    auto sequenceOf = [&](int s) {  // the original indexes without a bounds check
+        return static_cast<int>(static_cast<const std::uint32_t*>(sequences)[s]);
     };
     auto pressedOrChecked = [&] { return IsPressed() || IsChecked(); };
 
     bool restart = false;
-    countdown = static_cast<std::int32_t>(static_cast<std::uint32_t>(countdown) - 1);
+    countdown = static_cast<int>(static_cast<std::uint32_t>(countdown) - 1);
     if (countdown < 0) {
         if (state >= 2) {
             state -= 2;
@@ -97,7 +97,7 @@ bool ui::CAnimatedButton::OnTimer() {
         restart = true;
     }
     if (restart) {
-        const std::int32_t sequence = sequenceOf(state);
+        const int sequence = sequenceOf(state);
         if (sequence == kNoSequence) {
             countdown = kNoSequence;
         } else {

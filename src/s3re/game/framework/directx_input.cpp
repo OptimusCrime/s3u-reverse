@@ -23,8 +23,8 @@
 
 namespace s3re::game {
 
-std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, std::int32_t hr,
-                                                          const char* where);  // framework/directx_input.cpp
+int DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, int hr,
+                                                 const char* where);  // framework/directx_input.cpp
 
 namespace {
 
@@ -32,11 +32,11 @@ using framework::CDIMouse;
 using framework::CDirectInputDevice;
 using framework::CWin32Waitable;
 
-constexpr std::int32_t kNoInterface = static_cast<std::int32_t>(0x80004002);  // E_NOINTERFACE
-constexpr std::uint32_t kAllItems = 0xFFFFFFFF;                               // as many events as there are
+constexpr int kNoInterface = static_cast<int>(0x80004002);  // E_NOINTERFACE
+constexpr std::uint32_t kAllItems = 0xFFFFFFFF;             // as many events as there are
 
 // Checks the result of a DirectInput call: a failure becomes the game's DirectInput exception.
-void CheckInputResult(std::int32_t hr, const char* where) {
+void CheckInputResult(int hr, const char* where) {
     if (hr < 0) {
         throw framework::CDirectInputException(hr, where);
     }
@@ -49,14 +49,14 @@ void CheckInputResult(std::int32_t hr, const char* where) {
 S3RE_METHOD(0x005b9160, framework::CDirectInputException::CDirectInputException);
 
 // The exception of a failed DirectInput call: the result code and the call's name for the error report.
-framework::CDirectInputException::CDirectInputException(std::int32_t result_, const char* where_)
+framework::CDirectInputException::CDirectInputException(int result_, const char* where_)
     : CRunTimeError(texts::kEmpty.c_str()), result(result_), where(where_) {}
 
 namespace {
 
 // The name of an HRESULT, or "unknown error code" and its number.
 template <std::size_t N>
-std::string NameOfCode(std::int32_t code, const DSErrorName (&table)[N]) {
+std::string NameOfCode(int code, const DSErrorName (&table)[N]) {
     for (const DSErrorName& entry : table) {
         if (entry.code == static_cast<std::uint32_t>(code)) {
             return OrEmpty(entry.text);
@@ -71,9 +71,7 @@ std::string DescribeResult(const char* head, const std::string& code, const char
 
 }  // namespace
 
-std::string framework::NameOf(NetworkError error) {
-    return NameOfCode(static_cast<std::int32_t>(error), g_dpErrorNames.get());
-}
+std::string framework::NameOf(NetworkError error) { return NameOfCode(static_cast<int>(error), g_dpErrorNames.get()); }
 
 S3RE_FUNCTION(0x005c0430, framework::NameOf);
 
@@ -98,7 +96,7 @@ void framework::ThrowNetworkError(NetworkError error, const GameText& where) {
     throw NetworkException(error, where.c_str());
 }
 
-framework::CDirectDrawException::CDirectDrawException(std::int32_t result_, const char* where_)
+framework::CDirectDrawException::CDirectDrawException(int result_, const char* where_)
     : CRunTimeError(texts::kEmpty.c_str()), result(result_), where(where_) {}
 
 S3RE_METHOD(0x005be4e0, framework::CDirectDrawException::Describe);

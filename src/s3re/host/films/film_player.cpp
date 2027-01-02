@@ -37,7 +37,7 @@ namespace {
 constexpr std::uint32_t kMciNotify = 0x3b9;  // MM_MCINOTIFY
 constexpr std::uint32_t kSuccessful = 1;     // MCI_NOTIFY_SUCCESSFUL
 constexpr std::uint32_t kAborted = 4;        // MCI_NOTIFY_ABORTED
-constexpr std::int32_t kDevice = 1;
+constexpr int kDevice = 1;
 constexpr std::uint32_t kFileNotFound = 275;   // MCIERR_FILE_NOT_FOUND
 constexpr std::uint32_t kFileNotUsable = 296;  // MCIERR_INVALID_FILE
 
@@ -55,17 +55,17 @@ private:
     void Fill(std::int16_t* to, std::size_t count) {
         for (std::size_t k = 0; k < count; ++k, position_ += sound_.rate) {
             const std::uint64_t frame = position_ / host::kMixRate;
-            const auto part = static_cast<std::int32_t>(position_ % host::kMixRate);
+            const auto part = static_cast<int>(position_ % host::kMixRate);
             for (std::size_t side = 0; side < 2; ++side) {
-                const std::int32_t first = At(frame, side);
-                const std::int32_t step = At(frame + 1, side) - first;
+                const int first = At(frame, side);
+                const int step = At(frame + 1, side) - first;
                 to[2 * k + side] = static_cast<std::int16_t>(first + static_cast<std::int64_t>(step) * part /
-                                                                         static_cast<std::int32_t>(host::kMixRate));
+                                                                         static_cast<int>(host::kMixRate));
             }
         }
         ended_ = position_ / host::kMixRate >= frames_;
     }
-    std::int32_t At(std::uint64_t frame, std::size_t side) const {
+    int At(std::uint64_t frame, std::size_t side) const {
         return frame < frames_ ? sound_.samples[static_cast<std::size_t>(frame) * 2 + side] : 0;
     }
 

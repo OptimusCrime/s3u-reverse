@@ -148,7 +148,7 @@ void ai::ComputerPlayer::RaiseBuildPriorities() {
         }
         const std::uint16_t step = g_aiBuildPrioritySteps[type];
         const std::uint16_t cap = g_aiBuildPriorityCaps[type];
-        if (static_cast<std::int32_t>(priority) < static_cast<std::int32_t>(cap) - static_cast<std::int32_t>(step)) {
+        if (static_cast<int>(priority) < static_cast<int>(cap) - static_cast<int>(step)) {
             data->best[type].score = static_cast<std::uint16_t>(priority + step);
         }
     }

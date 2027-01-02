@@ -30,10 +30,10 @@ namespace {
 using lobby_protocol::PlayerIndex;
 using lobby_protocol::PlayerProtocol;
 
-constexpr std::int32_t kPlayerContainedLine = 2135;
-constexpr std::int32_t kIdleCheckLine = 1536;
+constexpr int kPlayerContainedLine = 2135;
+constexpr int kIdleCheckLine = 1536;
 constexpr std::uint32_t kMaxBlockSize = 0xFFFF;  // USHRT_MAX
-constexpr std::int32_t kBlockSizeCheckLine = 265;
+constexpr int kBlockSizeCheckLine = 265;
 
 constexpr std::uint32_t kDefaultTimeout = 60000;  // ms
 

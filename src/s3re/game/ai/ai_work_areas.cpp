@@ -29,9 +29,9 @@ constexpr std::uint32_t kCutterRadius = 6;
 constexpr std::size_t kVineyardOffset = 150;  // the map offsets whose distance gives the work radius
 constexpr std::size_t kFarmOffset = 300;
 constexpr std::size_t kRiceFarmOffset = 400;
-constexpr std::int32_t kAddressAsRadius = 1000000;
-constexpr std::int32_t kRadiusMargin = 2;
-constexpr std::int32_t kRiceRadiusDivisor = 4;
+constexpr int kAddressAsRadius = 1000000;
+constexpr int kRadiusMargin = 2;
+constexpr int kRiceRadiusDivisor = 4;
 
 constexpr int kWaterworksRings = 7;
 constexpr int kWaterworksSides = 4;
@@ -49,7 +49,7 @@ bool AI_HasSameTypeWorkAreaNear(std::uint32_t skip, std::uint8_t type, std::uint
     }
     const CGameData* world = g_aiWorld;
     // Original quirk, kept: until a building of a type with a radius comes, the radius is more than any distance on the map.
-    std::int32_t radius = kAddressAsRadius;
+    int radius = kAddressAsRadius;
     std::uint32_t error = 0;
     std::uint32_t id = 0;
     do {
@@ -89,11 +89,11 @@ std::optional<SitePlace> AI_FindWaterworksWorkArea(const layout::Building& build
         ++cellX;
         --cellY;
         for (int side = 0; side < kWaterworksSides; ++side) {
-            constexpr std::int32_t kDx[kWaterworksSides] = {-1, 0, 1, 0};
-            constexpr std::int32_t kDy[kWaterworksSides] = {0, 1, 0, -1};
-            for (std::int32_t step = 0; step < 2 * ring; ++step) {
-                const auto cx = static_cast<std::int32_t>(static_cast<std::int16_t>(cellX));
-                const auto cy = static_cast<std::int32_t>(static_cast<std::int16_t>(cellY));
+            constexpr int kDx[kWaterworksSides] = {-1, 0, 1, 0};
+            constexpr int kDy[kWaterworksSides] = {0, 1, 0, -1};
+            for (int step = 0; step < 2 * ring; ++step) {
+                const auto cx = static_cast<int>(static_cast<std::int16_t>(cellX));
+                const auto cy = static_cast<int>(static_cast<std::int16_t>(cellY));
                 if (AI_CellCentreOwner(cx, cy) == owner) {
                     const AiGridCell* cell = g_aiLandEvaluation->GridCell(cx, cy);
                     if (cell->stream_tiles != 0 && AI_OwnersLandHasResource(cellX, cellY, owner, Value(Good::Water))) {

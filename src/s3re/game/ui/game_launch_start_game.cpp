@@ -29,7 +29,7 @@ constexpr std::uint32_t kCdAmazons = 13;  // the Amazons add-on's CD
 constexpr std::uint32_t kRandomRace = 0xff;
 constexpr std::uint32_t kPromptRetry = 1;  // PromptForCD's third argument
 constexpr std::uint32_t kCommandStartGame = 10;
-constexpr std::int32_t kNetStateStartGame = 6;
+constexpr int kNetStateStartGame = 6;
 
 // The CD to ask for.
 std::uint32_t RequiredCd() {
@@ -37,7 +37,7 @@ std::uint32_t RequiredCd() {
         return kCdMultiplayer;
     }
     bool amazons = false;
-    for (std::int32_t i = 0; i < static_cast<std::int32_t>(g_gameSettings.PlayerCount()); ++i) {
+    for (int i = 0; i < static_cast<int>(g_gameSettings.PlayerCount()); ++i) {
         if (g_gameSettings.PlayerSetup(i)->Race() == static_cast<std::uint32_t>(Race::Amazon)) {
             amazons = true;
         } else if (g_gameSettings.PlayerSetup(i)->Race() == kRandomRace && (g_config.HasAmazons() & 0xff) != 0) {

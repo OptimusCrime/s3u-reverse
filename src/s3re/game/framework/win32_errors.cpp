@@ -40,7 +40,7 @@ framework::CAssertmentFailed::CAssertmentFailed(const char* expression_, const c
 
 // The framework's assert: throws CAssertmentFailed with the failed expression, source file and line (ends in the game's
 // error report).
-void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line) {
+void Win32_ThrowAssertmentFailed(const char* expression, const char* file, int line) {
     throw framework::CAssertmentFailed(expression, file, static_cast<std::uint32_t>(line));
 }
 
@@ -52,14 +52,14 @@ S3RE_METHOD(0x006124a0, framework::COutOfMemory::COutOfMemory);
 framework::COutOfMemory::COutOfMemory(const std::string& text) : CRunTimeError(text) {}
 
 // The message the throwers build: text + ", file " + file + ", line " + line.
-std::string Win32_PlaceMessage(const char* text, const char* file, std::int32_t line) {
+std::string Win32_PlaceMessage(const char* text, const char* file, int line) {
     return std::string(OrEmpty(text)) + texts::kCommaFile.c_str() + OrEmpty(file) + texts::kCommaLine.c_str() +
            std::to_string(line);
 }
 
 // Throws the out-of-memory exception after operator new returned null, with the place (text, source file, line) in its
 // message.
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line) {
+void Win32_ThrowOutOfMemory(const char* text, const char* file, int line) {
     throw framework::COutOfMemory(Win32_PlaceMessage(text, file, line));
 }
 

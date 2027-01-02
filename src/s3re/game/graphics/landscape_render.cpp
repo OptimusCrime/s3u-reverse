@@ -26,13 +26,13 @@ namespace {
 
 constexpr std::uint32_t kLockFlags = 0x20;
 
-constexpr std::int32_t kHiddenBand = 40;   // rows at the bottom of the surface never shown (it wraps above)
-constexpr std::int32_t kRowHeight = 9;     // screen rows between two cell rows
-constexpr std::int32_t kTriangleStep = 8;  // pixels between two triangles of a row
-constexpr std::int32_t kLowerRowDrop = 8;  // the lower cell row of a triangle sits this much lower
+constexpr int kHiddenBand = 40;   // rows at the bottom of the surface never shown (it wraps above)
+constexpr int kRowHeight = 9;     // screen rows between two cell rows
+constexpr int kTriangleStep = 8;  // pixels between two triangles of a row
+constexpr int kLowerRowDrop = 8;  // the lower cell row of a triangle sits this much lower
 constexpr std::uint8_t kChangedBit = 0x80;
 constexpr std::uint8_t kLightMask = 0x3f;
-constexpr std::int32_t kTexMax = 0xf00;  // texture coordinate 15 in 8.8
+constexpr int kTexMax = 0xf00;  // texture coordinate 15 in 8.8
 constexpr std::uint8_t kTypeLarge = 1;
 constexpr std::uint8_t kTypeSmall = 2;
 constexpr std::uint8_t kTypeAnimated = 5;
@@ -171,7 +171,7 @@ struct Texture {
 // The texture of one triangle (`upper`: the triangle above the cell row's
 // line; column/row: its first cell).
 Texture ChooseTexture(const CLandscapeSurface* self, const DrawDataView* data, Terrains t, PairChoice& pair, bool upper,
-                      std::int32_t column, std::int32_t row) {
+                      int column, int row) {
     const std::uint32_t mapColumn = static_cast<std::uint32_t>(data->origin_column + column);
     const std::uint32_t mapRow = static_cast<std::uint32_t>(data->origin_row + row);
     if (t.b == t.a && t.b == t.c) {
@@ -244,21 +244,21 @@ struct Frame {
     std::uint32_t wrappedGridY;
 };
 
-std::int32_t Shade(const DrawCell& cell) { return (cell.direction & kLightMask) * cell.shading; }
+int Shade(const DrawCell& cell) { return (cell.direction & kLightMask) * cell.shading; }
 
-void LogZero(std::int32_t divisor, std::int32_t triangle, std::int32_t row) {
+void LogZero(int divisor, int triangle, int row) {
     if (divisor == 0) {
         DebugLog(texts::kLandscapeDivisionByZero, triangle, row);
     }
 }
 
 // The upper triangle: apex S = [c+1][r+1] (8 lower), P = [c][r], R = [c+1][r].
-void SetUpUpper(Raster& r, const Frame& f, const DrawCell& p, const DrawCell& rr, const DrawCell& s, std::int32_t yP,
-                std::int32_t yR, std::int32_t yS, std::int32_t triangle, std::int32_t row) {
+void SetUpUpper(Raster& r, const Frame& f, const DrawCell& p, const DrawCell& rr, const DrawCell& s, int yP, int yR,
+                int yS, int triangle, int row) {
     r.apexY = yS;
-    std::int32_t leftLines = yS - yP;
+    int leftLines = yS - yP;
     LogZero(leftLines, triangle, row);
-    const std::int32_t rightLines = yS - yR;
+    const int rightLines = yS - yR;
     LogZero(rightLines, triangle, row);
     r.rowStep = -(f.pitch / 2);
     r.leftXStep = -0x800 / leftLines;
@@ -268,11 +268,11 @@ void SetUpUpper(Raster& r, const Frame& f, const DrawCell& p, const DrawCell& rr
     r.leftU = r.leftV = r.rightU = r.rightV = kTexMax;
     r.leftUStep = -kTexMax / leftLines;
     r.rightVStep = -kTexMax / rightLines;
-    const std::int32_t shadeS = Shade(s);
+    const int shadeS = Shade(s);
     r.leftShade = shadeS * 4;
-    const std::int32_t shadeP = Shade(p);
+    const int shadeP = Shade(p);
     r.leftShadeStep = (shadeP * 4 - shadeS * 4) / leftLines;
-    const std::int32_t shadeR = Shade(rr);
+    const int shadeR = Shade(rr);
     r.rightShadeStep = (shadeR * 4 - shadeS * 4) / rightLines;
     r.leftVStep = r.leftUStep;
     if (yP == yR) {
@@ -280,7 +280,7 @@ void SetUpUpper(Raster& r, const Frame& f, const DrawCell& p, const DrawCell& rr
         r.firstLines = leftLines;
         r.restLines = 0;
     } else if (yR < yP) {
-        const std::int32_t lines = yP - yR + 1;
+        const int lines = yP - yR + 1;
         r.mode = 2;
         r.bendXStep = 0x1000 / lines;
         r.firstLines = leftLines;
@@ -289,7 +289,7 @@ void SetUpUpper(Raster& r, const Frame& f, const DrawCell& p, const DrawCell& rr
         r.restLines = yP - yR;
         r.bendVStep = 0;
     } else {
-        const std::int32_t lines = yR - yP + 1;
+        const int lines = yR - yP + 1;
         r.mode = 3;
         r.bendXStep = -0x1000 / lines;
         r.firstLines = rightLines;
@@ -301,12 +301,12 @@ void SetUpUpper(Raster& r, const Frame& f, const DrawCell& p, const DrawCell& rr
 }
 
 // The lower triangle: apex P = [c][r], Q = [c][r+1], S = [c+1][r+1] (both 8 lower).
-void SetUpLower(Raster& r, const Frame& f, const DrawCell& p, const DrawCell& q, const DrawCell& s, std::int32_t yP,
-                std::int32_t yQ, std::int32_t yS, std::int32_t triangle, std::int32_t row) {
+void SetUpLower(Raster& r, const Frame& f, const DrawCell& p, const DrawCell& q, const DrawCell& s, int yP, int yQ,
+                int yS, int triangle, int row) {
     r.apexY = yP;
-    const std::int32_t leftLines = yQ - yP;
+    const int leftLines = yQ - yP;
     LogZero(leftLines, triangle, row);
-    const std::int32_t rightLines = yS - yP;
+    const int rightLines = yS - yP;
     LogZero(rightLines, triangle, row);
     r.firstLines = rightLines;
     r.rowStep = f.pitch / 2;
@@ -317,11 +317,11 @@ void SetUpLower(Raster& r, const Frame& f, const DrawCell& p, const DrawCell& q,
     r.leftUStep = 0;
     r.leftVStep = kTexMax / leftLines;
     r.rightUStep = kTexMax / rightLines;
-    const std::int32_t shadeP = Shade(p);
+    const int shadeP = Shade(p);
     r.leftShade = shadeP * 4;
-    const std::int32_t shadeQ = Shade(q);
+    const int shadeQ = Shade(q);
     r.leftShadeStep = (shadeQ * 4 - shadeP * 4) / leftLines;
-    const std::int32_t shadeS = Shade(s);
+    const int shadeS = Shade(s);
     r.rightShadeStep = (shadeS * 4 - shadeP * 4) / rightLines;
     r.rightVStep = r.rightUStep;
     if (yQ == yS) {
@@ -329,7 +329,7 @@ void SetUpLower(Raster& r, const Frame& f, const DrawCell& p, const DrawCell& q,
         r.firstLines = leftLines;
         r.restLines = 0;
     } else if (yQ < yS) {
-        const std::int32_t lines = yS - yQ + 1;
+        const int lines = yS - yQ + 1;
         r.mode = 2;
         r.bendXStep = 0x1000 / lines;
         r.firstLines = leftLines;
@@ -339,7 +339,7 @@ void SetUpLower(Raster& r, const Frame& f, const DrawCell& p, const DrawCell& q,
         r.bendVStep = 0;
     } else {
         r.restLines = yQ - yS;
-        const std::int32_t lines = r.restLines + 1;
+        const int lines = r.restLines + 1;
         r.mode = 3;
         r.bendXStep = -0x1000 / lines;
         r.bendUStep = -kTexMax / lines;
@@ -349,16 +349,16 @@ void SetUpLower(Raster& r, const Frame& f, const DrawCell& p, const DrawCell& q,
 }
 
 // Moves a destination row that left the wrapped surface back into it.
-void WrapRow(const Frame& f, const Raster& r, std::int32_t& surfaceRow, std::uint16_t*& line) {
-    const std::int32_t rows = f.self->height - kHiddenBand;
+void WrapRow(const Frame& f, const Raster& r, int& surfaceRow, std::uint16_t*& line) {
+    const int rows = f.self->height - kHiddenBand;
     if (surfaceRow == rows || surfaceRow == -1) {
         surfaceRow -= rows * r.direction;
         line -= rows * r.rowStep;
     }
 }
 
-void FillTriangle(const Frame& f, Raster& r, const Texture& texture, std::int32_t x) {
-    const std::int32_t rows = f.self->height - kHiddenBand;
+void FillTriangle(const Frame& f, Raster& r, const Texture& texture, int x) {
+    const int rows = f.self->height - kHiddenBand;
     std::uint32_t apexRow = f.wrappedGridY + static_cast<std::uint32_t>(r.apexY);
     if (apexRow >= static_cast<std::uint32_t>(rows)) {
         apexRow += static_cast<std::uint32_t>(kHiddenBand - f.self->height);
@@ -371,12 +371,12 @@ void FillTriangle(const Frame& f, Raster& r, const Texture& texture, std::int32_
         r.rightVStep <<= 2;
         r.bendVStep <<= 2;
     }
-    std::int32_t lines = r.restLines + r.firstLines;
+    int lines = r.restLines + r.firstLines;
     std::uint16_t* line = f.pixels +
-                          static_cast<std::int32_t>(static_cast<std::uint32_t>(f.pitch / 2) * apexRow +
-                                                    static_cast<std::uint32_t>(f.data->grid_x)) +
+                          static_cast<int>(static_cast<std::uint32_t>(f.pitch / 2) * apexRow +
+                                           static_cast<std::uint32_t>(f.data->grid_x)) +
                           r.rowStep;
-    std::int32_t surfaceRow = static_cast<std::int32_t>(apexRow) + r.direction;
+    int surfaceRow = static_cast<int>(apexRow) + r.direction;
     r.rightShade = r.leftShade;
     r.rightX = r.leftX;
     WrapRow(f, r, surfaceRow, line);
@@ -390,14 +390,14 @@ void FillTriangle(const Frame& f, Raster& r, const Texture& texture, std::int32_
         r.rightV += r.rightVStep;
         r.leftShade += r.leftShadeStep;
         r.rightShade += r.rightShadeStep;
-        std::int32_t count = (r.rightX >> 8) - (r.leftX >> 8);
+        int count = (r.rightX >> 8) - (r.leftX >> 8);
         if (count > 0) {
-            const std::int32_t uStep = (r.rightU - r.leftU) / count;
-            const std::int32_t vStep = (r.rightV - r.leftV) / count;
-            const std::int32_t shadeStep = (r.rightShade - r.leftShade) / count;
-            std::int32_t u = r.leftU;
-            std::int32_t v = r.leftV;
-            std::int32_t shade = r.leftShade;
+            const int uStep = (r.rightU - r.leftU) / count;
+            const int vStep = (r.rightV - r.leftV) / count;
+            const int shadeStep = (r.rightShade - r.leftShade) / count;
+            int u = r.leftU;
+            int v = r.leftV;
+            int shade = r.leftShade;
             std::uint16_t* out = line + (r.leftX >> 8);
             for (; count > 0; --count) {
                 const std::uint8_t texel = texture.texels[u / 256 + (v / 256) * 16];
@@ -439,11 +439,11 @@ struct DirtyArea {
 
 DirtyArea FindDirtyArea(const CLandscapeSurface* self, const DrawDataView* data) {
     DirtyArea area{};
-    const std::int32_t screenWidth = static_cast<std::int32_t>(g_screenWidth.get());
-    const std::int32_t screenHeight = static_cast<std::int32_t>(g_screenHeight.get());
-    const std::int32_t allLeft = self->origin_x - 7;
-    const std::int32_t allRight = self->origin_x + 23 + screenWidth;
-    const std::int32_t rowOffset = self->origin_y - data->grid_y;
+    const int screenWidth = static_cast<int>(g_screenWidth.get());
+    const int screenHeight = static_cast<int>(g_screenHeight.get());
+    const int allLeft = self->origin_x - 7;
+    const int allRight = self->origin_x + 23 + screenWidth;
+    const int rowOffset = self->origin_y - data->grid_y;
     area.top = data->view_y + rowOffset;
     area.bottom = screenHeight + area.top;
     area.left = allLeft;
@@ -453,12 +453,12 @@ DirtyArea FindDirtyArea(const CLandscapeSurface* self, const DrawDataView* data)
     } else {
         if (data->drawn_view_x < data->view_x) {
             if (data->view_x - data->drawn_view_x < screenWidth - 64) {
-                const std::int32_t shift = self->origin_x - data->grid_x;
+                const int shift = self->origin_x - data->grid_x;
                 area.right = shift + data->view_x + 7 + screenWidth;
                 area.left = data->drawn_view_x + shift + 8 + screenWidth;
             }
         } else if (data->drawn_view_x - data->view_x < screenWidth - 64) {
-            const std::int32_t shift = self->origin_x - data->grid_x;
+            const int shift = self->origin_x - data->grid_x;
             area.right = shift - 8 + data->drawn_view_x;
             area.left = shift - 7 + data->view_x;
         }
@@ -485,7 +485,7 @@ DirtyArea FindDirtyArea(const CLandscapeSurface* self, const DrawDataView* data)
     return area;
 }
 
-bool IsDirty(const DirtyArea& area, bool changed, std::int32_t x, std::int32_t minY, std::int32_t maxY) {
+bool IsDirty(const DirtyArea& area, bool changed, int x, int minY, int maxY) {
     const bool inView = area.left <= x && x <= area.right && area.top <= maxY && minY <= area.bottom;
     return (area.columns && inView) || (area.rowsAbove && area.rowsFrom <= maxY && maxY <= area.rowsTo) ||
            (area.rowsBelow && area.rowsTo <= minY && minY <= area.rowsFrom) || (changed && inView);
@@ -495,28 +495,28 @@ void DrawRows(const Frame& f) {
     const CLandscapeSurface* const self = f.self;
     const DrawDataView* const data = f.data;
     const DirtyArea area = FindDirtyArea(self, data);
-    std::int32_t triangles = data->visible_columns * 2 - 18;
+    int triangles = data->visible_columns * 2 - 18;
     if (g_displayMode == 2) {
         --triangles;
     }
-    const std::int32_t rows = data->visible_rows - 10;
-    std::int32_t baseY = self->origin_y;
-    std::int32_t firstColumn = 0;
-    std::int32_t row = 2;
+    const int rows = data->visible_rows - 10;
+    int baseY = self->origin_y;
+    int firstColumn = 0;
+    int row = 2;
     bool oddRow = false;
     PairChoice pair;
     Raster r{};
-    for (std::int32_t rowIndex = 0; rowIndex < rows; ++rowIndex) {
-        std::int32_t column = firstColumn + 3;
-        std::int32_t x = self->origin_x - kTriangleStep;
+    for (int rowIndex = 0; rowIndex < rows; ++rowIndex) {
+        int column = firstColumn + 3;
+        int x = self->origin_x - kTriangleStep;
         bool upper = oddRow;
-        for (std::int32_t t = 0; t < triangles; ++t) {
+        for (int t = 0; t < triangles; ++t) {
             x += kTriangleStep;
             const DrawCell& p = data->cells[column][row];
             const DrawCell& right = data->cells[column + 1][row];
             const DrawCell& below = data->cells[column][row + 1];
             const DrawCell& diagonal = data->cells[column + 1][row + 1];
-            std::int32_t y0, y1, y2;  // apex, then the other two (the original's order)
+            int y0, y1, y2;  // apex, then the other two (the original's order)
             bool changed;
             if (upper) {
                 y1 = baseY - p.lift;
@@ -531,8 +531,8 @@ void DrawRows(const Frame& f) {
                 changed = (p.direction & kChangedBit) || (diagonal.direction & kChangedBit) ||
                           (below.direction & kChangedBit);
             }
-            std::int32_t minY = y1 < y0 ? y1 : y0;
-            std::int32_t maxY = y1 < y0 ? y0 : y1;
+            int minY = y1 < y0 ? y1 : y0;
+            int maxY = y1 < y0 ? y0 : y1;
             if (y2 < minY) {
                 minY = y2;
             }

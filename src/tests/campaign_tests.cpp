@@ -19,10 +19,10 @@
 namespace s3re::game {
 namespace {
 
-constexpr std::int32_t kUndecided = -1;
-constexpr std::int32_t kLost = 0;
-constexpr std::int32_t kWon = 1;
-constexpr std::int32_t kDrawn = 2;
+constexpr int kUndecided = -1;
+constexpr int kLost = 0;
+constexpr int kWon = 1;
+constexpr int kDrawn = 2;
 
 class Campaign : public testing::Test {
 protected:
@@ -87,7 +87,7 @@ protected:
         world().tiles[x][y].object_number = number;
     }
     // The outcome now, as if nothing had been decided before.
-    std::int32_t Check(std::int32_t mission) {
+    int Check(int mission) {
         g_campaignMission = mission;
         g_gameOutcome = kUndecided;
         thread.last_game_end_check = g_gameTick - 50;

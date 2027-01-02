@@ -18,8 +18,8 @@ namespace {
 using namespace ui::list_view;  // NOLINT: Field, CallAt, Thiscall0..3
 
 constexpr char kLineSeparator = '\n';
-constexpr std::int32_t kEndMargin = 3;    // the last lines that count as "at the end"
-constexpr std::int32_t kScrollExtra = 4;  // lines past the end scrolled to
+constexpr int kEndMargin = 3;    // the last lines that count as "at the end"
+constexpr int kScrollExtra = 4;  // lines past the end scrolled to
 
 // Reflow and the scroll bar's range.
 void ReflowAndRange(ui::CTextView* self) {
@@ -29,7 +29,7 @@ void ReflowAndRange(ui::CTextView* self) {
 
 // ScrollTo(max(0, count - shown + 4)).
 void ScrollToEnd(ui::CTextView* self) {
-    const std::int32_t target = Plus(Minus(self->line_count, self->visible_lines), kScrollExtra);
+    const int target = Plus(Minus(self->line_count, self->visible_lines), kScrollExtra);
     self->ScrollTo(target < 0 ? 0u : static_cast<std::uint32_t>(target));
 }
 

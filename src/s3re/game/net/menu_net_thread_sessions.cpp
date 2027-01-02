@@ -44,7 +44,7 @@ NetworkError FindSessions(const menus::CNetThread* thread, SessionVector* list) 
 // The reset to "no session selected" (0x462213 / 0x4624a5).
 void ResetSelectedSession(MenuSharedData* shared) {
     shared->session = CRunningSession();
-    shared->net_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
+    shared->net_state = static_cast<int>(MenuNetState::kConnectionOpen);
     shared->last_error = NetworkError::kSessionLost;
     shared->status_text = kStatusSessionLost;
 }
@@ -91,9 +91,9 @@ void menus::CNetThread::RefreshSessionLists() {
     bool selected = false;
     {
         const GameLock locked(thread->shared->GetLock());
-        const std::int32_t state = thread->shared->net_state;
-        enumerate = state == static_cast<std::int32_t>(MenuNetState::kConnectionOpen) ||
-                    state == static_cast<std::int32_t>(MenuNetState::kSessionSelected);
+        const int state = thread->shared->net_state;
+        enumerate = state == static_cast<int>(MenuNetState::kConnectionOpen) ||
+                    state == static_cast<int>(MenuNetState::kSessionSelected);
     }
     if (enumerate) {
         error = FindSessions(thread, &list);
@@ -110,9 +110,9 @@ void menus::CNetThread::RefreshSessionLists() {
     {
         const GameLock locked(thread->shared->GetLock());
         MenuSharedData* const shared = thread->shared;
-        const std::int32_t state = shared->net_state;
-        if (state >= static_cast<std::int32_t>(MenuNetState::kSessionSelected) && shared->error_flag == 0) {
-            if (state == static_cast<std::int32_t>(MenuNetState::kSessionSelected)) {
+        const int state = shared->net_state;
+        if (state >= static_cast<int>(MenuNetState::kSessionSelected) && shared->error_flag == 0) {
+            if (state == static_cast<int>(MenuNetState::kSessionSelected)) {
                 const bool found = shared->sessions.Contains(shared->session);
                 if (found) {
                     selected = true;

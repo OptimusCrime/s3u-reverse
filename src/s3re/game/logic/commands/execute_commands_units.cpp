@@ -60,8 +60,8 @@ constexpr std::uint8_t kWalkToWater = 1;      // the target tile is water: board
 constexpr std::uint8_t kWalkAttack = 2;       // attack (shoot at) the target
 constexpr std::uint8_t kWalkThiefPatrol = 3;  // a thief's patrol
 
-constexpr std::int32_t kAttackSearchDistance = 5;
-constexpr std::int32_t kEnemySearchDistance = 6;
+constexpr int kAttackSearchDistance = 5;
+constexpr int kEnemySearchDistance = 6;
 constexpr std::uint32_t kMaxOffsets = 5000;   // offsets tried for the whole group
 constexpr std::uint32_t kOffsetClamp = 9900;  // 0x536faa, never reached (the loop stops at 5000)
 constexpr std::uint32_t kShipSpacing = 9;     // ferries keep this distance from the other ships' tiles
@@ -69,10 +69,10 @@ constexpr std::uint32_t kMaxShipTiles = 1024;
 constexpr std::uint16_t kNoWaypoint = 0xffff;
 constexpr std::uint16_t kPatrolMarker = 0xfffe;
 constexpr std::uint16_t kAttackMarker = 0xfffd;
-constexpr std::uint32_t kNoWorkTile = 0xffff;        // geologist / pioneer: no work tile (saved_animation)
-constexpr std::uint8_t kTileReserved = 0x02;         // Tile::flags: a geologist's / pioneer's work tile
-constexpr std::uint8_t kAttackMoveCountdown = 40;    // Settler +0x3c of a unit sent by mode 4
-constexpr std::int32_t kPlayerComputerTakeover = 2;  // Player::active of a dropped player (ExecuteCommands 0xfe)
+constexpr std::uint32_t kNoWorkTile = 0xffff;      // geologist / pioneer: no work tile (saved_animation)
+constexpr std::uint8_t kTileReserved = 0x02;       // Tile::flags: a geologist's / pioneer's work tile
+constexpr std::uint8_t kAttackMoveCountdown = 40;  // Settler +0x3c of a unit sent by mode 4
+constexpr int kPlayerComputerTakeover = 2;         // Player::active of a dropped player (ExecuteCommands 0xfe)
 
 bool IsShip(Type type) { return type == Type::TradeShip || type == Type::Ferry; }
 bool IsWorkTileUnit(Type type) { return type == Type::Pioneer || type == Type::Geologist; }
@@ -213,9 +213,9 @@ void CheckEnemiesNear(Run& run, MoveOrder& order) {
 // A target inside the map in water (terrain class 0) is boarded (0x5364b3).
 void CheckWaterTarget(Run& run, MoveOrder& order) {
     CGameData* world = run.world();
-    const auto size = static_cast<std::int32_t>(world->map_size);  // signed compares here
-    const auto x = static_cast<std::int32_t>(order.targetX);
-    const auto y = static_cast<std::int32_t>(order.targetY);
+    const auto size = static_cast<int>(world->map_size);  // signed compares here
+    const auto x = static_cast<int>(order.targetX);
+    const auto y = static_cast<int>(order.targetY);
     if (x >= 0 && x < size && y >= 0 && y < size &&
         (TileAt(world, order.targetX, order.targetY).terrain & kTerrainClassMask) == kTerrainClassWater) {
         order.walkState = kWalkToWater;
@@ -457,7 +457,7 @@ void MoveUnits(Run& run) {
     // Each unit of the group (0x5364eb).
     ShipTiles ships;
     std::uint32_t next = 0;
-    for (std::int32_t i = 0; i < order.count; ++i) {
+    for (int i = 0; i < order.count; ++i) {
         world = run.world();
         const std::uint32_t number = GroupSettlers(world, order.player, order.group)[i];
         if (number > world->settler_high_water) {

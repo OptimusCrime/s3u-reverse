@@ -42,23 +42,23 @@ using layout::Player;
 // --- values -----------------------------------------------------------------
 constexpr std::uint32_t kWaitGraphicsLock = 7;  // App::WaitTime kinds
 constexpr bool kThrowOnTimeout = true;
-constexpr std::int32_t kFirstMessageCount = 5;
-constexpr std::int32_t kFirstMessageIndex = 4;
+constexpr int kFirstMessageCount = 5;
+constexpr int kFirstMessageIndex = 4;
 constexpr std::uint32_t kRandomMapChunk = 5;
 constexpr std::uint32_t kRandomRace = 0xff;
 constexpr std::uint32_t kNoSlot = 0xff;
 constexpr std::uint32_t kStartSlots = 20;
-constexpr std::int32_t kRacesWithAmazons = 4;
-constexpr std::int32_t kRacesWithoutAmazons = 3;
+constexpr int kRacesWithAmazons = 4;
+constexpr int kRacesWithoutAmazons = 3;
 constexpr std::uint8_t kSearchGenerationReset = 0xff;
-constexpr std::int32_t kObjectiveWarningMinutes = 10;
+constexpr int kObjectiveWarningMinutes = 10;
 constexpr std::uint32_t kObjectives = 7;
 constexpr std::uint32_t kTimerPeriodMs = 64;
 constexpr std::uint32_t kAppMessageLogicStarted = 0x800;
 constexpr std::uint32_t kCdTries = 10;
 constexpr std::uint32_t kCdRetryMs = 500;
-constexpr std::int32_t kNoCampaignMission = 0xff;
-constexpr std::int32_t kAllPlaylists = -1;
+constexpr int kNoCampaignMission = 0xff;
+constexpr int kAllPlaylists = -1;
 constexpr std::uint32_t kMinimapSlices = 64;
 constexpr std::uint8_t kRevealedDrawFlags = 0x3f;
 
@@ -67,9 +67,9 @@ constexpr std::uint8_t kRevealedDrawFlags = 0x3f;
 constexpr std::uint32_t kSetupHuman = 1;
 constexpr std::uint32_t kSetupComputer = 2;
 constexpr std::uint32_t kSetupHuman3 = 3;
-constexpr std::int32_t kActiveNone = 0;
-constexpr std::int32_t kActiveHuman = 1;
-constexpr std::int32_t kActiveComputer = 2;
+constexpr int kActiveNone = 0;
+constexpr int kActiveHuman = 1;
+constexpr int kActiveComputer = 2;
 
 GameSettings* Settings() { return &g_gameSettings; }
 
@@ -113,9 +113,9 @@ void ResetGameState(CLogicThread* self) {
     for (std::uint8_t& flag : self->player_flags) {
         flag = 0;
     }
-    g_scrollMode = static_cast<std::int32_t>(g_config.ScrollMode());
-    g_scrollSpeed = static_cast<std::int32_t>(g_config.ScrollSpeed() << 2);
-    g_buildHelp = static_cast<std::int32_t>(g_config.BuildHelp());
+    g_scrollMode = static_cast<int>(g_config.ScrollMode());
+    g_scrollSpeed = static_cast<int>(g_config.ScrollSpeed() << 2);
+    g_buildHelp = static_cast<int>(g_config.BuildHelp());
     g_placeOneBuilding = 1;
     g_minimapMode = 2;
     g_minimapShowBuildings = 1;
@@ -154,15 +154,15 @@ void StartFromSavegame(CLogicThread* self, DirkPlayer* setup) {
     const std::uint32_t tickAgain = g_gameTick.get();  // (read again, as the original does)
     g_lastSaveTick = tickAgain;
     for (std::uint32_t i = 0; i < Settings()->PlayerCount(); ++i) {
-        *setup = *Settings()->PlayerSetup(static_cast<std::int32_t>(i));
+        *setup = *Settings()->PlayerSetup(static_cast<int>(i));
         LogReadingPlayer(setup, i);
         SetPlayerKind(self->world.get(), setup, i);
     }
     for (std::uint32_t i = 0; i < layout::kPlayers; ++i) {
-        *setup = *Settings()->PlayerSetup(static_cast<std::int32_t>(i));
+        *setup = *Settings()->PlayerSetup(static_cast<int>(i));
         if (PlayerOf(self->world.get(), i).active != kActiveNone) {
-            PlayerOf(self->world.get(), i).team = static_cast<std::int32_t>(setup->Party());
-            PlayerOf(self->world.get(), i).net_slot = static_cast<std::int32_t>(setup->PlayerId());
+            PlayerOf(self->world.get(), i).team = static_cast<int>(setup->Party());
+            PlayerOf(self->world.get(), i).net_slot = static_cast<int>(setup->PlayerId());
             CGameData* world = self->world.get();
             world->player_races[i] = world->players[i].race;
         }
@@ -183,43 +183,43 @@ void StartFromSavegame(CLogicThread* self, DirkPlayer* setup) {
 }
 
 // A player's race; 0xff draws one (0x53cf6e).
-std::int32_t ChooseRace(CLogicThread* self, const DirkPlayer* setup) {
+int ChooseRace(CLogicThread* self, const DirkPlayer* setup) {
     if (setup->Race() != kRandomRace) {
-        return static_cast<std::int32_t>(setup->Race());
+        return static_cast<int>(setup->Race());
     }
     if (static_cast<std::uint8_t>(Settings()->RandomRaceAmazons()) != 0) {
-        const auto draw = static_cast<std::int32_t>(self->world->Random());
+        const auto draw = static_cast<int>(self->world->Random());
         return draw % kRacesWithAmazons;
     }
-    const auto draw = static_cast<std::int32_t>(self->world->Random());
+    const auto draw = static_cast<int>(self->world->Random());
     return draw % kRacesWithoutAmazons;
 }
 
 // The players of a map (0x53ce77). The local player is the one whose network id is the thread's own.
 void ReadMapPlayers(CLogicThread* self, DirkPlayer* setup, std::uint32_t* slotToPlayer) {
     for (std::uint32_t i = 0; i < Settings()->PlayerCount(); ++i) {
-        *setup = *Settings()->PlayerSetup(static_cast<std::int32_t>(i));
+        *setup = *Settings()->PlayerSetup(static_cast<int>(i));
         LogReadingPlayer(setup, i);
         SetPlayerKind(self->world.get(), setup, i);
         if (PlayerOf(self->world.get(), i).active == kActiveNone) {
             continue;
         }
-        PlayerOf(self->world.get(), i).team = static_cast<std::int32_t>(setup->Party());
-        PlayerOf(self->world.get(), i).net_slot = static_cast<std::int32_t>(setup->PlayerId());
-        const std::int32_t race = ChooseRace(self, setup);
+        PlayerOf(self->world.get(), i).team = static_cast<int>(setup->Party());
+        PlayerOf(self->world.get(), i).net_slot = static_cast<int>(setup->PlayerId());
+        const int race = ChooseRace(self, setup);
         PlayerOf(self->world.get(), i).race = static_cast<Race>(race);
         CGameData* world = self->world.get();
         world->player_races[i] = world->players[i].race;
         std::uint32_t slot = 0, startX = 0, startY = 0;  // (written by SavedValues)
         Player& player = PlayerOf(self->world.get(), i);
         setup->SavedValues(&slot, &startX, &startY);
-        player.start_x = static_cast<std::int32_t>(startX);
-        player.start_y = static_cast<std::int32_t>(startY);
+        player.start_x = static_cast<int>(startX);
+        player.start_y = static_cast<int>(startY);
         if (slot < kStartSlots) {
             slotToPlayer[slot] = i;
         }
         if (setup->PlayerId() == self->setup_3b8) {
-            self->world->local_player = static_cast<std::int32_t>(i);
+            self->world->local_player = static_cast<int>(i);
         }
     }
 }
@@ -231,10 +231,10 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
     }
     const lobby::Group group = self->lobby_client->GetStateGroup(0);
     self->player_flags[i] = 1;
-    std::string name = Settings()->PlayerSetup(static_cast<std::int32_t>(i))->Name();
+    std::string name = Settings()->PlayerSetup(static_cast<int>(i))->Name();
     for (const lobby::Player& member : group.players) {
         if (member.name == name) {
-            self->world->lobby_ids[i] = static_cast<std::int32_t>(member.id);
+            self->world->lobby_ids[i] = static_cast<int>(member.id);
             break;
         }
     }
@@ -246,7 +246,7 @@ void SetUpMapPlayerSlots(CLogicThread* self) {
     for (std::uint32_t i = 0; i < layout::kPlayers; ++i) {
         ReadLobbyId(self, i);
         std::string name;
-        DirkPlayer* setup = Settings()->PlayerSetup(static_cast<std::int32_t>(i));
+        DirkPlayer* setup = Settings()->PlayerSetup(static_cast<int>(i));
         name = setup->Name();
         DebugLog(texts::kSlotLobbyId, i, self->world->lobby_ids[i], name.c_str());
         if (PlayerOf(self->world.get(), i).active != kActiveComputer) {
@@ -314,7 +314,7 @@ void LogGameSetup(CLogicThread* self) {
 }
 
 void StartTimers(CLogicThread* self) {
-    self->volume = static_cast<std::int32_t>(static_cast<std::uint32_t>(g_soundData.get()->GetVolume()));
+    self->volume = static_cast<int>(static_cast<std::uint32_t>(g_soundData.get()->GetVolume()));
     self->SetPriority(1);
     self->timer.Create(nullptr, 0, nullptr);
     self->timer.StartPeriodic(kTimerPeriodMs);

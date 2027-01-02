@@ -19,7 +19,7 @@ namespace {
 
 constexpr std::uint32_t kSockAddrBytes = 16;
 constexpr std::uint32_t kSocketError = 0xffffffffu;
-constexpr std::int32_t kLineSocketError = 2486;
+constexpr int kLineSocketError = 2486;
 
 }  // namespace
 

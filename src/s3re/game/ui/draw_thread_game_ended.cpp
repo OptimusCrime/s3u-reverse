@@ -24,15 +24,15 @@ namespace {
 
 using namespace menus;  // NOLINT: the menu states
 
-constexpr std::int32_t kNoMission = -1;
-constexpr std::int32_t kMissionSpecialA = 0x61;
-constexpr std::int32_t kMissionSpecialB = 0x62;
-constexpr std::int32_t kGroupSize = 24;
+constexpr int kNoMission = -1;
+constexpr int kMissionSpecialA = 0x61;
+constexpr int kMissionSpecialB = 0x62;
+constexpr int kGroupSize = 24;
 constexpr std::uint32_t kSettlersVideos = 1;  // GetCDVideoDirectory's argument
 constexpr std::uint32_t kAmazonsVideos = 3;
 
 // The Amazons' campaign video before a mission (none: null).
-const char* AmazonsVideo(std::int32_t mission) {
+const char* AmazonsVideo(int mission) {
     switch (mission) {
     case 51: return g_amazonsCampaignVideos.get()[1];
     case 56: return g_amazonsCampaignVideos.get()[2];
@@ -55,11 +55,11 @@ void ContinueCampaign(menus::CDrawThread* self) {
         self->SetActualScreen(kStateCampaign, nullptr);
         return;
     }
-    const std::int32_t mission = self->campaign_mission;
+    const int mission = self->campaign_mission;
     if (mission >= 3 * kGroupSize) {
         return;
     }
-    const std::int32_t next = ++self->campaign_mission;
+    const int next = ++self->campaign_mission;
     if (mission < kGroupSize) {
         if (next % 2 != 0) {
             self->SetActualScreen(kStateCampaign, nullptr);

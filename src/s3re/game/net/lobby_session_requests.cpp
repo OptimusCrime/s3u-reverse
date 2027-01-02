@@ -31,7 +31,7 @@ constexpr std::uint32_t kConnectionLost = 2;  // Logon's result
 
 // The packet loss the original can simulate: the datagrams with a random
 // number (0..32767) not below this are dropped, so none.
-constexpr std::int32_t kSendBelow = 40000;
+constexpr int kSendBelow = 40000;
 
 std::string TextOf(lobby::SocketAddress& address) { return address.GetText(1); }
 
@@ -163,7 +163,7 @@ void lobby::LobbySession::CreateGameGroup(const lobby::Group* parent, const std:
 // Sends a datagram of the lobby's protocol.
 void lobby::LobbySession::Send(const framework::CLMMessageBlock* block) {
     auto* const message = const_cast<framework::CLMMessageBlock*>(block);
-    if (static_cast<std::int32_t>(msvc6::Rand()) >= kSendBelow) {
+    if (static_cast<int>(msvc6::Rand()) >= kSendBelow) {
         DebugLog(texts::kDroppedBytes, message->GetSize(), TextOf(*message->GetAddress()).c_str());
         return;
     }

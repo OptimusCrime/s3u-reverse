@@ -175,7 +175,7 @@ protected:
     ScrollBar() { bar.SetRange(0, 100, 10); }
     ~ScrollBar() noexcept override = default;  // (the elements' own destructors may throw)
 
-    std::uint32_t ClickAt(std::int32_t y) {
+    std::uint32_t ClickAt(int y) {
         bar.OnLButtonDown(
             Mouse(type::kLButtonDown, static_cast<std::uint16_t>(bar.track.left), static_cast<std::uint16_t>(y)));
         return bar.GetPosition();
@@ -202,7 +202,7 @@ TEST_F(ScrollBar, AShortListDoesntScroll) {
 }
 
 TEST_F(ScrollBar, AClickPutsThePageAroundIt) {
-    const std::int32_t height = bar.track.bottom - bar.track.top;
+    const int height = bar.track.bottom - bar.track.top;
     EXPECT_EQ(45u, ClickAt(bar.track.top + height / 2));
     EXPECT_EQ(0u, ClickAt(bar.track.top));
     EXPECT_EQ(90u, ClickAt(bar.track.bottom - 1));

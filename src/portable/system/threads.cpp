@@ -296,7 +296,7 @@ int PulseSignal(void* handle) {
     return 1;
 }
 
-void* NewSemaphore(void*, std::int32_t initial, std::int32_t maximum, const char*) {
+void* NewSemaphore(void*, int initial, int maximum, const char*) {
     if (maximum <= 0 || initial < 0 || initial > maximum) {
         SetLastSystemError(kErrorInvalidParameter);
         return nullptr;
@@ -307,7 +307,7 @@ void* NewSemaphore(void*, std::int32_t initial, std::int32_t maximum, const char
     return static_cast<Object*>(semaphore);
 }
 
-int AddToSemaphore(void* handle, std::int32_t count, std::int32_t* previous) {
+int AddToSemaphore(void* handle, int count, int* previous) {
     auto* const semaphore = ObjectOf<Semaphore>(handle);
     if (semaphore == nullptr) {
         return 0;
@@ -340,7 +340,7 @@ std::uint32_t WaitForObject(void* handle, std::uint32_t milliseconds) {
     return WaitForSeveral(1, &handle, 0, milliseconds);
 }
 
-std::uint32_t WaitForSeveral(std::uint32_t count, const void* handles, std::int32_t waitAll, std::uint32_t timeout) {
+std::uint32_t WaitForSeveral(std::uint32_t count, const void* handles, int waitAll, std::uint32_t timeout) {
     if (count == 0) {
         SetLastSystemError(kErrorInvalidParameter);
         return kWaitFailed;

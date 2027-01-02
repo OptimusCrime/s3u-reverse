@@ -36,7 +36,7 @@ constexpr std::uint32_t kTextNoName = 0x90070;      // raw-ok: a text id
 constexpr std::uint32_t kNoSelection = 0xffffffffu;
 constexpr std::uint32_t kCdNormal = 8;  // PromptForCD's CD argument
 constexpr std::uint32_t kCdAmazons = 9;
-constexpr std::int32_t kRequestJoin = 4;   // the requested net state: join a game
+constexpr int kRequestJoin = 4;            // the requested net state: join a game
 constexpr std::uint32_t kCommandJoin = 9;  // PostCommand's command (probably "continue to the game launch")
 
 // The name edit's text.

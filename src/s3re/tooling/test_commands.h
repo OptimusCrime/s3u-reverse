@@ -30,13 +30,13 @@ void PushDestroyBuilding(game::CLogicThread* self, std::uint32_t player, std::ui
 void PushDock(game::CLogicThread* self, game::CommandId id, std::uint32_t player, std::uint32_t building,
               std::uint32_t x, std::uint32_t y);
 
-bool OnMap(const game::CGameData* world, std::int32_t x, std::int32_t y);
+bool OnMap(const game::CGameData* world, int x, int y);
 
 // The next tile minDistance..maxDistance from (homeX, homeY), from ring offset
 // `nextOffset` on (moved behind it), where CheckBuildingSite allows the building now.
 bool FindSite(game::CGameData* world, std::uint32_t player, game::BuildingType type, std::uint32_t homeX,
-              std::uint32_t homeY, std::int32_t minDistance, std::int32_t maxDistance, std::uint32_t& nextOffset,
-              std::uint32_t& x, std::uint32_t& y);
+              std::uint32_t homeY, int minDistance, int maxDistance, std::uint32_t& nextOffset, std::uint32_t& x,
+              std::uint32_t& y);
 
 // The player's building of that type on the tile, 0 if none.
 std::uint32_t SiteBuilding(const game::CGameData* world, std::uint32_t player, game::BuildingType type, std::uint32_t x,

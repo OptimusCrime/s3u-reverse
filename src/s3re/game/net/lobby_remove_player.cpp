@@ -15,8 +15,8 @@ namespace {
 
 using namespace lobby_handlers;
 
-constexpr std::int32_t kFromServerLine = 1978;
-constexpr std::int32_t kIndexFoundLine = 1981;
+constexpr int kFromServerLine = 1978;
+constexpr int kIndexFoundLine = 1981;
 
 void ClosePartnerChats(LobbySession* session, std::uint32_t groupId, std::uint32_t playerId) {
     auto& chats = session->privateChats;
@@ -25,7 +25,7 @@ void ClosePartnerChats(LobbySession* session, std::uint32_t groupId, std::uint32
         const lobby::PrivateChat& chat = chats[i];
         if (chat.group.id == groupId && chat.partner.id == playerId) {
             DebugLog(texts::kLogChatPartnerLeftGroup, groupId, playerId);
-            chats.RemoveAt(static_cast<std::int32_t>(i));
+            chats.RemoveAt(static_cast<int>(i));
         } else {
             ++i;
         }
@@ -35,12 +35,12 @@ void ClosePartnerChats(LobbySession* session, std::uint32_t groupId, std::uint32
 // Original bug kept: it compares the chats with the group at the dropped one's place after dropping it, so it closes
 // the chats of the next group (or the last one), not those of the group left.
 void DropOwnGroup(LobbySession* session, std::uint32_t index) {
-    session->groups.RemoveAt(static_cast<std::int32_t>(index));
+    session->groups.RemoveAt(static_cast<int>(index));
     auto& chats = session->privateChats;
     std::uint32_t i = 0;
     while (i < chats.size()) {
         if (chats[i].group.id == GroupAt(session, index)->id) {
-            chats.RemoveAt(static_cast<std::int32_t>(i));
+            chats.RemoveAt(static_cast<int>(i));
         } else {
             ++i;
         }

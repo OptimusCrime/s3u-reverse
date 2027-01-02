@@ -24,8 +24,8 @@ constexpr std::uint32_t kWriteMode = 1;  // CEventFile +0x68
 constexpr std::uint32_t kHeaderBytes = 8;
 constexpr std::uint32_t kLocalPlayerType = 1;  // Dirk::CPlayer::type
 constexpr std::uint32_t kNoRequest = 0xffffffffu;
-constexpr std::int32_t kPingSlots = 10;
-constexpr std::int32_t kPingLimits[7] = {1600, 1200, 950, 750, 600, 450, 300};  // ms, worst first
+constexpr int kPingSlots = 10;
+constexpr int kPingLimits[7] = {1600, 1200, 950, 750, 600, 450, 300};  // ms, worst first
 
 }  // namespace
 
@@ -54,7 +54,7 @@ void net::CEventFile::WriteEvent(const std::uint8_t* packet) {
 // Takes the next packet of a replay or null at the end.
 std::unique_ptr<std::uint8_t[]> net::CEventFile::ReadEvent() {
     CEventFile* const file = this;
-    const std::int32_t start = file->position;
+    const int start = file->position;
     if (start + 4 > file->size) {
         return nullptr;
     }
@@ -74,7 +74,7 @@ std::unique_ptr<std::uint8_t[]> net::CEventFile::ReadEvent() {
     for (std::uint32_t i = 0; i < rest; ++i) {
         packet[4 + i] = source[i];
     }
-    file->position = static_cast<std::int32_t>(static_cast<std::uint32_t>(file->position) + rest);
+    file->position = static_cast<int>(static_cast<std::uint32_t>(file->position) + rest);
     return packet;
 }
 
@@ -159,25 +159,25 @@ void DirkPlayer::RequestParty(std::uint32_t party) {
 void DirkPlayer::AddPing(std::uint32_t sent) {
     DirkPlayer* const setup = this;
     const std::uint32_t now = Milliseconds();
-    setup->ping_times[setup->ping_next] = static_cast<std::int32_t>(now - sent);
+    setup->ping_times[setup->ping_next] = static_cast<int>(now - sent);
     setup->ping_next = (setup->ping_next + 1) % kPingSlots;
-    const std::int32_t count = static_cast<std::int32_t>(setup->ping_count) + 1;
+    const int count = static_cast<int>(setup->ping_count) + 1;
     setup->ping_count = static_cast<std::uint32_t>(count < kPingSlots ? count : kPingSlots);
 }
 
 // The connection quality shown for a player: 0..7 bars from the average ping.
 std::uint32_t DirkPlayer::PingBars() {
     const DirkPlayer* const setup = this;
-    const std::int32_t count = static_cast<std::int32_t>(setup->ping_count);
+    const int count = static_cast<int>(setup->ping_count);
     if (count <= 0) {
         return 0;
     }
     const std::int32_t* const times = setup->ping_times;
-    std::int32_t sum = 0;
-    for (std::int32_t i = 0; i < count; ++i) {
+    int sum = 0;
+    for (int i = 0; i < count; ++i) {
         sum += times[i];
     }
-    const std::int32_t average = sum / count;
+    const int average = sum / count;
     std::uint32_t above = 0;
     while (above < 7 && average < kPingLimits[above]) {
         ++above;

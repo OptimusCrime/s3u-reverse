@@ -82,7 +82,7 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from, const std:
     const std::string name = setup->map_name;
     const std::uint8_t flags = message[kSetupFlags];
     const std::uint8_t alliances = setup->alliances;
-    const std::uint32_t startGoods = static_cast<std::uint32_t>(static_cast<std::int32_t>(setup->start_goods));
+    const std::uint32_t startGoods = static_cast<std::uint32_t>(static_cast<int>(setup->start_goods));
     const bool accepted = g_gameSettings.RemoteSetup(
         setup->player_count, alliances != 0 ? 1 : 0, alliances == 2 ? 1 : 0, &name, setup->map_checksum, startGoods,
         setup->random_map[4], setup->random_map[0], setup->random_map[1], setup->random_map[2], setup->random_map[3],

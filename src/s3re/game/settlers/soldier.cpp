@@ -61,20 +61,20 @@ constexpr std::uint8_t kFlagNoFight = layout::kSettlerNoFight;
 // Tile flag 0x02: probably "a settler is on its way to work here" (as in settler_idle.cpp).
 using layout::kTileClaimed;
 
-constexpr std::uint8_t kNoOwner = 0xff;   // tile owner, and a free settler record's owner
-constexpr std::int32_t kHumanPlayer = 1;  // Player::active
-constexpr std::int32_t kComputerPlayer = 2;
+constexpr std::uint8_t kNoOwner = 0xff;  // tile owner, and a free settler record's owner
+constexpr int kHumanPlayer = 1;          // Player::active
+constexpr int kComputerPlayer = 2;
 
 // Reach in offset-table distance: attack range and minimum distance by class.
-constexpr std::int32_t kSwordsmanRange = 1, kSwordsmanMinimum = 1;
-constexpr std::int32_t kBowmanRange = 13, kBowmanMinimum = 6;
-constexpr std::int32_t kTowerBowmanRange = 22, kTowerBowmanMinimum = 10;
-constexpr std::int32_t kPikemanRange = 2, kPikemanMinimum = 1;
+constexpr int kSwordsmanRange = 1, kSwordsmanMinimum = 1;
+constexpr int kBowmanRange = 13, kBowmanMinimum = 6;
+constexpr int kTowerBowmanRange = 22, kTowerBowmanMinimum = 10;
+constexpr int kPikemanRange = 2, kPikemanMinimum = 1;
 // Phase 2 looks for enemies within 18; bowmen closer than 8 step back.
-constexpr std::int32_t kApproachRadius = 18;
+constexpr int kApproachRadius = 18;
 constexpr std::uint32_t kBowmanKeepAway = 8;
 // Thief-like targets are attacked within 7 (or once spotted).
-constexpr std::int32_t kSpotDistance = 7;
+constexpr int kSpotDistance = 7;
 
 // The animation kinds of the attacks (+ direction) and of dying.
 constexpr std::uint32_t kDyingAnimation = 70;  // 0x46
@@ -94,17 +94,17 @@ constexpr std::uint32_t kEventTowerAttacked = 4;
 constexpr std::uint32_t kPendingEventTowerCaptured = 5;
 
 // The class number of a settler's type.
-std::int32_t ClassNumber(const Settler& s) { return Value(ClassOf(s)); }
+int ClassNumber(const Settler& s) { return Value(ClassOf(s)); }
 
-bool In(std::int32_t v, std::int32_t low, std::int32_t high) { return v >= low && v <= high; }
+bool In(int v, int low, int high) { return v >= low && v <= high; }
 
-constexpr std::int32_t kSwordsman = Value(SettlerClass::Swordsman);
-constexpr std::int32_t kBowman = Value(SettlerClass::Bowman);
-constexpr std::int32_t kPikeman = Value(SettlerClass::Pikeman);
+constexpr int kSwordsman = Value(SettlerClass::Swordsman);
+constexpr int kBowman = Value(SettlerClass::Bowman);
+constexpr int kPikeman = Value(SettlerClass::Pikeman);
 
 // The jobs a target may be in. `farTower`: the tower jobs for pikemen also
 // beyond distance 1 (phase 2).
-bool AttackableJob(Job job, std::int32_t attackerClass, std::int32_t distance, bool farTower) {
+bool AttackableJob(Job job, int attackerClass, int distance, bool farTower) {
     switch (job) {
     case Job::UnitIdle:
     case Job::UnitFighting:
@@ -140,7 +140,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
     Settler& s = world->settlers[settler];
     // The direction towards the target: the entry's sector + 4 (mod 6).
     std::uint32_t direction = static_cast<std::uint32_t>(entry.sector) + 4;
-    if (static_cast<std::int32_t>(direction) >= static_cast<std::int32_t>(kDirectionCount)) {
+    if (static_cast<int>(direction) >= static_cast<int>(kDirectionCount)) {
         direction -= kDirectionCount;
     }
     if (s.job != Job::GuardBuilding && s.job != Job::BowmanInTower) {
@@ -320,7 +320,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
     if (victim.art == S::Catapult) {
         // A seven-tile unit: all its parts go.
         world->RemoveSettlerFromLists(victimNumber);
-        static constexpr std::int32_t kParts[7][2] = {{0, 0}, {1, 0}, {0, 1}, {1, 1}, {-1, 0}, {0, -1}, {-1, -1}};
+        static constexpr int kParts[7][2] = {{0, 0}, {1, 0}, {0, 1}, {1, 1}, {-1, 0}, {0, -1}, {-1, -1}};
         for (const auto& p : kParts) {
             world->settlers[TileAt(world, victim.x + p[0], victim.y + p[1]).settler].owner = kNoOwner;
         }
@@ -444,8 +444,8 @@ void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std:
 
 // Whether `e` is a valid target (phase 1 and 2 differ for classes 20..29).
 // `distance` is the offset entry's. Thief-like targets get kFlagSpotted.
-bool ValidTarget(CGameData* world, const Settler& s, Settler& e, std::int32_t distance, bool phase2) {
-    const std::int32_t c = ClassNumber(e);
+bool ValidTarget(CGameData* world, const Settler& s, Settler& e, int distance, bool phase2) {
+    const int c = ClassNumber(e);
     bool ok = IsSoldier(ClassOf(e));
     // Geologists, pioneers, mages (20..29): in phase 2 only off their own land.
     if (!ok && In(c, 20, 29)) {
@@ -472,17 +472,17 @@ bool ValidTarget(CGameData* world, const Settler& s, Settler& e, std::int32_t di
 }
 
 // Whether the tile (tx, ty) lies on the map (signed).
-bool OnMapSigned(std::uint32_t tx, std::uint32_t ty, std::int32_t mapSize) {
-    return static_cast<std::int32_t>(tx) >= 0 && static_cast<std::int32_t>(tx) < mapSize &&
-           static_cast<std::int32_t>(ty) >= 0 && static_cast<std::int32_t>(ty) < mapSize;
+bool OnMapSigned(std::uint32_t tx, std::uint32_t ty, int mapSize) {
+    return static_cast<int>(tx) >= 0 && static_cast<int>(tx) < mapSize && static_cast<int>(ty) >= 0 &&
+           static_cast<int>(ty) < mapSize;
 }
 
 // Phase 1 (0x50eaa0..): attack the first valid enemy in reach. True if it attacked.
-bool AttackInReach(CGameData* world, std::uint32_t settler, std::int32_t range, std::int32_t minimum) {
+bool AttackInReach(CGameData* world, std::uint32_t settler, int range, int minimum) {
     Settler& s = world->settlers[settler];
-    const std::int32_t cls = ClassNumber(s);
+    const int cls = ClassNumber(s);
     const std::uint32_t x = s.x, y = s.y;
-    const auto mapSize = static_cast<std::int32_t>(world->map_size);
+    const auto mapSize = static_cast<int>(world->map_size);
     if ((s.flags & kFlagNoFight) != 0 || !world->IsOtherPlayerNear(x, y, range, s.owner) ||
         world->offsets[1].distance > range) {
         return false;
@@ -531,7 +531,7 @@ bool IsEnemyToApproach(CGameData* world, const Settler& s, const Settler& e) {
     if (me.active != kComputerPlayer) {
         return false;
     }
-    const std::int32_t theirs = TeamOf(world, e.owner);
+    const int theirs = TeamOf(world, e.owner);
     if (me.team == theirs) {
         return false;
     }
@@ -545,9 +545,9 @@ bool IsEnemyToApproach(CGameData* world, const Settler& s, const Settler& e) {
 // Phase 2 (0x50fa00..): walk towards the first valid enemy within 18.
 void ApproachEnemy(CGameData* world, std::uint32_t settler) {
     Settler& s = world->settlers[settler];
-    const std::int32_t cls = ClassNumber(s);
+    const int cls = ClassNumber(s);
     const std::uint32_t x = s.x, y = s.y;
-    const auto mapSize = static_cast<std::int32_t>(world->map_size);
+    const auto mapSize = static_cast<int>(world->map_size);
     if (!world->IsOtherPlayerNear(x, y, kApproachRadius, s.owner) || world->offsets[1].distance > kApproachRadius) {
         return;
     }
@@ -612,7 +612,7 @@ void ApproachEnemy(CGameData* world, std::uint32_t settler) {
 // when its last defender falls), otherwise walk towards an enemy nearby. Returns 1 if it attacked.
 bool CGameData::UpdateSoldier(std::uint32_t settler) {
     Settler& s = settlers[settler];
-    std::int32_t range = 0, minimum = 0;
+    int range = 0, minimum = 0;
     switch (ClassOf(s)) {
     case SettlerClass::Swordsman:
         range = kSwordsmanRange;

@@ -64,7 +64,7 @@ constexpr std::size_t kAmbientKinds = 17;
 // 0x804; +0x7c surfacesMade: SetDisplayMode releases and recreates the
 // surfaces when set).
 // CDrawer::label_text, DrawDataView::label_text: no (new) text.
-inline constexpr std::int32_t kNoLabelText = -1;
+inline constexpr int kNoLabelText = -1;
 
 struct CDrawer : framework::CGameDrawer {
     CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directDraw, std::uint32_t lobbyFlag);  // 0x42c820
@@ -140,8 +140,8 @@ struct CDrawer : framework::CGameDrawer {
     framework::SurfaceCopyFn landscape_blit;
     //   CLandscapeSurface::SetBlitFunction), zeroed by the constructor
 
-    std::int32_t AmbientSoundPan(std::uint32_t kind);
-    std::int32_t AmbientSoundVolume(std::uint32_t kind, std::int32_t low, std::int32_t high, std::int32_t offset);
+    int AmbientSoundPan(std::uint32_t kind);
+    int AmbientSoundVolume(std::uint32_t kind, int low, int high, int offset);
     void ApplyScreenLayout();
     void BlitMessageTexts(const DrawDataView* data);
     void BlitTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
@@ -154,46 +154,43 @@ struct CDrawer : framework::CGameDrawer {
     void DrawPanel(DrawDataView* data);
     void DrawStatisticsBar(std::uint32_t column, std::uint32_t row, std::uint32_t length);
     void InitPanelFonts();
-    void PanelCaption(std::int32_t row, const char* text);
-    std::uint32_t PanelHundredths(std::uint32_t font, std::int32_t x, std::int32_t y, std::uint32_t value);
-    void PanelNumber(std::int32_t column, std::int32_t row, std::uint32_t value);
-    void PanelPercent(std::int32_t column, std::int32_t row, std::uint32_t value);
-    void PanelText(std::int32_t row, std::int32_t lines, std::uint32_t id);
-    void PanelTextArg(std::int32_t row, std::int32_t lines, std::uint32_t id, std::uint32_t argument);
-    void PanelTextAt(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id);
-    void PanelTextAtArg(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id,
-                        std::uint32_t argument);
-    void PanelTextAtFont1(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id);
-    void PanelTextFont1(std::int32_t row, std::int32_t lines, std::uint32_t id);
-    void PanelTextIndentedArg(std::int32_t row, std::int32_t lines, std::uint32_t id, std::uint32_t argument);
-    void PanelTextLeftHalf(std::int32_t row, std::int32_t lines, std::uint32_t id);
-    void PanelTextRightHalf(std::int32_t row, std::int32_t lines, std::uint32_t id);
+    void PanelCaption(int row, const char* text);
+    std::uint32_t PanelHundredths(std::uint32_t font, int x, int y, std::uint32_t value);
+    void PanelNumber(int column, int row, std::uint32_t value);
+    void PanelPercent(int column, int row, std::uint32_t value);
+    void PanelText(int row, int lines, std::uint32_t id);
+    void PanelTextArg(int row, int lines, std::uint32_t id, std::uint32_t argument);
+    void PanelTextAt(int row, int column, int lines, std::uint32_t id);
+    void PanelTextAtArg(int row, int column, int lines, std::uint32_t id, std::uint32_t argument);
+    void PanelTextAtFont1(int row, int column, int lines, std::uint32_t id);
+    void PanelTextFont1(int row, int lines, std::uint32_t id);
+    void PanelTextIndentedArg(int row, int lines, std::uint32_t id, std::uint32_t argument);
+    void PanelTextLeftHalf(int row, int lines, std::uint32_t id);
+    void PanelTextRightHalf(int row, int lines, std::uint32_t id);
     void PlayAmbientSounds(const DrawDataView* data);
     void QueueBuilding(const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x,
                        std::uint32_t y);
     void QueueCellObject(const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x,
                          std::uint32_t y);
-    std::uint32_t QueueColourLayer(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
+    std::uint32_t QueueColourLayer(int row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
                                    const std::uint16_t* palette);
     void QueueLandscapeObject(const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x,
                               std::uint32_t y, std::uint32_t object);
-    void QueueSettler(const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::int32_t x,
-                      std::int32_t y);
-    void QueueShadow(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite);
-    void QueueShadowPart(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
+    void QueueSettler(const DrawDataView* data, std::uint32_t column, std::uint32_t row, int x, int y);
+    void QueueShadow(int row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite);
+    void QueueShadowPart(int row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite, std::uint32_t fraction);
+    void QueueSprite(int row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite, std::uint32_t param);
+    void QueueSpritePart(int row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite, std::uint32_t param,
                          std::uint32_t fraction);
-    void QueueSprite(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite, std::uint32_t param);
-    void QueueSpritePart(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite, std::uint32_t param,
-                         std::uint32_t fraction);
-    void QueueSpriteWithColour(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
-                               std::uint32_t param, std::uint32_t colourLayer);
+    void QueueSpriteWithColour(int row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite, std::uint32_t param,
+                               std::uint32_t colourLayer);
     void RenderMessageTexts(const DrawDataView* data);
     std::uint32_t SetDisplayMode(std::uint32_t width, std::uint32_t height, std::uint32_t bpp, std::uint32_t refresh,
                                  std::uint32_t arg5);
-    void SetMouseCursor(std::int32_t id);
+    void SetMouseCursor(int id);
     void ShowPeerConnectionMessages(framework::CSurface* surface, gfx::CGraphicsData* graphics);
     void ShowTextScreen(framework::CSurface* surface, const std::string& text);
-    void PanelString(std::int32_t row, std::int32_t lines, const std::string& text);
+    void PanelString(int row, int lines, const std::string& text);
     std::uint32_t RaceOfPlayer(std::uint32_t player) const;
     void PutPixel(std::uint32_t x, std::uint32_t y, std::uint32_t colour);
     void DrawValueBar(std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom,

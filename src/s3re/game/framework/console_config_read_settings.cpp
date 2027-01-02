@@ -25,13 +25,13 @@ namespace {
 constexpr std::uint32_t kKeyAllAccess = 0xF003F;  // KEY_ALL_ACCESS (raw-ok: an access mask)
 constexpr std::uint32_t kUserNameBytes = 0x400;
 
-constexpr std::int32_t kMaxResolution = 2;  // screen layouts 0..2
+constexpr int kMaxResolution = 2;  // screen layouts 0..2
 constexpr std::uint32_t kDefaultFogSpeed = 7;
 constexpr std::uint32_t kDefaultScrollSpeed = 5;
-constexpr std::int32_t kMinScrollSpeed = 1;
-constexpr std::int32_t kMaxScrollSpeed = 10;
+constexpr int kMinScrollSpeed = 1;
+constexpr int kMaxScrollSpeed = 10;
 constexpr std::uint32_t kDefaultSoundFormat = 1;
-constexpr std::int32_t kMaxMessageLevel = 9;
+constexpr int kMaxMessageLevel = 9;
 constexpr std::uint32_t kGameZoneMask = 0x1ff;
 // The sets of graphics files (CGraphicsData::Open) by the add-ons found.
 constexpr std::uint32_t kGroupSetMission = 2;
@@ -110,8 +110,7 @@ void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
     ReadFlag(key, g_gdiMouseValueName, &self->bytes58[1]);
 
     ReadNumber(key, g_resolutionValueName, &self->screen_layout);
-    if (static_cast<std::int32_t>(self->screen_layout) < 0 ||
-        static_cast<std::int32_t>(self->screen_layout) > kMaxResolution) {
+    if (static_cast<int>(self->screen_layout) < 0 || static_cast<int>(self->screen_layout) > kMaxResolution) {
         self->screen_layout = 0;
     }
     std::uint32_t& fogSpeed = self->fog_speed;
@@ -127,8 +126,7 @@ void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
     std::uint32_t& scrollSpeed = self->scroll_speed;
     ReadNumber(key, g_scrollSpeedValueName, &scrollSpeed);
     // A mistake of the original, kept: the check can never be true (below 1 and above 10).
-    if (static_cast<std::int32_t>(scrollSpeed) < kMinScrollSpeed &&
-        static_cast<std::int32_t>(scrollSpeed) > kMaxScrollSpeed) {
+    if (static_cast<int>(scrollSpeed) < kMinScrollSpeed && static_cast<int>(scrollSpeed) > kMaxScrollSpeed) {
         scrollSpeed = kDefaultScrollSpeed;
     }
     std::uint32_t& buildHelp = self->build_help;
@@ -153,8 +151,8 @@ void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
         videoFormat = 0;
     }
     ReadNumber(key, g_messageLevelValueName, &self->notification_level);
-    if (static_cast<std::int32_t>(self->notification_level) < 0 ||
-        static_cast<std::int32_t>(self->notification_level) > kMaxMessageLevel) {
+    if (static_cast<int>(self->notification_level) < 0 ||
+        static_cast<int>(self->notification_level) > kMaxMessageLevel) {
         self->notification_level = kMaxMessageLevel;
     }
     ReadNumber(key, g_gameZoneSelectionValueName, &self->game_zone_selection);
@@ -196,8 +194,8 @@ void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
 
 void ReadIndexServerValues(framework::CRegistryKey* key, containers::Vector<std::string>& servers) {
     key->Open(LocalMachineKey(), g_indexServerKeyPath.c_str(), kKeyAllAccess);
-    const auto count = static_cast<std::int32_t>(key->GetValueCount());
-    for (std::int32_t i = 0; i < count; ++i) {
+    const auto count = static_cast<int>(key->GetValueCount());
+    for (int i = 0; i < count; ++i) {
         servers.Append(key->GetValueInfo(static_cast<std::uint32_t>(i)).name);
     }
 }

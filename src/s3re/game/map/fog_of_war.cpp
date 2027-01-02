@@ -65,7 +65,7 @@ constexpr std::uint16_t kStageSecond = 120;
 constexpr std::uint16_t kStageThird = 180;
 constexpr std::uint16_t kStageLast = 250;
 
-std::int32_t LocalTeam(CGameData* world) { return (world->players + world->local_player)->team; }
+int LocalTeam(CGameData* world) { return (world->players + world->local_player)->team; }
 
 void MarkSightAround(CGameData* world, std::uint32_t x, std::uint32_t y, std::uint32_t radius) {
     for (const MapOffset* o = world->offsets; static_cast<std::uint32_t>(o->distance) != radius; ++o) {
@@ -85,7 +85,7 @@ void MarkSightAround(CGameData* world, std::uint32_t x, std::uint32_t y, std::ui
 
 // 0x518f20: Lets the local team see around the revealed spots (probably from a spell) during the fog of war cycle.
 void CGameData::MarkRevealPointsSight() {
-    for (std::int32_t i = 0; i <= reveal_point_high_water; ++i) {
+    for (int i = 0; i <= reveal_point_high_water; ++i) {
         const layout::RevealPoint& point = reveal_points[i];
         if (point.active == 0) {
             continue;
@@ -100,7 +100,7 @@ void CGameData::MarkRevealPointsSight() {
 // 0x519fa0: Fog of war: the local team sees the land around its finished buildings (towers and a few others see
 // farther); one sixteenth of the buildings per call.
 void CGameData::MarkBuildingSight(std::uint32_t first) {
-    const std::int32_t team = LocalTeam(this);
+    const int team = LocalTeam(this);
     for (std::uint32_t i = first; i <= building_high_water; i += kRecordStride) {
         const Building& building = buildings[i];
         if (building.owner == kNobody || building.buildup != 0 || TeamOf(this, building.owner) != team) {
@@ -136,7 +136,7 @@ void CGameData::MarkBuildingSight(std::uint32_t first) {
 // 0x51a150: Fog of war: the local team sees the land around its settlers (some unit types see farther, some not at
 // all); one sixteenth of the settlers per call.
 void CGameData::MarkSettlerSight(std::uint32_t first) {
-    const std::int32_t team = LocalTeam(this);
+    const int team = LocalTeam(this);
     for (std::uint32_t i = first; i <= settler_high_water; i += kRecordStride) {
         const Settler& settler = settlers[i];
         if (settler.owner == kNobody || TeamOf(this, settler.owner) != team) {
@@ -174,8 +174,8 @@ std::uint32_t CGameData::SeenObjectAt(std::uint32_t x, std::uint32_t y) {
         const Building& b = buildings[tile.object_number];
         result = static_cast<std::uint16_t>(layout::kSeenBuilding + (Value(b.race) << 6) + Value(b.art));
         if (b.buildup != 0) {
-            const std::int32_t progress = (b.buildup + 50 * b.site.materials_used) * 249;
-            const std::int32_t total = b.site.materials_total * 50 + 4;
+            const int progress = (b.buildup + 50 * b.site.materials_used) * 249;
+            const int total = b.site.materials_total * 50 + 4;
             const auto stage = static_cast<std::uint16_t>(progress / total);
             // (Exactly 120 and 180 get no stage bits.)
             if (stage < kStageFirst) {

@@ -107,10 +107,10 @@ static_assert(offsetof(ChatLine, recipients) == 8);
 static_assert(offsetof(ChatLine, text) == 12);
 
 // CLogicThread::hover_state: what the current event is.
-constexpr std::int32_t kHoverNone = 0;     // a real event
-constexpr std::int32_t kHoverIdle = 1;     // the mouse has been still for more than 10 calls
-constexpr std::int32_t kHoverEvent = 2;    // the synthesized hover event: handlers set the tooltip (+0x54)
-constexpr std::int32_t kHoverPending = 3;  // exactly 10 calls without a move: synthesize the hover event
+constexpr int kHoverNone = 0;     // a real event
+constexpr int kHoverIdle = 1;     // the mouse has been still for more than 10 calls
+constexpr int kHoverEvent = 2;    // the synthesized hover event: handlers set the tooltip (+0x54)
+constexpr int kHoverPending = 3;  // exactly 10 calls without a move: synthesize the hover event
 
 // CLogicThread::PushUiFeedback values (probably sounds).
 constexpr std::uint32_t kFeedbackClick = 0x3d;  // a panel button was pressed
@@ -163,8 +163,8 @@ struct Run {
 
 // The settler groups by group number; -1 (g_currentSettlerGroup without a
 // selection) has no settlers (events_keys.cpp).
-std::uint16_t GroupCount(std::int32_t group);
-std::uint16_t& GroupEntry(std::int32_t group, std::int32_t index);
+std::uint16_t GroupCount(int group);
+std::uint16_t& GroupEntry(int group, int index);
 // CLogicThread::ShowMessage(text, colour of the local player) (events_keys.cpp).
 void ShowWideMessage(Run& run, const std::u16string& text);
 

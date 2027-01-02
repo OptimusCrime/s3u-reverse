@@ -40,41 +40,41 @@ namespace {
 
 constexpr std::uint32_t kFirstGroup = 1;
 constexpr std::uint32_t kLastGroup = 9;
-constexpr std::int32_t kFarthest = 0x7fffffff;
-constexpr std::int32_t kHumanPlayer = 1;  // Player::active
-constexpr std::int32_t kComputerControlled = 2;
-constexpr std::int32_t kCatapultHunters = 2;  // a group needs this many members to hunt a catapult
+constexpr int kFarthest = 0x7fffffff;
+constexpr int kHumanPlayer = 1;  // Player::active
+constexpr int kComputerControlled = 2;
+constexpr int kCatapultHunters = 2;           // a group needs this many members to hunt a catapult
 constexpr std::uint32_t kCatapultDelay = 70;  // - up to 16
 constexpr std::uint32_t kCatapultDelaySpread = 17;
-constexpr std::int32_t kSettlersPerRecruit = 64;  // one geologist / thief per 64 other settlers (+1)
-constexpr std::uint32_t kRecruitGeologists = 1;   // SendConvertCarriers kinds
+constexpr int kSettlersPerRecruit = 64;          // one geologist / thief per 64 other settlers (+1)
+constexpr std::uint32_t kRecruitGeologists = 1;  // SendConvertCarriers kinds
 constexpr std::uint32_t kRecruitThieves = 2;
 
 // Callees, called through their S3.EXE addresses.
 // a hunter after a target this close to the prey: nothing to do
-constexpr std::int32_t kHuntersNear = 4;
-constexpr std::int32_t kGroupHunters = 2;  // a group needs this many members to give a hunter
-constexpr std::int32_t kFinalAssaultMission = 56;
+constexpr int kHuntersNear = 4;
+constexpr int kGroupHunters = 2;  // a group needs this many members to give a hunter
+constexpr int kFinalAssaultMission = 56;
 constexpr std::uint32_t kFinalAssaultTick = 81000;
-constexpr std::int32_t kMission70 = 70;  // player 2 attacks without the strength checks
+constexpr int kMission70 = 70;  // player 2 attacks without the strength checks
 constexpr std::uint32_t kMission70Player = 2;
-constexpr std::int32_t kMission72 = 72;
+constexpr int kMission72 = 72;
 constexpr std::uint32_t kMission72Player = 1;
 constexpr std::uint32_t kWarmUpCalls = 30;  // StartAttack does nothing in its first 31 calls
-constexpr std::int32_t kMinSoldiers = 15;
+constexpr int kMinSoldiers = 15;
 // a computer enemy without an active teammate counts below this
 constexpr std::uint16_t kLonelyComputerDraw = 200;
 constexpr float kAttackSoldierShare = 0.75f;  // 0x65a8f0
 constexpr float kTeamStrengthMargin = 2.2f;   // 0x65a8ec
 constexpr float kDefenderShare = 1.5f;        // 0x65a8e8
-constexpr std::int32_t kOutnumbering = 4;
+constexpr int kOutnumbering = 4;
 constexpr std::uint32_t kAttackDistance = 60;  // enemies counted around the target
-constexpr std::int32_t kGatherCountdown = 15;
-constexpr std::int32_t kMaxAttackingGroups = 50;
+constexpr int kGatherCountdown = 15;
+constexpr int kMaxAttackingGroups = 50;
 constexpr std::uint32_t kAttackDelay = 2200;  // - up to 549
 constexpr std::uint32_t kAttackDelaySpread = 550;
-constexpr std::int32_t kStealSurplus = 10;  // soldiers beyond the towers and castles needed to steal
-constexpr std::int32_t kStealReach = 120;
+constexpr int kStealSurplus = 10;  // soldiers beyond the towers and castles needed to steal
+constexpr int kStealReach = 120;
 constexpr std::uint32_t kStealDelay = 900;  // - up to 224
 constexpr std::uint32_t kStealDelaySpread = 225;
 constexpr std::uint32_t kStealShare = 10;  // a tenth of the group must reach the defenders
@@ -104,8 +104,8 @@ void HandleEnemyCatapult(std::uint32_t player, std::uint32_t catapult) {
         }
         return;
     }
-    std::int32_t nearest = kFarthest;
-    std::int32_t chosen = -1;
+    int nearest = kFarthest;
+    int chosen = -1;
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
         const std::uint32_t index = base + group;
         world = g_aiMapWorld;
@@ -114,10 +114,10 @@ void HandleEnemyCatapult(std::uint32_t player, std::uint32_t catapult) {
         }
         const layout::Settler& first = FirstMember(world, index);
         const layout::Settler& target = SettlerAt(world, catapult);
-        const std::int32_t distance = TileDistance(target.x, target.y, first.x, first.y);
+        const int distance = TileDistance(target.x, target.y, first.x, first.y);
         if (distance < nearest) {
             nearest = distance;
-            chosen = static_cast<std::int32_t>(group);
+            chosen = static_cast<int>(group);
         }
     }
     if (chosen <= 0) {
@@ -139,8 +139,8 @@ void HandleEnemyCatapult(std::uint32_t player, std::uint32_t catapult) {
 
 // 0x592ec0 / 0x592f65..0x593009: ConvertCarriers orders in every
 // area of the player while `count` is below the wanted number.
-void Recruit(std::uint32_t player, std::int32_t& count, std::uint32_t kind) {
-    const std::int32_t wanted = g_aiCensus.get().other_settlers[player] / kSettlersPerRecruit + 1;
+void Recruit(std::uint32_t player, int& count, std::uint32_t kind) {
+    const int wanted = g_aiCensus.get().other_settlers[player] / kSettlersPerRecruit + 1;
     if (count >= wanted) {
         return;
     }
@@ -202,7 +202,7 @@ std::uint32_t CensusTowers(std::uint32_t player) {
            CensusBuildings(player, BuildingType::SmallTower);
 }
 
-std::int32_t FindSpareGroup(std::uint32_t player, std::uint32_t building, std::uint32_t anyDelay) {
+int FindSpareGroup(std::uint32_t player, std::uint32_t building, std::uint32_t anyDelay) {
     return g_aiGroupOrders.get().FindSpareGroup(player, building, static_cast<std::uint8_t>(anyDelay));
 }
 
@@ -212,17 +212,17 @@ void SendGroup(std::uint32_t player, std::uint32_t group, std::uint32_t building
 }
 
 // 0x5941aa: the enemy to measure up to: -1 if none.
-std::int32_t ChooseEnemy(std::uint32_t player) {
-    const std::int32_t mission = g_campaignMission;
-    std::int32_t weakest = kFarthest;
-    std::int32_t enemy = -1;
+int ChooseEnemy(std::uint32_t player) {
+    const int mission = g_campaignMission;
+    int weakest = kFarthest;
+    int enemy = -1;
     for (std::uint32_t other = 0; other < kPlayers; ++other) {
         const CGameData* world = g_aiMapWorld;
         if (world->players[other].active == 0 || world->players[other].team == world->players[player].team) {
             continue;
         }
-        if (static_cast<std::int32_t>(CensusTowers(other)) <= 0 &&
-            static_cast<std::int32_t>(CensusBuildings(other, BuildingType::Barracks)) <= 0) {
+        if (static_cast<int>(CensusTowers(other)) <= 0 &&
+            static_cast<int>(CensusBuildings(other, BuildingType::Barracks)) <= 0) {
             continue;
         }
         const std::uint32_t region = AI_StartPositionWalkRegion(other);
@@ -235,10 +235,10 @@ std::int32_t ChooseEnemy(std::uint32_t player) {
             (Random() & 0xffff) >= kLonelyComputerDraw) {
             continue;
         }
-        const auto strength = static_cast<std::int32_t>(g_aiCensus.get().team_strength[other]);
+        const auto strength = static_cast<int>(g_aiCensus.get().team_strength[other]);
         if (strength < weakest) {
             weakest = strength;
-            enemy = static_cast<std::int32_t>(other);
+            enemy = static_cast<int>(other);
         }
     }
     return enemy;
@@ -256,8 +256,8 @@ void LaunchAttack(std::uint32_t player, std::uint32_t enemy, float strength, boo
         target = 0;
     }
     if (enemyWithoutTowers) {
-        const auto barracks = static_cast<std::int32_t>(CensusBuildings(enemy, BuildingType::Barracks));
-        if (barracks > 0 && static_cast<std::int32_t>(g_aiGroupOrders->CountSpareGroups(player)) >= barracks) {
+        const auto barracks = static_cast<int>(CensusBuildings(enemy, BuildingType::Barracks));
+        if (barracks > 0 && static_cast<int>(g_aiGroupOrders->CountSpareGroups(player)) >= barracks) {
             // 0x5944c1: the enemy's first finished barracks
             const CGameData* world = g_aiMapWorld;
             const std::uint32_t end = world->building_high_water + 1;
@@ -272,11 +272,11 @@ void LaunchAttack(std::uint32_t player, std::uint32_t enemy, float strength, boo
     }
     g_aiGroupOrders->CountSpareGroups(player);    // (unused)
     g_aiGroupOrders->CountSpareSoldiers(player);  // (unused)
-    std::int32_t group = FindSpareGroup(player, target, 1);
+    int group = FindSpareGroup(player, target, 1);
     AiGroupOrders& orders = g_aiGroupOrders.get();
-    if (static_cast<std::int32_t>(target) > 0) {
+    if (static_cast<int>(target) > 0) {
         const layout::Building& record = BuildingAt(g_aiMapWorld, target);
-        const std::int32_t gather = AI_NearestInteriorMilitaryBuilding(player, record.x, record.y);
+        const int gather = AI_NearestInteriorMilitaryBuilding(player, record.x, record.y);
         if (gather > 0) {
             orders.gather_buildings[player] = static_cast<std::uint32_t>(gather);
             g_aiArmyState.get().gather_countdowns[player] = kGatherCountdown;
@@ -285,7 +285,7 @@ void LaunchAttack(std::uint32_t player, std::uint32_t enemy, float strength, boo
     if (group == -1) {
         return;
     }
-    for (std::int32_t sent = 0; static_cast<std::int32_t>(target) > 0 && sent < kMaxAttackingGroups; ++sent) {
+    for (int sent = 0; static_cast<int>(target) > 0 && sent < kMaxAttackingGroups; ++sent) {
         const std::uint32_t index = player * kUnitGroups + static_cast<std::uint32_t>(group);
         (&g_aiCensus.get().group_target_buildings[0][0])[index] = static_cast<std::uint16_t>(target);
         AiGroupTarget& groupTarget = (&orders.group_targets[0][0])[index];
@@ -311,8 +311,8 @@ void LaunchAttack(std::uint32_t player, std::uint32_t enemy, float strength, boo
 
 // 0x594702: a steal: a spare group goes for a weakly guarded
 // enemy military building near it.
-void TrySteal(std::uint32_t player, std::int32_t mySoldiers) {
-    const auto surplus = static_cast<std::int32_t>(static_cast<std::uint32_t>(mySoldiers) - CensusTowers(player));
+void TrySteal(std::uint32_t player, int mySoldiers) {
+    const auto surplus = static_cast<int>(static_cast<std::uint32_t>(mySoldiers) - CensusTowers(player));
     if (surplus <= kStealSurplus) {
         return;
     }
@@ -327,14 +327,14 @@ void TrySteal(std::uint32_t player, std::int32_t mySoldiers) {
             continue;
         }
         world = g_aiMapWorld;
-        const std::int32_t active = world->players[owner].active;
+        const int active = world->players[owner].active;
         if (active == 0 || owner == player || world->players[owner].team == world->players[player].team) {
             continue;
         }
         if (active != kHumanPlayer && (Random() & 0xffff) >= kLonelyComputerDraw) {
             continue;
         }
-        const std::int32_t group = FindSpareGroup(player, id, 0);
+        const int group = FindSpareGroup(player, id, 0);
         if (group == -1) {
             continue;
         }
@@ -382,7 +382,7 @@ void ai::AiArmyState::TickAttackDelays() {
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
             std::uint32_t& delay = attack_delays[player][group];
-            if (static_cast<std::int32_t>(delay) <= 0) {
+            if (static_cast<int>(delay) <= 0) {
                 continue;
             }
             if (--delay == 0) {
@@ -421,9 +421,9 @@ void AI_RecruitGeologistsAndThieves() {
             continue;
         }
         const std::uint32_t* buildings = census.buildings[player];
-        if (static_cast<std::int32_t>(buildings[Value(BuildingType::SmallResidence)]) <= 0 &&
-            static_cast<std::int32_t>(buildings[Value(BuildingType::MediumResidence)]) <= 0 &&
-            static_cast<std::int32_t>(buildings[Value(BuildingType::LargeResidence)]) <= 0) {
+        if (static_cast<int>(buildings[Value(BuildingType::SmallResidence)]) <= 0 &&
+            static_cast<int>(buildings[Value(BuildingType::MediumResidence)]) <= 0 &&
+            static_cast<int>(buildings[Value(BuildingType::LargeResidence)]) <= 0) {
             continue;
         }
         Recruit(player, census.geologists[player], kRecruitGeologists);
@@ -437,7 +437,7 @@ S3RE_FUNCTION(0x00592e60, AI_RecruitGeologistsAndThieves);
 // nearest free one, or a soldier taken from a nearer unit group; nobody while another hunter's prey is within 4 tiles.
 void ai::AiGroupOrders::SendHunter(std::uint32_t player, std::uint32_t prey) {
     std::vector<HunterEntry>& hunters = g_aiHunterVectors[player];
-    std::int32_t nearest = kFarthest;
+    int nearest = kFarthest;
     std::uint32_t freeHunter = 0;
     HunterEntry* freeEntry = nullptr;
     for (HunterEntry& entry : hunters) {
@@ -454,14 +454,14 @@ void ai::AiGroupOrders::SendHunter(std::uint32_t player, std::uint32_t prey) {
             continue;
         }
         const layout::Settler& hunter = SettlerAt(g_aiMapWorld, entry.hunter);
-        const std::int32_t distance = TileDistance(target.x, target.y, hunter.x, hunter.y);
+        const int distance = TileDistance(target.x, target.y, hunter.x, hunter.y);
         if (distance < nearest) {
             freeEntry = &entry;
             freeHunter = entry.hunter;
             nearest = distance;
         }
     }
-    std::int32_t nearestGroup = -1;
+    int nearestGroup = -1;
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
         const std::uint32_t index = player * kUnitGroups + group;
         const CGameData* world = g_aiMapWorld;
@@ -470,14 +470,14 @@ void ai::AiGroupOrders::SendHunter(std::uint32_t player, std::uint32_t prey) {
         }
         const layout::Settler& first = FirstMember(world, index);
         const layout::Settler& target = SettlerAt(world, prey);
-        const std::int32_t distance = TileDistance(target.x, target.y, first.x, first.y);
+        const int distance = TileDistance(target.x, target.y, first.x, first.y);
         if (distance < nearest) {
             nearest = distance;
-            nearestGroup = static_cast<std::int32_t>(group);
+            nearestGroup = static_cast<int>(group);
             freeHunter = 0;
         }
     }
-    if (static_cast<std::int32_t>(freeHunter) > 0) {
+    if (static_cast<int>(freeHunter) > 0) {
         freeEntry->target = prey;
         const layout::Settler& target = SettlerAt(g_aiMapWorld, prey);
         g_aiCommandSender->SendMoveSettler(player, freeHunter, target.x, target.y);
@@ -489,7 +489,7 @@ void ai::AiGroupOrders::SendHunter(std::uint32_t player, std::uint32_t prey) {
     CGameData* world = g_aiMapWorld;
     const std::uint32_t index = player * kUnitGroups + static_cast<std::uint32_t>(nearestGroup);
     std::int32_t& length = (&world->active_settler_counts[0][0])[index];
-    const std::int32_t last = length - 1;
+    const int last = length - 1;
     std::uint16_t* members = &world->active_settlers[0][0][0] + index * kGroupSlots;
     // Original bug, kept: only the last member's type is tested, eleven times, instead of walking the members.
     if (!IsHunterType(SettlerAt(world, members[last]).art)) {
@@ -519,19 +519,19 @@ void AI_StartAttack(std::uint32_t player, float ratio) {
         return;
     }
     std::uint32_t& warmUp = g_aiArmyState.get().start_attack_calls;
-    if (static_cast<std::int32_t>(warmUp) <= static_cast<std::int32_t>(kWarmUpCalls)) {
+    if (static_cast<int>(warmUp) <= static_cast<int>(kWarmUpCalls)) {
         ++warmUp;
         return;
     }
-    if (static_cast<std::int32_t>(g_aiGroupOrders.get().gather_buildings[player]) > 0) {
+    if (static_cast<int>(g_aiGroupOrders.get().gather_buildings[player]) > 0) {
         return;
     }
-    const std::int32_t mySoldiers = CensusSoldiers(player);
+    const int mySoldiers = CensusSoldiers(player);
     if (mySoldiers < kMinSoldiers) {
         return;
     }
-    const std::int32_t enemy = ChooseEnemy(player);
-    std::int32_t enemySoldiers = 0;
+    const int enemy = ChooseEnemy(player);
+    int enemySoldiers = 0;
     bool enemyWithoutTowers = false;
     if (enemy > -1) {
         const auto e = static_cast<std::uint32_t>(enemy);
@@ -554,14 +554,13 @@ void AI_StartAttack(std::uint32_t player, float ratio) {
     // The comparisons are in the original's order, in double.
     const double strength = static_cast<double>(mySoldiers) * static_cast<double>(ratio);
     const auto strengthFloat = static_cast<float>(strength);
-    const auto ownTeam = static_cast<std::int32_t>(g_aiCensus.get().team_strength[player]);
-    const auto enemyTeam = static_cast<std::int32_t>(g_aiCensus.get().team_strength[e]);
-    const std::int32_t mission = g_campaignMission;
+    const auto ownTeam = static_cast<int>(g_aiCensus.get().team_strength[player]);
+    const auto enemyTeam = static_cast<int>(g_aiCensus.get().team_strength[e]);
+    const int mission = g_campaignMission;
     bool attack = !(static_cast<double>(enemySoldiers) >= strength * static_cast<double>(kAttackSoldierShare));
     attack = attack || !(static_cast<double>(enemyTeam) * static_cast<double>(kTeamStrengthMargin) >=
                          static_cast<double>(ownTeam) * static_cast<double>(ratio));
-    attack =
-        attack || mySoldiers > static_cast<std::int32_t>(static_cast<std::uint32_t>(enemySoldiers) * kOutnumbering);
+    attack = attack || mySoldiers > static_cast<int>(static_cast<std::uint32_t>(enemySoldiers) * kOutnumbering);
     if (!attack) {
         if (mission == kMission70) {
             attack = player == kMission70Player && mySoldiers >= enemySoldiers;

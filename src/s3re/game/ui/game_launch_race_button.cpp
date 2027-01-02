@@ -23,8 +23,8 @@ namespace {
 
 using namespace ui::dialog;
 
-constexpr std::int32_t kStateSetup = 4;  // the shared data's states in which races can change
-constexpr std::int32_t kStateSetupToo = 5;
+constexpr int kStateSetup = 4;  // the shared data's states in which races can change
+constexpr int kStateSetupToo = 5;
 constexpr std::uint32_t kTextRaceLocked = 0x900ac;  // raw-ok: a text id
 constexpr std::uint32_t kRandomRace = 0xff;
 
@@ -44,7 +44,7 @@ std::array<RaceButton, 5> RaceButtons(CGameLaunchDialog* self) {
 }
 
 std::uint32_t RaceOf(CGameLaunchDialog* self, const ui::CScreenElement* sender) {
-    std::int32_t state = 0;
+    int state = 0;
     if (self->in_lobby == 0) {
         framework::CLock lock{};  // a Win32::CLock
         lock.Lock(self->shared->GetLock());

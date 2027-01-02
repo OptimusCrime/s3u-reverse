@@ -22,13 +22,13 @@ namespace {
 using lobby_protocol::PlayerProtocol;
 
 constexpr std::uint32_t kFirstBlockKey = 1;
-constexpr std::int32_t kStateOpening = 1;
-constexpr std::int32_t kStateAnswered = 2;  // an incoming open answered (protocol_player_state.cpp lists the states)
-constexpr std::int32_t kStateClosed = 6;    // closed on both sides
-constexpr std::int32_t kStateTimedOut = 7;
-constexpr std::int32_t kStateNone = 0;
-constexpr std::int32_t kResendSteps = 3;  // resends only on the first three idle steps
-constexpr std::int32_t kIdleAcknowledgeDelay = 5000;
+constexpr int kStateOpening = 1;
+constexpr int kStateAnswered = 2;  // an incoming open answered (protocol_player_state.cpp lists the states)
+constexpr int kStateClosed = 6;    // closed on both sides
+constexpr int kStateTimedOut = 7;
+constexpr int kStateNone = 0;
+constexpr int kResendSteps = 3;  // resends only on the first three idle steps
+constexpr int kIdleAcknowledgeDelay = 5000;
 
 void CountResend(PlayerProtocol* p, framework::CLMMessageBlock& block) { ++p->sends.ValueOf(block.FirstMessageId()); }
 
@@ -48,27 +48,27 @@ void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
     }
 
     // The idle steps and the timeout.
-    const std::int32_t quiet = static_cast<std::int32_t>(now - timer);
-    const std::int32_t step = g_protocolIdleSteps[idleStep];
+    const int quiet = static_cast<int>(now - timer);
+    const int step = g_protocolIdleSteps[idleStep];
     if (quiet >= step) {
         if (step != 0) {
             idleStep = idleStep + 1;
         }
-        if (g_protocolIdleSteps[idleStep] == 0 && quiet >= static_cast<std::int32_t>(timeout)) {
+        if (g_protocolIdleSteps[idleStep] == 0 && quiet >= static_cast<int>(timeout)) {
             state = kStateTimedOut;
         }
     }
 
     bool stamp = false;
-    if (static_cast<std::int32_t>(now - lastSent) >= static_cast<std::int32_t>(sendInterval) && !IsClosedOrIdle()) {
+    if (static_cast<int>(now - lastSent) >= static_cast<int>(sendInterval) && !IsClosedOrIdle()) {
         bool resent = false;
         containers::Vector<framework::CLMMessageBlock> resend;
-        if (static_cast<std::int32_t>(idleStep) < kResendSteps) {
+        if (static_cast<int>(idleStep) < kResendSteps) {
             for (const auto& [id, block] : sentBlocks) {
                 if ((state == kStateOpening || state == kStateAnswered) && id != kFirstBlockKey) {
                     continue;
                 }
-                if (static_cast<std::int32_t>(now - Milliseconds()) < 0) {
+                if (static_cast<int>(now - Milliseconds()) < 0) {
                     continue;
                 }
                 // (Original bug kept: the next resend is scheduled on a copy of the block; the block itself keeps its
@@ -106,7 +106,7 @@ void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
                 done = true;
             }
             if (!done) {
-                const std::int32_t since = static_cast<std::int32_t>(now - lastSent);
+                const int since = static_cast<int>(now - lastSent);
                 // (Original bug kept: steps 5 and 6 read past the five delays.)
                 const std::int32_t* const delays = g_messageResendDelays.get();
                 sendAcknowledgements = idle ? since >= kIdleAcknowledgeDelay : since >= delays[idleStep];

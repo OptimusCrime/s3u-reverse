@@ -22,7 +22,7 @@ namespace s3re::game {
 namespace {
 
 using KeyVector = containers::Vector<unsigned short>;
-constexpr std::int32_t kNoPlayer = -1;
+constexpr int kNoPlayer = -1;
 constexpr std::uint32_t kStatusConnectionsRefreshed = 0x90010;  // raw-ok: text id
 constexpr std::uint32_t kStatusSessionsReset = 0x90010;         // raw-ok: text id
 
@@ -38,7 +38,7 @@ S3RE_METHOD(0x004653f0, menus::CFTPThread::ResponseText);
 void menus::CNetThread::RefreshConnections() {
     const menus::CNetThread* const thread = this;
     const GameLock locked(thread->shared->GetLock());
-    thread->shared->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
+    thread->shared->net_state = static_cast<int>(MenuNetState::kIdle);
     if (thread->shared->connections.empty() && host::HasNetwork()) {
         thread->shared->connections.Append("Internet TCP/IP Connection For DirectPlay");  // (the name it always had)
     }
@@ -53,7 +53,7 @@ void menus::CNetThread::SendTypedKeys() {
     {
         const GameLock locked(shared->GetLock());
         const auto state = static_cast<MenuNetState>(shared->net_state);
-        const auto player = static_cast<std::int32_t>(g_gameSettings.LocalPlayerId());
+        const auto player = static_cast<int>(g_gameSettings.LocalPlayerId());
         if ((state != MenuNetState::kJoin && state != MenuNetState::kCreate) || player == kNoPlayer) {
             return;
         }
@@ -69,7 +69,7 @@ void menus::CNetThread::SendTypedKeys() {
 void menus::CNetThread::ResetSessions(std::uint32_t state) {
     const menus::CNetThread* const thread = this;
     const GameLock locked(thread->shared->GetLock());
-    thread->shared->net_state = static_cast<std::int32_t>(state);
+    thread->shared->net_state = static_cast<int>(state);
     thread->shared->ForgetSessions();
     thread->shared->local_player = nullptr;
     thread->shared->last_error = framework::NetworkError::kNone;
