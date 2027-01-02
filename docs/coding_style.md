@@ -31,6 +31,8 @@ rewritten freely. What must stay exactly as the original has it:
   - **From `std::uint32_t` to `int`** is a change of sign, not of width. Look at each place where the value can go below zero or
     above 0x7fffffff: `x - 1 < size` (true for 0 only when unsigned wraps), `/`, `%`, `>>` and `<` with a negative value, `0xffffffff` as
     "none" (-1 then), widening to 64 bits, `double` or an address. Write the bounds out (`x >= 0 && x < size`).
+  - The world's record fields (`map_size`, the high-water marks) are still `std::uint32_t`: an `int` compared with one is
+    compared **without its sign**. `CGameData::IsOnMap` tests both ends; use it instead of two comparisons with `map_size`.
 - **Reproduced quirks**: reads past a table, uninitialized values that we
   replicate, the exact rounding of x87 code (`double`, original operation
   order, `_ftol` = truncation). Each gets a short comment saying it is

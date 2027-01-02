@@ -17,6 +17,7 @@ found: `docs/history/runtime_checks_until_2026-12.md`.
 | Menus, clicks | `python tools/check_menus.py --portable [--scripts ...]` | minutes | yes |
 | Films, sound files | `python tools/check_films.py` | 23 s | no |
 | Memory, ownership | `python tools/build_clang.py --check address` (or `undefined`, `alignment`), then `simulate.py --program build/portable-address/bin/s3re.exe` | minutes | no |
+| Unsigned numbers made `int` | `python tools/build_clang.py --check sign` of the program **before** the change, then `simulate.py` with it: its log names the lines where a number really wraps or goes below zero; afterwards `undefined` (signed sums that overflow) | minutes | no |
 | Network | `python tools/check_multiplayer.py` (`--against-original`; `--lobby`, `--relay`, `--players 3`, `--kill`) | minutes | yes |
 | Lobby | `python tools/check_lobby.py --portable`, `python tools/check_s3lobby.py`; `go test ./...` in `tools/lobby_server` | minutes | yes |
 | The simulation rewritten | `python tools/compare_builds.py OLD_PROGRAM --ticks 100000` (eight long games of all races, an older build of ours against the new one); `python tools/simulate.py --max-ticks 0 fullgame` | 5 minutes | no |
