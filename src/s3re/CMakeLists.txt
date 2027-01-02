@@ -755,7 +755,7 @@ if(APPLE)
 endif()
 target_include_directories(s3re_platform PRIVATE ..)
 target_compile_definitions(s3re_platform PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-target_link_libraries(s3re_platform PUBLIC SDL3::SDL3-static freetype)
+target_link_libraries(s3re_platform PUBLIC SDL3::SDL3-static freetype MbedTLS::mbedtls)
 # The unit tests: the game's object files without its main (portable/program.cpp), and src/tests.
 file(GLOB test_sources CONFIGURE_DEPENDS ../tests/*.cpp)
 add_executable(s3re_tests ${test_sources} "$<FILTER:$<TARGET_OBJECTS:s3re>,EXCLUDE,/portable/program[.]cpp[.]o(bj)?$>")

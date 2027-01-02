@@ -48,6 +48,7 @@ endif()
 include(cmake/Stb.cmake)
 include(cmake/Sdl.cmake)
 include(cmake/FreeType.cmake)
+include(cmake/MbedTls.cmake)
 include(cmake/GoogleTest.cmake)
 enable_testing()
 
