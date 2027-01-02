@@ -23,7 +23,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kLineSetEvent = 271;  // Win32\synchronize.ipp
+constexpr int kLineSetEvent = 271;  // Win32\synchronize.ipp
 
 void Enter(MessageQueue* queue) { queue->lock.Enter(); }
 
@@ -40,7 +40,7 @@ void SetEventVerified(const framework::CEvent* event) {
     const char* empty = texts::kEmpty.c_str();
     fromText = empty;
     location = fromText;
-    const std::uint32_t error = LastSystemError();
+    const int error = LastSystemError();
     Win32_ThrowWin32Error(texts::kVerifySetEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLineSetEvent, error,
                           &location);
 }
@@ -52,7 +52,7 @@ S3RE_METHOD(0x00430980, MessageQueue::Pop);
 // Takes the next dword out of a logic/network message queue (the caller reads it through the returned address).
 std::uint32_t* MessageQueue::Pop() {
     Enter(this);
-    const std::uint32_t index = read;
+    const int index = read;
     read = (capacity - 1) & (index + 1);
     --count;
     Leave(this);

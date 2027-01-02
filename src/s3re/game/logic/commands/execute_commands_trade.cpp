@@ -42,48 +42,48 @@ using layout::Trade;
 
 constexpr std::uint16_t kNoPoint = 0xffff;
 constexpr std::uint16_t kNoDirection = 0xffff;
-constexpr std::uint32_t kRoutePoints = 4;
-constexpr std::uint32_t kEndPoint = 3;
+constexpr int kRoutePoints = 4;
+constexpr int kEndPoint = 3;
 constexpr std::uint8_t kFullOrder = 100;
 // MapOffset distance up to which a harbour's end point may move (kind 7).
 constexpr int kEndPointRange = 20;
 
 // SetTradeRoute kinds.
-constexpr std::uint32_t kSetMode = 2;
-constexpr std::uint32_t kClearRoute = 3;
-constexpr std::uint32_t kSetPoint1 = 4;
-constexpr std::uint32_t kSetEndPoint = 7;
-constexpr std::uint32_t kOrderFull = 8;
-constexpr std::uint32_t kOrderNone = 9;
-constexpr std::uint32_t kOrderMore = 10;
-constexpr std::uint32_t kOrderLess = 11;
+constexpr int kSetMode = 2;
+constexpr int kClearRoute = 3;
+constexpr int kSetPoint1 = 4;
+constexpr int kSetEndPoint = 7;
+constexpr int kOrderFull = 8;
+constexpr int kOrderNone = 9;
+constexpr int kOrderMore = 10;
+constexpr int kOrderLess = 11;
 
 // UI pages of the building menu.
-constexpr std::uint32_t kFirstTradePage = 4;
-constexpr std::uint32_t kLastTradePage = 13;
-constexpr std::uint32_t kFirstWorkshopPage = 14;
-constexpr std::uint32_t kLastWorkshopPage = 16;
+constexpr int kFirstTradePage = 4;
+constexpr int kLastTradePage = 13;
+constexpr int kFirstWorkshopPage = 14;
+constexpr int kLastWorkshopPage = 16;
 
 constexpr std::uint8_t kExtraTilesNotTaken = 0xff;
 
-Trade& TradeAt(CGameData* world, std::uint32_t n) { return *(world->trades + n); }
+Trade& TradeAt(CGameData* world, int n) { return *(world->trades + n); }
 
 // 0x537859..0x5378ed (and kind 7): the route points.
-void SetPoint(CGameData* world, std::uint32_t trade, std::uint32_t point, std::uint32_t x, std::uint32_t y) {
+void SetPoint(CGameData* world, int trade, int point, int x, int y) {
     TradeAt(world, trade).route_x[point] = static_cast<std::uint16_t>(x);
     TradeAt(world, trade).route_y[point] = static_cast<std::uint16_t>(y);
 }
 
-void ClearRoute(Run& run, std::uint32_t trade) {
-    for (std::uint32_t point = 0; point < kRoutePoints; ++point) {
+void ClearRoute(Run& run, int trade) {
+    for (int point = 0; point < kRoutePoints; ++point) {
         SetPoint(run.world(), trade, point, kNoPoint, kNoPoint);
     }
 }
 
 // True if a route point other than `point` already is (x, y).
-bool IsOtherPoint(CGameData* world, std::uint32_t trade, std::uint32_t point, std::uint32_t x, std::uint32_t y) {
+bool IsOtherPoint(CGameData* world, int trade, int point, int x, int y) {
     const Trade& record = TradeAt(world, trade);
-    for (std::uint32_t other = 0; other < kRoutePoints; ++other) {
+    for (int other = 0; other < kRoutePoints; ++other) {
         if (other != point && record.route_x[other] == x && record.route_y[other] == y) {
             return true;
         }
@@ -92,27 +92,27 @@ bool IsOtherPoint(CGameData* world, std::uint32_t trade, std::uint32_t point, st
 }
 
 // A marketplace's route tile must be in the walk region of its door.
-bool InDoorRegion(CGameData* world, const Building& building, std::uint32_t x, std::uint32_t y) {
+bool InDoorRegion(CGameData* world, const Building& building, int x, int y) {
     return TileAt(world, building.door_x, building.door_y).walk_region == TileAt(world, x, y).walk_region;
 }
 
 // The water tile two steps from a harbour's work tile, against its landing direction (whose area a route tile must
 // share) (0x537a65).
-void HarbourWater(Run& run, std::uint32_t number, std::uint32_t& waterX, std::uint32_t& waterY) {
+void HarbourWater(Run& run, int number, int& waterX, int& waterY) {
     const Building& building = BuildingAt(run.world(), number);
-    const std::uint32_t direction = (static_cast<std::uint32_t>(building.dock_direction) + 3) % kDirectionCount;
-    const std::uint32_t workX = building.work_x;
-    const std::uint32_t workY = building.work_y;
-    const std::uint32_t x1 = NeighbourX(workX, direction);
-    const std::uint32_t y1 = NeighbourY(workY, direction);
+    const int direction = (building.dock_direction + 3) % kDirectionCount;
+    const int workX = building.work_x;
+    const int workY = building.work_y;
+    const int x1 = NeighbourX(workX, direction);
+    const int y1 = NeighbourY(workY, direction);
     waterX = NeighbourX(x1, direction);
     waterY = NeighbourY(y1, direction);
 }
 
 // Kinds 4..6 (0x5378fb, 0x537bab, 0x537e5b): route point 0..2.
-void SetRoutePoint(Run& run, BuildingType type, std::uint32_t number, std::uint32_t trade, std::uint32_t point) {
-    const std::uint32_t x = run.Word(4);
-    const std::uint32_t y = run.Word(6);
+void SetRoutePoint(Run& run, BuildingType type, int number, int trade, int point) {
+    const int x = run.Word(4);
+    const int y = run.Word(6);
     if (type == BuildingType::Marketplace) {
         CGameData* world = run.world();
         if (!InDoorRegion(world, BuildingAt(world, number), x, y) || IsOtherPoint(world, trade, point, x, y)) {
@@ -124,8 +124,8 @@ void SetRoutePoint(Run& run, BuildingType type, std::uint32_t number, std::uint3
     if (BuildingAt(run.world(), number).dock_direction == kNoDirection) {
         return;
     }
-    std::uint32_t waterX = 0;
-    std::uint32_t waterY = 0;
+    int waterX = 0;
+    int waterY = 0;
     HarbourWater(run, number, waterX, waterY);
     CGameData* world = run.world();
     if (TileAt(world, waterX, waterY).area != TileAt(world, x, y).area || IsOtherPoint(world, trade, point, x, y)) {
@@ -135,15 +135,15 @@ void SetRoutePoint(Run& run, BuildingType type, std::uint32_t number, std::uint3
 }
 
 // Kind 7 (0x53810b): the end point; the three points are cleared with it.
-void SetEndPoint(Run& run, BuildingType type, std::uint32_t number, std::uint32_t trade) {
-    const std::uint32_t x = run.Word(4);
-    const std::uint32_t y = run.Word(6);
+void SetEndPoint(Run& run, BuildingType type, int number, int trade) {
+    const int x = run.Word(4);
+    const int y = run.Word(6);
     if (type == BuildingType::Marketplace) {
         CGameData* world = run.world();
         if (!InDoorRegion(world, BuildingAt(world, number), x, y)) {
             return;
         }
-        for (std::uint32_t point = 0; point < kEndPoint; ++point) {
+        for (int point = 0; point < kEndPoint; ++point) {
             SetPoint(run.world(), trade, point, kNoPoint, kNoPoint);
         }
         SetPoint(run.world(), trade, kEndPoint, x, y);
@@ -152,27 +152,27 @@ void SetEndPoint(Run& run, BuildingType type, std::uint32_t number, std::uint32_
     if (BuildingAt(run.world(), number).dock_direction == kNoDirection || TileAt(run.world(), x, y).walk_region == 0) {
         return;
     }
-    std::uint32_t waterX = 0;
-    std::uint32_t waterY = 0;
+    int waterX = 0;
+    int waterY = 0;
     HarbourWater(run, number, waterX, waterY);
     // 0x5382da: the nearest tile around (x, y) in the water's area.
     bool found = false;
-    for (std::uint32_t i = 0; !found; ++i) {
+    for (int i = 0; !found; ++i) {
         CGameData* world = run.world();
         const layout::MapOffset& offset = *(world->offsets + i);
         if (offset.distance > kEndPointRange) {
             return;
         }
-        const std::uint32_t tx = x + static_cast<std::uint32_t>(offset.dx);
-        const std::uint32_t ty = y + static_cast<std::uint32_t>(offset.dy);
-        if (tx >= world->map_size || ty >= world->map_size) {
+        const int tx = x + offset.dx;
+        const int ty = y + offset.dy;
+        if (!world->IsOnMap(tx, ty)) {
             continue;
         }
         if (TileAt(world, waterX, waterY).area != TileAt(world, tx, ty).area) {
             continue;
         }
         found = true;
-        for (std::uint32_t point = 0; point < kEndPoint; ++point) {
+        for (int point = 0; point < kEndPoint; ++point) {
             SetPoint(run.world(), trade, point, kNoPoint, kNoPoint);
         }
         SetPoint(run.world(), trade, kEndPoint, tx, ty);
@@ -180,7 +180,7 @@ void SetEndPoint(Run& run, BuildingType type, std::uint32_t number, std::uint32_
 }
 
 // Kinds 8..11 (0x538406..0x538506): the order of a trade menu line.
-void ChangeOrder(Run& run, std::uint32_t kind, std::uint32_t trade) {
+void ChangeOrder(Run& run, int kind, int trade) {
     const int good = g_tradeMenuGoods[run.Byte(4)];
     std::uint8_t& ordered = *(TradeAt(run.world(), trade).ordered + good);
     const std::uint8_t amount = run.Byte(5);
@@ -196,26 +196,26 @@ void ChangeOrder(Run& run, std::uint32_t kind, std::uint32_t trade) {
     }
 }
 
-bool OnPage(CGameData* world, std::uint32_t player, std::uint32_t first, std::uint32_t last) {
-    if (static_cast<std::uint32_t>(world->local_player) != player || world->ui_selection_mode != kMenuBuilding) {
+bool OnPage(CGameData* world, int player, int first, int last) {
+    if (world->local_player != player || world->ui_selection_mode != kMenuBuilding) {
         return false;
     }
-    const auto page = static_cast<std::uint32_t>(world->ui_special_menu);
+    const int page = world->ui_special_menu;
     return page >= first && page <= last;
 }
 
 }  // namespace
 
 void SetTradeRoute(Run& run) {
-    const std::uint32_t player = run.Byte(0);
-    const std::uint32_t kind = run.Byte(1);
-    const std::uint32_t number = run.Word(2);
+    const int player = run.Byte(0);
+    const int kind = run.Byte(1);
+    const int number = run.Word(2);
     const Building& building = BuildingAt(run.world(), number);
     const BuildingType type = building.art;
     if ((type != BuildingType::Marketplace && type != BuildingType::Harbour) || building.buildup != 0) {
         return;
     }
-    const std::uint32_t trade = building.trade;
+    const int trade = building.trade;
     if (kind == kSetMode) {
         TradeAt(run.world(), trade).mode = run.Byte(4);
     } else if (kind == kClearRoute) {
@@ -233,27 +233,27 @@ void SetTradeRoute(Run& run) {
         return;
     }
     world->refresh_ui = 1;
-    if (kind >= kClearRoute && kind <= kSetEndPoint && static_cast<std::uint32_t>(g_selectedBuilding) == number) {
-        run.thread->DrawBuildingRouteOverlay(static_cast<std::uint32_t>(g_selectedBuilding));
+    if (kind >= kClearRoute && kind <= kSetEndPoint && static_cast<int>(g_selectedBuilding) == number) {
+        run.thread->DrawBuildingRouteOverlay(static_cast<int>(g_selectedBuilding));
     }
 }
 
 namespace {
 
 // 0x53861e / 0x538730: stop the production.
-void StopProduction(Run& run, std::uint32_t number, bool running) {
+void StopProduction(Run& run, int number, bool running) {
     if (running && BuildingAt(run.world(), number).workshop.units_left != kExtraTilesNotTaken) {
         run.world()->ReleaseBuildingExtraTiles(number);
     }
     BuildingAt(run.world(), number).workshop.state = 0;
     BuildingAt(run.world(), number).workshop.units_left = 0;
-    for (std::uint32_t slot = 0; slot < 3; ++slot) {
+    for (int slot = 0; slot < 3; ++slot) {
         BuildingAt(run.world(), number).workshop.wanted[slot] = 0;
     }
 }
 
 // 0x5386cc / 0x5387f4: an idle building starts to make `kind` (kOrder...) for its race.
-void StartProduction(Run& run, std::uint32_t number, std::uint32_t player, std::uint8_t kind) {
+void StartProduction(Run& run, int number, int player, std::uint8_t kind) {
     Building& building = BuildingAt(run.world(), number);
     building.workshop.state =
         static_cast<std::uint8_t>(static_cast<std::uint8_t>((run.world()->players + player)->race) + kind);
@@ -263,19 +263,19 @@ void StartProduction(Run& run, std::uint32_t number, std::uint32_t player, std::
 }  // namespace
 
 void SetWorkshopProduction(Run& run) {
-    const std::uint32_t player = run.Byte(0);
-    const std::uint32_t value = run.Byte(1);
-    const std::uint32_t number = run.Word(2);
+    const int player = run.Byte(0);
+    const int value = run.Byte(1);
+    const int number = run.Word(2);
     CGameData* world = run.world();
     Building& building = BuildingAt(world, number);
     const BuildingType type = building.art;
     const bool playerRace =
-        (value & kOrderRaceMask) == static_cast<std::uint32_t>((world->players + player)->race);  // dword compare
+        (value & kOrderRaceMask) == static_cast<int>((world->players + player)->race);  // dword compare
     if (IsWarMachineWorkshop(type) && building.buildup == 0 && building.owner == player) {
         if (value == 0) {
             StopProduction(run, number, (building.workshop.state & kOrderKindMask) == kOrderWarMachine);
         } else if (playerRace) {
-            const std::uint32_t kind = value & kOrderKindMask;
+            const int kind = value & kOrderKindMask;
             if ((kind == kOrderWarMachine || kind == kOrderAmmunition) && building.workshop.state == 0) {
                 StartProduction(run, number, player, static_cast<std::uint8_t>(kind));
             }
@@ -284,7 +284,7 @@ void SetWorkshopProduction(Run& run) {
         if (value == 0) {
             StopProduction(run, number, (building.workshop.state & kOrderKindMask) != 0);
         } else if (playerRace) {
-            const std::uint32_t kind = value & kOrderKindMask;
+            const int kind = value & kOrderKindMask;
             if ((kind == kOrderTradeShip || kind == kOrderFerry) && building.workshop.state == 0 &&
                 building.dock_direction != kNoDirection) {
                 StartProduction(run, number, player, static_cast<std::uint8_t>(kind));

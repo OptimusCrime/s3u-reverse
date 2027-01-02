@@ -63,7 +63,7 @@ void ai::EconomyAgent::AdjustSoldierShares() {
         if (current == targets[k]) {
             continue;
         }
-        const int steps = (static_cast<int>(targets[k]) - current) / kShareStep;
+        const int steps = (targets[k] - current) / kShareStep;
         std::uint8_t up = steps > 0 ? 1 : 0;
         for (int n = std::abs(steps); n > 0; --n) {
             std::uint8_t kind = static_cast<std::uint8_t>(k + 1);

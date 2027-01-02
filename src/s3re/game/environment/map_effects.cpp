@@ -86,7 +86,7 @@ S3RE_METHOD(0x00543ef0, SetEffectFrames);  // + the number of frames, the period
 S3RE_METHOD(0x00543f70, EffectSound);
 
 EffectPlace EffectPlaceOf(CGameData* world, int x, int y) {
-    return {static_cast<int>(world->TileScreenX(x, y)), static_cast<int>(world->TileScreenY(x, y)), x, y};
+    return {world->TileScreenX(x, y), world->TileScreenY(x, y), x, y};
 }
 
 MapEffect EffectPicture(std::uint32_t tick, int duration, const EffectPlace& place, std::uint32_t graphic) {

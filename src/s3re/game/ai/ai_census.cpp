@@ -23,8 +23,8 @@ namespace {
 
 // Soldier census weights: every third kind (probably the highest level of each weapon) counts twice; soldiers weigh 8,
 // towers 16.
-constexpr std::uint32_t kSoldierWeight = 8;
-constexpr std::uint32_t kTowerWeight = 16;
+constexpr int kSoldierWeight = 8;
+constexpr int kTowerWeight = 16;
 
 }  // namespace
 
@@ -37,7 +37,7 @@ void ai::AiAgentData::CountBuildings() {
     // One row per owner; types are not range-checked and may run into the next row.
     std::uint32_t* counts = &buildings[0][0];
     const CGameData* world = g_aiMapWorld;
-    for (std::uint32_t id = 1; id < world->building_high_water + 1; ++id) {
+    for (int id = 1; id < world->building_high_water + 1; ++id) {
         const layout::Building& building = world->buildings[id];
         if (building.owner < kPlayers && building.buildup == 0) {
             ++counts[building.owner * kBuildingTypeCount + Value(building.art)];
@@ -67,11 +67,11 @@ void ai::AiAgentData::ComputeTeamStrength() {
                 continue;
             }
             const std::uint32_t* s = soldiers[j];
-            const std::uint32_t soldiers = s[0] + 2 * (s[2] + s[8] + s[5]) + s[1] + s[3] + s[7] + s[4] + s[6];
+            const int soldiers = s[0] + 2 * (s[2] + s[8] + s[5]) + s[1] + s[3] + s[7] + s[4] + s[6];
             team_strength[i] += soldiers * kSoldierWeight;
             const std::uint32_t* b = buildings[j];
             const auto type = [&b](BuildingType t) { return b[static_cast<std::size_t>(t)]; };
-            const std::uint32_t towers =
+            const int towers =
                 type(BuildingType::SmallTower) + 2 * type(BuildingType::Castle) + type(BuildingType::LargeTower);
             team_strength[i] += towers * kTowerWeight;
             world = g_aiMapWorld;
@@ -82,7 +82,7 @@ void ai::AiAgentData::ComputeTeamStrength() {
 
 // 0x55b6e0: The walking region (connected land) of a player's start position, taking the first free tile to its right
 // if it is blocked; probably to tell which players can reach each other on foot.
-std::uint32_t AI_StartPositionWalkRegion(std::uint32_t player) {
+int AI_StartPositionWalkRegion(int player) {
     const layout::Player& record = g_aiMapWorld.get()->players[player];
     int x = record.start_x;
     const int y = record.start_y;
@@ -103,8 +103,8 @@ S3RE_METHOD(0x005546c0, ai::AiLandEvaluation::SumAllCells);
 
 // 0x5546c0: Fills in the neighbourhood sums of every cell of the land evaluation grid.
 void ai::AiLandEvaluation::SumAllCells() {
-    for (std::uint32_t y = 0; y < height; ++y) {
-        for (std::uint32_t x = 0; x < width; ++x) {
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
             GridSumAround(x, y);
         }
     }

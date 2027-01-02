@@ -30,7 +30,7 @@ bool In(int value, int low, int high) { return value >= low && value <= high; }
 
 // 0x52ea16: the rows per player line by g_activePlayerCount (the lines get
 // closer when there are more players).
-int RowStep(std::uint32_t playerCount) {
+int RowStep(int playerCount) {
     if (playerCount <= 12) {
         return 5;
     }
@@ -39,7 +39,7 @@ int RowStep(std::uint32_t playerCount) {
 
 // Whether line `line` can be clicked (0x52eb71). Quirk kept: with g_activePlayerCount <= 12 the lines 12..14 can be
 // clicked too (the second test is reached when the first one fails).
-bool LineClickable(std::uint32_t divisor, int line) {
+bool LineClickable(int divisor, int line) {
     if (divisor <= 12 && line < 12) {
         return true;
     }
@@ -53,7 +53,7 @@ bool LineClickable(std::uint32_t divisor, int line) {
 void TeamButton(Run& run) {
     CGameData* world = run.world();
     // Whether the recipients are exactly the team.
-    std::uint32_t onlyTeam = 1;
+    int onlyTeam = 1;
     run.frame->targets_were_team = onlyTeam;
     const int team = world->players[world->local_player].team;
     for (const auto& player : world->players) {
@@ -106,7 +106,7 @@ void PlayersClick(Run& run) {
     }
     const int step = RowStep(g_activePlayerCount);
     const int column = run.column;
-    const auto row = static_cast<std::uint32_t>(run.row);
+    const int row = run.row;
     if (In(column, 5, 34) && In(run.row, 29, 32)) {
         if (run.Acting()) {
             TeamButton(run);
@@ -120,7 +120,7 @@ void PlayersClick(Run& run) {
         if (!LineClickable(g_activePlayerCount, line) || !In(column, 12, 38)) {
             continue;
         }
-        if (row < static_cast<std::uint32_t>(bottom - kRowHeight) || row > static_cast<std::uint32_t>(bottom)) {
+        if (row < bottom - kRowHeight || row > bottom) {
             continue;
         }
         CGameData* world = run.world();

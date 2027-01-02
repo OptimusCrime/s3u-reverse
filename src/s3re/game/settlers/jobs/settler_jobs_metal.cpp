@@ -23,6 +23,8 @@
 #include "game/settlers/jobs/settler_jobs.h"
 #include "game/world.h"
 
+#include <limits>
+
 namespace s3re::game::settler_jobs {
 
 namespace {
@@ -32,11 +34,6 @@ using G = Good;
 constexpr std::uint8_t kDeadOwner = 0xff;
 
 // ----------------------------------------------------------------- helpers
-
-// Adds to a 32-bit counter with wrap-around.
-void AddWrapping(int& counter, std::uint32_t amount) {
-    counter = static_cast<int>(static_cast<std::uint32_t>(counter) + amount);
-}
 
 // After producing: another round if the inputs (one or two) are there, the
 // output pile has room and the building still wants work.
@@ -63,7 +60,7 @@ void ReserveInputs(SettlerContext& ctx, bool twoInputs) {
 
 // The start of a two-input round (the smelters): wait until the building wants work, both inputs have goods and the output
 // has room.
-JobResult StartTwoInputRound(SettlerContext& ctx, Job next, std::uint32_t animation) {
+JobResult StartTwoInputRound(SettlerContext& ctx, Job next, int animation) {
     if (!WantsWork(ctx)) {
         return WaitTen(ctx);
     }
@@ -96,14 +93,14 @@ JobResult SawmillBoardDone(SettlerContext& ctx) {
 // ----------------------------------------------------------------- smelters
 
 // 0x4ee35a / 0x4ee7d3 (jobs 0x3a, 0x40 / 0x44, 0x4a): take the ore (second input).
-JobResult SmelterTakeOre(SettlerContext& ctx, Job next, std::uint32_t animation) {
+JobResult SmelterTakeOre(SettlerContext& ctx, Job next, int animation) {
     TakeInput(ctx, 1);
     return NextStep(ctx, next, animation);
 }
 
 // 0x4ee3de / 0x4ee857 (jobs 0x3b / 0x45): take the coal and show the furnace (MapEffects at the building; variant 1
 // gold, 0 iron).
-JobResult SmelterTakeCoal(SettlerContext& ctx, Job next, std::uint32_t animation, bool gold) {
+JobResult SmelterTakeCoal(SettlerContext& ctx, Job next, int animation, bool gold) {
     const Building& building = ctx.Workplace();
     TakeInput(ctx, 0);
     NextStep(ctx, next, animation);
@@ -115,8 +112,8 @@ JobResult SmelterTakeCoal(SettlerContext& ctx, Job next, std::uint32_t animation
 // 0x4ee4ff (job 0x3e): a gold bar is done; the player's points tally grows
 // by 1 for race 1, else by 2.
 JobResult GoldBarDone(SettlerContext& ctx) {
-    const std::uint32_t owner = ctx.settler.owner;
-    AddWrapping(g_playerInfo[owner].stats.points, PlayerAt(ctx.world, owner).race == Race::Egyptian ? 1u : 2u);
+    const int owner = ctx.settler.owner;
+    g_playerInfo[owner].stats.points += PlayerAt(ctx.world, owner).race == Race::Egyptian ? 1 : 2;
     StoreProduct(ctx, G::Gold);
     if (CanWorkAgain(ctx, true)) {
         ReserveInputs(ctx, true);
@@ -138,7 +135,7 @@ JobResult IronBarDone(SettlerContext& ctx) {
 // ----------------------------------------------------------------- miners
 
 // 0x4eeb71, 0x4eec32, 0x4eecf3, 0x4eedb4, 0x4eee78: a mine's product is out.
-JobResult MineProductDone(SettlerContext& ctx, Good good, Job next, std::uint32_t animation) {
+JobResult MineProductDone(SettlerContext& ctx, Good good, Job next, int animation) {
     StoreProduct(ctx, good);
     return NextStep(ctx, next, animation);
 }
@@ -148,7 +145,7 @@ JobResult MineProductDone(SettlerContext& ctx, Good good, Job next, std::uint32_
 // 0x4eef09 (job 0x64): counted (PlayerStatistics::houses_left, 0x7acfcc +
 // owner * 0x44), job cleared, run again.
 JobResult LeaveHouse(SettlerContext& ctx) {
-    AddWrapping(g_playerInfo[ctx.settler.owner].stats.houses_left, 1);
+    ++g_playerInfo[ctx.settler.owner].stats.houses_left;
     ctx.world->ClearSettlerJob(ctx.number);
     return JobResult::Again;
 }
@@ -166,11 +163,11 @@ void RemoveSettler(SettlerContext& ctx) {
 // classes 1..9 in soldiers_lost, others in civilians_lost); a thief drops the goods
 // it carries (slot).
 JobResult SettlerDies(SettlerContext& ctx) {
-    const std::uint32_t owner = ctx.settler.owner;
+    const int owner = ctx.settler.owner;
     if (IsSoldier(ctx.typeClass)) {
-        AddWrapping(PlayerAt(ctx.world, owner).soldiers_lost, 1);
+        ++PlayerAt(ctx.world, owner).soldiers_lost;
     } else {
-        AddWrapping(PlayerAt(ctx.world, owner).civilians_lost, 1);
+        ++PlayerAt(ctx.world, owner).civilians_lost;
     }
     if (ctx.settler.art == SettlerType::Thief && ctx.settler.slot != 0) {
         ctx.world->DropGoodNear(ctx.settler.slot, 1, ctx.settler.x, ctx.settler.y);
@@ -186,11 +183,11 @@ JobResult SettlerDies(SettlerContext& ctx) {
 // place and guards the building (job 0xae).
 JobResult GarrisonSoldierDies(SettlerContext& ctx) {
     RemoveSettler(ctx);
-    std::uint32_t best = 0;
-    std::uint32_t bestRank = 0;
-    for (std::uint32_t s = ctx.Workplace().garrison; s != 0; s = SettlerAt(ctx.world, s).next) {
+    int best = 0;
+    int bestRank = 0;
+    for (int s = ctx.Workplace().garrison; s != 0; s = SettlerAt(ctx.world, s).next) {
         const SettlerClass typeClass = ClassOf(SettlerAt(ctx.world, s));
-        std::uint32_t rank = 0;
+        int rank = 0;
         if (typeClass == SettlerClass::Pikeman) {
             rank = 3;
         } else if (typeClass == SettlerClass::Swordsman) {
@@ -198,7 +195,7 @@ JobResult GarrisonSoldierDies(SettlerContext& ctx) {
         } else if (typeClass == SettlerClass::Bowman) {
             rank = 1;
         } else {
-            DebugLog(texts::kTypeNumber, std::uint32_t{Value(SettlerAt(ctx.world, s).art)}, s);
+            DebugLog(texts::kTypeNumber, Value(SettlerAt(ctx.world, s).art), s);
             continue;
         }
         if (bestRank < rank) {
@@ -235,13 +232,12 @@ std::uint32_t DoorOffset(SettlerContext& ctx) {
     return TileOffset(building.door_x, building.door_y);
 }
 Tile& DoorTileOffsetBy(SettlerContext& ctx, int dx, int dy) {
-    return TileAtOffset(ctx.world, DoorOffset(ctx) + static_cast<std::uint32_t>(dx) * kTileRowBytes +
-                                       static_cast<std::uint32_t>(dy) * kTileBytes);
+    return TileAtOffset(ctx.world, DoorOffset(ctx) + dx * kTileRowBytes + dy * kTileBytes);
 }
 
 // The units on the seven tool piles (the door tile and its six neighbours).
-std::uint32_t ToolPileUnits(SettlerContext& ctx) {
-    std::uint32_t units = 0;
+int ToolPileUnits(SettlerContext& ctx) {
+    int units = 0;
     for (const ToolSlot& tool : kTools) {
         units += PileAt(ctx.world, DoorTileOffsetBy(ctx, tool.dx, tool.dy).object_number).amount;
     }
@@ -303,18 +299,17 @@ JobResult ToolsmithTakeIron(SettlerContext& ctx) {
 // Which tool the share rule picks: per tool made / share (x256, rounded),
 // unwanted tools (share 0) last; the first tool whose value is not above
 // any later one's (0x4efcb1, a chain of unsigned compares).
-std::uint32_t ToolByShare(const Area& area) {
-    std::uint32_t value[7];
-    for (std::uint32_t i = 0; i < 7; ++i) {
-        const std::uint32_t good = Value(kTools[i].good);
+int ToolByShare(const Area& area) {
+    int value[7];
+    for (int i = 0; i < 7; ++i) {
+        const int good = Value(kTools[i].good);
         const std::uint8_t share = area.goods_share[good];
-        value[i] = share == 0 ? 0xffffffffu
-                              : static_cast<std::uint32_t>(static_cast<int>(area.goods_made[good] * 256 + 128) /
-                                                           static_cast<int>(share));
+        value[i] =
+            share == 0 ? std::numeric_limits<int>::max() : static_cast<int>(area.goods_made[good] * 256 + 128) / share;
     }
-    for (std::uint32_t i = 0; i < 6; ++i) {
+    for (int i = 0; i < 6; ++i) {
         bool lowest = true;
-        for (std::uint32_t j = i + 1; j < 7; ++j) {
+        for (int j = i + 1; j < 7; ++j) {
             lowest = lowest && value[i] <= value[j];
         }
         if (lowest) {
@@ -328,10 +323,10 @@ std::uint32_t ToolByShare(const Area& area) {
 // else by the shares; it goes to its own pile next to the door. Then the
 // next tool at once (job 0x82) if possible, else job 0x81.
 JobResult ToolsmithToolDone(SettlerContext& ctx) {
-    const std::uint32_t areaNumber = DoorTileOffsetBy(ctx, 0, 0).area;
+    const int areaNumber = DoorTileOffsetBy(ctx, 0, 0).area;
     Area& area = AreaAt(ctx.world, areaNumber);
-    std::uint32_t pick = 7;
-    for (std::uint32_t i = 0; i < 7; ++i) {
+    int pick = 7;
+    for (int i = 0; i < 7; ++i) {
         std::uint8_t& ordered = area.goods_ordered[Value(kTools[i].good)];
         if (ordered != 0) {
             --ordered;
@@ -386,16 +381,16 @@ constexpr std::uint8_t kAmmunitionPerOrder = 6;  // shots
 // and the state says what was built: a war machine (a seven-tile unit at the
 // centre of the extra tiles) or six shots for one (Building::ammunition); the
 // owner is told. Then back to putting in (counter 0).
-JobResult WorkshopCheck(SettlerContext& ctx, std::uint32_t k) {
+JobResult WorkshopCheck(SettlerContext& ctx, int k) {
     const Workshop& shop = kWorkshops[k];
-    const std::uint32_t number = ctx.settler.building;
+    const int number = ctx.settler.building;
     Building& building = BuildingAt(ctx.world, number);
     if (building.workshop.units_left == 0 && building.workshop.state != 0) {
         const std::uint8_t state = building.workshop.state;
         if (state == kOrderWarMachine + k) {
             ctx.world->ReleaseBuildingExtraTiles(number);
-            const std::uint32_t y = building.y + static_cast<std::uint32_t>(g_extraTilesCentre[k][1]);
-            const std::uint32_t x = building.x + static_cast<std::uint32_t>(g_extraTilesCentre[k][0]);
+            const int y = building.y + static_cast<int>(g_extraTilesCentre[k][1]);
+            const int x = building.x + static_cast<int>(g_extraTilesCentre[k][0]);
             ctx.world->CreateSevenTileUnit(Value(SettlerType::Catapult), ctx.settler.owner, x, y);
             if (k == 0) {
                 DebugLog(texts::kCatapultProduction, ctx.settler.owner);
@@ -428,7 +423,7 @@ JobResult PutOrderedInput(SettlerContext& ctx, Good third, Job next) {
         return WaitTen(ctx);
     }
     const Good goods[3] = {G::Board, G::Iron, third};
-    for (std::uint32_t k = 0; k < 3; ++k) {
+    for (int k = 0; k < 3; ++k) {
         if (!HasInput(ctx, k + 1) || order.wanted[k] == 0) {
             continue;
         }

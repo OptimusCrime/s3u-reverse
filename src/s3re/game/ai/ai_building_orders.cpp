@@ -26,9 +26,9 @@ using namespace ai;
 
 namespace {
 
-constexpr std::uint32_t kSmallTowerDistance = 16;  // NoSmallTowerNear
-constexpr std::uint32_t kApiaryDistance = 32;      // SetForestersWorking (Amazons)
-constexpr std::uint32_t kLogsPerWoodcutter = 5;
+constexpr int kSmallTowerDistance = 16;  // NoSmallTowerNear
+constexpr int kApiaryDistance = 32;      // SetForestersWorking (Amazons)
+constexpr int kLogsPerWoodcutter = 5;
 
 }  // namespace
 
@@ -42,8 +42,8 @@ S3RE_FUNCTION(0x0058e200, AI_OrderPlaceBuilding);
 
 // 0x58ede0: Whether a place is at least 16 away from all of the computer player's small towers (probably so that new
 // towers spread out).
-bool AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player) {
-    const std::uint32_t found = AI_HasBuildingNear(Value(BuildingType::SmallTower), x, y, kSmallTowerDistance, player);
+bool AI_NoSmallTowerNear(int x, int y, int player) {
+    const int found = AI_HasBuildingNear(Value(BuildingType::SmallTower), x, y, kSmallTowerDistance, player);
     return found == 0;
 }
 
@@ -54,7 +54,7 @@ S3RE_FUNCTION(0x0058ede0, AI_NoSmallTowerNear);
 void AI_ClearToolGoodsSettings(std::uint16_t building) {
     const CGameData* world = g_aiWorld;
     const std::uint8_t owner = world->buildings[building].owner;
-    const std::uint32_t area = AI_BuildingArea(building);
+    const int area = AI_BuildingArea(building);
     constexpr Good kTools[] = {Good::Shovel, Good::Hammer,     Good::Axe,   Good::Pickaxe,
                                Good::Saw,    Good::FishingRod, Good::Scythe};
     for (const Good tool : kTools) {
@@ -71,16 +71,16 @@ void AI_SetForestersWorking(std::uint16_t area, std::uint16_t player) {
     const CGameData* world = g_aiWorld;
     const auto race = static_cast<std::uint16_t>(world->players[player].race);
     const std::uint8_t logs = Value(Good::Log);
-    const std::uint32_t amount = AI_AreaGoodsAmount(logs, area);
+    const int amount = AI_AreaGoodsAmount(logs, area);
     const AiArea* found = g_aiLandEvaluation->FindArea(player, area);
     if (found == nullptr) {
         return;
     }
     const bool working = amount / kLogsPerWoodcutter < found->building_counts[Value(BuildingType::Woodcutter)];
-    std::uint32_t end = 0;
-    for (std::uint32_t id = 1; end == 0;) {
+    int end = 0;
+    for (int id = 1; end == 0;) {
         const layout::Building* building = ai::BuildingOf(id, &end);
-        const std::uint32_t buildingId = id++;
+        const int buildingId = id++;
         if (building == nullptr || building->buildup != 0 || building->art != BuildingType::Forester) {
             continue;
         }

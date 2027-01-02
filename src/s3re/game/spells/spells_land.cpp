@@ -404,8 +404,8 @@ void CGameData::SpellCreateStones(int player, int x, int y) {
         // 0x549047: the tile and its neighbours on the map must be land for stones.
         bool blocked = !IsTransformableTerrain(kKindStones, tile.terrain);
         for (int direction = 0; direction < kDirections; ++direction) {
-            const auto nx = static_cast<int>(NeighbourX(tx, direction));
-            const auto ny = static_cast<int>(NeighbourY(ty, direction));
+            const int nx = NeighbourX(tx, direction);
+            const int ny = NeighbourY(ty, direction);
             if (OnMap(this, nx, ny) && !IsTransformableTerrain(kKindStones, tiles[nx][ny].terrain)) {
                 blocked = true;
             }

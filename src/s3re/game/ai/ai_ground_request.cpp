@@ -32,21 +32,21 @@ namespace {
 constexpr std::size_t kVineyardRadiusOffset = 150;
 constexpr std::size_t kFarmRadiusOffset = 300;
 constexpr std::size_t kRiceFarmRadiusOffset = 400;
-constexpr std::uint32_t kFarmCentreMargin = 5;  // CheckSite: from the request's place
-constexpr std::uint32_t kRiceFarmCentreMargin = 3;
-constexpr std::uint32_t kFieldMargin = 4;  // from another field building's work point
+constexpr int kFarmCentreMargin = 5;  // CheckSite: from the request's place
+constexpr int kRiceFarmCentreMargin = 3;
+constexpr int kFieldMargin = 4;  // from another field building's work point
 
-constexpr std::uint32_t kMineCandidates = 100;  // CheckAndImproveSite: offsets tried for a mine
-constexpr std::uint32_t kMineArea = 64;         // offsets summed around each
-constexpr std::uint32_t kSiteCandidates = 150;  // offsets tried for other buildings
-constexpr std::uint8_t kGoodEnoughSite = 3;     // CheckSite values below this are taken at once
+constexpr int kMineCandidates = 100;         // CheckAndImproveSite: offsets tried for a mine
+constexpr int kMineArea = 64;                // offsets summed around each
+constexpr int kSiteCandidates = 150;         // offsets tried for other buildings
+constexpr std::uint8_t kGoodEnoughSite = 3;  // CheckSite values below this are taken at once
 
 constexpr std::uint16_t kRingDirection = 4;  // WrappedPos::Step: to the next ring (x-1, y-1)
 constexpr std::uint16_t kSpiralSides = 6;
 
-std::uint32_t OffsetDistance(std::size_t offset) {
+int OffsetDistance(std::size_t offset) {
     const CGameData* world = g_aiWorld;
-    return static_cast<std::uint32_t>(world->offsets[offset].distance);
+    return world->offsets[offset].distance;
 }
 
 // The resource a mine type digs, 0 for other types (jump tables 0x57635c /
@@ -71,7 +71,7 @@ bool MeetsTypeConditions(const HouseGroundRequestNote& note, std::uint16_t x, st
         const auto amount = AI_ResourceAmountNear(x, y, resource);
         return amount >= g_aiPlayerSetup.get()->min_mine_resources;
     }
-    std::uint32_t radius = 0;
+    int radius = 0;
     switch (type) {
     case Value(B::Vineyard): radius = OffsetDistance(kVineyardRadiusOffset); break;
     case Value(B::Farm): radius = OffsetDistance(kFarmRadiusOffset) + kFarmCentreMargin; break;
@@ -85,14 +85,14 @@ bool MeetsTypeConditions(const HouseGroundRequestNote& note, std::uint16_t x, st
 // within its radius + 4 of the place.
 bool NearOwnFieldWork(std::uint16_t x, std::uint16_t y) {
     using B = BuildingType;
-    std::uint32_t end = 0;
-    for (std::uint32_t id = 1; end == 0; ++id) {
+    int end = 0;
+    for (int id = 1; end == 0; ++id) {
         const layout::Building* building = ai::BuildingOf(id, &end);
         if (building == nullptr || building->owner != g_aiPlayerNumber || building->buildup != 0 ||
             AI_SiteKindOf(Value(building->art)) != GroundKind::Field) {
             continue;
         }
-        std::uint32_t radius = 0;
+        int radius = 0;
         switch (building->art) {
         case B::Vineyard: radius = OffsetDistance(kVineyardRadiusOffset) + kFieldMargin; break;
         case B::Farm: radius = OffsetDistance(kFarmRadiusOffset) + kFieldMargin; break;
@@ -143,22 +143,22 @@ namespace {
 // 0x575e91: the best mine place among the first 100 offsets
 // around (x, y); false if none has any of the resource.
 bool FindBestMinePlace(const HouseGroundRequestNote& note, std::uint16_t x, std::uint16_t y, std::uint8_t resource,
-                       std::uint32_t& bestX, std::uint32_t& bestY) {
-    std::uint32_t bestSum = 0;
+                       int& bestX, int& bestY) {
+    int bestSum = 0;
     for (std::size_t k = 0; k < kMineCandidates; ++k) {
         CGameData* world = g_aiWorld;
         const auto [placeX, placeY] = TileAround(world, x, y, k);
-        if (placeX >= world->map_size || placeY >= world->map_size) {
+        if (!world->IsOnMap(placeX, placeY)) {
             continue;
         }
         if (g_aiPlayer.get()->world->CheckBuildingSite(placeX, placeY, note.building_type, g_aiPlayerNumber, 0) == 0) {
             continue;
         }
         world = g_aiWorld;  // read again after the call
-        std::uint32_t sum = 0;
+        int sum = 0;
         for (std::size_t j = 0; j < kMineArea; ++j) {
             const auto [tileX, tileY] = TileAround(world, placeX, placeY, j);
-            if (tileX >= world->map_size || tileY >= world->map_size) {
+            if (!world->IsOnMap(tileX, tileY)) {
                 continue;
             }
             const std::uint8_t resources = (&world->tiles[0][0])[tileX * kMapRowTiles + tileY].resources;
@@ -177,13 +177,13 @@ bool FindBestMinePlace(const HouseGroundRequestNote& note, std::uint16_t x, std:
 
 // 0x575fd0: a better place among the first 150 offsets around
 // (x, y): the first rated 1 or 2, else the lowest rating below `value`.
-void FindBetterPlace(ai::HouseGroundRequestNote* self, std::uint16_t x, std::uint16_t y, std::uint8_t value,
-                     std::uint32_t& bestX, std::uint32_t& bestY) {
+void FindBetterPlace(ai::HouseGroundRequestNote* self, std::uint16_t x, std::uint16_t y, std::uint8_t value, int& bestX,
+                     int& bestY) {
     std::uint8_t best = value;
     for (std::size_t k = 0; k < kSiteCandidates; ++k) {
         const CGameData* world = g_aiWorld;
         const auto [placeX, placeY] = TileAround(world, x, y, k);
-        if (placeX >= world->map_size || placeY >= world->map_size) {
+        if (!world->IsOnMap(placeX, placeY)) {
             continue;
         }
         const std::uint8_t rating =
@@ -216,7 +216,7 @@ bool ai::HouseGroundRequestNote::CheckAndImproveSite() {
     if (value == 0) {
         return false;
     }
-    std::uint32_t bestX = spiralX, bestY = spiralY;
+    int bestX = spiralX, bestY = spiralY;
     const std::uint16_t type = building_type;
     const auto kind = AI_SiteKindOf(type);
     if (kind == GroundKind::Mine) {

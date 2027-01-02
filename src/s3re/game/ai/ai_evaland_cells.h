@@ -7,7 +7,7 @@
 namespace s3re::game {
 
 void AI_MarkBuildingTypesInLandGrid();
-void AI_DiscountExploitedResources(std::uint32_t player);
+void AI_DiscountExploitedResources(int player);
 bool AI_FewUnownedTilesNear(std::uint16_t x, std::uint16_t y);
 bool AI_HasForeignCellAround(std::uint16_t x, std::uint16_t y);
 

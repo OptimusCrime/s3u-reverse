@@ -6,6 +6,6 @@
 
 namespace s3re::game {
 
-void AI_OnBuildingFinished(std::uint32_t id);
+void AI_OnBuildingFinished(int id);
 
 }  // namespace s3re::game

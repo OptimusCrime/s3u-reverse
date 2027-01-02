@@ -18,22 +18,22 @@ namespace {
 
 using layout::Tile;
 
-constexpr std::uint32_t kStepX = kTileRowBytes;
-constexpr std::uint32_t kStepY = kTileBytes;
+constexpr int kStepX = kTileRowBytes;
+constexpr int kStepY = kTileBytes;
 
 }  // namespace
 
 // 0x519670: Recomputes how light the tile and its six neighbours are drawn after the tile's height changed (e.g. while
 // diggers level a building site).
-void CGameData::UpdateShadeAround(std::uint32_t x, std::uint32_t y) {
+void CGameData::UpdateShadeAround(int x, int y) {
     struct Step {
         std::int32_t dx, dy;
     };
     static constexpr Step kOrder[] = {{0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, 1}};
-    std::uint32_t shade = 0;
+    int shade = 0;
     for (const Step& step : kOrder) {
-        const std::uint32_t tx = x + static_cast<std::uint32_t>(step.dx);
-        const std::uint32_t ty = y + static_cast<std::uint32_t>(step.dy);
+        const int tx = x + step.dx;
+        const int ty = y + step.dy;
         shade = TileShade(tx, ty);
         TileAtOffset(this, TileOffset(tx, ty)).shade = static_cast<std::uint8_t>(shade);
     }
@@ -50,16 +50,15 @@ bool IsGrassVariant(std::uint8_t terrain) {
 
 // 0x51ba00: A farmer, rice farmer or winegrower turns a grass tile whose surroundings are all grass into a field
 // (terrain 0x16), making the grass variants around it plain grass.
-void CGameData::MakeFieldTile(std::uint32_t x, std::uint32_t y) {
-    const std::uint32_t tile = TileOffset(x, y);
+void CGameData::MakeFieldTile(int x, int y) {
+    const int tile = TileOffset(x, y);
     Tile& centre = TileAtOffset(this, tile);
     if (centre.terrain != kTerrainGrass && !IsGrassVariant(centre.terrain)) {
         return;
     }
-    static constexpr std::uint32_t kNeighbours[] = {kStepX,      0u - kStepX,     kStepY,
-                                                    0u - kStepY, kStepX + kStepY, 0u - kStepX - kStepY};
-    std::uint32_t accepted = 0;
-    for (std::uint32_t k = 1; k <= std::size(kNeighbours); ++k) {
+    static constexpr int kNeighbours[] = {kStepX, -kStepX, kStepY, -kStepY, kStepX + kStepY, -kStepX - kStepY};
+    int accepted = 0;
+    for (int k = 1; k <= std::size(kNeighbours); ++k) {
         Tile& neighbour = TileAtOffset(this, tile + kNeighbours[k - 1]);
         const std::uint8_t terrain = neighbour.terrain;
         if (terrain == kTerrainGrass || terrain == kTerrainField) {

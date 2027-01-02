@@ -29,16 +29,16 @@ namespace {
 
 // The shape of the list methods 0x5517f0: the word list
 // function, then the count follows its result.
-std::uint32_t AddToList(std::uint32_t id, std::uint16_t* list, std::size_t slots, std::uint16_t& count) {
-    const std::uint32_t added = AI_WordListInsert(id, list, static_cast<std::uint32_t>(slots));
+int AddToList(int id, std::uint16_t* list, std::size_t slots, std::uint16_t& count) {
+    const int added = AI_WordListInsert(id, list, static_cast<std::uint32_t>(slots));
     if (added != 0) {
         ++count;
     }
     return added;
 }
 
-std::uint32_t RemoveFromList(std::uint32_t id, std::uint16_t* list, std::size_t slots, std::uint16_t& count) {
-    const std::uint32_t removed = AI_WordListRemove(id, list, static_cast<std::uint32_t>(slots));
+int RemoveFromList(int id, std::uint16_t* list, std::size_t slots, std::uint16_t& count) {
+    const int removed = AI_WordListRemove(id, list, static_cast<std::uint32_t>(slots));
     if (removed != 0) {
         --count;
     }
@@ -52,47 +52,43 @@ std::uint32_t RemoveFromList(std::uint32_t id, std::uint16_t* list, std::size_t 
 S3RE_METHOD(0x005517f0, ai::ComputerPlayer::AddRootNote);
 
 // 0x5517f0: Records a note without a parent as one of the computer player's root notes (its top-level goals, probably).
-void ai::ComputerPlayer::AddRootNote(std::uint32_t id) { AddToList(id, root_notes, kRootNoteSlots, root_note_count); }
+void ai::ComputerPlayer::AddRootNote(int id) { AddToList(id, root_notes, kRootNoteSlots, root_note_count); }
 
 S3RE_METHOD(0x00551820, ai::ComputerPlayer::RemoveRootNote);
 
 // 0x551820: Forgets a root note (when it is deleted).
-void ai::ComputerPlayer::RemoveRootNote(std::uint32_t id) {
-    RemoveFromList(id, root_notes, kRootNoteSlots, root_note_count);
-}
+void ai::ComputerPlayer::RemoveRootNote(int id) { RemoveFromList(id, root_notes, kRootNoteSlots, root_note_count); }
 
 S3RE_METHOD(0x00551850, ai::ComputerPlayer::AddPendingNote);
 
 // 0x551850: Queues a new note for its handler, which DispatchPendingNotes calls on the next step.
-std::uint32_t ai::ComputerPlayer::AddPendingNote(std::uint32_t id) {
+int ai::ComputerPlayer::AddPendingNote(int id) {
     return AddToList(id, pending_notes, kPendingNoteSlots, pending_note_count);
 }
 
 S3RE_METHOD(0x00551880, ai::ComputerPlayer::RemovePendingNote);
 
 // 0x551880: Takes a note off the queue of new notes (handled or deleted).
-void ai::ComputerPlayer::RemovePendingNote(std::uint32_t id) {
+void ai::ComputerPlayer::RemovePendingNote(int id) {
     RemoveFromList(id, pending_notes, kPendingNoteSlots, pending_note_count);
 }
 
 S3RE_METHOD(0x005518b0, ai::ComputerPlayer::AddActiveNote);
 
 // 0x5518b0: Adds a note to the computer player's active notes.
-void ai::ComputerPlayer::AddActiveNote(std::uint32_t id) {
-    AddToList(id, active_notes, kActiveNoteSlots, active_note_count);
-}
+void ai::ComputerPlayer::AddActiveNote(int id) { AddToList(id, active_notes, kActiveNoteSlots, active_note_count); }
 
 S3RE_METHOD(0x005518e0, ai::ComputerPlayer::RemoveActiveNote);
 
 // 0x5518e0: Removes a note from the active notes.
-void ai::ComputerPlayer::RemoveActiveNote(std::uint32_t id) {
+void ai::ComputerPlayer::RemoveActiveNote(int id) {
     RemoveFromList(id, active_notes, kActiveNoteSlots, active_note_count);
 }
 
 S3RE_METHOD(0x00551940, ai::ComputerPlayer::RemoveDoomedNote);
 
 // 0x551940: Removes an id from the notes to delete (which DoomNote fills).
-void ai::ComputerPlayer::RemoveDoomedNote(std::uint32_t id) {
+void ai::ComputerPlayer::RemoveDoomedNote(int id) {
     RemoveFromList(id, doomed_notes, kDoomedNoteSlots, doomed_note_count);
 }
 
@@ -101,7 +97,7 @@ void ai::ComputerPlayer::RemoveDoomedNote(std::uint32_t id) {
 S3RE_METHOD(0x005515e0, ai::ComputerPlayer::ActivateNote);
 
 // 0x5515e0: Makes a note active: listed among the active notes and marked with the active flag.
-std::uint32_t ai::ComputerPlayer::ActivateNote(std::uint32_t id) {
+int ai::ComputerPlayer::ActivateNote(int id) {
     AI_SetCurrentPlayer(this);
     AddActiveNote(id);
     BlackBoardNote* note = notes[id & 0xffff].get();
@@ -111,14 +107,12 @@ std::uint32_t ai::ComputerPlayer::ActivateNote(std::uint32_t id) {
 S3RE_METHOD(0x005515c0, ai::ComputerPlayer::ActivateNoteOf);
 
 // 0x5515c0: ActivateNote for a note given by pointer.
-std::uint32_t ai::ComputerPlayer::ActivateNoteOf(s3re::game::ai::BlackBoardNote* note) {
-    return ActivateNote(note->id);
-}
+int ai::ComputerPlayer::ActivateNoteOf(s3re::game::ai::BlackBoardNote* note) { return ActivateNote(note->id); }
 
 S3RE_METHOD(0x00551630, ai::ComputerPlayer::DeactivateNote);
 
 // 0x551630: Makes an active note inactive again (nothing happens to an inactive one).
-void ai::ComputerPlayer::DeactivateNote(std::uint32_t id) {
+void ai::ComputerPlayer::DeactivateNote(int id) {
     BlackBoardNote* note = notes[id & 0xffff].get();
     if (!note->HasFlags(kNoteActive)) {
         return;
@@ -139,7 +133,7 @@ S3RE_METHOD(0x00551b10, ai::ComputerPlayer::RaiseBuildPriorities);
 // 0x551b10: Lets every wanted building type become more urgent over time: each non-zero build priority grows by its
 // type's step until it nears the type's cap (called at the end of Step once its last counter wraps).
 void ai::ComputerPlayer::RaiseBuildPriorities() {
-    for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
+    for (int type = 0; type < kBuildingTypeCount; ++type) {
         // 0x551b1d: the node pointer is read again for every type.
         auto* data = this->data;
         const std::uint16_t priority = data->best[type].score;
@@ -148,7 +142,7 @@ void ai::ComputerPlayer::RaiseBuildPriorities() {
         }
         const std::uint16_t step = g_aiBuildPrioritySteps[type];
         const std::uint16_t cap = g_aiBuildPriorityCaps[type];
-        if (static_cast<int>(priority) < static_cast<int>(cap) - static_cast<int>(step)) {
+        if (priority < cap - step) {
             data->best[type].score = static_cast<std::uint16_t>(priority + step);
         }
     }
@@ -174,7 +168,7 @@ void ai::BlackBoardNote::ResetLinks() {
 S3RE_METHOD(0x005823e0, ai::BlackBoardNote::Init);
 
 // 0x5823e0: Sets up a new note of a given type (called by the derived notes' constructors).
-void ai::BlackBoardNote::Init(std::uint32_t type) {
+void ai::BlackBoardNote::Init(int type) {
     ResetLinks();
     this->type = static_cast<std::uint16_t>(type);
 }
@@ -212,7 +206,7 @@ bool ai::BlackBoardNote::HasFlags(std::uint32_t bits) {
 S3RE_METHOD(0x005824d0, ai::BlackBoardNote::FindChildOfType);
 
 // 0x5824d0: Finds a child note of a given type (e.g. whether a house request already has a building order).
-ai::BlackBoardNote* ai::BlackBoardNote::FindChildOfType(std::uint32_t type) {
+ai::BlackBoardNote* ai::BlackBoardNote::FindChildOfType(int type) {
     std::uint16_t child = first_child;
     if (child == kNoNote) {
         return nullptr;
@@ -235,7 +229,7 @@ namespace {
 // 0x551351 of DeleteNote: takes a note out of its parent's
 // children (a singly linked list from first_child over next_sibling), or
 // out of the root notes.
-void UnlinkNote(ComputerPlayer* player, const BlackBoardNote* note, std::uint32_t id) {
+void UnlinkNote(ComputerPlayer* player, const BlackBoardNote* note, int id) {
     if (note->parent == kNoNote) {
         player->RemoveRootNote(id);
         return;
@@ -258,11 +252,11 @@ void UnlinkNote(ComputerPlayer* player, const BlackBoardNote* note, std::uint32_
 
 // Building types StartBestBuilding may start while the economy lacks wood /
 // stone (AiArea::short_of_wood / short_of_stone).
-bool HelpsAgainstStoneShortage(std::uint32_t type) {
+bool HelpsAgainstStoneShortage(int type) {
     return type == Value(BuildingType::Stonecutter) || type == Value(BuildingType::SmallTower);
 }
 
-bool HelpsAgainstWoodShortage(std::uint32_t type) {
+bool HelpsAgainstWoodShortage(int type) {
     return type == Value(BuildingType::Woodcutter) || type == Value(BuildingType::Sawmill) ||
            type == Value(BuildingType::Forester) || type == Value(BuildingType::SmallTower);
 }
@@ -278,8 +272,7 @@ S3RE_METHOD(0x00551270, ai::ComputerPlayer::AddNote);
 // 0x551270: Puts a new note (a request) on the computer player's blackboard: gives it the first free id, hangs it below
 // its parent note (as the first child) or makes it a root note, remembers which agent asked for it and queues it for
 // its handler (DispatchPendingNotes, next step).
-std::uint32_t ai::ComputerPlayer::AddNote(std::unique_ptr<BlackBoardNote> newNote, std::uint32_t parent,
-                                          const BlackBoardAgent* requester) {
+int ai::ComputerPlayer::AddNote(std::unique_ptr<BlackBoardNote> newNote, int parent, const BlackBoardAgent* requester) {
     AI_SetCurrentPlayer(this);
     std::uint16_t id = 0;
     while (notes[id] != nullptr) {
@@ -310,9 +303,9 @@ std::uint32_t ai::ComputerPlayer::AddNote(std::unique_ptr<BlackBoardNote> newNot
 S3RE_METHOD(0x00551230, ai::ComputerPlayer::AddNoteUnder);
 
 // 0x551230: AddNote with the parent given as a note (or none): how the agents put their sub-requests on the blackboard.
-std::uint32_t ai::ComputerPlayer::AddNoteUnder(std::unique_ptr<BlackBoardNote> note, const BlackBoardNote* parent,
-                                               const BlackBoardAgent* requester) {
-    const std::uint32_t parentId = parent != nullptr ? parent->id : kNoNote;
+int ai::ComputerPlayer::AddNoteUnder(std::unique_ptr<BlackBoardNote> note, const BlackBoardNote* parent,
+                                     const BlackBoardAgent* requester) {
+    const int parentId = parent != nullptr ? parent->id : kNoNote;
     return AddNote(std::move(note), parentId, requester);
 }
 
@@ -321,7 +314,7 @@ S3RE_METHOD(0x00551330, ai::ComputerPlayer::DeleteNote);
 // 0x551330: Takes a note off the blackboard together with all notes below it (a request that is done or given up, with
 // its sub-requests): unlinks it, deletes its children first, drops it from the pending and active notes and destroys
 // the object.
-std::uint32_t ai::ComputerPlayer::DeleteNote(std::uint32_t id) {
+int ai::ComputerPlayer::DeleteNote(int id) {
     AI_SetCurrentPlayer(this);
     std::unique_ptr<BlackBoardNote>& slot = notes[id & 0xffff];
     const BlackBoardNote* const note = slot.get();
@@ -361,7 +354,7 @@ void ai::ComputerPlayer::AddAgent(std::unique_ptr<BlackBoardAgent> newAgent) {
 S3RE_METHOD(0x00551490, ai::ComputerPlayer::DeleteAgent);
 
 // 0x551490: Removes one of the computer player's agents and destroys it (Shutdown, for each agent).
-void ai::ComputerPlayer::DeleteAgent(std::uint32_t kind) {
+void ai::ComputerPlayer::DeleteAgent(int kind) {
     AI_SetCurrentPlayer(this);
     agents[kind].reset();
 }
@@ -473,7 +466,7 @@ void ai::ComputerPlayer::Shutdown() {
     while (root_notes[0] != kNoNote) {
         DeleteNote(root_notes[0]);
     }
-    for (std::uint32_t kind = 0; kind < kAgentKinds; ++kind) {
+    for (int kind = 0; kind < kAgentKinds; ++kind) {
         if (agents[kind] != nullptr) {
             DeleteAgent(kind);
         }
@@ -499,15 +492,15 @@ S3RE_METHOD(0x00551a70, ai::ComputerPlayer::StartBestBuilding);
 // (or a small tower).
 void ai::ComputerPlayer::StartBestBuilding() {
     const auto playerNumber = static_cast<std::uint8_t>(this->player);
-    const std::uint32_t area = this->area & 0xffff;
+    const int area = this->area & 0xffff;
     const auto sites = AI_CountSitesInArea(playerNumber, area);
     if (static_cast<std::uint16_t>(sites) >= kMaxConstructionSites) {
         return;
     }
     const auto* data = this->data;
-    std::uint32_t bestType = kBuildingTypeCount;
+    int bestType = kBuildingTypeCount;
     std::uint16_t bestPriority = 0;
-    for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
+    for (int type = 0; type < kBuildingTypeCount; ++type) {
         const std::uint16_t priority = data->best[type].score;
         if (priority > bestPriority) {  // the first of equal priorities wins
             bestPriority = priority;
@@ -535,7 +528,7 @@ S3RE_METHOD(0x00582480, ai::BlackBoardNote::ReportToRequester);
 
 // 0x582480: A note reports back to the agent that asked for it, with the parent note, the note, a result (0 or 100 at
 // the callers) and a value, e.g. when a house request's sub-request is done.
-void ai::BlackBoardNote::ReportToRequester(std::uint32_t result, std::uint32_t value) {
+void ai::BlackBoardNote::ReportToRequester(int result, int value) {
     if (this->requester == kNoAgent) {
         return;
     }
@@ -550,7 +543,7 @@ S3RE_METHOD(0x00582510, ai::BlackBoardNote::ExecuteAtHandler);
 
 // 0x582510: Tells the agent that took a note to carry the request out: the agents pass it down, and the ground request
 // agent sends the PlaceBuilding command. There is no check for a note nobody took.
-std::uint32_t ai::BlackBoardNote::ExecuteAtHandler() {
+int ai::BlackBoardNote::ExecuteAtHandler() {
     ComputerPlayer* player = g_aiPlayer;
     return player->agents[handler]->Execute(this);
 }

@@ -49,22 +49,22 @@ constexpr int kGrid = 31;
 constexpr int kGridCentre = 15;
 
 constexpr std::uint16_t kNoGarrison = 0xffff;
-constexpr std::uint32_t kComputerPlayer = 2;  // Player::active
+constexpr int kComputerPlayer = 2;  // Player::active
 
 // GameSettings::StartGoods.
-constexpr std::uint32_t kGoodsLow = 1;
-constexpr std::uint32_t kGoodsMedium = 2;
-constexpr std::uint32_t kGoodsMapOwn = 0;  // the map's own setting; placed like medium
+constexpr int kGoodsLow = 1;
+constexpr int kGoodsMedium = 2;
+constexpr int kGoodsMapOwn = 0;  // the map's own setting; placed like medium
 
 struct SettlerGroup {
-    std::uint32_t count;
+    int count;
     S type;
     std::int32_t dx, dy;
 };
 
 struct GoodsDrop {
     G good;
-    std::uint32_t amount;
+    int amount;
 };
 
 // 0x506f68: low start goods.
@@ -108,13 +108,13 @@ constexpr SettlerGroup kHighDonkeys = {6, S::Donkey, 3, 6};
 // 0x507473: a computer player's extra soldiers.
 constexpr SettlerGroup kComputerSoldiers = {10, S::Swordsman1, 8, 16};
 
-void Spawn(CGameData* world, std::uint32_t player, std::uint32_t x, std::uint32_t y, const SettlerGroup& group) {
+void Spawn(CGameData* world, int player, int x, int y, const SettlerGroup& group) {
     world->SpawnSettlersAround(group.count, Value(group.type), player, x + group.dx, y + group.dy);
 }
 
 template <std::size_t SettlerCount, std::size_t GoodsCount>
-void PlaceStartGoods(CGameData* world, std::uint32_t player, std::uint32_t x, std::uint32_t y,
-                     const SettlerGroup (&settlers)[SettlerCount], const GoodsDrop (&goods)[GoodsCount]) {
+void PlaceStartGoods(CGameData* world, int player, int x, int y, const SettlerGroup (&settlers)[SettlerCount],
+                     const GoodsDrop (&goods)[GoodsCount]) {
     for (const SettlerGroup& group : settlers) {
         Spawn(world, player, x, y, group);
     }
@@ -125,16 +125,16 @@ void PlaceStartGoods(CGameData* world, std::uint32_t player, std::uint32_t x, st
 
 // The tower's footprint becomes a building's ground: the first part is blocked and loses its landscape objects, the rest only
 // gets the footprint flag; all of it is walked on.
-void MarkStartFootprint(CGameData* world, std::uint32_t race, std::uint32_t x, std::uint32_t y) {
+void MarkStartFootprint(CGameData* world, int race, int x, int y) {
     const BuildingLayout tiles(race, Value(kStartBuilding));
-    tiles.ForBlockedTiles([&](std::uint32_t dx, std::uint32_t dy) {
+    tiles.ForBlockedTiles([&](int dx, int dy) {
         Tile& tile = TileAt(world, x + dx, y + dy);
         tile.flags |= layout::kTileBuildingFootprint;
         world->BlockTile(x + dx, y + dy);
         tile.object = 0;
         world->WearPath(x + dx, y + dy);
     });
-    tiles.ForOtherTiles([&](std::uint32_t dx, std::uint32_t dy) {
+    tiles.ForOtherTiles([&](int dx, int dy) {
         TileAt(world, x + dx, y + dy).flags |= layout::kTileBuildingFootprint;
         world->WearPath(x + dx, y + dy);
     });
@@ -142,7 +142,7 @@ void MarkStartFootprint(CGameData* world, std::uint32_t race, std::uint32_t x, s
 
 // 0x506e3a: the levelled heights from the window, then the
 // shading around every tile of it.
-void ApplyLevelledHeights(CGameData* world, std::uint32_t x, std::uint32_t y) {
+void ApplyLevelledHeights(CGameData* world, int x, int y) {
     for (int j = 0; j < kGrid; ++j) {
         for (int i = 0; i < kGrid; ++i) {
             TileAt(world, x - kGridCentre + i, y - kGridCentre + j).height = world->digger_footprints[0][i * kGrid + j];
@@ -156,9 +156,8 @@ void ApplyLevelledHeights(CGameData* world, std::uint32_t x, std::uint32_t y) {
 }
 
 // 0x506eed: the first soldier sits in the tower.
-void GarrisonStartTower(CGameData* world, std::uint32_t building, std::uint32_t player, std::uint32_t x,
-                        std::uint32_t y) {
-    const std::uint32_t settler = world->CreateSettler(x, y, Value(S::Swordsman1), player);
+void GarrisonStartTower(CGameData* world, int building, int player, int x, int y) {
+    const int settler = world->CreateSettler(x, y, Value(S::Swordsman1), player);
     world->buildings[building].garrison = static_cast<std::uint16_t>(settler);
     Settler& soldier = world->settlers[settler];
     soldier.next = 0;
@@ -172,18 +171,18 @@ void GarrisonStartTower(CGameData* world, std::uint32_t building, std::uint32_t 
 
 // 0x506cf0: Builds a player's start town at a start position: the first tower with its soldier, the start settlers and
 // the start goods (by the game's start-goods setting).
-void CGameData::PlaceTown(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
+void CGameData::PlaceTown(int player, int x, int y) {
     DebugLog(texts::kPlacingTown, player, x, y);
-    const std::uint32_t building = AddBuildingSite(x, y, player, Value(kStartBuilding));
+    const int building = AddBuildingSite(x, y, player, Value(kStartBuilding));
     Player& record = players[player];
-    MarkStartFootprint(this, static_cast<std::uint32_t>(record.race), x, y);
+    MarkStartFootprint(this, static_cast<int>(record.race), x, y);
     ApplyLevelledHeights(this, x, y);
     BuildingDone(building);
     buildings[building].garrison = kNoGarrison;
     RecalculateTerritory(x, y);
     GarrisonStartTower(this, building, player, x, y);
 
-    const std::uint32_t level = g_gameSettings.StartGoods();
+    const int level = g_gameSettings.StartGoods();
     if (level == kGoodsLow) {
         PlaceStartGoods(this, player, x, y, kLowSettlers, kLowGoods);
     } else if (level == kGoodsMapOwn || level == kGoodsMedium) {
@@ -193,28 +192,28 @@ void CGameData::PlaceTown(std::uint32_t player, std::uint32_t x, std::uint32_t y
         PlaceStartGoods(this, player, x, y, kHighSettlers, kHighGoods);
         Spawn(this, player, x, y, kHighDonkeys);
     }
-    if (static_cast<std::uint32_t>(record.active) == kComputerPlayer) {
+    if (record.active == kComputerPlayer) {
         Spawn(this, player, x, y, kComputerSoldiers);
     }
     record.town_placed = 1;
-    record.start_x = static_cast<int>(x);
-    record.start_y = static_cast<int>(y);
+    record.start_x = x;
+    record.start_y = y;
 }
 
 namespace {
 
-constexpr std::uint32_t kPlayers = 20;
+constexpr int kPlayers = 20;
 constexpr int kNoStartPosition = -1;
-constexpr std::uint32_t kNoPlayer = 0xffffffff;  // FindTownlessPlayerOfTeam: none
-constexpr std::uint32_t kRandomAttempts = 1000000;
-constexpr std::uint32_t kCircleEntries = 10000;  // offset entries tried around a given start position
-constexpr std::uint32_t kMirrorDistance = 60;    // a town and its mirror image must be further apart
+constexpr int kNoPlayer = -1;  // FindTownlessPlayerOfTeam: none
+constexpr int kRandomAttempts = 1000000;
+constexpr int kCircleEntries = 10000;  // offset entries tried around a given start position
+constexpr int kMirrorDistance = 60;    // a town and its mirror image must be further apart
 
 // The mirror teams (Player::team): FindTownlessPlayerOfTeam(1..3) finds the
 // player that gets the first, second and third mirror image.
-constexpr std::uint32_t kMirrorTeam1 = 1;
-constexpr std::uint32_t kMirrorTeam2 = 2;
-constexpr std::uint32_t kMirrorTeam3 = 3;
+constexpr int kMirrorTeam1 = 1;
+constexpr int kMirrorTeam2 = 2;
+constexpr int kMirrorTeam3 = 3;
 
 // The random map's symmetry.
 constexpr int kSymmetryNone = 0;
@@ -226,31 +225,29 @@ constexpr int kSmallMargin = 16;  // span size - 31
 constexpr int kLargeMargin = 32;  // span size - 63
 
 struct Position {
-    std::uint32_t x, y;
+    int x, y;
 };
 
-bool IsGoodStart(CGameData* world, std::uint32_t player, Position at, std::uint32_t attempt) {
+bool IsGoodStart(CGameData* world, int player, Position at, int attempt) {
     return world->IsGoodStartPosition(player, at.x, at.y, attempt);
 }
 
-bool IsFreeSite(CGameData* world, std::uint32_t player, Position at) {
-    return world->IsFreeSmallTowerSite(player, at.x, at.y);
-}
+bool IsFreeSite(CGameData* world, int player, Position at) { return world->IsFreeSmallTowerSite(player, at.x, at.y); }
 
-void PlaceTownAt(CGameData* world, std::uint32_t player, Position at) { world->PlaceTown(player, at.x, at.y); }
+void PlaceTownAt(CGameData* world, int player, Position at) { world->PlaceTown(player, at.x, at.y); }
 
 // 0x50753c: one random coordinate (signed arithmetic as the
 // original's imul / cdq / sar).
-std::uint32_t RandomCoordinate(CGameData* world, int margin) {
-    const std::uint32_t r = world->Random() & 0xffff;
+int RandomCoordinate(CGameData* world, int margin) {
+    const int r = world->Random() & 0xffff;
     const int span = static_cast<int>(world->map_size) - 2 * margin + 1;
-    const auto product = static_cast<int>(r * static_cast<std::uint32_t>(span));
-    return static_cast<std::uint32_t>(product / 65536 + margin);
+    const int product = r * span;
+    return product / 65536 + margin;
 }
 
 Position RandomPosition(CGameData* world, int margin) {
-    const std::uint32_t x = RandomCoordinate(world, margin);
-    const std::uint32_t y = RandomCoordinate(world, margin);
+    const int x = RandomCoordinate(world, margin);
+    const int y = RandomCoordinate(world, margin);
     return {x, y};
 }
 
@@ -258,7 +255,8 @@ Position Swapped(Position at) { return {at.y, at.x}; }
 
 // (size - y - 1, size - x - 1).
 Position AntiDiagonal(CGameData* world, Position at) {
-    return {world->map_size - at.y - 1, world->map_size - at.x - 1};
+    const int last = world->map_size - 1;
+    return {last - at.y, last - at.x};
 }
 
 bool FarFromMirror(Position at, Position mirror) {
@@ -268,8 +266,7 @@ bool FarFromMirror(Position at, Position mirror) {
 // Places the players with their positions, each after a second
 // IsGoodStartPosition on its position (that leaves the levelling plan
 // PlaceTown uses).
-void PlaceRandomTowns(CGameData* world, std::uint32_t attempt, const std::uint32_t* players, const Position* at,
-                      int count) {
+void PlaceRandomTowns(CGameData* world, int attempt, const int* players, const Position* at, int count) {
     for (int k = 0; k < count; ++k) {
         IsGoodStart(world, players[k], at[k], attempt);
         PlaceTownAt(world, players[k], at[k]);
@@ -279,9 +276,9 @@ void PlaceRandomTowns(CGameData* world, std::uint32_t attempt, const std::uint32
 // 0x50752e (symmetry 0), 0x50766b..0x507793 (1), 0x50786b..0x5079e6
 // (2), 0x507abe (3): random start positions. Returns false when
 // none was found.
-bool PlaceAtRandomPosition(CGameData* world, std::uint32_t player, int symmetry) {
+bool PlaceAtRandomPosition(CGameData* world, int player, int symmetry) {
     const int margin = symmetry == kSymmetryNone || symmetry == kSymmetryFour ? kSmallMargin : kLargeMargin;
-    for (std::uint32_t attempt = 0; attempt != kRandomAttempts; ++attempt) {
+    for (int attempt = 0; attempt != kRandomAttempts; ++attempt) {
         const Position at = RandomPosition(world, margin);
         if (symmetry == kSymmetryNone) {
             if (!IsGoodStart(world, player, at, attempt)) {
@@ -304,10 +301,10 @@ bool PlaceAtRandomPosition(CGameData* world, std::uint32_t player, int symmetry)
         if (!IsGoodStart(world, player, at, attempt)) {
             continue;
         }
-        std::uint32_t players[4] = {player};
+        int players[4] = {player};
         Position positions[4] = {at};
         int count = 1;
-        const std::uint32_t team1 = world->FindTownlessPlayerOfTeam(kMirrorTeam1);
+        const int team1 = world->FindTownlessPlayerOfTeam(kMirrorTeam1);
         if (team1 == kNoPlayer) {
             DebugLog(texts::kPositionFound, attempt);
             PlaceRandomTowns(world, attempt, players, positions, count);
@@ -323,7 +320,7 @@ bool PlaceAtRandomPosition(CGameData* world, std::uint32_t player, int symmetry)
             PlaceRandomTowns(world, attempt, players, positions, count);
             return true;
         }
-        const std::uint32_t team2 = world->FindTownlessPlayerOfTeam(kMirrorTeam2);
+        const int team2 = world->FindTownlessPlayerOfTeam(kMirrorTeam2);
         if (team2 == kNoPlayer) {
             DebugLog(texts::kMirrorPositionFound, attempt);
             PlaceRandomTowns(world, attempt, players, positions, count);
@@ -334,7 +331,7 @@ bool PlaceAtRandomPosition(CGameData* world, std::uint32_t player, int symmetry)
         }
         players[count] = team2;
         positions[count++] = third;
-        const std::uint32_t team3 = world->FindTownlessPlayerOfTeam(kMirrorTeam3);
+        const int team3 = world->FindTownlessPlayerOfTeam(kMirrorTeam3);
         if (team3 == kNoPlayer) {
             DebugLog(texts::kTripleMirrorPositionFound, attempt);
             PlaceRandomTowns(world, attempt, players, positions, count);
@@ -354,7 +351,7 @@ bool PlaceAtRandomPosition(CGameData* world, std::uint32_t player, int symmetry)
 
 // A town near a given start position, or its mirror player's town:
 // IsFreeSmallTowerSite once more (its result ignored), then PlaceTown.
-void PlaceCheckedTown(CGameData* world, std::uint32_t player, Position at) {
+void PlaceCheckedTown(CGameData* world, int player, Position at) {
     IsFreeSite(world, player, at);
     PlaceTownAt(world, player, at);
 }
@@ -362,8 +359,8 @@ void PlaceCheckedTown(CGameData* world, std::uint32_t player, Position at) {
 // 0x5075d6 (symmetry 0), 0x5077ae..0x50784f (1), 0x5079eb..0x507aa2
 // (2), 0x507d7c (3): a site near the given start position.
 // Returns false when none was found.
-bool PlaceNearStartPosition(CGameData* world, std::uint32_t player, int symmetry, Position start) {
-    for (std::uint32_t k = 0; k != kCircleEntries; ++k) {
+bool PlaceNearStartPosition(CGameData* world, int player, int symmetry, Position start) {
+    for (int k = 0; k != kCircleEntries; ++k) {
         const layout::MapOffset& offset = world->offsets[k];
         const Position at = {start.x + offset.dx, start.y + offset.dy};
         if (symmetry == kSymmetryNone) {
@@ -386,18 +383,18 @@ bool PlaceNearStartPosition(CGameData* world, std::uint32_t player, int symmetry
             continue;
         }
         PlaceCheckedTown(world, player, at);
-        const std::uint32_t team1 = world->FindTownlessPlayerOfTeam(kMirrorTeam1);
+        const int team1 = world->FindTownlessPlayerOfTeam(kMirrorTeam1);
         if (team1 != kNoPlayer) {
             PlaceCheckedTown(world, team1, swapped);
         }
         if (symmetry == kSymmetryFour) {
             // The teams 2 and 3 are placed whenever team 1's player exists (0x507e71, 0x507e97: the
             // original checks team 1's result, not their own).
-            const std::uint32_t team2 = world->FindTownlessPlayerOfTeam(kMirrorTeam2);
+            const int team2 = world->FindTownlessPlayerOfTeam(kMirrorTeam2);
             if (team1 != kNoPlayer) {
                 PlaceCheckedTown(world, team2, third);
             }
-            const std::uint32_t team3 = world->FindTownlessPlayerOfTeam(kMirrorTeam3);
+            const int team3 = world->FindTownlessPlayerOfTeam(kMirrorTeam3);
             if (team1 != kNoPlayer) {
                 PlaceCheckedTown(world, team3, Swapped(third));
             }
@@ -412,14 +409,14 @@ bool PlaceNearStartPosition(CGameData* world, std::uint32_t player, int symmetry
 // 0x5074b0: Gives every player of a map without buildings a start town: at its given start position or a random good
 // one, mirrored for the other teams on a symmetric random map.
 void CGameData::AddPlayerTowns() {
-    for (std::uint32_t player = 0; player < kPlayers; ++player) {
+    for (int player = 0; player < kPlayers; ++player) {
         Player& record = players[player];
         if (record.active == 0 || record.town_placed != 0) {
             continue;
         }
         DebugLog(texts::kPlacingPlayer, player);
         const int symmetry = random_map_symmetry;
-        if (static_cast<std::uint32_t>(symmetry) > static_cast<std::uint32_t>(kSymmetryFour)) {
+        if (symmetry < 0 || symmetry > kSymmetryFour) {
             continue;
         }
         if (record.start_x == kNoStartPosition) {
@@ -428,8 +425,7 @@ void CGameData::AddPlayerTowns() {
                 record.active = 0;
             }
         } else {
-            const Position start = {static_cast<std::uint32_t>(record.start_x),
-                                    static_cast<std::uint32_t>(record.start_y)};
+            const Position start = {record.start_x, record.start_y};
             if (!PlaceNearStartPosition(this, player, symmetry, start)) {
                 DebugLog(texts::kNoCirclePosition);
                 record.active = 0;

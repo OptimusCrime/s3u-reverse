@@ -16,7 +16,7 @@ using namespace settler_jobs;
 
 constexpr std::uint8_t kFree = 0xff;              // Settler::owner of a free record
 constexpr std::uint8_t kSettlerFlagWaits = 0x80;  // Settler::flags: a soldier that waits (counter held at 0)
-constexpr std::uint32_t kLastJob = 0x194;
+constexpr int kLastJob = 0x194;
 
 // The family of each job's handler (by the handler's address in the
 // original, settler_jobs.h): u units, b building, m metal, f food, d drinks,
@@ -55,8 +55,8 @@ JobResult RunJob(SettlerContext& ctx) {
 // 0x4e9670: Moves every settler on by one step of its current job: walking, working in its building, carrying,
 // building, fighting, sailing. This is where almost everything the settlers do happens.
 void CGameData::UpdateSettlers() {
-    std::uint32_t lastPile = 0;
-    for (std::uint32_t n = 1; n <= settler_high_water; ++n) {
+    int lastPile = 0;
+    for (int n = 1; n <= settler_high_water; ++n) {
         Settler& settler = SettlerAt(this, n);
         if (settler.owner == kFree) {
             continue;

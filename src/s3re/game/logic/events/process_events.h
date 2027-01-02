@@ -81,7 +81,7 @@ union UiEvent {
     };
     struct {
         std::uint8_t before_character[6];
-        std::uint32_t character;  // Char: ChatInputChar's argument
+        int character;  // Char: ChatInputChar's argument
     };
     std::uint32_t dwords[5];  // as the input event queue carries it
 };
@@ -113,10 +113,10 @@ constexpr int kHoverEvent = 2;    // the synthesized hover event: handlers set t
 constexpr int kHoverPending = 3;  // exactly 10 calls without a move: synthesize the hover event
 
 // CLogicThread::PushUiFeedback values (probably sounds).
-constexpr std::uint32_t kFeedbackClick = 0x3d;  // a panel button was pressed
+constexpr int kFeedbackClick = 0x3d;  // a panel button was pressed
 
 // A tooltip: game text id (group 8) shown for the hovered button.
-constexpr std::uint32_t Tooltip(std::uint32_t index) { return 8u << 16 | index; }
+constexpr std::uint32_t Tooltip(int index) { return 8u << 16 | index; }
 
 // ---------------------------------------------------------------- what a call keeps From one event to the next. A
 // handler that reads a field it didn't write for the same event reads what an earlier one left.
@@ -132,16 +132,16 @@ struct FrameLocals {
     char text[0x400];
     // The work-area search of MapClick: the last candidate tile; used again when the search doesn't run
     // (events_map.cpp).
-    std::uint32_t work_area_x;
-    std::uint32_t work_area_y;
+    int work_area_x;
+    int work_area_y;
     // The area search of the storehouse's goods choice (events_building_info.cpp): the last tile searched.
-    std::uint32_t area_search_x;
-    std::uint32_t area_search_y;
+    int area_search_x;
+    int area_search_y;
     // The owner of the attacked tile (RightUp, a byte).
     std::uint8_t target_owner;
     // Written by the players menu (menu 6, events_players.cpp) and read by the key F5 of a later event
     // (events_keys.cpp); the cheat input clears it or makes it non-zero.
-    std::uint32_t targets_were_team;
+    int targets_were_team;
 };
 
 // ---------------------------------------------------------------- run
@@ -170,7 +170,7 @@ void ShowWideMessage(Run& run, const std::u16string& text);
 
 // Helpers of the frame (process_events.cpp).
 // CLogicThread::PushUiFeedback(value).
-void Feedback(Run& run, std::uint32_t value = kFeedbackClick);
+void Feedback(Run& run, int value = kFeedbackClick);
 // Starts a command message ({0x21, id, size}); the caller writes the payload from byte 4. Byte 3 is never written.
 std::uint8_t* BeginCommand(Run& run, CommandId id, std::uint8_t size);
 // The command being built, to the network; `dwords` of it.
@@ -178,7 +178,7 @@ void PushCommand(Run& run, std::uint32_t dwords);
 // The same while the game runs (g_gameOutcome != 0).
 void SendCommand(Run& run, std::uint32_t dwords);
 // A button of the usual kind: true with its sound on a real click; on the hover event its tooltip is set.
-bool Press(Run& run, std::uint32_t tooltip, std::uint32_t feedback = kFeedbackClick);
+bool Press(Run& run, std::uint32_t tooltip, int feedback = kFeedbackClick);
 // The world's refresh_ui = 1 (the panel is redrawn).
 void RefreshUi(Run& run);
 // g_gameSettings.IsMultiplayer().

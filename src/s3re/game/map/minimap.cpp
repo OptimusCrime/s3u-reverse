@@ -27,14 +27,14 @@ constexpr std::uint8_t kNoOwner = 0xff;
 // Tile::draw_flags: how well the local player knows the tile (0 not at all .. 7), and the territory border.
 constexpr std::uint8_t kSightLevel = 0x07;
 constexpr std::uint8_t kBorder = 0x40;
-constexpr std::uint32_t kInSight = 3;  // settlers, borders and the owners' buildings show from this level on
+constexpr int kInSight = 3;  // settlers, borders and the owners' buildings show from this level on
 
 constexpr std::uint8_t kGreyWaterFlag = 0x80;   // Tile::flags of water that is drawn grey (what it means is not known)
 constexpr std::uint8_t kThiefUncovered = 0x10;  // Settler::flags: a spell shows everybody who he is
 constexpr int kMinimapTerritory = 0;            // g_minimapMode: the owners' colours
 constexpr int kMinimapPlainTerrain = 1;         // the terrain, all land in one colour
 constexpr int kMinimapAllSettlers = 2;          // g_minimapShowSettlers: 1 = only soldiers and the like
-constexpr std::uint32_t kUnitScale = 0x100;     // 8 fraction bits: brightness, tiles per pixel
+constexpr int kUnitScale = 0x100;               // 8 fraction bits: brightness, tiles per pixel
 
 struct Rgb {
     std::uint32_t red, green, blue;
@@ -47,7 +47,7 @@ Rgb Scaled(const Rgb& colour, std::uint32_t brightness) {
     return {(colour.red * brightness) >> 8, (colour.green * brightness) >> 8, (colour.blue * brightness) >> 8};
 }
 
-Rgb PlayerColour(std::uint32_t player) {
+Rgb PlayerColour(int player) {
     const ColourChannels& colour = g_playerColours[g_playerColourIndex[player]];
     return {colour.c0, colour.c1, colour.c2};
 }
@@ -55,15 +55,15 @@ Rgb PlayerColour(std::uint32_t player) {
 // The colour as a pixel of the screen.
 std::uint16_t Pack(const Rgb& colour) {
     const PixelFormat& format = g_pixelFormat;
-    auto channel = [&](std::uint32_t value, int index) {
+    auto channel = [&](int value, int index) {
         return ((format.scale[index] * value) >> 8) << (format.shift[index] & 31);
     };
     return static_cast<std::uint16_t>(channel(colour.blue, 0) + channel(colour.green, 1) + channel(colour.red, 2));
 }
 
 // The mark of a settler or border: white or grey for the local player, cyan for his allies, red for his enemies.
-Rgb MarkColour(const CGameData* world, std::uint32_t player, std::uint32_t own, std::uint32_t allied) {
-    const auto local = static_cast<std::uint32_t>(world->local_player);
+Rgb MarkColour(const CGameData* world, int player, std::uint32_t own, std::uint32_t allied) {
+    const int local = world->local_player;
     if (player == local) {
         return Grey(own);
     }
@@ -96,22 +96,19 @@ struct TileRect {
 };
 
 // The pixel's column and row in tiles, and the tiles per pixel, all with 8 fraction bits.
-TileRect RectOfPixel(std::uint32_t x, std::uint32_t y, std::uint32_t scale) {
-    auto tile = [](std::uint32_t value) { return static_cast<int>(value) >> 8; };
+TileRect RectOfPixel(int x, int y, int scale) {
+    auto tile = [](int value) { return value >> 8; };
     return {tile(x), tile(y), tile(x + scale - kUnitScale), tile(y + scale - kUnitScale)};
 }
 
-std::uint32_t TilesPerPixel(const CGameData* world) {
-    return world->map_size * kUnitScale / static_cast<std::uint32_t>(g_minimapWidth);
-}
+int TilesPerPixel(const CGameData* world) { return world->map_size * kUnitScale / static_cast<int>(g_minimapWidth); }
 
 // The first tile of the rectangle, row by row, for which `test` holds; null if there is none.
 template <typename Test>
 const Tile* FindTile(CGameData* world, const TileRect& rect, Test test) {
     for (int y = rect.y0; y <= rect.y1; ++y) {
         for (int x = rect.x0; x <= rect.x1; ++x) {
-            const Tile& tile =
-                TileAtOffset(world, TileOffset(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)));
+            const Tile& tile = TileAtOffset(world, TileOffset(x, y));
             if (test(tile)) {
                 return &tile;
             }
@@ -134,15 +131,14 @@ bool ShowsSettler(const CGameData* world, const Tile& tile, bool withForeignThie
     }
     const Settler& settler = world->settlers[tile.settler];
     return ClassOf(settler) != SettlerClass::Civilian &&
-           (withForeignThieves || !IsMasked(settler) ||
-            OnSameTeam(world, settler.owner, static_cast<std::uint32_t>(world->local_player)));
+           (withForeignThieves || !IsMasked(settler) || OnSameTeam(world, settler.owner, world->local_player));
 }
 
 // The pixel in the owners' colours: settlers and never seen land are black.
 Rgb TerritoryPixel(CGameData* world, const TileRect& rect, const Tile& tile) {
-    constexpr std::uint32_t kNobodysGrey = 0x6e;
-    const std::uint32_t level = tile.draw_flags & kSightLevel;
-    const std::uint32_t brightness = level * kUnitScale / kSightLevel;
+    constexpr int kNobodysGrey = 0x6e;
+    const int level = tile.draw_flags & kSightLevel;
+    const int brightness = level * kUnitScale / kSightLevel;
     if (level >= kInSight && g_minimapShowSettlers != 0 &&
         FindTile(world, rect, [&](const Tile& other) { return ShowsSettler(world, other, true); }) != nullptr) {
         return kBlack;
@@ -156,10 +152,10 @@ Rgb TerritoryPixel(CGameData* world, const TileRect& rect, const Tile& tile) {
 
 // The pixel in the colours of the terrain.
 Rgb TerrainPixel(CGameData* world, const TileRect& rect, const Tile& tile) {
-    constexpr std::uint32_t kShadeBase = 100;
-    constexpr std::uint32_t kBrightest = 0x9b5;
-    const std::uint32_t level = tile.draw_flags & kSightLevel;
-    const std::uint32_t brightness = (tile.shade + kShadeBase) * level * kUnitScale / kBrightest;
+    constexpr int kShadeBase = 100;
+    constexpr int kBrightest = 0x9b5;
+    const int level = tile.draw_flags & kSightLevel;
+    const int brightness = (tile.shade + kShadeBase) * level * kUnitScale / kBrightest;
     if (brightness == 0) {
         return kBlack;
     }
@@ -167,9 +163,9 @@ Rgb TerrainPixel(CGameData* world, const TileRect& rect, const Tile& tile) {
         const Tile* const found =
             FindTile(world, rect, [&](const Tile& other) { return ShowsSettler(world, other, false); });
         if (found != nullptr) {
-            const auto local = static_cast<std::uint32_t>(world->local_player);
+            const int local = world->local_player;
             const Settler& settler = world->settlers[found->settler];
-            std::uint32_t player = settler.owner;
+            int player = settler.owner;
             if (IsMasked(settler) && !OnSameTeam(world, local, player)) {
                 player = found->owner == kNoOwner ? local : found->owner;
             }
@@ -190,8 +186,7 @@ Rgb TerrainPixel(CGameData* world, const TileRect& rect, const Tile& tile) {
 
 // 0x4fb720: One pixel of the minimap.
 std::uint16_t MinimapPixel(CGameData* world, const TileRect& rect) {
-    const Tile& tile =
-        TileAtOffset(world, TileOffset(static_cast<std::uint32_t>(rect.x0), static_cast<std::uint32_t>(rect.y0)));
+    const Tile& tile = TileAtOffset(world, TileOffset(rect.x0, rect.y0));
     return Pack(g_minimapMode == kMinimapTerritory ? TerritoryPixel(world, rect, tile)
                                                    : TerrainPixel(world, rect, tile));
 }
@@ -200,14 +195,14 @@ std::uint16_t MinimapPixel(CGameData* world, const TileRect& rect) {
 
 // 0x4fb520: Redraws one sixty-fourth of the minimap (spread evenly over it) from the current map state: one pixel of every
 // 8 x 8, in an order that jumps about.
-void CGameData::UpdateMinimapSlice(std::uint32_t slice) {
-    const auto width = static_cast<std::uint32_t>(g_minimapWidth);
-    const std::uint32_t scale = TilesPerPixel(this);
+void CGameData::UpdateMinimapSlice(int slice) {
+    const auto width = static_cast<int>(g_minimapWidth);
+    const int scale = TilesPerPixel(this);
     g_minimapSliceDirty[slice] = 1;
-    const std::uint32_t order = ((slice >> 1) & 8) + 2 * ((slice & 2) + 2 * ((slice & 4) + 8 * (slice & 1))) +
-                                ((slice >> 5) & 1) + ((slice >> 2) & 2);
-    for (std::uint32_t row = (order >> 3) & 7; row < width; row += 8) {
-        for (std::uint32_t column = order & 7; column < width; column += 8) {
+    const int order = ((slice >> 1) & 8) + 2 * ((slice & 2) + 2 * ((slice & 4) + 8 * (slice & 1))) +
+                      ((slice >> 5) & 1) + ((slice >> 2) & 2);
+    for (int row = (order >> 3) & 7; row < width; row += 8) {
+        for (int column = order & 7; column < width; column += 8) {
             minimap[width * row + column] = MinimapPixel(this, RectOfPixel(column * scale, row * scale, scale));
         }
     }
@@ -215,10 +210,10 @@ void CGameData::UpdateMinimapSlice(std::uint32_t slice) {
 
 // 0x4fb650: Redraws the whole minimap, after loading and when one of its options changes.
 void CGameData::BuildMinimap() {
-    const auto width = static_cast<std::uint32_t>(g_minimapWidth);
-    const std::uint32_t scale = TilesPerPixel(this);
-    for (std::uint32_t row = 0; row < width; ++row) {
-        for (std::uint32_t column = 0; column < width; ++column) {
+    const auto width = static_cast<int>(g_minimapWidth);
+    const int scale = TilesPerPixel(this);
+    for (int row = 0; row < width; ++row) {
+        for (int column = 0; column < width; ++column) {
             minimap[width * row + column] = MinimapPixel(this, RectOfPixel(column * scale, row * scale, scale));
         }
     }

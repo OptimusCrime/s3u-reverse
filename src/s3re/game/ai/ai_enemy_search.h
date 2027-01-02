@@ -6,7 +6,7 @@
 
 namespace s3re::game {
 
-int AI_CountEnemySoldiersNear(std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);
-int AI_CountEnemyBowmenOnTerritoryNear(std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);
+int AI_CountEnemySoldiersNear(int x, int y, int distance, int player);
+int AI_CountEnemyBowmenOnTerritoryNear(int x, int y, int distance, int player);
 
 }  // namespace s3re::game

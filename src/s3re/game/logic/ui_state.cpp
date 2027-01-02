@@ -21,86 +21,82 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kUiFeedbackCapacity = 10;
+constexpr int kUiFeedbackCapacity = 10;
 static_assert(sizeof(CGameData::ui_feedback) / sizeof(CGameData::ui_feedback[0]) == kUiFeedbackCapacity);
 
-std::uint32_t U32(int value) { return static_cast<std::uint32_t>(value); }
-
 // Signed division by a positive constant, truncating toward zero, of a 32-bit wrapped sum.
-std::uint32_t DivideTruncating(std::uint32_t value, int divisor) {
-    return static_cast<std::uint32_t>(static_cast<int>(value) / divisor);
-}
+std::uint32_t DivideTruncating(std::uint32_t value, int divisor) { return static_cast<int>(value) / divisor; }
 
 // Rows of 9 pixels above the camera centre, offset by 0x640 pixels.
-std::uint32_t CameraRow(CGameData* world) { return DivideTruncating(U32(world->camera_y) + 0x640u, 18); }
+std::uint32_t CameraRow(CGameData* world) { return DivideTruncating(world->camera_y + 0x640, 18); }
 
-std::uint32_t ScreenRows(std::uint32_t shift) {
-    const std::uint32_t height = g_screenHeight;
-    return (DivideTruncating(height + 0xffu, 9) + 0xbu) >> shift;
+int ScreenRows(int shift) {
+    const int height = g_screenHeight;
+    return (DivideTruncating(height + 0xff, 9) + 0xbu) >> shift;
 }
 
 }  // namespace
 
 // Whether the user interface is in a given selection mode (e.g. building placement). The UI state happens to live
 // inside the world object.
-bool CGameData::IsUiSelectionMode(std::uint32_t mode) { return U32(ui_selection_mode) == mode; }
+bool CGameData::IsUiSelectionMode(int mode) { return ui_selection_mode == mode; }
 
 // Whether a UI state field (meaning unknown) has a given value.
-bool CGameData::IsSpecialMenu(std::uint32_t value) { return U32(ui_special_menu) == value; }
+bool CGameData::IsSpecialMenu(int value) { return ui_special_menu == value; }
 
 // Whether the first parameter of the current UI selection (e.g. which building type) has a given value.
-bool CGameData::IsUiSelectionParam1(std::uint32_t value) { return U32(ui_selection_param1) == value; }
+bool CGameData::IsUiSelectionParam1(int value) { return ui_selection_param1 == value; }
 
 // Whether the second parameter of the current UI selection has a given value.
-bool CGameData::IsUiSelectionParam2(std::uint32_t value) { return U32(ui_selection_param2) == value; }
+bool CGameData::IsUiSelectionParam2(int value) { return ui_selection_param2 == value; }
 
 // Whether the UI is in selection mode 4 with a particular sub-state. A shortcut check used by the UI.
-bool CGameData::IsSpecialMenu2Shown() { return (U32(ui_selection_mode) == 4 && U32(ui_special_menu) == 2); }
+bool CGameData::IsSpecialMenu2Shown() { return (ui_selection_mode == 4 && ui_special_menu == 2); }
 
 // Whether the game has ended with outcome 1 (probably 'won'). Queried by the user interface.
 bool CGameData::IsGameOutcome1() { return g_gameOutcome == 1; }
 
 // Which tile is at the centre of the screen (x). Used e.g. to know where the player is looking.
-std::uint32_t CGameData::ScreenCenterTileX() {
-    const std::uint32_t rowsBelowTop = 100u - CameraRow(this);
-    const std::uint32_t skew = (map_size + rowsBelowTop * 2u) >> 1;
+int CGameData::ScreenCenterTileX() {
+    const std::uint32_t rowsBelowTop = 100 - CameraRow(this);
+    const std::uint32_t skew = (map_size + rowsBelowTop * 2) >> 1;
     const std::uint32_t width = g_screenWidth;
     const std::uint32_t halfColumns = (DivideTruncating(width + 0x17u, 16) + 0xau) >> 1;
-    const std::uint32_t column = DivideTruncating(U32(camera_x) - 0xd0u, 16);
+    const std::uint32_t column = DivideTruncating(camera_x - 0xd0, 16);
     return column + (ScreenRows(2) - skew + halfColumns);
 }
 
 // Which tile is at the centre of the screen (y).
-std::uint32_t CGameData::ScreenCenterTileY() { return ScreenRows(1) + CameraRow(this) * 2u - 200u; }
+int CGameData::ScreenCenterTileY() { return ScreenRows(1) + CameraRow(this) * 2 - 200; }
 
 // Keeps the camera inside the map after it has been moved. Quirk kept: the limit of y uses the view's width, not its
 // height.
-std::uint32_t CGameData::ClampCamera() {
+int CGameData::ClampCamera() {
     std::int32_t& cameraX = camera_x;
     std::int32_t& cameraY = camera_y;
-    const std::uint32_t size = map_size;
-    const std::uint32_t width = g_screenWidth;
+    const int size = map_size;
+    const int width = g_screenWidth;
     if (cameraX < 0) {
         cameraX = 0;
     }
-    const std::uint32_t maxX = size * 24u - width + 0x167u;
-    if (cameraX >= static_cast<int>(maxX + 1u)) {
-        cameraX = static_cast<int>(maxX);
+    const int maxX = size * 24 - width + 0x167;
+    if (cameraX >= maxX + 1) {
+        cameraX = maxX;
     }
     if (cameraY < 0) {
         cameraY = 0;
     }
-    std::uint32_t result = size * 9u - width;
-    if (cameraY >= static_cast<int>(result + 0x177u)) {
-        result += 0x176u;
-        cameraY = static_cast<int>(result);
+    int result = size * 9 - width;
+    if (cameraY >= result + 0x177) {
+        result += 0x176;
+        cameraY = result;
     }
     return result;
 }
 
 // Queues a small notification from the game for the drawing/sound side (probably sounds or messages for the player).
 // The queue holds up to ten, PrepareDrawData drains it; the returned count is its new length.
-void CGameData::PushUiFeedback(std::uint32_t value) {
+void CGameData::PushUiFeedback(int value) {
     std::uint32_t& count = ui_feedback_count;
     if (count == kUiFeedbackCapacity) {
         return;
@@ -110,28 +106,28 @@ void CGameData::PushUiFeedback(std::uint32_t value) {
 }
 
 // Moves the camera so that a tile is in the middle of the screen (e.g. when jumping to a message's location).
-std::uint32_t CGameData::CenterCameraOnTile(std::uint32_t x, std::uint32_t y) {
+int CGameData::CenterCameraOnTile(int x, int y) {
     const auto width = static_cast<int>(g_screenWidth);
     const auto height = static_cast<int>(g_screenHeight);
-    const std::uint32_t size = map_size;
-    camera_x = static_cast<int>((size + x * 2u + 0x18u - y) * 8u - static_cast<std::uint32_t>(width / 2));
+    const int size = map_size;
+    camera_x = (size + x * 2 + 0x18 - y) * 8 - (width / 2);
     // (x, y unchecked)
-    const std::uint32_t height4 = TileAtOffset(this, TileOffset(x, y)).height;
-    camera_y = static_cast<int>(0u - static_cast<std::uint32_t>(height / 2) - height4 + y * 9u + 0xc8u);
+    const int height4 = TileAtOffset(this, TileOffset(x, y)).height;
+    camera_y = -(height / 2) - height4 + y * 9 + 0xc8;
     return ClampCamera();
 }
 
 // The same as CGameData::PushUiFeedback, called from the user interface code through the logic thread.
-void CLogicThread::PushUiFeedback(std::uint32_t value) {
+void CLogicThread::PushUiFeedback(int value) {
     CGameData* world = this->world.get();
     world->PushUiFeedback(value);
 }
 
 // Moves the camera to the local player's home position (probably their castle), e.g. at the start of a game.
-std::uint32_t CGameData::CenterCameraOnLocalPlayer() {
+int CGameData::CenterCameraOnLocalPlayer() {
     // (The local player number is not range-checked.)
-    const layout::Player& player = players[U32(local_player)];
-    const std::uint32_t result = CenterCameraOnTile(U32(player.start_x), U32(player.start_y));
+    const layout::Player& player = players[local_player];
+    const int result = CenterCameraOnTile(player.start_x, player.start_y);
     redraw = 0;
     return result;
 }
@@ -156,17 +152,17 @@ S3RE_METHOD(0x00542990, CLogicThread::UpdateGroupMenu);
 // Chooses which special command menu the game shows for a group of settlers: 1 for a single mage of the local player;
 // for a group of one type 2 ferries, 3 trade ships, 4 catapults, 5 pioneers, 6 geologists, 7 thieves; else 0. Called
 // after the group changed or was selected.
-void CLogicThread::UpdateGroupMenu(std::uint32_t group) {
+void CLogicThread::UpdateGroupMenu(int group) {
     CGameData* world = this->world.get();
-    const std::uint32_t count = SettlersInGroup(static_cast<int>(group));  // (-1: no group)
+    const int count = SettlersInGroup(group);  // (-1: no group)
     const std::uint16_t* settlers = count != 0 ? GlobalSettlerGroups().lists[group] : nullptr;
-    auto owner = [&](std::uint32_t settler) { return static_cast<std::uint32_t>(world->settlers[settler].owner); };
-    auto type = [&](std::uint32_t settler) { return static_cast<std::uint32_t>(world->settlers[settler].art); };
-    std::uint32_t changed = 1;
+    auto owner = [&](int settler) { return static_cast<int>(world->settlers[settler].owner); };
+    auto type = [&](int settler) { return static_cast<int>(world->settlers[settler].art); };
+    int changed = 1;
     if (count == 1) {
-        const std::uint32_t settler = settlers[0];
-        if (owner(settler) == U32(world->local_player) && type(settler) == Value(SettlerType::Mage) &&
-            U32(world->ui_special_menu) != 1) {
+        const int settler = settlers[0];
+        if (owner(settler) == world->local_player && type(settler) == Value(SettlerType::Mage) &&
+            world->ui_special_menu != 1) {
             world->ui_special_menu = 1;
             world->ui_2d29c = 0;
             world->refresh_ui = 1;
@@ -174,15 +170,15 @@ void CLogicThread::UpdateGroupMenu(std::uint32_t group) {
         }
     }
     if (count != 0) {
-        const std::uint32_t firstType = type(settlers[0]);
+        const int firstType = type(settlers[0]);
         bool same = true;
-        for (std::uint32_t i = 0; i < count; ++i) {
+        for (int i = 0; i < count; ++i) {
             if (type(settlers[i]) != firstType) {
                 same = false;
             }
         }
         if (same) {
-            std::uint32_t menu = 0;
+            int menu = 0;
             switch (firstType) {
             case Value(SettlerType::Ferry): menu = 2; break;
             case Value(SettlerType::TradeShip): menu = 3; break;
@@ -193,7 +189,7 @@ void CLogicThread::UpdateGroupMenu(std::uint32_t group) {
             default: break;
             }
             if (menu != 0) {
-                world->ui_special_menu = static_cast<int>(menu);
+                world->ui_special_menu = menu;
                 world->refresh_ui = 1;
                 return;
             }
@@ -202,7 +198,7 @@ void CLogicThread::UpdateGroupMenu(std::uint32_t group) {
     }
     if (world->ui_special_menu != 0) {
         world->ui_special_menu = 0;
-        world->refresh_ui = static_cast<int>(changed);
+        world->refresh_ui = changed;
     }
 }
 
@@ -247,20 +243,20 @@ bool CGameData::TutorialWaitDone() {
 
 // Finds the drawn object nearest to a click on the screen, at most about 45 pixels away (from the hit areas the draw
 // thread recorded) and puts its tile into last_search_x / _y; without one both are 0.
-std::uint32_t CGameData::PickHitArea(int x, int y) {
+int CGameData::PickHitArea(int x, int y) {
     const int count = Published(g_hitAreaReadCount);
     if (count == 0) {
         return 0;
     }
     int best = kNoneYet;
-    std::uint32_t value1 = 0, value2 = 0;
+    int value1 = 0, value2 = 0;
     if (count > 0) {
         // Every second entry, from entry g_hitAreaReadHalf (not checked).
-        const HitArea* area = &g_hitAreas.get()[static_cast<std::uint32_t>(Published(g_hitAreaReadHalf))];
+        const HitArea* area = &g_hitAreas.get()[Published(g_hitAreaReadHalf)];
         for (int n = count; n != 0; --n, area += 2) {
-            const std::uint32_t dx = static_cast<std::uint32_t>(x) - static_cast<std::uint32_t>(area->x);
-            const std::uint32_t dy = static_cast<std::uint32_t>(y) - static_cast<std::uint32_t>(area->y);
-            const auto distance = static_cast<int>(dy * dy + dx * dx);
+            const int dx = x - area->x;
+            const int dy = y - area->y;
+            const int distance = dy * dy + dx * dx;
             if (distance < kPickRadiusSquared && distance < best) {
                 value1 = area->value1;
                 value2 = area->value2;
@@ -272,8 +268,8 @@ std::uint32_t CGameData::PickHitArea(int x, int y) {
         last_search_x = 0;
         last_search_y = 0;
     } else {
-        last_search_x = static_cast<int>(value1);
-        last_search_y = static_cast<int>(value2);
+        last_search_x = value1;
+        last_search_y = value2;
     }
     return 0;
 }
@@ -292,7 +288,6 @@ constexpr int kRowPixels = 18;     // a tile row (two y steps)
 constexpr int kHalfRowPixels = 9;
 constexpr int kColumnPixels = 8;
 
-int Wrap(std::uint32_t value) { return static_cast<int>(value); }
 // The sidebar shift per display mode.
 int DisplayModeShift(int mode) {
     switch (mode) {
@@ -339,7 +334,7 @@ void CGameData::TileAtScreenPoint(int screenX, int screenY) {
     const int row = Plus(Plus(py, kRowBias) / kRowPixels, -kGridBias);
     x = Plus(x, row);
     y = Plus(y, Plus(row, row));
-    const int offset = Plus(py, Wrap(static_cast<std::uint32_t>(row) * static_cast<std::uint32_t>(-kRowPixels)));
+    const int offset = Plus(py, row * -kRowPixels);
 
     // How far the point is below the start tile's top (its height counted).
     int below = offset;
@@ -348,7 +343,7 @@ void CGameData::TileAtScreenPoint(int screenX, int screenY) {
     }
     // Walk down until a tile's top is below the point.
     int step = -offset;
-    int rowOffset = Wrap(static_cast<std::uint32_t>(x) * static_cast<std::uint32_t>(layout::kMapRowTiles));
+    int rowOffset = x * static_cast<int>(layout::kMapRowTiles);
     int above = 0;
     while (above == 0) {
         rowOffset = Plus(rowOffset, static_cast<int>(layout::kMapRowTiles));
@@ -360,12 +355,12 @@ void CGameData::TileAtScreenPoint(int screenX, int screenY) {
             distance = Plus(step, -static_cast<int>(HeightAt(this, rowOffset, y)));
         }
         if (distance < 0) {
-            below = Wrap(0u - static_cast<std::uint32_t>(distance));
+            below = -distance;
         } else {
             above = distance;
         }
     }
-    if (static_cast<std::uint32_t>(below) < static_cast<std::uint32_t>(above)) {
+    if (below >= 0 && below < above) {
         x = Plus(x, -1);
         y = Plus(y, -2);
     }

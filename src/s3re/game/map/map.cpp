@@ -9,34 +9,32 @@ namespace s3re::game {
 
 namespace {
 
-std::uint32_t MapSize(CGameData* world) { return world->map_size; }
+int MapSize(CGameData* world) { return world->map_size; }
 
 }  // namespace
 
 // 0x5194e0: Checks that a tile coordinate is inside the map at all. Guards almost every map access.
-bool CGameData::IsOnMap(std::uint32_t x, std::uint32_t y) {
-    const std::uint32_t size = MapSize(this);
-    return x < size && y < size;
+bool CGameData::IsOnMap(int x, int y) const {
+    const int size = map_size;
+    return x >= 0 && x < size && y >= 0 && y < size;
 }
 
 // 0x519510: Checks that a tile is inside the map and not on its outermost ring, so that all six of its neighbours exist
 // too.
-bool CGameData::IsInsideMapBorder(std::uint32_t x, std::uint32_t y) {
-    const std::uint32_t last = MapSize(this) - 1;
+bool CGameData::IsInsideMapBorder(int x, int y) {
+    const int last = MapSize(this) - 1;
     return (x >= 1 && x < last && y >= 1 && y < last);
 }
 
 // 0x519610: Where a tile is drawn on screen horizontally (the map is drawn as a slanted grid). Used by drawing and
 // mouse picking.
-std::uint32_t CGameData::TileScreenX(std::uint32_t x, std::uint32_t y) {
-    return (2u * x - y + MapSize(this) + 0x16u) << 3;
-}
+int CGameData::TileScreenX(int x, int y) { return (2 * x - y + MapSize(this) + 0x16) << 3; }
 
 // 0x519640: Where a tile is drawn on screen vertically, raised by the tile's terrain height. Used by drawing and mouse
 // picking.
-std::uint32_t CGameData::TileScreenY(std::uint32_t x, std::uint32_t y) {
+int CGameData::TileScreenY(int x, int y) {
     const std::uint8_t height = TileAtOffset(this, TileOffset(x, y)).height;
-    return 9u * y - height + 0xb6u;
+    return 9 * y - height + 0xb6;
 }
 
 S3RE_METHOD(0x005194e0, CGameData::IsOnMap);

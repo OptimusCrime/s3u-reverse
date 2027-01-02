@@ -8,6 +8,6 @@
 
 namespace s3re::game {
 
-std::uint32_t AI_StartPositionWalkRegion(std::uint32_t player);
+int AI_StartPositionWalkRegion(int player);
 
 }  // namespace s3re::game

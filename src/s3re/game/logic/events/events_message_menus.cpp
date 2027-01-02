@@ -62,13 +62,13 @@ constexpr int kSlotRowHeight = 5;
 constexpr std::uint32_t kSaveRequestTicks = 0x3a9;
 
 // PushUiFeedback values (probably sounds).
-constexpr std::uint32_t kFeedbackQuit = 0x33;
-constexpr std::uint32_t kFeedbackSaveRequest = 0x30;
+constexpr int kFeedbackQuit = 0x33;
+constexpr int kFeedbackSaveRequest = 0x30;
 
 // Game texts shown by the multiplayer save button (group 8 ids, built like a tooltip).
 constexpr std::uint32_t kTextSaveRequestPending = Tooltip(0x12d);  // probably "a save was requested just now"
 constexpr std::uint32_t kTextSaveNotPossible = Tooltip(0x12c);     // probably "this game can't be saved"
-constexpr std::uint32_t kAnyTextVariant = 0xffffffff;              // TextAddress's second argument
+constexpr int kAnyTextVariant = -1;                                // TextAddress's second argument
 
 // The command SaveAllowed: {0x21, 0xfa, 8, ?, local player}.
 constexpr std::uint8_t kSaveAllowedSize = 8;
@@ -112,7 +112,7 @@ void ReadSaveSlotCaptions(Run& run) {
 // Multiplayer: the save request (0x52e438).
 void RequestMultiplayerSave(Run& run) {
     CLogicThread* thread = run.thread;
-    const std::uint32_t requested = thread->save_request_tick;
+    const int requested = thread->save_request_tick;
     if (g_gameTick - requested <= kSaveRequestTicks && requested != 0) {
         ShowTextMessage(run, kTextSaveRequestPending);
         return;

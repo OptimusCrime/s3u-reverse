@@ -40,40 +40,40 @@ namespace {
 using layout::Player;
 
 // --- values -----------------------------------------------------------------
-constexpr std::uint32_t kWaitGraphicsLock = 7;  // App::WaitTime kinds
+constexpr int kWaitGraphicsLock = 7;  // App::WaitTime kinds
 constexpr bool kThrowOnTimeout = true;
 constexpr int kFirstMessageCount = 5;
 constexpr int kFirstMessageIndex = 4;
-constexpr std::uint32_t kRandomMapChunk = 5;
-constexpr std::uint32_t kRandomRace = 0xff;
-constexpr std::uint32_t kNoSlot = 0xff;
-constexpr std::uint32_t kStartSlots = 20;
+constexpr int kRandomMapChunk = 5;
+constexpr int kRandomRace = 0xff;
+constexpr int kNoSlot = 0xff;
+constexpr int kStartSlots = 20;
 constexpr int kRacesWithAmazons = 4;
 constexpr int kRacesWithoutAmazons = 3;
 constexpr std::uint8_t kSearchGenerationReset = 0xff;
 constexpr int kObjectiveWarningMinutes = 10;
-constexpr std::uint32_t kObjectives = 7;
-constexpr std::uint32_t kTimerPeriodMs = 64;
-constexpr std::uint32_t kAppMessageLogicStarted = 0x800;
-constexpr std::uint32_t kCdTries = 10;
-constexpr std::uint32_t kCdRetryMs = 500;
+constexpr int kObjectives = 7;
+constexpr int kTimerPeriodMs = 64;
+constexpr int kAppMessageLogicStarted = 0x800;
+constexpr int kCdTries = 10;
+constexpr int kCdRetryMs = 500;
 constexpr int kNoCampaignMission = 0xff;
 constexpr int kAllPlaylists = -1;
-constexpr std::uint32_t kMinimapSlices = 64;
+constexpr int kMinimapSlices = 64;
 constexpr std::uint8_t kRevealedDrawFlags = 0x3f;
 
 // The setup's player types (DirkPlayer +0x5c) and the world's
 // Player::active they give.
-constexpr std::uint32_t kSetupHuman = 1;
-constexpr std::uint32_t kSetupComputer = 2;
-constexpr std::uint32_t kSetupHuman3 = 3;
+constexpr int kSetupHuman = 1;
+constexpr int kSetupComputer = 2;
+constexpr int kSetupHuman3 = 3;
 constexpr int kActiveNone = 0;
 constexpr int kActiveHuman = 1;
 constexpr int kActiveComputer = 2;
 
 GameSettings* Settings() { return &g_gameSettings; }
 
-Player& PlayerOf(CGameData* world, std::uint32_t i) { return world->players[i]; }
+Player& PlayerOf(CGameData* world, int i) { return world->players[i]; }
 
 // Shows a text as a message line, without a player's colour.
 void ShowWideText(CLogicThread* self, const GameWideText& text) {
@@ -81,16 +81,16 @@ void ShowWideText(CLogicThread* self, const GameWideText& text) {
     self->ShowMessage(wide, 0);
 }
 
-void LogReadingPlayer(const DirkPlayer* setup, std::uint32_t i) {
-    const std::uint32_t race = setup->Race();
-    const std::uint32_t party = setup->Party();
-    const std::uint32_t type = setup->Type();
+void LogReadingPlayer(const DirkPlayer* setup, int i) {
+    const int race = setup->Race();
+    const int party = setup->Party();
+    const int type = setup->Type();
     DebugLog(texts::kReadingPlayer, i, type, party, race);
 }
 
 // Player::active from the setup's type (1 and 3: human, 2: computer).
-void SetPlayerKind(CGameData* world, const DirkPlayer* setup, std::uint32_t i) {
-    const std::uint32_t type = setup->Type();
+void SetPlayerKind(CGameData* world, const DirkPlayer* setup, int i) {
+    const int type = setup->Type();
     if (type == kSetupHuman || setup->Type() == kSetupHuman3) {
         PlayerOf(world, i).active = kActiveHuman;
     } else if (setup->Type() == kSetupComputer) {
@@ -101,7 +101,7 @@ void SetPlayerKind(CGameData* world, const DirkPlayer* setup, std::uint32_t i) {
 }
 
 // A computer player for player i; the first one created is told so, and the world's flag is set afterwards.
-ai::ComputerPlayer* NewComputerPlayer(CLogicThread* self, std::uint32_t i) {
+ai::ComputerPlayer* NewComputerPlayer(CLogicThread* self, int i) {
     CGameData* const world = self->world.get();
     self->computer_players[i] =
         std::make_unique<ai::ComputerPlayer>(world, self->toNet, i, world->flag15394b0 == 0 ? 1 : 0);
@@ -153,13 +153,13 @@ void StartFromSavegame(CLogicThread* self, DirkPlayer* setup) {
     self->tick = g_gameTick.get();
     const std::uint32_t tickAgain = g_gameTick.get();  // (read again, as the original does)
     g_lastSaveTick = tickAgain;
-    for (std::uint32_t i = 0; i < Settings()->PlayerCount(); ++i) {
-        *setup = *Settings()->PlayerSetup(static_cast<int>(i));
+    for (int i = 0; i < Settings()->PlayerCount(); ++i) {
+        *setup = *Settings()->PlayerSetup(i);
         LogReadingPlayer(setup, i);
         SetPlayerKind(self->world.get(), setup, i);
     }
-    for (std::uint32_t i = 0; i < layout::kPlayers; ++i) {
-        *setup = *Settings()->PlayerSetup(static_cast<int>(i));
+    for (int i = 0; i < layout::kPlayers; ++i) {
+        *setup = *Settings()->PlayerSetup(i);
         if (PlayerOf(self->world.get(), i).active != kActiveNone) {
             PlayerOf(self->world.get(), i).team = static_cast<int>(setup->Party());
             PlayerOf(self->world.get(), i).net_slot = static_cast<int>(setup->PlayerId());
@@ -188,17 +188,17 @@ int ChooseRace(CLogicThread* self, const DirkPlayer* setup) {
         return static_cast<int>(setup->Race());
     }
     if (static_cast<std::uint8_t>(Settings()->RandomRaceAmazons()) != 0) {
-        const auto draw = static_cast<int>(self->world->Random());
+        const auto draw = self->world->Random();
         return draw % kRacesWithAmazons;
     }
-    const auto draw = static_cast<int>(self->world->Random());
+    const auto draw = self->world->Random();
     return draw % kRacesWithoutAmazons;
 }
 
 // The players of a map (0x53ce77). The local player is the one whose network id is the thread's own.
 void ReadMapPlayers(CLogicThread* self, DirkPlayer* setup, std::uint32_t* slotToPlayer) {
-    for (std::uint32_t i = 0; i < Settings()->PlayerCount(); ++i) {
-        *setup = *Settings()->PlayerSetup(static_cast<int>(i));
+    for (int i = 0; i < Settings()->PlayerCount(); ++i) {
+        *setup = *Settings()->PlayerSetup(i);
         LogReadingPlayer(setup, i);
         SetPlayerKind(self->world.get(), setup, i);
         if (PlayerOf(self->world.get(), i).active == kActiveNone) {
@@ -219,19 +219,19 @@ void ReadMapPlayers(CLogicThread* self, DirkPlayer* setup, std::uint32_t* slotTo
             slotToPlayer[slot] = i;
         }
         if (setup->PlayerId() == self->setup_3b8) {
-            self->world->local_player = static_cast<int>(i);
+            self->world->local_player = i;
         }
     }
 }
 
 // The lobby id of human player i: the one of the member of the game's group with the same name (0x53d0af).
-void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
+void ReadLobbyId(CLogicThread* self, int i) {
     if (self->lobby == nullptr || !self->lobby->IsLoggedIn() || PlayerOf(self->world.get(), i).active != kActiveHuman) {
         return;
     }
     const lobby::Group group = self->lobby_client->GetStateGroup(0);
     self->player_flags[i] = 1;
-    std::string name = Settings()->PlayerSetup(static_cast<int>(i))->Name();
+    std::string name = Settings()->PlayerSetup(i)->Name();
     for (const lobby::Player& member : group.players) {
         if (member.name == name) {
             self->world->lobby_ids[i] = static_cast<int>(member.id);
@@ -243,10 +243,10 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
 
 // Per player slot of a map: its lobby id and its computer player (0x53d0af).
 void SetUpMapPlayerSlots(CLogicThread* self) {
-    for (std::uint32_t i = 0; i < layout::kPlayers; ++i) {
+    for (int i = 0; i < layout::kPlayers; ++i) {
         ReadLobbyId(self, i);
         std::string name;
-        DirkPlayer* setup = Settings()->PlayerSetup(static_cast<int>(i));
+        DirkPlayer* setup = Settings()->PlayerSetup(i);
         name = setup->Name();
         DebugLog(texts::kSlotLobbyId, i, self->world->lobby_ids[i], name.c_str());
         if (PlayerOf(self->world.get(), i).active != kActiveComputer) {
@@ -269,7 +269,7 @@ void StartFromMap(CLogicThread* self, DirkPlayer* setup, fileformats::CMapFile* 
     }
     CGameData_SeedRandom(self->world.get(),
                          Settings()->GetRandomSeed());  // (only 16 bits are used)
-    DebugLog(texts::kGameLogicSeed, static_cast<std::uint32_t>(Settings()->GetRandomSeed()));
+    DebugLog(texts::kGameLogicSeed, Settings()->GetRandomSeed());
     ReadMapPlayers(self, setup, slotToPlayer);
     self->world->LoadMap(mapFile, slotToPlayer);
     self->world->InitAfterMapLoad();
@@ -291,30 +291,30 @@ void LogGameSetup(CLogicThread* self) {
     if (self->world->objectives_enabled != 0) {
         DebugLog(texts::kObjectivesEnabled, self->world->objective_timeout);
         self->world->end_warning_minutes = kObjectiveWarningMinutes;
-        for (std::uint32_t k = 0; k < kObjectives; ++k) {
-            DebugLog(texts::kObjectiveGood, k, static_cast<std::uint32_t>(self->world->objectives[k]));
+        for (int k = 0; k < kObjectives; ++k) {
+            DebugLog(texts::kObjectiveGood, k, self->world->objectives[k]);
         }
     } else {
         DebugLog(texts::kObjectivesDisabled);
     }
     self->world->warmap_max_player = 0;
-    for (std::uint32_t i = 0; i < layout::kPlayers; ++i) {
+    for (int i = 0; i < layout::kPlayers; ++i) {
         CGameData* w = self->world.get();
-        const auto team = static_cast<std::uint32_t>(w->players[i].team);
+        const int team = w->players[i].team;
         if (team > w->warmap_max_player) {
             w->warmap_max_player = team;
         }
     }
     DebugLog(texts::kEverythingFine, self->world->local_player);
     DebugLog(texts::kPlayerTableHeader);
-    for (std::uint32_t i = 0; i < layout::kPlayers; ++i) {
+    for (int i = 0; i < layout::kPlayers; ++i) {
         const Player& p = self->world->players[i];
         DebugLog(texts::kPlayerTableRow, p.active, p.team, p.race, p.start_x, p.start_y);
     }
 }
 
 void StartTimers(CLogicThread* self) {
-    self->volume = static_cast<int>(static_cast<std::uint32_t>(g_soundData.get()->GetVolume()));
+    self->volume = g_soundData.get()->GetVolume();
     self->SetPriority(1);
     self->timer.Create(nullptr, 0, nullptr);
     self->timer.StartPeriodic(kTimerPeriodMs);
@@ -331,7 +331,7 @@ void StartTimers(CLogicThread* self) {
 
 void CheckCd(CLogicThread* self) {
     if (g_worldUpdateDisabled == 0) {
-        for (std::uint32_t tries = 0; tries < kCdTries; ++tries) {
+        for (int tries = 0; tries < kCdTries; ++tries) {
             if (g_config.FindCDByValue(g_config.cd_copies[0])) {
                 break;
             }
@@ -362,13 +362,13 @@ void CheckCd(CLogicThread* self) {
 // With g_worldUpdateDisabled, the revealed map: every tile of the map_size x map_size square gets draw flags 0x3f
 // (0x53d9df).
 void RevealWholeMap(CLogicThread* self) {
-    for (std::uint32_t x = 0; x < self->world->map_size; ++x) {
-        for (std::uint32_t y = 0; y < self->world->map_size; ++y) {
+    for (int x = 0; x < self->world->map_size; ++x) {
+        for (int y = 0; y < self->world->map_size; ++y) {
             self->world->tiles[x][y].draw_flags = kRevealedDrawFlags;
         }
     }
     self->world->minimap_ready = 1;
-    for (std::uint32_t slice = 0; slice < kMinimapSlices; ++slice) {
+    for (int slice = 0; slice < kMinimapSlices; ++slice) {
         self->world->UpdateMinimapSlice(slice);
     }
     self->world->UpdateAllBorderFlags();

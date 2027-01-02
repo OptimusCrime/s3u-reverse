@@ -28,32 +28,32 @@ using layout::kMapRowTiles;
 
 namespace {
 
-constexpr std::uint32_t kCellTiles = 8;
-constexpr unsigned kCellShift = 3;        // tile -> cell: / 8
-constexpr std::uint32_t kSteepSlope = 7;  // TileSlope from here on: wine land, below: grain land
-constexpr std::uint32_t kStoredMaximum = 250;
+constexpr int kCellTiles = 8;
+constexpr unsigned kCellShift = 3;  // tile -> cell: / 8
+constexpr int kSteepSlope = 7;      // TileSlope from here on: wine land, below: grain land
+constexpr int kStoredMaximum = 250;
 constexpr std::uint8_t kTileNotFree = layout::kTileBlocked | layout::kTileBuildingFootprint;
 constexpr std::uint16_t kCellFlagsStart = kGridCellNoWater | kGridCellNoLand;
-constexpr std::uint32_t kMaxCellsVisited = 64;  // UpdateNextCells
-constexpr std::uint32_t kMaxCellsUpdated = 4;
+constexpr int kMaxCellsVisited = 64;  // UpdateNextCells
+constexpr int kMaxCellsUpdated = 4;
 constexpr std::uint16_t kNoOwner8 = 0xff;
 constexpr std::uint16_t kNoOwner16 = 0xffff;  // AI_CellCentreOwner off the map
 
 // What EvaluateCell counts over a cell's 64 tiles.
 struct CellTally {
-    std::uint32_t resources[6] = {};  // AiGridCell::resources order (iron, coal, gold, sulfur, gems, fish)
-    std::uint32_t stones = 0;
-    std::uint32_t trees = 0;
-    std::uint32_t stream_tiles = 0;
-    std::uint32_t grain_land = 0;
-    std::uint32_t wine_land = 0;
-    std::uint32_t rice_land = 0;
-    std::uint32_t grass = 0;
+    int resources[6] = {};  // AiGridCell::resources order (iron, coal, gold, sulfur, gems, fish)
+    int stones = 0;
+    int trees = 0;
+    int stream_tiles = 0;
+    int grain_land = 0;
+    int wine_land = 0;
+    int rice_land = 0;
+    int grass = 0;
 };
 
-bool IsSteep(std::uint32_t x, std::uint32_t y) { return g_aiWorld->TileSlope(x, y) >= kSteepSlope; }
+bool IsSteep(int x, int y) { return g_aiWorld->TileSlope(x, y) >= kSteepSlope; }
 
-void CountGrainOrWineLand(CellTally& tally, std::uint32_t x, std::uint32_t y) {
+void CountGrainOrWineLand(CellTally& tally, int x, int y) {
     if (IsSteep(x, y)) {
         ++tally.wine_land;
     } else {
@@ -103,11 +103,11 @@ void CountWaterTile(CellTally& tally, std::uint16_t x, std::uint16_t y) {
 }
 
 // Amounts: halved, but a sum above 250 is stored as 250 (not 125).
-std::uint8_t StoredAmount(std::uint32_t sum) {
+std::uint8_t StoredAmount(int sum) {
     return static_cast<std::uint8_t>(sum > kStoredMaximum ? kStoredMaximum : sum / 2);
 }
 
-std::uint8_t StoredCount(std::uint32_t count) {
+std::uint8_t StoredCount(int count) {
     return static_cast<std::uint8_t>(count > kStoredMaximum ? kStoredMaximum : count);
 }
 
@@ -123,13 +123,13 @@ S3RE_METHOD(0x005548b0, ai::AiLandEvaluation::ReevaluateAroundTile);
 // or tree counts as field land too; a blocked one without doesn't. Amounts are stored as sum / 2, but 250 if the sum is
 // above 250 (original quirk, kept: 250 gives 125, 251 gives 250), trees and stream tiles as the count (at most 250),
 // the lands in percent.
-void ai::AiLandEvaluation::EvaluateCell(std::uint32_t cellX, std::uint32_t cellY) {
+void ai::AiLandEvaluation::EvaluateCell(int cellX, int cellY) {
     auto* cell = GridCell(cellX, cellY);
     CellTally tally;
     std::uint16_t flags = kCellFlagsStart;
-    const std::uint32_t left = cellX << kCellShift, top = cellY << kCellShift;
-    for (std::uint32_t y = top; y < top + kCellTiles; ++y) {
-        for (std::uint32_t x = left; x < left + kCellTiles; ++x) {
+    const int left = cellX << kCellShift, top = cellY << kCellShift;
+    for (int y = top; y < top + kCellTiles; ++y) {
+        for (int x = left; x < left + kCellTiles; ++x) {
             const CGameData* world = g_aiWorld;
             const layout::Tile& tile = (&world->tiles[0][0])[x * kMapRowTiles + y];
             const std::uint8_t terrainClass = tile.terrain & kTerrainClassMask;
@@ -154,18 +154,18 @@ void ai::AiLandEvaluation::EvaluateCell(std::uint32_t cellX, std::uint32_t cellY
     cell->stones = StoredAmount(tally.stones);
     cell->trees = StoredCount(tally.trees);
     cell->stream_tiles = StoredCount(tally.stream_tiles);
-    const std::uint32_t divisor = tiles_per_cell;
+    const int divisor = tiles_per_cell;
     cell->grain_land_percent = static_cast<std::uint8_t>(tally.grain_land * 100 / divisor);
     cell->wine_land_percent = static_cast<std::uint8_t>(tally.wine_land * 100 / divisor);
     cell->rice_land_percent = static_cast<std::uint8_t>(tally.rice_land * 100 / divisor);
-    const std::uint32_t grassPercent = tally.grass * 100 / divisor;
+    const int grassPercent = tally.grass * 100 / divisor;
     cell->grass_percent = static_cast<std::uint8_t>(grassPercent);
 }
 
 // 0x5540a0: Evaluates every cell of the land evaluation grid (when the grid is made at the start of a game).
 void ai::AiLandEvaluation::EvaluateAllCells() {
-    for (std::uint32_t x = 0; x < width; ++x) {
-        for (std::uint32_t y = 0; y < height; ++y) {
+    for (int x = 0; x < width; ++x) {
+        for (int y = 0; y < height; ++y) {
             GridCell(x, y);
             EvaluateCell(x, y);
         }
@@ -175,7 +175,7 @@ void ai::AiLandEvaluation::EvaluateAllCells() {
 // 0x5547a0: Keeps the land evaluation up to date a little at a time: each computer player step goes on by at most 64
 // cells of the grid, until 4 whose centre tile has an owner were re-evaluated.
 void ai::AiLandEvaluation::UpdateNextCells() {
-    std::uint32_t visited = 0, updated = 0;
+    int visited = 0, updated = 0;
     do {
         if (visited >= kMaxCellsVisited) {
             break;
@@ -202,18 +202,17 @@ namespace {
 // The 3 x 3 cells around a tile's cell, on the grid (0x5548d7 and
 // 0x554929 are the same double loop).
 template <typename Visit>
-void ForCellsAroundTile(const AiLandEvaluation* evaluation, std::uint32_t x, std::uint32_t y, Visit visit) {
+void ForCellsAroundTile(const AiLandEvaluation* evaluation, int x, int y, Visit visit) {
     const auto firstX = static_cast<std::uint16_t>((static_cast<std::uint16_t>(x) >> kCellShift) - 1);
     const auto firstY = static_cast<std::uint16_t>((static_cast<std::uint16_t>(y) >> kCellShift) - 1);
     for (std::uint16_t i = 0; i < 3; ++i) {
         const auto cellX = static_cast<std::int16_t>(firstX + i);
         for (std::uint16_t j = 0; j < 3; ++j) {
             const auto cellY = static_cast<std::int16_t>(firstY + j);
-            if (cellX < 0 || static_cast<std::uint32_t>(cellX) >= evaluation->width || cellY < 0 ||
-                static_cast<std::uint32_t>(cellY) >= evaluation->height) {
+            if (cellX < 0 || cellX >= evaluation->width || cellY < 0 || cellY >= evaluation->height) {
                 continue;
             }
-            visit(static_cast<std::uint32_t>(cellX), static_cast<std::uint32_t>(cellY));
+            visit(static_cast<int>(cellX), static_cast<int>(cellY));
         }
     }
 }
@@ -222,15 +221,15 @@ void ForCellsAroundTile(const AiLandEvaluation* evaluation, std::uint32_t x, std
 
 // 0x5548b0: Re-evaluates the land around a tile (after a building there was finished or removed, or its work area
 // changed), so the computer players see the changed resources.
-void ai::AiLandEvaluation::ReevaluateAroundTile(std::uint32_t x, std::uint32_t y) {
-    ForCellsAroundTile(this, x, y, [this](std::uint32_t cellX, std::uint32_t cellY) { EvaluateCell(cellX, cellY); });
-    ForCellsAroundTile(this, x, y, [this](std::uint32_t cellX, std::uint32_t cellY) { GridSumAround(cellX, cellY); });
+void ai::AiLandEvaluation::ReevaluateAroundTile(int x, int y) {
+    ForCellsAroundTile(this, x, y, [this](int cellX, int cellY) { EvaluateCell(cellX, cellY); });
+    ForCellsAroundTile(this, x, y, [this](int cellX, int cellY) { GridSumAround(cellX, cellY); });
 }
 
 namespace {
 
-constexpr std::uint32_t kExploitedShift = 3;  // the building's own cell: / 8
-constexpr std::uint16_t kDiscountRings = 4;   // rings 1..4 around it: / 4, / 2, / 1, cleared
+constexpr int kExploitedShift = 3;           // the building's own cell: / 8
+constexpr std::uint16_t kDiscountRings = 4;  // rings 1..4 around it: / 4, / 2, / 1, cleared
 
 // The buildings whose work uses up a resource of the land around them.
 bool IsResourceBuilding(BuildingType type) {
@@ -260,7 +259,7 @@ bool WorksAtOwnPosition(BuildingType type) {
 // `count` (jump tables 0x59bed0 and 0x59bf28; the forester has none). Only the
 // low 5 bits of the count are used, so the 4th ring's count 3 - 4 = -1 is
 // 31 and clears the sum.
-void ShiftResourceSum(AiGridCell& cell, BuildingType type, std::uint32_t count) {
+void ShiftResourceSum(AiGridCell& cell, BuildingType type, int count) {
     count &= 31;
     const auto shifted = [count](std::uint16_t value) { return static_cast<std::uint16_t>(value >> count); };
     using B = BuildingType;
@@ -277,9 +276,7 @@ void ShiftResourceSum(AiGridCell& cell, BuildingType type, std::uint32_t count) 
     }
 }
 
-AiGridCell& CellAt(int cellX, int cellY) {
-    return *g_aiLandEvaluation->GridCell(static_cast<std::uint32_t>(cellX), static_cast<std::uint32_t>(cellY));
-}
+AiGridCell& CellAt(int cellX, int cellY) { return *g_aiLandEvaluation->GridCell(cellX, cellY); }
 
 // 0x59bd4c: the square rings 1..4 of cells around (cellX, cellY),
 // each walked from its top-right corner: left, down, right, up (jump table
@@ -295,7 +292,7 @@ void DiscountRingsAround(int cellX, int cellY, std::uint16_t player, const layou
         --y;
         for (int side = 0; side < 4; ++side) {
             for (int step = 0; step < side_length; ++step) {
-                const auto owner = AI_CellCentreOwner(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
+                const auto owner = AI_CellCentreOwner(x, y);
                 if (owner == player) {
                     // the type is read again from the record for every cell
                     ShiftResourceSum(CellAt(x, y), building.art, kExploitedShift - ring);
@@ -313,10 +310,10 @@ void DiscountRingsAround(int cellX, int cellY, std::uint16_t player, const layou
 // fisheries already work on as mostly used up (less and less towards the outside), so new buildings of those kinds are
 // placed elsewhere: in the building's own cell the sum is divided by 8, in the rings 1..3 around it by 4, 2, 1, in the
 // 4th ring it is cleared. Only when the work point is on the building's column or row. Every 71 steps.
-void AI_DiscountExploitedResources(std::uint32_t player) {
+void AI_DiscountExploitedResources(int player) {
     const auto owner = static_cast<std::uint16_t>(player);
-    std::uint32_t end = 0;
-    for (std::uint32_t id = 1; end == 0; ++id) {
+    int end = 0;
+    for (int id = 1; end == 0; ++id) {
         const layout::Building* building = ai::BuildingOf(id, &end);
         if (building == nullptr || building->owner != owner || building->buildup != 0) {
             continue;
@@ -343,8 +340,8 @@ S3RE_FUNCTION(0x0059bc20, AI_DiscountExploitedResources);
 
 namespace {
 
-constexpr std::uint32_t kBuildingTypeBits = 57;   // the cells' per-player std::bitset<57>
-constexpr std::uint32_t kUnownedTilesLimit = 19;  // FewUnownedTilesNear
+constexpr int kBuildingTypeBits = 57;   // the cells' per-player std::bitset<57>
+constexpr int kUnownedTilesLimit = 19;  // FewUnownedTilesNear
 
 }  // namespace
 
@@ -353,21 +350,21 @@ constexpr std::uint32_t kUnownedTilesLimit = 19;  // FewUnownedTilesNear
 bool AI_HasForeignCellAround(std::uint16_t x, std::uint16_t y) {
     const ai::AiLandEvaluation* land = g_aiLandEvaluation.get();
     const auto* evaluation = land;
-    const std::uint32_t width = evaluation->width, height = evaluation->height;
+    const int width = evaluation->width, height = evaluation->height;
     const auto firstX = static_cast<std::uint16_t>((x >> kCellShift) - 1);
     const auto firstY = static_cast<std::uint16_t>((y >> kCellShift) - 1);
     for (std::uint16_t i = 0; i < 3; ++i) {
         const auto cellX = static_cast<std::int16_t>(firstX + i);
-        if (cellX < 0 || static_cast<std::uint32_t>(cellX) >= width) {
+        if (cellX < 0 || cellX >= width) {
             continue;
         }
         for (std::uint16_t j = 0; j < 3; ++j) {
             const auto cellY = static_cast<std::int16_t>(firstY + j);
-            if (cellY < 0 || static_cast<std::uint32_t>(cellY) >= height) {
+            if (cellY < 0 || cellY >= height) {
                 continue;
             }
-            const auto cx = static_cast<std::uint32_t>(static_cast<int>(cellX));
-            const auto cy = static_cast<std::uint32_t>(static_cast<int>(cellY));
+            const int cx = static_cast<int>(cellX);
+            const int cy = static_cast<int>(cellY);
             const auto owner = AI_CellCentreOwner(cx, cy);
             if (owner == g_aiPlayerNumber) {
                 continue;
@@ -390,7 +387,7 @@ bool AI_FewUnownedTilesNear(std::uint16_t x, std::uint16_t y) {
     const auto left = static_cast<std::uint16_t>(x >> kCellShift);
     const auto top = static_cast<std::uint16_t>(y >> kCellShift);
     const CGameData* world = g_aiWorld;
-    std::uint32_t unowned = 0;
+    int unowned = 0;
     for (std::uint16_t j = 0; j < 3; ++j) {
         const int tileY = static_cast<std::int16_t>(top + j);
         for (std::uint16_t i = 0; i < 3; ++i) {
@@ -408,13 +405,13 @@ S3RE_FUNCTION(0x0059c2c0, AI_FewUnownedTilesNear);
 // 0x5723a0: Records in the land evaluation grid which building types each player has in each cell (at the start of a
 // game; later the land events keep it up to date).
 void AI_MarkBuildingTypesInLandGrid() {
-    std::uint32_t end = 0;
-    for (std::uint32_t id = 1; end == 0; ++id) {
+    int end = 0;
+    for (int id = 1; end == 0; ++id) {
         const layout::Building* building = ai::BuildingOf(id, &end);
         if (building == nullptr) {
             continue;
         }
-        const std::uint32_t type = Value(building->art);
+        const int type = Value(building->art);
         auto* cell = g_aiLandEvaluation->GridCellOfTile(building->x, building->y);
         // the owner's bitset (owners are not range-checked)
         std::uint32_t* bits = (&cell->building_types[0])[building->owner].words;

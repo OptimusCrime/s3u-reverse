@@ -23,16 +23,15 @@ namespace {
 
 constexpr int kScrollByDrag = 0;  // g_scrollMode
 constexpr int kScrollAtEdges = 1;
-constexpr std::uint32_t kSelectionScrolling = 2;  // CLogicThread::group_selection_changed while dragging
+constexpr int kSelectionScrolling = 2;  // CLogicThread::group_selection_changed while dragging
 constexpr int kEdgeScrollDivisor = 20;
 constexpr std::uint8_t kScrollCommandSize = 12;  // bytes
 
 void StoreBigEndian(std::uint8_t* out, int value) {
-    const auto v = static_cast<std::uint32_t>(value);
-    out[0] = static_cast<std::uint8_t>(v >> 24);
-    out[1] = static_cast<std::uint8_t>(v >> 16);
-    out[2] = static_cast<std::uint8_t>(v >> 8);
-    out[3] = static_cast<std::uint8_t>(v);
+    out[0] = static_cast<std::uint8_t>(value >> 24);
+    out[1] = static_cast<std::uint8_t>(value >> 16);
+    out[2] = static_cast<std::uint8_t>(value >> 8);
+    out[3] = static_cast<std::uint8_t>(value);
 }
 
 void MoveCamera(CGameData* world, int dx, int dy) {
@@ -105,9 +104,8 @@ void EdgeScroll(CLogicThread* thread) {
     if (g_scrollMode != kScrollAtEdges || thread->pause_state != 0) {
         return;
     }
-    const int step = static_cast<int>((thread->step_time - thread->previous_step_time) *
-                                      static_cast<std::uint32_t>(g_scrollSpeed.get())) /
-                     kEdgeScrollDivisor;
+    const int step =
+        static_cast<int>((thread->step_time - thread->previous_step_time) * g_scrollSpeed.get()) / kEdgeScrollDivisor;
     if (g_optionPlay != 0) {
         return;
     }
@@ -136,7 +134,7 @@ void RestrictedEvent(Run& run) {
         constexpr std::int8_t kKeyEscape = 0x1b;
         constexpr int kMissionNoEscape1 = 0x44;  // campaign missions 68, 69 can't be left
         constexpr int kMissionNoEscape2 = 0x45;
-        constexpr std::uint32_t kMessageLeaveGame = 0x801;
+        constexpr int kMessageLeaveGame = 0x801;
         if (run.event().key == kKeyEscape && world->objectives_enabled == 0 && g_campaignMission != kMissionNoEscape1 &&
             g_campaignMission != kMissionNoEscape2) {
             framework::AppMessagedThread()->Post(kMessageLeaveGame, 2, 0);

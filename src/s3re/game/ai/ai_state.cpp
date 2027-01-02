@@ -32,14 +32,14 @@ namespace {
 
 using fileformats::CMapFile;
 
-void WriteChunk(CMapFile* file, std::uint32_t type, std::uint32_t size, const void* data) {
+void WriteChunk(CMapFile* file, int type, int size, const void* data) {
     file->WriteChunkData(type, 0, size, static_cast<const std::uint8_t*>(data));
 }
 
 // The savegame chunks of the computer players' state.
-constexpr std::uint32_t kChunkGroupOrders = 0x15;
-constexpr std::uint32_t kChunkCensus = 0x16;
-constexpr std::uint32_t kChunkArmyState = 0x17;
+constexpr int kChunkGroupOrders = 0x15;
+constexpr int kChunkCensus = 0x16;
+constexpr int kChunkArmyState = 0x17;
 // The sizes in a savegame (the structs in ai_layout.h are these sizes).
 constexpr std::uint32_t kGroupOrdersBytes = 0x20f8;
 constexpr std::uint32_t kCensusBytes = 0x1ad8;
@@ -61,7 +61,7 @@ void ai::ComputerPlayer::InitAiGlobals() {
     g_aiLandEvaluation = nullptr;
     AI_CEvaLand_ResetGlobals();
     g_aiMarkBuildingTypesPending = 1;
-    const std::uint32_t players = AI_CountPlayersTakingPart();
+    const int players = AI_CountPlayersTakingPart();
     g_aiPlayersTakingPart = players;
 }
 
@@ -79,8 +79,7 @@ S3RE_FUNCTION(0x00596330, AI_SaveState);
 namespace {
 
 // Copies a chunk's data into a global and releases the chunk.
-void LoadChunk(CMapFile* file, std::uint32_t type, const fileformats::ChunkHeader* chunk, void* to,
-               std::uint32_t size) {
+void LoadChunk(CMapFile* file, int type, const fileformats::ChunkHeader* chunk, void* to, int size) {
     std::memcpy(to, static_cast<const fileformats::SaveDataChunk*>(chunk)->data, size);
     file->ReleaseChunk(type, 0);
 }

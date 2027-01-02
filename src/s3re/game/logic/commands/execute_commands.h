@@ -43,8 +43,8 @@ struct FrameLocals {
     std::uint8_t reply_message[8];
     // ChangeGarrison (0x0c, execute_commands_areas.cpp): the garrison sizes of the last tower or castle it saw
     // (soldiers, bowmen), which it uses again for another building of the player (quirk kept).
-    std::uint32_t garrison_soldiers;
-    std::uint32_t garrison_bowmen;
+    int garrison_soldiers;
+    int garrison_bowmen;
 };
 
 // What a handler works with.
@@ -57,7 +57,7 @@ struct Run {
     std::uint8_t Byte(std::size_t i) const { return frame->message.bytes[4 + i]; }
     // The payload bytes i, i + 1 as a big-endian 16-bit number (x, y,
     // building and settler numbers are sent this way).
-    std::uint32_t Word(std::size_t i) const { return Byte(i) * 256u + Byte(i + 1); }
+    std::uint32_t Word(std::size_t i) const { return Byte(i) * 256 + Byte(i + 1); }
     // Message byte 1: the command id (Command messages) or a player.
     std::uint8_t Id() const { return frame->message.bytes[1]; }
 };
@@ -67,10 +67,10 @@ inline constexpr std::uintptr_t kWaitTime = 0x0040d0e0;
 }  // namespace callee
 
 // A player's settler groups: 100 places each, and how many are used (any bytes may come as player and group).
-inline std::uint16_t* GroupSettlers(CGameData* world, std::uint32_t player, std::uint32_t group) {
+inline std::uint16_t* GroupSettlers(CGameData* world, int player, int group) {
     return &world->active_settlers[0][0][0] + (player * 10 + group) * 100;
 }
-inline std::int32_t& GroupLength(CGameData* world, std::uint32_t player, std::uint32_t group) {
+inline std::int32_t& GroupLength(CGameData* world, int player, int group) {
     return *(&world->active_settler_counts[0][0] + (player * 10 + group));
 }
 
@@ -81,11 +81,11 @@ void PushToNet(CLogicThread* thread, const void* message, std::uint32_t dwordCou
 // Most handlers end by asking the UI to redraw the open menu when it shows
 // what the command changed (world refresh_ui = 1):
 // 0x537084: the building is the selected one (0x7dfd6c) and the building menu (4) is open.
-void RefreshIfBuildingShown(Run& run, std::uint32_t building);
+void RefreshIfBuildingShown(Run& run, int building);
 // 0x53709f with its callers' checks: the command's player is the local
 // player, the open menu is `menu` and its page (`page`, one of the menu's
 // fields) equals `value`.
-void RefreshIfMenuShows(Run& run, std::uint32_t player, int menu, int page, int value);
+void RefreshIfMenuShows(Run& run, int player, int menu, int page, int value);
 
 // ---------------------------------------------------------------- handlers
 // execute_commands.cpp

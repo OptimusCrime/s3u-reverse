@@ -11,7 +11,6 @@
 namespace s3re::game {
 
 std::optional<ai::SitePlace> AI_FindWaterworksWorkArea(const layout::Building& building);
-bool AI_HasSameTypeWorkAreaNear(std::uint32_t skip, std::uint8_t type, std::uint8_t player, std::uint16_t x,
-                                std::uint16_t y);
+bool AI_HasSameTypeWorkAreaNear(int skip, std::uint8_t type, std::uint8_t player, std::uint16_t x, std::uint16_t y);
 
 }  // namespace s3re::game

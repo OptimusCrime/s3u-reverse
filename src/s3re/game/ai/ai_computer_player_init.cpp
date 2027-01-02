@@ -31,11 +31,11 @@ using namespace ai;
 namespace {
 
 constexpr std::uint16_t kEndOfKinds = 0xffff;
-constexpr std::uint32_t kNoArea = 0xffffffff;
+constexpr int kNoArea = -1;
 
 // 0x550b77: the records and starting settings of an area the
 // player owns.
-void StartArea(ComputerPlayer& self, std::uint32_t area) {
+void StartArea(ComputerPlayer& self, int area) {
     self.land_evaluation->AddArea(area, self.player & 0xffff);
     const auto player = static_cast<std::uint8_t>(self.player);
     AI_SendToolSetting10(player, area, 1);
@@ -71,8 +71,7 @@ S3RE_METHOD(0x00550900, ai::ComputerPlayer::ComputerPlayer);
 S3RE_METHOD(0x00550a30, ai::ComputerPlayer::Init);
 
 // 0x550900: Makes a computer player at the start of a game (or when a human player drops out of a network game).
-ai::ComputerPlayer::ComputerPlayer(s3re::game::CGameData* gameData, MessageQueue* queue, std::uint32_t number,
-                                   std::uint32_t first) {
+ai::ComputerPlayer::ComputerPlayer(s3re::game::CGameData* gameData, MessageQueue* queue, int number, int first) {
     world = gameData;
     message_queue = queue;
     steps = 0;
@@ -109,15 +108,15 @@ void ai::ComputerPlayer::Init() {
     doomed_note_count = 0;
 
     // 0x550b01: the agents.
-    for (std::uint32_t k = 0; g_aiAgentKinds[k] != kEndOfKinds; k = (k + 1) & 0xffff) {
+    for (int k = 0; g_aiAgentKinds[k] != kEndOfKinds; k = (k + 1) & 0xffff) {
         AddAgent(AI_CreateAgent(g_aiAgentKinds[k]));
     }
     land_evaluation = AI_CEvaLand_Acquire();
 
     // 0x550b3e: the player's areas (the high-water mark re-read each time;
     // none at all for 0xffffffff).
-    for (std::uint32_t area = 0;
-         g_aiWorld.get()->area_high_water != kNoArea && area < g_aiWorld.get()->area_high_water + 1; ++area) {
+    for (int area = 0; g_aiWorld.get()->area_high_water != kNoArea && area < g_aiWorld.get()->area_high_water + 1;
+         ++area) {
         if (g_aiWorld.get()->areas[area].player == player) {
             StartArea(*this, area);
         }

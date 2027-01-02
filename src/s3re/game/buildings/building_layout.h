@@ -31,13 +31,12 @@ public:
     static constexpr std::uint32_t kBuilderSpots = 0x80000005;
 
     // (The numbers are not range-checked.)
-    BuildingLayout(std::uint32_t race, std::uint32_t type)
-        : entries_(g_buildingLayouts[race * kBuildingTypeCount + type]) {}
+    BuildingLayout(int race, int type) : entries_(g_buildingLayouts[race * kBuildingTypeCount + type]) {}
     BuildingLayout(Race race, BuildingType type) : BuildingLayout(Value(race), Value(type)) {}
 
-    std::uint32_t Builders() const { return entries_[0]; }
-    std::uint32_t Boards() const { return entries_[1] >> 8 & 0xff; }
-    std::uint32_t Stones() const { return entries_[1] & 0xff; }
+    int Builders() const { return entries_[0]; }
+    int Boards() const { return entries_[1] >> 8 & 0xff; }
+    int Stones() const { return entries_[1] & 0xff; }
 
     // The list that starts after the first `marker`.
     const std::uint32_t* After(std::uint32_t marker) const {

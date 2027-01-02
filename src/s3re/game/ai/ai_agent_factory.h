@@ -9,6 +9,6 @@
 
 namespace s3re::game {
 
-std::unique_ptr<ai::BlackBoardAgent> AI_CreateAgent(std::uint32_t kind);
+std::unique_ptr<ai::BlackBoardAgent> AI_CreateAgent(int kind);
 
 }  // namespace s3re::game

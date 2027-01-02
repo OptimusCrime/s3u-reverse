@@ -6,6 +6,6 @@
 
 namespace s3re::game {
 
-bool AI_IsAllowedBeforeBasicEconomy(std::uint32_t type);
+bool AI_IsAllowedBeforeBasicEconomy(int type);
 
 }  // namespace s3re::game

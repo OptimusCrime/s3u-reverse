@@ -62,14 +62,14 @@ constexpr std::uint8_t kWalkThiefPatrol = 3;  // a thief's patrol
 
 constexpr int kAttackSearchDistance = 5;
 constexpr int kEnemySearchDistance = 6;
-constexpr std::uint32_t kMaxOffsets = 5000;   // offsets tried for the whole group
-constexpr std::uint32_t kOffsetClamp = 9900;  // 0x536faa, never reached (the loop stops at 5000)
-constexpr std::uint32_t kShipSpacing = 9;     // ferries keep this distance from the other ships' tiles
-constexpr std::uint32_t kMaxShipTiles = 1024;
+constexpr int kMaxOffsets = 5000;   // offsets tried for the whole group
+constexpr int kOffsetClamp = 9900;  // 0x536faa, never reached (the loop stops at 5000)
+constexpr int kShipSpacing = 9;     // ferries keep this distance from the other ships' tiles
+constexpr int kMaxShipTiles = 1024;
 constexpr std::uint16_t kNoWaypoint = 0xffff;
 constexpr std::uint16_t kPatrolMarker = 0xfffe;
 constexpr std::uint16_t kAttackMarker = 0xfffd;
-constexpr std::uint32_t kNoWorkTile = 0xffff;      // geologist / pioneer: no work tile (saved_animation)
+constexpr int kNoWorkTile = 0xffff;                // geologist / pioneer: no work tile (saved_animation)
 constexpr std::uint8_t kTileReserved = 0x02;       // Tile::flags: a geologist's / pioneer's work tile
 constexpr std::uint8_t kAttackMoveCountdown = 40;  // Settler +0x3c of a unit sent by mode 4
 constexpr int kPlayerComputerTakeover = 2;         // Player::active of a dropped player (ExecuteCommands 0xfe)
@@ -116,11 +116,11 @@ bool IsMovableJob(Job job) {
 
 struct MoveOrder {
     MoveMode mode;
-    std::uint32_t player;
-    std::uint32_t group;
+    int player;
+    int group;
     std::int32_t count;  // group length when the command came
-    std::uint32_t targetX;
-    std::uint32_t targetY;
+    int targetX;
+    int targetY;
     bool targetOnLand;  // terrain class of the commanded tile != water
     std::uint8_t walkState;
     bool gongs;  // the group is Amazon catapults (gongs)
@@ -130,8 +130,7 @@ struct MoveOrder {
 // (0x536127).
 bool GroupIsCatapults(Run& run, MoveOrder& order) {
     order.gongs = false;
-    for (std::uint32_t i = 0; i < static_cast<std::uint32_t>(GroupLength(run.world(), order.player, order.group));
-         ++i) {
+    for (int i = 0; i < GroupLength(run.world(), order.player, order.group); ++i) {
         CGameData* world = run.world();
         const Settler& unit = world->settlers[GroupSettlers(world, order.player, order.group)[i]];
         if (unit.art != Type::Catapult) {
@@ -150,14 +149,14 @@ bool GroupIsCatapults(Run& run, MoveOrder& order) {
 // (0x5361c5).
 void FindAttackTarget(Run& run, MoveOrder& order) {
     bool found = false;
-    for (std::uint32_t k = 0; run.world()->offsets[k].distance < kAttackSearchDistance && !found; ++k) {
+    for (int k = 0; run.world()->offsets[k].distance < kAttackSearchDistance && !found; ++k) {
         CGameData* world = run.world();
-        const std::uint32_t x = order.targetX + static_cast<std::uint32_t>(world->offsets[k].dx);
-        const std::uint32_t y = order.targetY + static_cast<std::uint32_t>(world->offsets[k].dy);
-        if (x >= world->map_size || y >= world->map_size) {
+        const int x = order.targetX + world->offsets[k].dx;
+        const int y = order.targetY + world->offsets[k].dy;
+        if (!world->IsOnMap(x, y)) {
             continue;
         }
-        const std::uint32_t tile = TileOffset(x, y);
+        const int tile = TileOffset(x, y);
         if ((TileAtOffset(world, tile).flags & layout::kTileHasBuilding) != 0) {
             const Building& building = world->buildings[TileAtOffset(world, tile).object_number];
             if (!OnSameTeam(world, building.owner, order.player) && (IsMilitary(building.art) || order.gongs)) {
@@ -169,7 +168,7 @@ void FindAttackTarget(Run& run, MoveOrder& order) {
             }
         }
         world = run.world();
-        const std::uint32_t number = TileAtOffset(world, tile).settler;
+        const int number = TileAtOffset(world, tile).settler;
         if (number == 0 || order.gongs) {
             continue;
         }
@@ -191,15 +190,15 @@ void FindAttackTarget(Run& run, MoveOrder& order) {
 
 // An enemy unit within distance 6 of the target makes it a plain move (0x5363af).
 void CheckEnemiesNear(Run& run, MoveOrder& order) {
-    for (std::uint32_t k = 0;
-         run.world()->offsets[k].distance < kEnemySearchDistance && order.mode == MoveMode::AttackMoveFound; ++k) {
+    for (int k = 0; run.world()->offsets[k].distance < kEnemySearchDistance && order.mode == MoveMode::AttackMoveFound;
+         ++k) {
         CGameData* world = run.world();
-        const std::uint32_t x = order.targetX + static_cast<std::uint32_t>(world->offsets[k].dx);
-        const std::uint32_t y = order.targetY + static_cast<std::uint32_t>(world->offsets[k].dy);
-        if (x >= world->map_size || y >= world->map_size) {
+        const int x = order.targetX + world->offsets[k].dx;
+        const int y = order.targetY + world->offsets[k].dy;
+        if (!world->IsOnMap(x, y)) {
             continue;
         }
-        const std::uint32_t number = TileAt(world, x, y).settler;
+        const int number = TileAt(world, x, y).settler;
         if (number == 0) {
             continue;
         }
@@ -214,8 +213,8 @@ void CheckEnemiesNear(Run& run, MoveOrder& order) {
 void CheckWaterTarget(Run& run, MoveOrder& order) {
     CGameData* world = run.world();
     const auto size = static_cast<int>(world->map_size);  // signed compares here
-    const auto x = static_cast<int>(order.targetX);
-    const auto y = static_cast<int>(order.targetY);
+    const int x = order.targetX;
+    const int y = order.targetY;
     if (x >= 0 && x < size && y >= 0 && y < size &&
         (TileAt(world, order.targetX, order.targetY).terrain & kTerrainClassMask) == kTerrainClassWater) {
         order.walkState = kWalkToWater;
@@ -224,19 +223,19 @@ void CheckWaterTarget(Run& run, MoveOrder& order) {
 
 // The ships' tiles given so far.
 struct ShipTiles {
-    std::uint32_t count = 0;
-    std::uint32_t x[kMaxShipTiles];
-    std::uint32_t y[kMaxShipTiles];
+    int count = 0;
+    int x[kMaxShipTiles];
+    int y[kMaxShipTiles];
 };
 
 // A ferry's tile must be water (terrain 5) when the command's tile is on land, and 9 tiles away from the other ships'
 // tiles (0x536972).
-bool FerryTileFree(Run& run, const MoveOrder& order, const ShipTiles& ships, std::uint32_t x, std::uint32_t y) {
+bool FerryTileFree(Run& run, const MoveOrder& order, const ShipTiles& ships, int x, int y) {
     bool free = true;
     if (order.targetOnLand && TileAt(run.world(), x, y).terrain != kTerrainWater5) {
         free = false;
     }
-    for (std::uint32_t j = 0; j < ships.count; ++j) {
+    for (int j = 0; j < ships.count; ++j) {
         if (TileDistance(x, y, ships.x[j], ships.y[j]) < kShipSpacing) {
             free = false;
         }
@@ -245,7 +244,7 @@ bool FerryTileFree(Run& run, const MoveOrder& order, const ShipTiles& ships, std
 }
 
 // Whether the unit can reach the tile (0x53667e).
-bool CanReach(CGameData* world, std::uint32_t number, std::uint32_t x, std::uint32_t y, bool shipTileFree) {
+bool CanReach(CGameData* world, int number, int x, int y, bool shipTileFree) {
     const Settler& unit = world->settlers[number];
     const Tile& to = TileAt(world, x, y);
     const Tile& from = TileAt(world, unit.x, unit.y);
@@ -263,7 +262,7 @@ bool CanReach(CGameData* world, std::uint32_t number, std::uint32_t x, std::uint
 
 // 0x5367fe..0x5368db (and its copies at 0x536aa1, 0x536cc7): a geologist or
 // pioneer with a work tile gives up that tile's reservation.
-void ReleaseWorkTile(Run& run, std::uint32_t number) {
+void ReleaseWorkTile(Run& run, int number) {
     CGameData* world = run.world();
     Settler& unit = world->settlers[number];
     if (!IsWorkTileUnit(unit.art) || unit.saved_animation == kNoWorkTile) {
@@ -280,9 +279,7 @@ void ReleaseWorkTile(Run& run, std::uint32_t number) {
     }
 }
 
-void SetTarget(Run& run, std::uint32_t number, std::uint32_t x, std::uint32_t y) {
-    run.world()->SetSettlerTarget(number, x, y);
-}
+void SetTarget(Run& run, int number, int x, int y) { run.world()->SetSettlerTarget(number, x, y); }
 
 // The common end of every order: walking, not holding position.
 void StartWalking(Settler& unit, std::uint8_t walkState) {
@@ -292,7 +289,7 @@ void StartWalking(Settler& unit, std::uint8_t walkState) {
 }
 
 // Mode 1, a waypoint (0x5367fe).
-void GiveWaypoint(Run& run, std::uint32_t number, std::uint32_t x, std::uint32_t y) {
+void GiveWaypoint(Run& run, int number, int x, int y) {
     ReleaseWorkTile(run, number);
     Settler& unit = SettlerAt(run.world(), number);
     switch (unit.job) {
@@ -325,7 +322,7 @@ void GiveWaypoint(Run& run, std::uint32_t number, std::uint32_t x, std::uint32_t
 }
 
 // Mode 2, patrol between the unit's position and the tile (0x536aa1).
-void GivePatrol(Run& run, std::uint32_t number, std::uint32_t x, std::uint32_t y) {
+void GivePatrol(Run& run, int number, int x, int y) {
     ReleaseWorkTile(run, number);
     SetTarget(run, number, x, y);
     Settler& unit = SettlerAt(run.world(), number);
@@ -345,7 +342,7 @@ void GivePatrol(Run& run, std::uint32_t number, std::uint32_t x, std::uint32_t y
 }
 
 // Modes 0, 3, 4, 5 (0x536cc7).
-void GiveMove(Run& run, const MoveOrder& order, std::uint32_t number, std::uint32_t x, std::uint32_t y) {
+void GiveMove(Run& run, const MoveOrder& order, int number, int x, int y) {
     ReleaseWorkTile(run, number);
     SetTarget(run, number, x, y);
     Settler& unit = SettlerAt(run.world(), number);
@@ -379,19 +376,19 @@ void GiveMove(Run& run, const MoveOrder& order, std::uint32_t number, std::uint3
 
 // Tries the next offsets around the target until the unit can reach one; `next` is the offset index, shared by the
 // whole group (0x5365da).
-void PlaceUnit(Run& run, const MoveOrder& order, ShipTiles& ships, std::uint32_t number, std::uint32_t& next) {
+void PlaceUnit(Run& run, const MoveOrder& order, ShipTiles& ships, int number, int& next) {
     bool placed = false;
     while (!placed && next < kMaxOffsets) {
-        const std::uint32_t k = next;
+        const int k = next;
         next = next + 1 > kOffsetClamp ? kOffsetClamp : next + 1;
         CGameData* world = run.world();
         const std::uint8_t type = Value(world->settlers[number].art);
         const MapOffset& offset = world->offsets[k];
         // Ferries stand one offset apart, everything else two.
-        const std::uint32_t spread = type == Value(Type::Ferry) ? 1 : 2;
-        const std::uint32_t x = order.targetX + static_cast<std::uint32_t>(offset.dx) * spread;
-        const std::uint32_t y = order.targetY + static_cast<std::uint32_t>(offset.dy) * spread;
-        if (x >= world->map_size || y >= world->map_size) {
+        const int spread = type == Value(Type::Ferry) ? 1 : 2;
+        const int x = order.targetX + offset.dx * spread;
+        const int y = order.targetY + offset.dy * spread;
+        if (!world->IsOnMap(x, y)) {
             continue;
         }
         bool shipTileFree = false;  // only read for ships, which always set it
@@ -456,10 +453,10 @@ void MoveUnits(Run& run) {
 
     // Each unit of the group (0x5364eb).
     ShipTiles ships;
-    std::uint32_t next = 0;
+    int next = 0;
     for (int i = 0; i < order.count; ++i) {
         world = run.world();
-        const std::uint32_t number = GroupSettlers(world, order.player, order.group)[i];
+        const int number = GroupSettlers(world, order.player, order.group)[i];
         if (number > world->settler_high_water) {
             continue;
         }

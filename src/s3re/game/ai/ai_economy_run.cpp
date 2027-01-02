@@ -21,11 +21,11 @@ using namespace ai;
 
 namespace {
 
-constexpr std::uint32_t kRunsBetweenActions = 14;  // past player number + 14 runs
-constexpr std::uint32_t kStageColumns = 5;         // the stock tables' row length (race * 5 + stage)
-constexpr std::uint32_t kShortageStage = 1;        // the column the limits come from
-constexpr std::uint8_t kShortBelow = 8;            // start below entry / 8
-constexpr int kEnoughAbove = 6;                    // end above entry / 6
+constexpr int kRunsBetweenActions = 14;  // past player number + 14 runs
+constexpr int kStageColumns = 5;         // the stock tables' row length (race * 5 + stage)
+constexpr int kShortageStage = 1;        // the column the limits come from
+constexpr std::uint8_t kShortBelow = 8;  // start below entry / 8
+constexpr int kEnoughAbove = 6;          // end above entry / 6
 
 using EmergencyFn = decltype(&COMP_EmergencyPowersActWood);
 
@@ -35,7 +35,7 @@ Race PlayerRace(std::uint8_t number) { return (&g_aiWorld.get()->players[0])[num
 // The stage-1 entry of a per-race stock table (not range-checked: the
 // original's address arithmetic, wrapping).
 std::uint8_t StockEntry(const std::uint8_t (&table)[4][5], Race race) {
-    return (&table[0][0])[static_cast<std::uint32_t>(race) * kStageColumns + kShortageStage];
+    return (&table[0][0])[static_cast<int>(race) * kStageColumns + kShortageStage];
 }
 
 // 0x56aa60 (boards) and 0x56ab06..0x56abb2 (stones).
@@ -45,7 +45,7 @@ void UpdateShortage(EconomyAgent* self, std::uint16_t stock, std::uint8_t entry,
     bool on = false;
     if (stock < static_cast<std::uint8_t>(entry / kShortBelow) && shortFlag() == 0 && !AI_HasBasicEconomy()) {
         on = true;
-    } else if (static_cast<int>(stock) <= entry / kEnoughAbove || shortFlag() == 0) {
+    } else if (stock <= entry / kEnoughAbove || shortFlag() == 0) {
         return;
     }
     emergency(g_aiPlayerNumber, self->area, on);
@@ -61,7 +61,7 @@ void EconomyAgent::Run() {
     TakeAreaSnapshot();
     ConsiderBuildings();
     ++run_count;
-    if (static_cast<int>(run_count) <= static_cast<int>(g_aiPlayerNumber + kRunsBetweenActions)) {
+    if (run_count <= g_aiPlayerNumber + kRunsBetweenActions) {
         return;
     }
     run_count = 0;

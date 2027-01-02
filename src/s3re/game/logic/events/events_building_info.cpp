@@ -86,20 +86,20 @@ constexpr int kStatisticsEntriesField = 3;
 constexpr int kStatisticsEntries = 6;
 
 // PushUiFeedback values (probably sounds) besides kFeedbackClick.
-constexpr std::uint32_t kFeedbackGarrisonSpread = 0x31;  // ChangeGarrison op 1
-constexpr std::uint32_t kFeedbackMore = 0x2f;            // one soldier more, a site prioritized
-constexpr std::uint32_t kFeedbackFirstClass = 0x32;      // ChangeGarrison op 5
-constexpr std::uint32_t kFeedbackLess = 0x30;            // one soldier less, a site's priority off
-constexpr std::uint32_t kFeedbackDestroy = 0x33;         // the destroy button and its "yes"
-constexpr std::uint32_t kFeedbackWorkArea = 0x34;
-constexpr std::uint32_t kFeedbackWorkingOn = 0x35;   // the building was stopped
-constexpr std::uint32_t kFeedbackWorkingOff = 0x36;  // the building was working
-constexpr std::uint32_t kFeedbackStorehouseGood = 0x37;
+constexpr int kFeedbackGarrisonSpread = 0x31;  // ChangeGarrison op 1
+constexpr int kFeedbackMore = 0x2f;            // one soldier more, a site prioritized
+constexpr int kFeedbackFirstClass = 0x32;      // ChangeGarrison op 5
+constexpr int kFeedbackLess = 0x30;            // one soldier less, a site's priority off
+constexpr int kFeedbackDestroy = 0x33;         // the destroy button and its "yes"
+constexpr int kFeedbackWorkArea = 0x34;
+constexpr int kFeedbackWorkingOn = 0x35;   // the building was stopped
+constexpr int kFeedbackWorkingOff = 0x36;  // the building was working
+constexpr int kFeedbackStorehouseGood = 0x37;
 
 // The text shown when the last military building is to be destroyed
 // (probably a warning; game text group 8).
 constexpr std::uint32_t kTextLastMilitaryBuilding = Tooltip(0x152);
-constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
+constexpr int kCurrentLanguage = -1;
 
 constexpr std::uint8_t kSizeTwoDwords = 8;  // command byte 2: the message size
 constexpr std::uint8_t kSizeThreeDwords = 12;
@@ -146,9 +146,7 @@ Building& BuildingAt(CGameData* world, int number) { return *(world->buildings +
 
 int Selected() { return g_selectedBuilding; }
 
-bool OwnedByLocal(CGameData* world, int number) {
-    return static_cast<int>(BuildingAt(world, number).owner) == world->local_player;
-}
+bool OwnedByLocal(CGameData* world, int number) { return BuildingAt(world, number).owner == world->local_player; }
 
 std::uint8_t LocalByte(CGameData* world) { return static_cast<std::uint8_t>(world->local_player); }
 
@@ -156,7 +154,7 @@ layout::Player& LocalPlayer(CGameData* world) { return *(world->players + world-
 
 std::uint8_t LocalRaceByte(CGameData* world) { return static_cast<std::uint8_t>(LocalPlayer(world).race); }
 
-std::uint8_t High(int value) { return static_cast<std::uint8_t>(static_cast<std::uint32_t>(value) >> 8); }
+std::uint8_t High(int value) { return static_cast<std::uint8_t>(value >> 8); }
 
 std::uint8_t Low(int value) { return static_cast<std::uint8_t>(value); }
 
@@ -329,8 +327,8 @@ int GoodsChoiceAt(int column, int row) {
 
 // The tile of the last area search, kept in the frame (FrameLocals::area_search_x/y) for when the search doesn't run.
 struct SearchTile {
-    std::uint32_t x;
-    std::uint32_t y;
+    int x;
+    int y;
 };
 
 // The area of the nearest tile around the building (world offsets up to distance 5) that belongs to one; without one,
@@ -341,15 +339,14 @@ std::uint16_t NearestArea(Run& run, CGameData* world, int number) {
     const MapOffset* offset = world->offsets;
     if (offset->distance <= kNearestAreaDistance) {
         const Building& building = BuildingAt(world, number);
-        const std::uint32_t baseX = building.x;
-        const std::uint32_t baseY = building.y;
+        const int baseX = building.x;
+        const int baseY = building.y;
         for (;; ++offset) {
-            tile.x = static_cast<std::uint32_t>(offset->dx) + baseX;
-            tile.y = static_cast<std::uint32_t>(offset->dy) + baseY;
+            tile.x = offset->dx + baseX;
+            tile.y = offset->dy + baseY;
             run.frame->area_search_x = tile.x;
             run.frame->area_search_y = tile.y;
-            const std::uint32_t size = world->map_size;
-            if (tile.x < size && tile.y < size && world->tiles[tile.x][tile.y].area != 0) {
+            if (world->IsOnMap(tile.x, tile.y) && world->tiles[tile.x][tile.y].area != 0) {
                 break;
             }
             if (offset[1].distance > kNearestAreaDistance) {
@@ -397,7 +394,7 @@ void GoodsChoicePage(Run& run) {
     if (good == 0) {
         return;
     }
-    if ((GoodAllowedForRace(LocalRaceByte(world), static_cast<std::uint32_t>(good)) & 0xff) == 0) {
+    if ((GoodAllowedForRace(LocalRaceByte(world), good) & 0xff) == 0) {
         return;
     }
     Feedback(run, kFeedbackStorehouseGood);
@@ -564,7 +561,7 @@ void GarrisonButtons(Run& run) {
     const int row = run.row;
     struct GarrisonButton {
         std::int32_t left, top;
-        std::uint32_t feedback;
+        int feedback;
         std::uint8_t op;
         std::uint32_t tooltip;
     };
@@ -799,7 +796,7 @@ void OpenGoodsStatistics(Run& run, const GoodsStatistics& statistics) {
 // (0x532294).
 void InputGoods(Run& run) {
     CGameData* world = run.world();
-    const auto column = static_cast<std::uint32_t>(run.column);
+    const int column = run.column;
     int clicked = 0;
     for (int i = 0; i < 4; ++i) {
         const int good = g_panelInputGoods[i];
@@ -808,8 +805,7 @@ void InputGoods(Run& run) {
         }
         const int center = g_panelInputColumns[i];
         // (compared unsigned)
-        if (column >= static_cast<std::uint32_t>(center - 3) && column <= static_cast<std::uint32_t>(center + 2) &&
-            In(run.row, 82, 87) && Selected() != 0 && run.Acting()) {
+        if (column >= center - 3 && column <= center + 2 && In(run.row, 82, 87) && Selected() != 0 && run.Acting()) {
             clicked = good;
         }
     }

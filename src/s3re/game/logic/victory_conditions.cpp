@@ -24,11 +24,11 @@ constexpr int kWon = 1;
 constexpr int kLost = 0;
 constexpr int kUndecided = -1;
 
-constexpr std::uint32_t kPlayers = layout::kPlayers;
+constexpr int kPlayers = layout::kPlayers;
 constexpr std::int8_t kNoBuildingEntry = -1;
 
 // 60,000 ms per minute, 64 ms per game tick (the logic thread's timer).
-constexpr std::uint32_t kMsPerMinute = 60000;
+constexpr int kMsPerMinute = 60000;
 constexpr int kMsPerTick = 64;
 
 // CountMilitaryBuildings writes out[owner] for any owner byte, so the buffer has room for all of them.
@@ -37,7 +37,7 @@ using MilitaryCounts = std::int32_t[256];
 // A player named by the victory conditions: a colour outside campaigns.
 int ConditionPlayer(CGameData* world, int slot) {
     if (g_campaignMission == 0) {
-        return world->PlayerOfColour(static_cast<std::uint32_t>(slot));
+        return world->PlayerOfColour(slot);
     }
     return slot;
 }
@@ -45,11 +45,11 @@ int ConditionPlayer(CGameData* world, int slot) {
 // Step 1: a marked player still has military buildings.
 bool MarkedPlayerSurvives(CLogicThread* self, MilitaryCounts& military) {
     self->CountMilitaryBuildings(military);
-    for (std::uint32_t slot = 0; slot < kPlayers; ++slot) {
+    for (int slot = 0; slot < kPlayers; ++slot) {
         if (self->world->victory_conditions.player_to_destroy[slot] == 0) {
             continue;
         }
-        if (military[ConditionPlayer(self->world.get(), static_cast<int>(slot))] != 0) {
+        if (military[ConditionPlayer(self->world.get(), slot)] != 0) {
             return true;
         }
     }
@@ -58,7 +58,7 @@ bool MarkedPlayerSurvives(CLogicThread* self, MilitaryCounts& military) {
 
 // Step 2: one of the listed buildings still stands.
 bool ListedBuildingStands(CLogicThread* self) {
-    for (std::uint32_t entry = 0; entry < 10; ++entry) {
+    for (int entry = 0; entry < 10; ++entry) {
         CGameData* world = self->world.get();
         const std::int8_t listed = world->victory_conditions.buildings[entry].player;
         if (listed == kNoBuildingEntry) {
@@ -69,11 +69,11 @@ bool ListedBuildingStands(CLogicThread* self) {
         if (world->players[player].active == 0) {
             continue;
         }
-        const std::uint32_t count = world->building_high_water;
-        for (std::uint32_t building = 1; building <= count; ++building) {
+        const int count = world->building_high_water;
+        for (int building = 1; building <= count; ++building) {
             const Building& record = world->buildings[building];
             if (static_cast<int>(record.art) == world->victory_conditions.buildings[entry].building_type &&
-                static_cast<int>(record.owner) == player) {
+                record.owner == player) {
                 return true;
             }
         }
@@ -84,8 +84,7 @@ bool ListedBuildingStands(CLogicThread* self) {
 // Step 3: a place is not the local player's.
 bool PlaceNotHeld(CGameData* world) {
     for (const layout::VictoryPlace& place : world->victory_conditions.places) {
-        if (place.active != 0 &&
-            static_cast<int>(TileAtOffset(world, TileOffset(place.x, place.y)).owner) != world->local_player) {
+        if (place.active != 0 && TileAtOffset(world, TileOffset(place.x, place.y)).owner != world->local_player) {
             return true;
         }
     }
@@ -95,17 +94,17 @@ bool PlaceNotHeld(CGameData* world) {
 // Step 4: the protected players. Returns the new result.
 int CheckProtectedPlayers(CLogicThread* self, MilitaryCounts& military, int result) {
     self->CountMilitaryBuildings(military);
-    for (std::uint32_t slot = 0; slot < kPlayers; ++slot) {
+    for (int slot = 0; slot < kPlayers; ++slot) {
         if (self->world->victory_conditions.protect_minutes[slot] == 0) {
             continue;
         }
-        const int player = ConditionPlayer(self->world.get(), static_cast<int>(slot));
+        const int player = ConditionPlayer(self->world.get(), slot);
         if (military[player] == 0) {
             return kLost;
         }
         const std::uint32_t minutes = self->world->victory_conditions.protect_minutes[slot];
         const auto ms = static_cast<int>(minutes * kMsPerMinute);  // wraps like the original's imul
-        if (g_gameTick < static_cast<std::uint32_t>(ms / kMsPerTick)) {
+        if (g_gameTick < ms / kMsPerTick) {
             result = kUndecided;
         }
     }
@@ -115,20 +114,20 @@ int CheckProtectedPlayers(CLogicThread* self, MilitaryCounts& military, int resu
 // Step 5: whether the local player's areas hold the goods.
 bool GoodsCollected(CGameData* world) {
     const VictoryConditions& goals = world->victory_conditions;
-    std::uint32_t sums[3] = {};
-    const std::uint32_t count = world->area_high_water;
-    for (std::uint32_t area = 1; area <= count; ++area) {
+    int sums[3] = {};
+    const int count = world->area_high_water;
+    for (int area = 1; area <= count; ++area) {
         const Area& record = world->areas[area];
-        if (static_cast<int>(record.player) != world->local_player) {
+        if (record.player != world->local_player) {
             continue;
         }
-        for (std::uint32_t k = 0; k < 3; ++k) {
-            const std::uint32_t needed = goals.goods[k].amount;
+        for (int k = 0; k < 3; ++k) {
+            const int needed = goals.goods[k].amount;
             if (needed == 0) {
                 continue;
             }
             // (a signed good byte, not checked)
-            std::uint32_t pile = record.piles_by_goods[goals.goods[k].good];
+            int pile = record.piles_by_goods[goals.goods[k].good];
             while (pile != 0) {
                 sums[k] += world->piles[pile].amount;
                 pile = world->piles[pile].next;
@@ -138,8 +137,8 @@ bool GoodsCollected(CGameData* world) {
             }
         }
     }
-    for (std::uint32_t k = 0; k < 3; ++k) {
-        const std::uint32_t needed = goals.goods[k].amount;
+    for (int k = 0; k < 3; ++k) {
+        const int needed = goals.goods[k].amount;
         if (needed != 0 && sums[k] < needed) {
             return false;
         }
@@ -156,10 +155,10 @@ int DecideByTeams(CLogicThread* self, MilitaryCounts& military, int result, bool
     if (military[local] == 0) {
         return kLost;
     }
-    constexpr std::uint32_t kOwnTeam = 1;
-    constexpr std::uint32_t kOtherTeam = 2;
+    constexpr int kOwnTeam = 1;
+    constexpr int kOtherTeam = 2;
     std::uint32_t teams = 0;
-    for (std::uint32_t player = 0; player < kPlayers; ++player) {
+    for (int player = 0; player < kPlayers; ++player) {
         if (military[player] == 0) {
             continue;
         }

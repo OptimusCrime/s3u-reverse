@@ -37,14 +37,14 @@ constexpr std::size_t kSizeByte = 2;
 constexpr std::uint8_t kShortCommand = 8;
 constexpr std::uint8_t kLongCommand = 12;
 
-constexpr std::uint32_t kWorkAreaSearchOffsets = 9900;  // offsets 0..9900 are tried, a find at 9900 is dropped
-constexpr std::uint32_t kGuardDistance = 30;            // 0x590c80: enemy bowmen this close keep a defender put
+constexpr int kWorkAreaSearchOffsets = 9900;  // offsets 0..9900 are tried, a find at 9900 is dropped
+constexpr int kGuardDistance = 30;            // 0x590c80: enemy bowmen this close keep a defender put
 constexpr std::uint8_t kToolSetting10 = 10;
 
 using Message = std::uint8_t[kLongCommand];
 
-std::uint8_t High(std::uint32_t value) { return static_cast<std::uint8_t>(value >> 8); }
-std::uint8_t Low(std::uint32_t value) { return static_cast<std::uint8_t>(value); }
+std::uint8_t High(int value) { return static_cast<std::uint8_t>(value >> 8); }
+std::uint8_t Low(int value) { return static_cast<std::uint8_t>(value); }
 
 void Header(std::uint8_t* message, CommandId id, std::uint8_t size) {
     message[0] = Value(NetMessage::CommandRequest);
@@ -53,7 +53,7 @@ void Header(std::uint8_t* message, CommandId id, std::uint8_t size) {
 }
 
 // A word, high byte first (as the handlers read it, ExecuteCommands' Word).
-void PutWord(std::uint8_t* at, std::uint32_t value) {
+void PutWord(std::uint8_t* at, int value) {
     at[0] = High(value);
     at[1] = Low(value);
 }
@@ -107,11 +107,12 @@ void AI_SendSetWorkArea(std::uint16_t building, std::uint8_t player, std::uint16
     if (AI_AreaAt(x, y) != buildingArea) {
         // The nearest tile of the building's area.
         const CGameData* world = g_aiWorld;
-        const std::uint32_t size = world->map_size;
+        const int size = world->map_size;
         bool found = false;
-        for (std::uint32_t i = 0;; ++i) {
+        for (int i = 0;; ++i) {
             const auto [tx, ty] = TileAround(world, x, y, i);
-            if (tx < size && ty < size && (&world->tiles[0][0])[tx * kMapRowTiles + ty].area == buildingArea) {
+            if (tx >= 0 && tx < size && ty >= 0 && ty < size &&
+                (&world->tiles[0][0])[tx * kMapRowTiles + ty].area == buildingArea) {
                 x = static_cast<std::uint16_t>(tx);
                 y = static_cast<std::uint16_t>(ty);
                 found = true;
@@ -148,7 +149,7 @@ S3RE_FUNCTION(0x0058e5c0, AI_SendDestroyBuilding);
 
 // 0x58e630: Changes the soldiers a computer player wants in a tower or castle (probably). AI_OnBuildingFinished passes
 // (owner, building, 1) for a finished large tower or castle.
-void AI_SendChangeGarrison(std::uint32_t op, std::uint32_t building, std::uint32_t third) {
+void AI_SendChangeGarrison(int op, int building, int third) {
     Message message{};
     Header(message, CommandId::ChangeGarrison, kShortCommand);
     PutWord(&message[4], building);
@@ -241,9 +242,8 @@ void AI_SendChangeTransportOrder(std::uint8_t player, std::uint16_t area, std::u
 S3RE_FUNCTION(0x0058ebc0, AI_SendChangeTransportOrder);
 
 // 0x590990: Has a computer player's priest cast one of its race's battle spells at a place.
-void ai::AiCommandSender::SendCastSpell(std::uint32_t player, std::uint32_t priest, std::uint32_t slot, std::uint32_t x,
-                                        std::uint32_t y) {
-    const std::uint32_t race = Value(g_aiMapWorld.get()->settlers[priest].race);  // (not range-checked)
+void ai::AiCommandSender::SendCastSpell(int player, int priest, int slot, int x, int y) {
+    const int race = Value(g_aiMapWorld.get()->settlers[priest].race);  // (not range-checked)
     std::uint8_t* message = this->message;
     Header(message, CommandId::CastSpell, kLongCommand);
     message[4] = Low(player);
@@ -258,8 +258,7 @@ namespace {
 
 // Puts one settler into the player's scratch unit group 0 (SetSettlerGroup), then moves the group (`move`: MoveUnits or a
 // variant).
-void MoveOneSettler(AiCommandSender* self, CommandId move, std::uint32_t player, std::uint32_t settler, std::uint32_t x,
-                    std::uint32_t y) {
+void MoveOneSettler(AiCommandSender* self, CommandId move, int player, int settler, int x, int y) {
     constexpr std::uint8_t kScratchGroup = 0;
     std::uint8_t* message = self->message;
     Header(message, CommandId::SetSettlerGroup, kLongCommand);
@@ -279,19 +278,17 @@ void MoveOneSettler(AiCommandSender* self, CommandId move, std::uint32_t player,
 }  // namespace
 
 // 0x590a30: Sends a single settler of a computer player (e.g. a hunter after an enemy thief) to a place.
-void ai::AiCommandSender::SendMoveSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t x,
-                                          std::uint32_t y) {
+void ai::AiCommandSender::SendMoveSettler(int player, int settler, int x, int y) {
     MoveOneSettler(this, CommandId::MoveUnits, player, settler, x, y);
 }
 
 // 0x590af0: The same with the second movement mode (probably patrolling or a forced march).
-void ai::AiCommandSender::SendPatrolSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t x,
-                                            std::uint32_t y) {
+void ai::AiCommandSender::SendPatrolSettler(int player, int settler, int x, int y) {
     MoveOneSettler(this, CommandId::MoveUnitsMode2, player, settler, x, y);
 }
 
 // 0x590bb0: Changes the soldiers a computer player wants in a tower or castle (from the military AI).
-void ai::AiCommandSender::QueueChangeGarrison(std::uint32_t player, std::uint32_t building, std::uint32_t op) {
+void ai::AiCommandSender::QueueChangeGarrison(int player, int building, int op) {
     std::uint8_t* message = this->message;
     Header(message, CommandId::ChangeGarrison, kShortCommand);
     PutWord(&message[4], building);
@@ -301,8 +298,7 @@ void ai::AiCommandSender::QueueChangeGarrison(std::uint32_t player, std::uint32_
 }
 
 // 0x590c10: Turns some of a computer player's carriers into specialists (geologists, thieves, pioneers) near a place.
-void ai::AiCommandSender::SendConvertCarriers(std::uint32_t player, std::uint32_t kind, std::uint32_t count,
-                                              std::uint32_t x, std::uint32_t y) {
+void ai::AiCommandSender::SendConvertCarriers(int player, int kind, int count, int x, int y) {
     std::uint8_t* message = this->message;
     Header(message, CommandId::ConvertCarriers, kLongCommand);
     message[4] = Low(kind);
@@ -315,9 +311,9 @@ void ai::AiCommandSender::SendConvertCarriers(std::uint32_t player, std::uint32_
 
 // 0x590c80: Sends a computer player's unit group to a place, attacking on the way when it goes for a building (or
 // defends); a defending group stays while enemy bowmen are near.
-void ai::AiCommandSender::SendMoveGroup(std::uint32_t player, std::uint32_t group, std::uint32_t x, std::uint32_t y) {
+void ai::AiCommandSender::SendMoveGroup(int player, int group, int x, int y) {
     const CGameData* world = g_aiMapWorld;
-    const std::uint32_t index = player * kUnitGroups + group;  // (not range-checked)
+    const int index = player * kUnitGroups + group;  // (not range-checked)
     if ((&world->active_settler_counts[0][0])[index] == 0) {
         return;
     }
@@ -349,7 +345,7 @@ void ai::AiCommandSender::SendMoveGroup(std::uint32_t player, std::uint32_t grou
 // emergency), while fewer than 10 of its building requests are open. The command's player byte was never written by the
 // original; it is 0 here, as in the games observed (docs/known_differences.md), so the command does nothing for another
 // player's site.
-void AI_SendPrioritizeSite(std::uint32_t building, std::uint8_t player) {
+void AI_SendPrioritizeSite(int building, std::uint8_t player) {
     constexpr std::uint8_t kSiteRequested = 0x01;   // Building::request_flags bit 0
     constexpr std::uint16_t kMaxOpenRequests = 10;  // Player::settler_lists[2]
     constexpr std::size_t kOpenRequests = 2;

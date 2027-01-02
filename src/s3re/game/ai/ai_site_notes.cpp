@@ -25,7 +25,7 @@ constexpr std::uint16_t kBuildHouseNote = 4;     // T_DO_BUILD_HOUSE_NOTE
 
 // 0x571c40: Whether the computer player already has a building order for this type (or a ground request for another
 // type) near a position, so that it doesn't plan two sites close together.
-bool AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance) {
+bool AI_HasSiteNoteNear(int type, int x, int y, int distance) {
     WrappedPos position(x, y, g_aiMapSizeX, g_aiMapSizeY);
     const auto buildingType = static_cast<std::uint16_t>(type);
     const auto limit = static_cast<std::uint16_t>(distance);

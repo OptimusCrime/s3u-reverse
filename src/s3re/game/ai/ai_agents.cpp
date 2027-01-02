@@ -54,9 +54,9 @@ ai::CentrumCheckAgent::CentrumCheckAgent()
 
 // 0x572370: How many players take part in the game (set up once for the computer players,
 // CComputerPlayer::InitAiGlobals).
-std::uint32_t AI_CountPlayersTakingPart() {
+int AI_CountPlayersTakingPart() {
     const CGameData* world = g_aiWorld;
-    std::uint32_t count = 0;
+    int count = 0;
     for (const layout::Player& player : world->players) {
         if (player.active != 0) {
             ++count;

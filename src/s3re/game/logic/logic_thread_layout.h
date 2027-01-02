@@ -20,8 +20,8 @@ struct CGameData;  // layout.h
 // The ring buffer of dwords between two threads (the original's class CEventQueue), with an event for the thread that
 // waits.
 struct MessageQueue : framework::CWin32Waitable {
-    explicit MessageQueue(std::uint32_t capacity);  // 0x430780
-    ~MessageQueue() noexcept(false) override;       // 0x4308e0
+    explicit MessageQueue(int capacity);       // 0x430780
+    ~MessageQueue() noexcept(false) override;  // 0x4308e0
     // Until something is in the queue: the number of dwords in it. (Wait waits for the event and throws
     // Win32::CTimeout when nothing came.)
     virtual void WaitForMessage(std::uint32_t timeout, bool throwOnTimeout);  // 0x430ca0
@@ -147,53 +147,52 @@ struct CLogicThread : framework::CGameThread {
     void CheckLobbyConnections();
     int CheckVictoryConditions();
     void ClearMessages();
-    std::uint32_t CountTilesOwnedBy(std::uint32_t player, const int* points, int count);
-    std::uint32_t CountTilesOwnedByEither(std::uint32_t playerA, std::uint32_t playerB, const int* points, int count);
-    void DrawOverlayLine(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1, std::uint32_t value);
-    std::uint32_t ExecuteCommands();
-    bool IsBuildingNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t type, int player);
+    int CountTilesOwnedBy(int player, const int* points, int count);
+    int CountTilesOwnedByEither(int playerA, int playerB, const int* points, int count);
+    void DrawOverlayLine(int x0, int y0, int x1, int y1, int value);
+    int ExecuteCommands();
+    bool IsBuildingNear(int x, int y, int radius, int type, int player);
     void LoadSaveGame(fileformats::CMapFile* file);
     void PollLobbyChat();
     void PollLobbyStatus();
     void ProcessEvents();
-    std::uint32_t PublishDrawData();
+    int PublishDrawData();
     bool SaveGame(const std::string* name);
     void SendGameStatusToLobby(bool force);
-    void Setup(MessageQueue* a1, MessageQueue* a2, MessageQueue* a3, std::uint32_t a4, DrawDataSlot* a5,
-               framework::CEvent* a6, framework::CEvent* a7, std::uint32_t a8, lobby::LobbyClient* a9,
-               CLobbyManager* a10);
+    void Setup(MessageQueue* a1, MessageQueue* a2, MessageQueue* a3, int a4, DrawDataSlot* a5, framework::CEvent* a6,
+               framework::CEvent* a7, int a8, lobby::LobbyClient* a9, CLobbyManager* a10);
     void ShowTutorialText(const std::u16string* text, int kind);
     void StartMusic(int playlist);
     void StopMusic();
     void SumGoldPerPlayer(int* out);
-    std::uint32_t SumGoodsNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t good, int player);
+    int SumGoodsNear(int x, int y, int radius, int good, int player);
     bool TakeDrawRequest();
     void UpdateLobby();
     void UpdateTutorial();
 
     void AdvanceTutorialStep();
-    void ChatInputChar(std::uint32_t character);
-    bool ChatInputKey(std::uint32_t key);
+    void ChatInputChar(int character);
+    bool ChatInputKey(int key);
     void ClearPendingUiRefresh();
     void ClearSelection();
     bool CommitMultiplayerSave();
     void CountMilitaryBuildings(int* out);
     bool DiscardMultiplayerTempSave();
-    void DrawBuildingRouteOverlay(std::uint32_t building);
-    void DrawWorkAreaOverlay(std::uint32_t building);
+    void DrawBuildingRouteOverlay(int building);
+    void DrawWorkAreaOverlay(int building);
     void FinishGame();
-    std::uint32_t GoodsPriorityPosition(std::uint32_t area, std::uint32_t good);
+    int GoodsPriorityPosition(int area, int good);
     void PlayNextMusicTrack();
     void PrepareDrawData(bool force);
-    void PushUiFeedback(std::uint32_t value);
+    void PushUiFeedback(int value);
     bool ReadSaveSlotInfo(int slot, std::string* label, std::string* race, std::string* date);
-    bool SaveGameToSlot(std::uint32_t multiplayer, int slot);
-    void SelectSettlerGroup(std::uint32_t group);
-    void SelectSettlersOfType(std::uint32_t type, std::uint32_t mode);
-    void StoreSettlerGroup(std::uint32_t slot);
-    void UpdateGroupMenu(std::uint32_t group);
+    bool SaveGameToSlot(int multiplayer, int slot);
+    void SelectSettlerGroup(int group);
+    void SelectSettlersOfType(int type, int mode);
+    void StoreSettlerGroup(int slot);
+    void UpdateGroupMenu(int group);
 
-    void RemoveSettlerFromGroups(std::uint32_t settler, std::uint32_t group);
+    void RemoveSettlerFromGroups(int settler, int group);
     void ShowMessage(std::u16string text, int kind);
 };
 

@@ -30,7 +30,7 @@ constexpr SettlerType kSoldierTypes[] = {
 // The lists AI::CountEnemyBowmenOnTerritoryNear walks.
 constexpr SettlerType kBowmanTypes[] = {SettlerType::Bowman1, SettlerType::Bowman2, SettlerType::Bowman3};
 
-bool IsEnemy(const CGameData* world, std::uint32_t other, std::uint32_t player) {
+bool IsEnemy(const CGameData* world, int other, int player) {
     return other != player && world->players[other].team != PlayerAt(world, player).team;
 }
 
@@ -38,16 +38,16 @@ bool IsEnemy(const CGameData* world, std::uint32_t other, std::uint32_t player) 
 
 // 0x58a2c0: How many enemy soldiers are near a tile; the military AI uses it to decide whether a mage should cast a
 // battle spell.
-int AI_CountEnemySoldiersNear(std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player) {
+int AI_CountEnemySoldiersNear(int x, int y, int distance, int player) {
     int count = 0;
-    for (std::uint32_t other = 0; other < kPlayers; ++other) {
+    for (int other = 0; other < kPlayers; ++other) {
         const CGameData* world = g_aiMapWorld;
         if (!IsEnemy(world, other, player)) {
             continue;
         }
         for (const SettlerType type : kSoldierTypes) {
             world = g_aiMapWorld;
-            for (std::uint32_t id = world->players[other].settler_lists[Value(type)]; id != 0;) {
+            for (int id = world->players[other].settler_lists[Value(type)]; id != 0;) {
                 const layout::Settler& settler = world->settlers[id];
                 if (TileDistance(x, y, settler.x, settler.y) < distance) {
                     ++count;
@@ -64,18 +64,18 @@ S3RE_FUNCTION(0x0058a2c0, AI_CountEnemySoldiersNear);
 
 // 0x58a610: How many enemy bowmen stand on a player's own land near a tile; a defending unit group of the military AI
 // stays put while there are any.
-int AI_CountEnemyBowmenOnTerritoryNear(std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player) {
+int AI_CountEnemyBowmenOnTerritoryNear(int x, int y, int distance, int player) {
     int count = 0;
-    for (std::uint32_t other = 0; other < kPlayers; ++other) {
+    for (int other = 0; other < kPlayers; ++other) {
         const CGameData* world = g_aiMapWorld;
         if (!IsEnemy(world, other, player)) {
             continue;
         }
         for (const SettlerType type : kBowmanTypes) {
             world = g_aiMapWorld;
-            for (std::uint32_t id = world->players[other].settler_lists[Value(type)]; id != 0;) {
+            for (int id = world->players[other].settler_lists[Value(type)]; id != 0;) {
                 const layout::Settler& settler = world->settlers[id];
-                const std::uint32_t settlerX = settler.x, settlerY = settler.y;
+                const int settlerX = settler.x, settlerY = settler.y;
                 // (the position is not range-checked)
                 if ((&world->tiles[0][0])[settlerX * kMapRowTiles + settlerY].owner == player &&
                     TileDistance(x, y, settlerX, settlerY) < distance) {

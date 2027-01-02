@@ -25,7 +25,7 @@ using B = BuildingType;
 namespace {
 
 constexpr std::uint16_t kNoArea = 0xffff;
-constexpr std::uint32_t kCutterRadius = 6;
+constexpr int kCutterRadius = 6;
 constexpr std::size_t kVineyardOffset = 150;  // the map offsets whose distance gives the work radius
 constexpr std::size_t kFarmOffset = 300;
 constexpr std::size_t kRiceFarmOffset = 400;
@@ -41,8 +41,7 @@ constexpr unsigned kCellShift = 3;
 
 // 0x58e390: Whether another finished building of the same type and player already works near a place (its work area
 // within twice the type's work radius), so a new work area there would overlap.
-bool AI_HasSameTypeWorkAreaNear(std::uint32_t skip, std::uint8_t type, std::uint8_t player, std::uint16_t x,
-                                std::uint16_t y) {
+bool AI_HasSameTypeWorkAreaNear(int skip, std::uint8_t type, std::uint8_t player, std::uint16_t x, std::uint16_t y) {
     const auto area = AI_AreaAlongRow(x, y);
     if (area == kNoArea) {
         return false;
@@ -50,8 +49,8 @@ bool AI_HasSameTypeWorkAreaNear(std::uint32_t skip, std::uint8_t type, std::uint
     const CGameData* world = g_aiWorld;
     // Original quirk, kept: until a building of a type with a radius comes, the radius is more than any distance on the map.
     int radius = kAddressAsRadius;
-    std::uint32_t error = 0;
-    std::uint32_t id = 0;
+    int error = 0;
+    int id = 0;
     do {
         ++id;
         const layout::Building* building = ai::BuildingOf(id, &error);
@@ -70,8 +69,8 @@ bool AI_HasSameTypeWorkAreaNear(std::uint32_t skip, std::uint8_t type, std::uint
         case B::RiceFarm: radius = world->offsets[kRiceFarmOffset].distance / kRiceRadiusDivisor; break;
         default: break;  // the radius stays
         }
-        const std::uint32_t distance = TileDistance(building->work_x, building->work_y, x, y);
-        if (distance < static_cast<std::uint32_t>(radius + radius)) {
+        const int distance = TileDistance(building->work_x, building->work_y, x, y);
+        if (distance < radius + radius) {
             return true;
         }
     } while (error == 0);
@@ -92,8 +91,8 @@ std::optional<SitePlace> AI_FindWaterworksWorkArea(const layout::Building& build
             constexpr int kDx[kWaterworksSides] = {-1, 0, 1, 0};
             constexpr int kDy[kWaterworksSides] = {0, 1, 0, -1};
             for (int step = 0; step < 2 * ring; ++step) {
-                const auto cx = static_cast<int>(static_cast<std::int16_t>(cellX));
-                const auto cy = static_cast<int>(static_cast<std::int16_t>(cellY));
+                const auto cx = static_cast<std::int16_t>(cellX);
+                const auto cy = static_cast<std::int16_t>(cellY);
                 if (AI_CellCentreOwner(cx, cy) == owner) {
                     const AiGridCell* cell = g_aiLandEvaluation->GridCell(cx, cy);
                     if (cell->stream_tiles != 0 && AI_OwnersLandHasResource(cellX, cellY, owner, Value(Good::Water))) {

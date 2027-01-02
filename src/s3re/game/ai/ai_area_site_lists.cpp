@@ -31,7 +31,7 @@ namespace {
 
 using B = BuildingType;
 
-constexpr std::uint32_t kRichAround = 5;        // an amount in the 3 x 3 cells above this is worth a mine / cutter
+constexpr int kRichAround = 5;                  // an amount in the 3 x 3 cells above this is worth a mine / cutter
 constexpr std::uint8_t kGrainLandPercent = 20;  // farms: more grain land in the cell than this
 constexpr std::uint8_t kWineLandPercent = 10;   // vineyards
 constexpr std::uint8_t kRiceLandAround = 5;     // rice farms
@@ -41,7 +41,7 @@ SiteTree& TreeOf(AiArea& record, B type) { return record.site_trees[kSiteTreeOfT
 // A grid cell of the area being rated.
 struct CellScan {
     AiLandEvaluation* land;
-    std::uint32_t player;  // all 32 bits go to CountResourceInOwnersLand
+    int player;  // all 32 bits go to CountResourceInOwnersLand
     std::int32_t cellX, cellY;
     std::uint16_t x, y;  // the cell's centre tile
     const AiGridCell* cell;
@@ -56,26 +56,25 @@ void InsertRating(SiteTree& tree, const CellScan& scan, int rating) {
     }
 }
 
-std::uint32_t CountInOwnersLand(const CellScan& scan, Good goods) {
-    return AI_CountResourceInOwnersLand(static_cast<std::uint32_t>(scan.cellX), static_cast<std::uint32_t>(scan.cellY),
-                                        scan.player, static_cast<std::uint32_t>(Value(goods)));
+int CountInOwnersLand(const CellScan& scan, Good goods) {
+    return AI_CountResourceInOwnersLand(scan.cellX, scan.cellY, scan.player, Value(goods));
 }
 
-std::uint32_t CountAround(const CellScan& scan, Good goods) {
-    const auto x = static_cast<std::uint32_t>(scan.cellX);
-    const auto y = static_cast<std::uint32_t>(scan.cellY);
-    const auto kind = static_cast<std::uint32_t>(Value(goods));
+int CountAround(const CellScan& scan, Good goods) {
+    const int x = scan.cellX;
+    const int y = scan.cellY;
+    const auto kind = Value(goods);
     return AI_CountPlayersResourcesAround(x, y, scan.player, kind);
 }
 
 // A count (the callees' low word) that isn't 0 goes in with its low byte.
-void InsertCount(SiteTree& tree, const CellScan& scan, std::uint32_t count) {
+void InsertCount(SiteTree& tree, const CellScan& scan, int count) {
     if (static_cast<std::uint16_t>(count) != 0) {
         Insert(tree, scan, static_cast<std::uint8_t>(count));
     }
 }
 
-std::uint16_t RaceOfPlayer(std::uint32_t player) {
+std::uint16_t RaceOfPlayer(int player) {
     // The low word of Player::race (a word read).
     return static_cast<std::uint16_t>(g_aiWorld.get()->players[player & 0xffff].race);
 }
@@ -104,7 +103,7 @@ NearbyBuildings CountNearbyBuildings(const CellScan& scan) {
             const AiGridCell* cell = scan.land->GridCell(x, y);
             // The player's bitset<57> (not range-checked: player & 0xffff).
             const std::uint32_t* bits = (&cell->building_types[0])[scan.player & 0xffff].words;
-            for (std::uint32_t type = 0; type < 64; ++type) {
+            for (int type = 0; type < 64; ++type) {
                 if ((bits[type / 32] >> (type % 32)) & 1) {
                     ++nearby.count[type];
                 }
@@ -261,17 +260,16 @@ void RateFromNeighbours(AiArea& record, const CellScan& scan, const NearbyBuildi
 
 // Calls visit(scan) for each cell of the record's area.
 template <typename Visit>
-void ForEachAreaCell(AiLandEvaluation* land, std::uint32_t player, std::uint16_t area, Visit visit) {
+void ForEachAreaCell(AiLandEvaluation* land, int player, std::uint16_t area, Visit visit) {
     const auto width = static_cast<int>(land->width);
     const auto height = static_cast<int>(land->height);
     for (int cellX = 0; cellX < width; ++cellX) {
         for (int cellY = 0; cellY < height; ++cellY) {
-            const std::uint16_t owner =
-                AI_CellCentreOwner(static_cast<std::uint32_t>(cellX), static_cast<std::uint32_t>(cellY));
+            const std::uint16_t owner = AI_CellCentreOwner(cellX, cellY);
             if (owner != static_cast<std::uint16_t>(player)) {
                 continue;
             }
-            const auto [x, y] = AI_CellCentre(static_cast<std::uint32_t>(cellX), static_cast<std::uint32_t>(cellY));
+            const auto [x, y] = AI_CellCentre(cellX, cellY);
             if (AI_AreaAlongRow(x, y) != area) {
                 continue;
             }
@@ -284,7 +282,7 @@ void ForEachAreaCell(AiLandEvaluation* land, std::uint32_t player, std::uint16_t
 // ---- RefillAreaSiteList
 
 // Whether RefillAreaSiteList empties the type's tree first (jump table 0x558cac).
-bool EmptiesTree(std::uint32_t type) {
+bool EmptiesTree(int type) {
     switch (type) {
     case Value(B::None):
     case Value(B::LookoutTower):
@@ -300,7 +298,7 @@ bool EmptiesTree(std::uint32_t type) {
 }
 
 // 0x557f40: the type's own resources in the cell.
-void RefillResources(AiArea& record, const CellScan& scan, std::uint32_t type) {
+void RefillResources(AiArea& record, const CellScan& scan, int type) {
     const AiGridCell& cell = *scan.cell;
     switch (type) {
     case Value(B::Woodcutter):
@@ -371,7 +369,7 @@ void RefillResources(AiArea& record, const CellScan& scan, std::uint32_t type) {
 }
 
 // 0x558604: the type's rating from the buildings around.
-void RefillFromNeighbours(AiArea& record, const CellScan& scan, const NearbyBuildings& n, std::uint32_t type,
+void RefillFromNeighbours(AiArea& record, const CellScan& scan, const NearbyBuildings& n, int type,
                           std::uint16_t race) {
     switch (type) {
     case Value(B::Storehouse):
@@ -431,7 +429,7 @@ S3RE_METHOD(0x005579d0, ai::AiLandEvaluation::RefillAreaSiteList);
 
 // 0x556630: Rates every land cell of a computer player's economy area as a place for each building type and keeps the
 // candidates per type, best first, in the area record (for a new area, and when an area changes owner).
-void ai::AiLandEvaluation::FillAreaSiteLists(AiArea* record, std::uint32_t player) {
+void ai::AiLandEvaluation::FillAreaSiteLists(AiArea* record, int player) {
     const std::uint16_t area = record->area;
     const std::uint16_t race = RaceOfPlayer(player);
     for (SiteTree& tree : record->site_trees) {
@@ -449,7 +447,7 @@ void ai::AiLandEvaluation::FillAreaSiteLists(AiArea* record, std::uint32_t playe
 // of the stream tiles, a storehouse counts barracks four times instead of twice, the charcoal burner, powder maker and
 // apiary are rated for every race, and the workshops (types 31, 47, 48, 50) are rated into tree 34 (the large temples')
 // while tree 35 is the one emptied.
-void ai::AiLandEvaluation::RefillAreaSiteList(std::uint32_t player, std::uint32_t area, std::uint32_t type) {
+void ai::AiLandEvaluation::RefillAreaSiteList(int player, int area, int type) {
     AiArea* const found = FindArea(player, area);
     if (found == nullptr) {
         return;

@@ -18,6 +18,7 @@
 #include "game/settlers/jobs/settler_jobs.h"
 #include "game/world.h"
 
+#include <limits>
 #include <vector>
 
 namespace s3re::game::settler_jobs {
@@ -25,16 +26,16 @@ namespace s3re::game::settler_jobs {
 namespace {
 
 using layout::TimerType;
-constexpr std::uint32_t kMillRunning = 2;  // Building::request_flags of a mill
+constexpr int kMillRunning = 2;  // Building::request_flags of a mill
 
 constexpr std::uint8_t kTileNotFree = layout::kTileBlocked | layout::kTileBuildingFootprint;
-constexpr std::uint32_t kSearchSteps = 50;  // offset table entries tried per search
-constexpr std::uint32_t kMaxSlope = 7;      // TileSlope below this: flat enough for a field
+constexpr int kSearchSteps = 50;  // offset table entries tried per search
+constexpr int kMaxSlope = 7;      // TileSlope below this: flat enough for a field
 
 // The weapon smith's output: per weapon an area setting triple (goods_ordered:
 // ordered units, goods_share: share, goods_made: made so far), indexed by the
 // goods number.
-constexpr std::uint32_t kWeapons[3] = {Value(Good::Sword), Value(Good::Bow), Value(Good::Spear)};
+constexpr int kWeapons[3] = {Value(Good::Sword), Value(Good::Bow), Value(Good::Spear)};
 
 // ------------------------------------------------------------------ helpers
 
@@ -53,11 +54,11 @@ void SpawnWorkshopFire(const SettlerContext& ctx, WorkshopFire kind) {
 // The three weapon piles (at the door, right and left of it) hold at most
 // 7 units together.
 bool WeaponPilesHaveRoom(CGameData* world, const Building& building) {
-    const std::uint32_t x = building.door_x;
-    const std::uint32_t y = building.door_y;
-    const std::uint32_t units = std::uint32_t{PileAt(world, TileAt(world, x, y).object_number).amount} +
-                                PileAt(world, TileAt(world, x + 1, y).object_number).amount +
-                                PileAt(world, TileAt(world, x - 1, y).object_number).amount;
+    const int x = building.door_x;
+    const int y = building.door_y;
+    const int units = PileAt(world, TileAt(world, x, y).object_number).amount +
+                      PileAt(world, TileAt(world, x + 1, y).object_number).amount +
+                      PileAt(world, TileAt(world, x - 1, y).object_number).amount;
     return units <= kPileFull;
 }
 
@@ -66,7 +67,7 @@ bool WeaponPilesHaveRoom(CGameData* world, const Building& building) {
 bool AreaWantsWeapons(CGameData* world, const Building& building) {
     const Area& area = AreaAt(world, TileAt(world, building.door_x, building.door_y).area);
     bool wanted = false;
-    for (const std::uint32_t weapon : kWeapons) {
+    for (const int weapon : kWeapons) {
         wanted = wanted || area.goods_ordered[weapon] != 0 || area.goods_share[weapon] != 0;
     }
     return wanted;
@@ -96,12 +97,12 @@ JobResult WeaponSmithTakeInputs(SettlerContext& ctx) {
 JobResult WeaponSmithFinish(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     const Building& b = ctx.Workplace();
-    const std::uint32_t doorX = b.door_x;
-    const std::uint32_t doorY = b.door_y;
-    const std::uint32_t areaNumber = TileAt(world, doorX, doorY).area;
+    const int doorX = b.door_x;
+    const int doorY = b.door_y;
+    const int areaNumber = TileAt(world, doorX, doorY).area;
     Area& area = AreaAt(world, areaNumber);
-    std::uint32_t choice = 3;
-    for (std::uint32_t k = 0; k < 3 && choice == 3; ++k) {
+    int choice = 3;
+    for (int k = 0; k < 3 && choice == 3; ++k) {
         if (area.goods_ordered[kWeapons[k]] != 0) {
             --area.goods_ordered[kWeapons[k]];
             choice = k;
@@ -110,13 +111,11 @@ JobResult WeaponSmithFinish(SettlerContext& ctx) {
     if (choice == 3) {
         // 0x4f0f03: (made * 256 + 128) / share, -1 without a share;
         // compared unsigned, ties go to the earlier weapon.
-        std::uint32_t ratio[3];
-        for (std::uint32_t k = 0; k < 3; ++k) {
+        int ratio[3];
+        for (int k = 0; k < 3; ++k) {
             const int share = area.goods_share[kWeapons[k]];
             ratio[k] =
-                share == 0
-                    ? 0xffffffffu
-                    : static_cast<std::uint32_t>((static_cast<int>(area.goods_made[kWeapons[k]]) * 256 + 128) / share);
+                share == 0 ? std::numeric_limits<int>::max() : (area.goods_made[kWeapons[k]] * 256 + 128) / share;
         }
         choice = ratio[0] <= ratio[1] && ratio[0] <= ratio[2] ? 0 : ratio[1] <= ratio[2] ? 1 : 2;
         if (area.goods_made[kWeapons[choice]] == 0xff) {
@@ -128,7 +127,7 @@ JobResult WeaponSmithFinish(SettlerContext& ctx) {
     // 0x4f0cdc). The pile is read again after PileIncAmountComing.
     const auto pileTile = [&]() -> Tile& {
         const Building& building = ctx.Workplace();
-        const std::uint32_t x = building.door_x + (choice == 1 ? 0xffffffffu : choice == 2 ? 1u : 0u);
+        const int x = building.door_x + (choice == 1 ? -1 : choice == 2 ? 1 : 0);
         return TileAt(world, x, building.door_y);
     };
     world->PileIncAmountComing(pileTile().object_number);
@@ -166,8 +165,8 @@ JobResult RunWeaponSmith(SettlerContext& ctx, Job job) {
 
 // Jobs 0x77 / 0x132: feed (grain and water) while fewer than `animals` animals are in the pen, or
 // take one out once it is full. Only the pig farm (`pileOutput`) checks its output pile; the donkeys walk out.
-JobResult FarmTakeInputs(SettlerContext& ctx, bool pileOutput, std::uint8_t animals, Job feedJob,
-                         std::uint32_t feedAnimation, Job takeOutJob, std::uint32_t takeOutAnimation) {
+JobResult FarmTakeInputs(SettlerContext& ctx, bool pileOutput, std::uint8_t animals, Job feedJob, int feedAnimation,
+                         Job takeOutJob, int takeOutAnimation) {
     if (!WantsWork(ctx)) {
         return WaitTen(ctx);
     }
@@ -197,7 +196,7 @@ JobResult FarmFed(SettlerContext& ctx, Job job, std::uint16_t threshold) {
     return JobResult::Next;
 }
 
-JobResult TakeOutAnimal(SettlerContext& ctx, Job job, std::uint32_t animation) {
+JobResult TakeOutAnimal(SettlerContext& ctx, Job job, int animation) {
     --ctx.Workplace().production.animals;
     return NextStep(ctx, job, animation);
 }
@@ -245,7 +244,7 @@ JobResult RunAnimalFarms(SettlerContext& ctx, Job job) {
 // "Take inputs" of the butcher (0x78, 0x4f17bb; one input) and the baker
 // (0x7b, 0x4f2742; two inputs); the miller (0x7a, 0x4f22e0) is the
 // butcher's shape.
-JobResult TakeInputs(SettlerContext& ctx, std::uint32_t inputs, Job job, std::uint32_t animation) {
+JobResult TakeInputs(SettlerContext& ctx, int inputs, Job job, int animation) {
     if (!WantsWork(ctx)) {
         return WaitTen(ctx);
     }
@@ -265,8 +264,8 @@ JobResult TakeInputs(SettlerContext& ctx, std::uint32_t inputs, Job job, std::ui
 
 // Produce, then reserve the next inputs at once (`again`) if the building still can work, else leave (`done`): butcher
 // 0xc5, miller 0xa0, baker 0xa6.
-JobResult ProduceAndContinue(SettlerContext& ctx, Good good, std::uint32_t inputs, Job again,
-                             std::uint32_t againAnimation, Job done, std::uint32_t doneAnimation) {
+JobResult ProduceAndContinue(SettlerContext& ctx, Good good, int inputs, Job again, int againAnimation, Job done,
+                             int doneAnimation) {
     StoreProduct(ctx, good);
     if (HasInput(ctx, 1) && (inputs == 1 || HasInput(ctx, 2)) && OutputHasRoom(ctx) && WantsWork(ctx)) {
         ReserveInput(ctx, 0);
@@ -282,17 +281,16 @@ JobResult ProduceAndContinue(SettlerContext& ctx, Good good, std::uint32_t input
 // grain and the mill's sails.
 JobResult MillerGrind(SettlerContext& ctx) {
     CGameData* world = ctx.world;
-    const std::uint32_t number = ctx.settler.building;
+    const int number = ctx.settler.building;
     const Building& building = BuildingAt(world, number);
     TakeInput(ctx, 0, Good::Grain);
     NextStep(ctx, Job::MillerWork, 162);
     world->map_effects.SpawnMillSails(g_gameTick, building.race, number, EffectPlaceOf(world, building.x, building.y));
     // While the sails turn, a bit of the mill is set that only construction sites need; nothing reads it here.
-    const std::uint32_t start = static_cast<std::uint32_t>(g_millRunningTicks[Value(building.race)]);
-    const std::uint32_t duration = static_cast<std::uint32_t>(g_millRunningTicks[Value(building.race) + 4]);
-    world->AddTimer(TimerType::BuildingRequests, start, {static_cast<int>(number), kMillRunning, 0xff});
-    world->AddTimer(TimerType::BuildingRequests, start + duration - 1,
-                    {static_cast<int>(number), 0, static_cast<int>(~kMillRunning)});
+    const int start = g_millRunningTicks[Value(building.race)];
+    const int duration = g_millRunningTicks[Value(building.race) + 4];
+    world->AddTimer(TimerType::BuildingRequests, start, {number, kMillRunning, 0xff});
+    world->AddTimer(TimerType::BuildingRequests, start + duration - 1, {number, 0, ~kMillRunning});
     return JobResult::Next;
 }
 
@@ -342,7 +340,7 @@ JobResult RunMills(SettlerContext& ctx, Job job) {
 // object, no pile or building, not blocked): a field can be sown here (the
 // checks of 0x4f1bfa and 0x4f1eba..0x4f1fef). TileSlope runs
 // only if everything else passes.
-bool CanSow(CGameData* world, std::uint32_t x, std::uint32_t y) {
+bool CanSow(CGameData* world, int x, int y) {
     const int around[7][2] = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}};
     for (const auto& d : around) {
         const Tile& tile = TileAt(world, x + d[0], y + d[1]);
@@ -361,7 +359,7 @@ bool CanSow(CGameData* world, std::uint32_t x, std::uint32_t y) {
     return world->TileSlope(x, y) < kMaxSlope;
 }
 
-bool SameAreaAsDoor(CGameData* world, const Building& building, std::uint32_t x, std::uint32_t y) {
+bool SameAreaAsDoor(CGameData* world, const Building& building, int x, int y) {
     return TileAt(world, x, y).area == TileAt(world, building.door_x, building.door_y).area;
 }
 
@@ -373,13 +371,13 @@ JobResult FarmerSearch(SettlerContext& ctx) {
     }
     enum class Found { Nothing, Sow, Harvest };
     Found found = Found::Nothing;
-    std::uint32_t k = 0;
+    int k = 0;
     TilePosition at{};
     for (; k < kSearchSteps; ++k) {
         const Building& building = ctx.Workplace();
         at = SearchPlace(ctx, k);
         const auto [x, y] = at;
-        const std::uint32_t last = world->map_size - 1;
+        const int last = world->map_size - 1;
         if (x < 1 || x >= last || y < 1 || y >= last) {
             continue;
         }
@@ -421,8 +419,8 @@ JobResult FarmerSow(SettlerContext& ctx) {
     }
     const int patches[7][2] = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}};
     for (const auto& d : patches) {
-        const std::uint32_t x = ctx.settler.x + d[0];
-        const std::uint32_t y = ctx.settler.y + d[1];
+        const int x = ctx.settler.x + d[0];
+        const int y = ctx.settler.y + d[1];
         world->MakeFieldTile(x, y);
     }
     return NextStep(ctx, Job::FarmerSown, 156);
@@ -484,7 +482,7 @@ JobResult RunFarmer(SettlerContext& ctx, Job job) {
 // ------------------------------------------------------------------ fisher
 
 // A tile next to water: one of its six neighbours has terrain class 0.
-bool NextToWater(CGameData* world, std::uint32_t x, std::uint32_t y) {
+bool NextToWater(CGameData* world, int x, int y) {
     const int around[6][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, 1}};
     for (const auto& d : around) {
         if ((TileAt(world, x + d[0], y + d[1]).terrain & kTerrainClassMask) == kTerrainClassWater) {
@@ -504,7 +502,7 @@ JobResult FisherSearch(SettlerContext& ctx) {
         return WaitTen(ctx);
     }
     bool found = false;
-    std::uint32_t k = 0;
+    int k = 0;
     TilePosition at{};
     for (; k < kSearchSteps; ++k) {
         const Building& building = ctx.Workplace();
@@ -538,9 +536,9 @@ JobResult FisherCast(SettlerContext& ctx) {
     if (!NextToWater(world, ctx.settler.x, ctx.settler.y)) {
         return WalkHome(ctx, Job::FisherWalkHome);
     }
-    std::uint32_t direction = world->RandomBelow6();
-    std::uint32_t x = 0;
-    std::uint32_t y = 0;
+    int direction = world->RandomBelow6();
+    int x = 0;
+    int y = 0;
     for (;;) {
         x = NeighbourX(ctx.settler.x, direction);
         y = NeighbourY(ctx.settler.y, direction);
@@ -551,7 +549,7 @@ JobResult FisherCast(SettlerContext& ctx) {
     }
     std::uint8_t& fish = TileAt(world, x, y).resources;
     const auto roll = static_cast<std::uint16_t>(world->Random() & 7);
-    std::uint32_t animation = 0;
+    int animation = 0;
     if (roll < fish) {
         ctx.settler.slot = Value(Good::Fish);
         --fish;
@@ -597,13 +595,13 @@ JobResult WaterworkerSearch(SettlerContext& ctx) {
         return WaitTen(ctx);
     }
     bool found = false;
-    std::uint32_t k = 0;
+    int k = 0;
     TilePosition at{};
     for (; k < kSearchSteps; ++k) {
         const Building& building = ctx.Workplace();
         at = SearchPlace(ctx, k);
         const auto [x, y] = at;
-        const std::uint32_t last = world->map_size - 1;
+        const int last = world->map_size - 1;
         if (x < 1 || x >= last || y < 1 || y >= last) {
             continue;
         }

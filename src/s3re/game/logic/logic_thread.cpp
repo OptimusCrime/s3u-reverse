@@ -51,8 +51,7 @@ bool g_exitRequested = false;  // only touched by the logic thread
 // menu script (S3RE_MENU_SCRIPT; e.g. a savegame loaded through the
 // load-game dialog).
 std::uint32_t ExitTickBase(std::uint32_t tick) {
-    static const std::uint32_t base =
-        HasLauncherOption("S3RE_LOAD_SAVE") || HasLauncherOption("S3RE_MENU_SCRIPT") ? tick : 0;
+    static const int base = HasLauncherOption("S3RE_LOAD_SAVE") || HasLauncherOption("S3RE_MENU_SCRIPT") ? tick : 0;
     return base;
 }
 
@@ -91,7 +90,7 @@ void Hooked_CLogicThread_Step(CLogicThread* self) {
         S3RE_LOG("CLogicThread::Step first call (this=%p)", static_cast<void*>(self));
     }
     LogX87ControlWord(first);
-    const std::uint32_t base = ExitTickBase(g_gameTick);
+    const int base = ExitTickBase(g_gameTick);
     tooling::InjectScriptedInput(self);  // --input-script: before the step, which handles it
     tooling::DragMouseIfDue(self);
     CLogicThread_Step_Impl(self);

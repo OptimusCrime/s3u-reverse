@@ -41,18 +41,18 @@ namespace {
 
 // Marker for the water next to the shore while the depth bands are made
 // (a marker byte, so hex).
-constexpr std::uint32_t kShoreWaterMark = 0xff;
-constexpr std::uint32_t kShallowWater = 0;  // water along the shore, and every water before the bands
-constexpr std::uint32_t kDeepestBand = 6;   // the last band ReplaceTerrainNextTo makes
-constexpr std::uint32_t kDeepWater = 7;     // everything further out
+constexpr int kShoreWaterMark = 0xff;
+constexpr int kShallowWater = 0;  // water along the shore, and every water before the bands
+constexpr int kDeepestBand = 6;   // the last band ReplaceTerrainNextTo makes
+constexpr int kDeepWater = 7;     // everything further out
 
 }  // namespace
 
 // 0x519540: After a map's landscape is loaded, turns all water into plain water and then gives it depth levels by its
 // distance from the shore (shallow along the coast, deep further out).
 void CGameData::PrepareLoadedTerrain() {
-    for (std::uint32_t x = 0; x < map_size; ++x) {
-        for (std::uint32_t y = 0; y < map_size; ++y) {
+    for (int x = 0; x < map_size; ++x) {
+        for (int y = 0; y < map_size; ++y) {
             // The original walks y in the outer loop; the writes are independent.
             std::uint8_t& terrain = tiles[x][y].terrain;
             if ((terrain & kTerrainClassMask) == kTerrainClassWater) {
@@ -62,7 +62,7 @@ void CGameData::PrepareLoadedTerrain() {
     }
     ReplaceTerrainNextTo(kShallowWater, kTerrainShore, kShoreWaterMark);
     ReplaceTerrainNextTo(kShallowWater, kShoreWaterMark, 1);
-    for (std::uint32_t band = 1; band < kDeepestBand; ++band) {
+    for (int band = 1; band < kDeepestBand; ++band) {
         ReplaceTerrainNextTo(kShallowWater, band, band + 1);
     }
     ReplaceTerrainType(kShallowWater, kDeepWater);
@@ -107,18 +107,16 @@ const fileformats::SaveDataChunk* GetChunk(CMapFile* file, MapChunk type) {
 
 void ReleaseChunk(CMapFile* file, MapChunk type) { file->ReleaseChunk(Value(type), 0); }
 
-std::uint32_t Word16(const std::uint8_t* bytes) {
-    return static_cast<std::uint32_t>(bytes[0]) | static_cast<std::uint32_t>(bytes[1]) << 8;
-}
+std::uint32_t Word16(const std::uint8_t* bytes) { return bytes[0] | bytes[1] << 8; }
 
 std::uint32_t Word32(const std::uint8_t* bytes) { return Word16(bytes) | Word16(bytes + 2) << 16; }
 
 // The record count of a record chunk (+8).
-std::uint32_t RecordCount(const fileformats::SaveDataChunk* chunk) { return Word32(chunk->data); }
+int RecordCount(const fileformats::SaveDataChunk* chunk) { return Word32(chunk->data); }
 
 // The map's owner slots and the game's players: slotToPlayer[slot] is the player of map slot `slot`, or kNoPlayer. It has 20
 // entries; a slot byte above 19 reads past it (no map of the game has one, except one landscape tile with slot 191).
-constexpr std::uint32_t kNoPlayer = 0xff;
+constexpr int kNoPlayer = 0xff;
 constexpr std::uint8_t kNoOwner = 0xff;
 
 // Landscape objects of the map editor that stand in water (terrain 0..7)
@@ -135,8 +133,8 @@ void LoadLandscape(CGameData* world, const fileformats::SaveDataChunk* chunk, co
     world->map_size = Word32(chunk->data);
     DebugLog(texts::kWorldsize, world->map_size);
     const std::uint8_t* record = chunk->data + kRecordsOffset;
-    for (std::uint32_t y = 0; y < world->map_size; ++y) {
-        for (std::uint32_t x = 0; x < world->map_size; ++x, record += kLandscapeRecordBytes) {
+    for (int y = 0; y < world->map_size; ++y) {
+        for (int x = 0; x < world->map_size; ++x, record += kLandscapeRecordBytes) {
             Tile& tile = world->tiles[x][y];
             tile.height = record[0];
             tile.terrain = record[1];
@@ -179,26 +177,25 @@ void LoadLandscape(CGameData* world, const fileformats::SaveDataChunk* chunk, co
 void DeleteUnusedBuildingBits(CGameData* world, const fileformats::SaveDataChunk* chunk,
                               const std::uint32_t* slotToPlayer) {
     DebugLog(texts::kDeletingBuildingBits);
-    const std::uint32_t count = RecordCount(chunk);
+    const int count = RecordCount(chunk);
     const std::uint8_t* record = chunk->data + kRecordsOffset;
-    for (std::uint32_t i = 0; i < count; ++i, record += kBuildingRecordBytes) {
+    for (int i = 0; i < count; ++i, record += kBuildingRecordBytes) {
         const std::uint8_t slot = record[0];
         if (slotToPlayer[slot] != kNoPlayer) {
             continue;
         }
-        const std::uint32_t type = record[1];
-        const std::uint32_t x = Word16(record + 2);
-        const std::uint32_t y = Word16(record + 4);
-        const std::uint32_t race = static_cast<std::uint32_t>(PlayerAt(world, slot).race);
+        const int type = record[1];
+        const int x = Word16(record + 2);
+        const int y = Word16(record + 4);
+        const int race = static_cast<int>(PlayerAt(world, slot).race);
         TileAt(world, x, y).object = kObjectNone;
-        const auto clear = [&](std::uint32_t dx, std::uint32_t dy, std::uint8_t flags) {
+        const auto clear = [&](int dx, int dy, std::uint8_t flags) {
             TileAt(world, x + dx, y + dy).flags &= static_cast<std::uint8_t>(~flags);
         };
         const BuildingLayout tiles(race, type);
-        tiles.ForBlockedTiles([&](std::uint32_t dx, std::uint32_t dy) {
-            clear(dx, dy, layout::kTileBuildingFootprint | layout::kTileBlocked);
-        });
-        tiles.ForOtherTiles([&](std::uint32_t dx, std::uint32_t dy) { clear(dx, dy, layout::kTileBuildingFootprint); });
+        tiles.ForBlockedTiles(
+            [&](int dx, int dy) { clear(dx, dy, layout::kTileBuildingFootprint | layout::kTileBlocked); });
+        tiles.ForOtherTiles([&](int dx, int dy) { clear(dx, dy, layout::kTileBuildingFootprint); });
     }
 }
 
@@ -209,7 +206,7 @@ void DeleteUnusedBuildingBits(CGameData* world, const fileformats::SaveDataChunk
 enum class GarrisonKind { Swordsmen, Bowmen, Pikemen };
 
 struct GarrisonGroup {
-    std::uint32_t recordByte;
+    int recordByte;
     bool highNibble;
     SettlerType type;
     GarrisonKind kind;
@@ -233,10 +230,9 @@ constexpr std::uint8_t kGarrisonListed = 1;   // the counts of bytes 7..11
 
 // A new soldier of the tower: created at its door, the tile does not keep
 // it (it is inside), and it belongs to the building.
-std::uint32_t CreateTowerSoldier(CGameData* world, std::uint32_t buildingNumber, SettlerType type, std::uint32_t player,
-                                 SettlerJob job, bool chain) {
+int CreateTowerSoldier(CGameData* world, int buildingNumber, SettlerType type, int player, SettlerJob job, bool chain) {
     Building& building = BuildingAt(world, buildingNumber);
-    const std::uint32_t soldierNumber = world->CreateSettler(building.door_x, building.door_y, Value(type), player);
+    const int soldierNumber = world->CreateSettler(building.door_x, building.door_y, Value(type), player);
     Settler& soldier = SettlerAt(world, soldierNumber);
     if (chain) {
         soldier.next = building.garrison;
@@ -254,7 +250,7 @@ std::uint32_t CreateTowerSoldier(CGameData* world, std::uint32_t buildingNumber,
 }
 
 // 0x4fda08: a tower's (small, large, castle) garrison.
-void ManTower(CGameData* world, std::uint32_t buildingNumber, const std::uint8_t* record, std::uint32_t player) {
+void ManTower(CGameData* world, int buildingNumber, const std::uint8_t* record, int player) {
     Building& building = BuildingAt(world, buildingNumber);
     const std::uint8_t mode = record[6];
     if (mode == kGarrisonDefault) {
@@ -269,15 +265,15 @@ void ManTower(CGameData* world, std::uint32_t buildingNumber, const std::uint8_t
     building.military.class3_wanted = 0;
     for (const GarrisonGroup& group : kGarrisonGroups) {
         const std::uint8_t byte = record[group.recordByte];
-        const std::uint32_t count = group.highNibble ? byte >> 4 : byte & 0x0f;
-        for (std::uint32_t n = 0; n < count; ++n) {
+        const int count = group.highNibble ? byte >> 4 : byte & 0x0f;
+        for (int n = 0; n < count; ++n) {
             switch (group.kind) {
             case GarrisonKind::Swordsmen:
                 CreateTowerSoldier(world, buildingNumber, group.type, player, SettlerJob::SwordsmanInTower, true);
                 ++building.military.class1_wanted;
                 break;
             case GarrisonKind::Bowmen: {
-                const std::uint32_t bowman =
+                const int bowman =
                     CreateTowerSoldier(world, buildingNumber, group.type, player, SettlerJob::BowmanInTower, true);
                 world->EnterBuildingSlot(bowman);
                 ++building.military.class2_wanted;
@@ -296,20 +292,20 @@ void ManTower(CGameData* world, std::uint32_t buildingNumber, const std::uint8_t
 // garrison.
 void LoadBuildings(CGameData* world, const fileformats::SaveDataChunk* chunk, const std::uint32_t* slotToPlayer) {
     DebugLog(texts::kLoadingBuildings);
-    const std::uint32_t count = RecordCount(chunk);
+    const int count = RecordCount(chunk);
     DebugLog(texts::kAmountOfBuildings, count);
     const std::uint8_t* record = chunk->data + kRecordsOffset;
-    for (std::uint32_t i = 0; i < count; ++i, record += kBuildingRecordBytes) {
-        const std::uint32_t slot = record[0];
-        const std::uint32_t type = record[1];
-        const std::uint32_t x = Word16(record + 2);
-        const std::uint32_t y = Word16(record + 4);
+    for (int i = 0; i < count; ++i, record += kBuildingRecordBytes) {
+        const int slot = record[0];
+        const int type = record[1];
+        const int x = Word16(record + 2);
+        const int y = Word16(record + 4);
         DebugLog(texts::kBuildingTypeAt, type, x, y, slot, slotToPlayer[slot]);
-        const std::uint32_t player = slotToPlayer[slot];
+        const int player = slotToPlayer[slot];
         if (player == kNoPlayer) {
             continue;
         }
-        const std::uint32_t buildingNumber = world->AddBuildingSite(x, y, player, type);
+        const int buildingNumber = world->AddBuildingSite(x, y, player, type);
         BuildingAt(world, buildingNumber).buildup = 0;
         world->BuildingDone(buildingNumber);
         if (IsMilitary(static_cast<BuildingType>(record[1]))) {
@@ -322,15 +318,15 @@ void LoadBuildings(CGameData* world, const fileformats::SaveDataChunk* chunk, co
 // get the *map slot* as the player, not the mapped player (the game's maps give their slots in player order).
 void LoadSettlers(CGameData* world, const fileformats::SaveDataChunk* chunk, const std::uint32_t* slotToPlayer) {
     DebugLog(texts::kLoadingSettlers);
-    const std::uint32_t count = RecordCount(chunk);
+    const int count = RecordCount(chunk);
     DebugLog(texts::kAmountOfSettlers, count);
     const std::uint8_t* record = chunk->data + kRecordsOffset;
-    for (std::uint32_t i = 0; i < count; ++i, record += kSettlerRecordBytes) {
-        const std::uint32_t slot = record[0];
-        const std::uint32_t type = record[1];
-        const std::uint32_t x = Word16(record + 2);
-        const std::uint32_t y = Word16(record + 4);
-        const std::uint32_t player = slotToPlayer[slot];
+    for (int i = 0; i < count; ++i, record += kSettlerRecordBytes) {
+        const int slot = record[0];
+        const int type = record[1];
+        const int x = Word16(record + 2);
+        const int y = Word16(record + 4);
+        const int player = slotToPlayer[slot];
         if (player == kNoPlayer) {
             continue;
         }
@@ -339,7 +335,7 @@ void LoadSettlers(CGameData* world, const fileformats::SaveDataChunk* chunk, con
         } else if (type == Value(SettlerType::TradeShip) || type == Value(SettlerType::Ferry)) {
             world->SpawnSettlersOnWater(1, type, slot, x, y);
         } else {
-            const std::uint32_t settlerNumber = world->CreateSettler(x, y, type, player);
+            const int settlerNumber = world->CreateSettler(x, y, type, player);
             Settler& settler = SettlerAt(world, settlerNumber);
             settler.counter = 0;
             if (settlerNumber == 0) {
@@ -356,9 +352,9 @@ void LoadSettlers(CGameData* world, const fileformats::SaveDataChunk* chunk, con
 // gets the record's goods and amount and moves from the area's pile list to
 // the head of the area's list for its goods. No map of the game has such a
 // record.
-void RetypeTilePile(CGameData* world, std::uint32_t x, std::uint32_t y, std::uint8_t good, std::uint8_t amount) {
+void RetypeTilePile(CGameData* world, int x, int y, std::uint8_t good, std::uint8_t amount) {
     const Tile& tile = TileAt(world, x, y);
-    const std::uint32_t area = tile.area;
+    const int area = tile.area;
     const std::uint16_t pileNumber = tile.object_number;
     if (amount == 0) {
         return;
@@ -376,12 +372,12 @@ void RetypeTilePile(CGameData* world, std::uint32_t x, std::uint32_t y, std::uin
 // kind 0 is skipped.
 void LoadPiles(CGameData* world, const fileformats::SaveDataChunk* chunk) {
     DebugLog(texts::kLoadingPiles);
-    const std::uint32_t count = RecordCount(chunk);
+    const int count = RecordCount(chunk);
     DebugLog(texts::kAmountOfPiles, count);
     const std::uint8_t* record = chunk->data + kRecordsOffset;
-    for (std::uint32_t i = 0; i < count; ++i, record += kPileRecordBytes) {
-        const std::uint32_t x = Word16(record);
-        const std::uint32_t y = Word16(record + 2);
+    for (int i = 0; i < count; ++i, record += kPileRecordBytes) {
+        const int x = Word16(record);
+        const int y = Word16(record + 2);
         const std::uint8_t good = record[4];
         const std::uint8_t amount = record[5];
         const std::uint8_t kind = record[6];
@@ -414,7 +410,7 @@ constexpr std::uint32_t kColourEntries = 20;
 
 void TakePlayerColours() {
     GameSettings* settings = &g_gameSettings;
-    for (std::uint32_t i = 0; i < kColourEntries; ++i) {
+    for (int i = 0; i < kColourEntries; ++i) {
         auto* setup = settings->PlayerSetup(i);
         g_playerColourIndex[i] = static_cast<std::uint16_t>(setup->Colour());
     }
@@ -422,8 +418,8 @@ void TakePlayerColours() {
 
 // The landscape's marks of untaken slots are cleared.
 void ClearSearchMarks(CGameData* world) {
-    for (std::uint32_t x = 0; x < world->map_size; ++x) {
-        for (std::uint32_t y = 0; y < world->map_size; ++y) {
+    for (int x = 0; x < world->map_size; ++x) {
+        for (int y = 0; y < world->map_size; ++y) {
             world->tiles[x][y].search_mark = 0;
         }
     }
@@ -440,11 +436,11 @@ constexpr int kMissionAmazonTowers = 70;
 
 // 0x4fe5dc, mission 49: every resource amount (the tile's resources, low
 // nibble) is halved; only the first 250 tiles of each column.
-constexpr std::uint32_t kHalvedRows = 250;
+constexpr int kHalvedRows = 250;
 
 void HalveResources(CGameData* world) {
-    for (std::uint32_t x = 0; x < world->map_size; ++x) {
-        for (std::uint32_t y = 0; y < kHalvedRows; ++y) {
+    for (int x = 0; x < world->map_size; ++x) {
+        for (int y = 0; y < kHalvedRows; ++y) {
             std::uint8_t& resources = world->tiles[x][y].resources;
             const std::uint8_t kind = resources & 0xf0;
             if (kind != 0) {
@@ -457,22 +453,22 @@ void HalveResources(CGameData* world) {
 // 0x4fe62e, mission 50: four ferries of player 0, the first three
 // with eight pioneers each, the last with eight Swordsman1, all on board.
 struct TilePoint {
-    std::uint32_t x, y;
+    int x, y;
 };
 constexpr TilePoint kFerries[] = {{60, 510}, {70, 520}, {80, 530}, {90, 540}};
 constexpr TilePoint kPassengersCreatedAt = {60, 530};
-constexpr std::uint32_t kPassengersPerFerry = 8;
-constexpr std::uint32_t kPioneerFerries = 3;
-constexpr std::uint32_t kMissionPlayer = 0;
-constexpr std::uint32_t kFerryDirection = 3;
+constexpr int kPassengersPerFerry = 8;
+constexpr int kPioneerFerries = 3;
+constexpr int kMissionPlayer = 0;
+constexpr int kFerryDirection = 3;
 
 void LoadFerries(CGameData* world) {
     std::uint16_t ferries[4];
-    for (std::uint32_t k = 0; k < 4; ++k) {
+    for (int k = 0; k < 4; ++k) {
         ferries[k] = static_cast<std::uint16_t>(
             world->CreateSettler(kFerries[k].x, kFerries[k].y, Value(SettlerType::Ferry), kMissionPlayer));
     }
-    for (std::uint32_t k = 0; k < 4; ++k) {
+    for (int k = 0; k < 4; ++k) {
         Settler& ferry = SettlerAt(world, ferries[k]);
         ferry.passengers = 0;
         ferry.saved_animation = 0;
@@ -481,8 +477,8 @@ void LoadFerries(CGameData* world) {
         ferry.cargo_amounts23 = 0;
         ferry.job = SettlerJob::New;
         ferry.direction = kFerryDirection;
-        for (std::uint32_t n = 0; n < kPassengersPerFerry; ++n) {
-            std::uint32_t passengerNumber;
+        for (int n = 0; n < kPassengersPerFerry; ++n) {
+            int passengerNumber;
             if (k < kPioneerFerries) {
                 passengerNumber = world->CreateSettler(kPassengersCreatedAt.x, kPassengersCreatedAt.y,
                                                        Value(SettlerType::Pioneer), kMissionPlayer);
@@ -506,13 +502,13 @@ void LoadFerries(CGameData* world) {
 // 0x4fe7ec, mission 59: near each of four points the first tree
 // among the 21 nearest tiles catches fire (16-bit coordinates).
 constexpr TilePoint kFirePoints[] = {{313, 64}, {351, 113}, {392, 152}, {535, 277}};
-constexpr std::uint32_t kFireSearchEntries = 21;
+constexpr int kFireSearchEntries = 21;
 constexpr std::uint8_t kFireFirstTree = kObjectFirstTree;
 constexpr std::uint8_t kFireLastTree = 0x51;
 
 void SetTreesOnFire(CGameData* world) {
     for (const TilePoint& point : kFirePoints) {
-        for (std::uint32_t i = 0; i < kFireSearchEntries; ++i) {
+        for (int i = 0; i < kFireSearchEntries; ++i) {
             const TilePosition place = TileAround(world, point.x, point.y, i);
             const auto x = static_cast<std::uint16_t>(place.x);
             const auto y = static_cast<std::uint16_t>(place.y);
@@ -529,7 +525,7 @@ void SetTreesOnFire(CGameData* world) {
 // become Amazon buildings ("xxx race changed"); a position without a
 // building is reported ("NOT changed"), one with another type is skipped.
 struct MissionTower {
-    std::uint32_t x, y;
+    int x, y;
     BuildingType type;
 };
 constexpr MissionTower kAmazonTowers[] = {
@@ -542,9 +538,9 @@ constexpr MissionTower kAmazonTowers[] = {
 };
 
 void MakeTowersAmazon(CGameData* world) {
-    for (std::uint32_t k = 0; k < std::size(kAmazonTowers); ++k) {
+    for (int k = 0; k < std::size(kAmazonTowers); ++k) {
         const MissionTower& tower = kAmazonTowers[k];
-        const std::uint32_t type = Value(tower.type);
+        const int type = Value(tower.type);
         const Tile& tile = TileAt(world, tower.x, tower.y);
         if (tile.object_number == 0 || (tile.flags & layout::kTileHasBuilding) == 0) {
             DebugLog(texts::kRaceNotChanged, k, type);

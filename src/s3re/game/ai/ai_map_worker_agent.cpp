@@ -31,7 +31,7 @@ namespace {
 
 constexpr std::uint8_t kRunsPerWork = 14;
 constexpr std::uint16_t kNoPlace = 0xffff;
-constexpr std::uint32_t kRootNote = kNoNote;
+constexpr int kRootNote = kNoNote;
 constexpr const BlackBoardAgent* kNoRequester = nullptr;
 // The residences without a site list of their own use the farm's tree.
 constexpr std::size_t kResidenceSiteTreeType = Value(BuildingType::Farm);
@@ -163,7 +163,7 @@ SitePlace TakeLastSite(SiteTree& tree) {
     return site;
 }
 
-void RefillSiteList(std::uint32_t type) {
+void RefillSiteList(int type) {
     const ComputerPlayer* player = g_aiPlayer;
     g_aiLandEvaluation->RefillAreaSiteList(player->player, player->area & 0xffff, type);
 }
@@ -209,7 +209,7 @@ void OrderAt(const BuildOrderRule& rule, SitePlace site) {
 }
 
 // The types whose site comes from their site tree (step 2 of the header).
-void OrderFromTree(const BuildOrderRule& rule, std::uint32_t type) {
+void OrderFromTree(const BuildOrderRule& rule, int type) {
     SiteTree& tree = CurrentArea().site_trees[rule.tree];
     if (tree.empty()) {
         RefillSiteList(type);
@@ -277,18 +277,18 @@ void OrderFromFarmTree(const BuildOrderRule& rule) {
 // order) passes a tile position, not a cell position.
 
 namespace {
-constexpr std::uint32_t kSidesPerRing = 4;
+constexpr int kSidesPerRing = 4;
 // The step per side.
 constexpr int kSideStepX[kSidesPerRing] = {-1, 0, 1, 0};
 constexpr int kSideStepY[kSidesPerRing] = {0, 1, 0, -1};
 
-bool CellHasType(AiLandEvaluation* land, std::int16_t cellX, std::int16_t cellY, std::uint32_t type) {
+bool CellHasType(AiLandEvaluation* land, std::int16_t cellX, std::int16_t cellY, int type) {
     if (cellX < 0 || cellX >= static_cast<int>(land->width) || cellY < 0 || cellY >= static_cast<int>(land->height)) {
         return false;
     }
     AiGridCell* cell = land->GridCell(cellX, cellY);
     std::uint32_t* bits = cell->building_types[g_aiPlayerNumber].words;
-    if (type >= kBuildingTypeCount) {
+    if (type < 0 || type >= kBuildingTypeCount) {
         msvc6::ThrowBitsetPosition();
     }
     return (bits[type >> 5] & (1u << (type & 31))) != 0;
@@ -301,26 +301,25 @@ S3RE_METHOD(0x00558f00, ai::AiLandEvaluation::HasBuildingTypeNear);
 // the map worker asks it before ordering a forester). Quirks kept: every ring starts at (x + 1, y - 1), so the rings
 // beyond the first are squares shifted towards -x / +y rather than rings around (x, y); and its caller passes a tile
 // position, not a cell position.
-bool ai::AiLandEvaluation::HasBuildingTypeNear(std::uint32_t x, std::uint32_t y, std::uint32_t type,
-                                               std::uint32_t radius) {
-    const int rings = static_cast<int>(radius & 0xffff);
+bool ai::AiLandEvaluation::HasBuildingTypeNear(int x, int y, int type, int radius) {
+    const int rings = radius & 0xffff;
     if (rings < 1) {
         return false;
     }
-    const std::uint32_t buildingType = type & 0xffff;
+    const int buildingType = type & 0xffff;
     // The ring counter is compared as a signed word.
-    for (std::uint32_t ring = 1;; ++ring) {
+    for (int ring = 1;; ++ring) {
         const int sideLength = 2 * static_cast<std::int16_t>(ring);
-        std::uint32_t cellX = x + 1;  // (every ring starts here, see above)
-        std::uint32_t cellY = y - 1;
-        for (std::uint32_t side = 0; side < kSidesPerRing; ++side) {
+        int cellX = x + 1;  // (every ring starts here, see above)
+        int cellY = y - 1;
+        for (int side = 0; side < kSidesPerRing; ++side) {
             for (int step = 0; step < sideLength; step = static_cast<std::int16_t>(step + 1)) {
                 if (CellHasType(this, static_cast<std::int16_t>(cellX), static_cast<std::int16_t>(cellY),
                                 buildingType)) {
                     return true;
                 }
-                cellX += static_cast<std::uint32_t>(kSideStepX[side]);
-                cellY += static_cast<std::uint32_t>(kSideStepY[side]);
+                cellX += kSideStepX[side];
+                cellY += kSideStepY[side];
             }
         }
         if (static_cast<std::int16_t>(ring + 1) > rings) {
@@ -341,7 +340,7 @@ void MapWorkerAgent::Run() {
     }
     run_count = 0;
     AiArea* data = g_aiPlayerData;
-    for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
+    for (int type = 0; type < kBuildingTypeCount; ++type) {
         const AiCandidate& taken = data->best[kOrderedCandidates + type];
         if (taken.score == 0) {
             continue;
@@ -362,8 +361,8 @@ void MapWorkerAgent::Run() {
 // order or building of the kind is already near, and posts a build order for it. Types of their own: the large tower
 // and the castle are built at (x, y), the castle only where another own castle is within 60 (sic); the small residence
 // goes to the next garrisoned military building; the medium and large residences take a farm's site.
-void ai::MapWorkerAgent::MakeBuildOrders(std::uint32_t type, std::uint16_t x, std::uint16_t y) {
-    const std::uint32_t index = type & 0xffff;  // the jump table covers 1..55
+void ai::MapWorkerAgent::MakeBuildOrders(int type, std::uint16_t x, std::uint16_t y) {
+    const int index = type & 0xffff;  // the jump table covers 1..55
     if (index == 0 || index >= kRuleCount) {
         return;
     }

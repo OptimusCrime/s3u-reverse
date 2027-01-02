@@ -22,7 +22,7 @@ S3RE_METHOD(0x00551780, ai::ComputerPlayer::DoomNoteId);
 
 // 0x551780: Marks a computer player's blackboard note for deletion by its id (a thin wrapper of
 // ComputerPlayer::DoomNote).
-void ai::ComputerPlayer::DoomNoteId(std::uint32_t id) { DoomNote(id); }
+void ai::ComputerPlayer::DoomNoteId(int id) { DoomNote(id); }
 
 S3RE_METHOD(0x00551760, ai::ComputerPlayer::DoomNoteOf);
 
@@ -42,12 +42,12 @@ S3RE_FUNCTION(0x00599570, AI_TileOwner);
 S3RE_FUNCTION(0x00554880, AI_CellCentre);
 
 // 0x554880: The tile in the middle of a cell (8x8 tiles) of the computer players' land grid.
-SitePlace AI_CellCentre(std::uint32_t cellX, std::uint32_t cellY) {
+SitePlace AI_CellCentre(int cellX, int cellY) {
     return {static_cast<std::uint16_t>(cellX * 8 + 4), static_cast<std::uint16_t>(cellY * 8 + 4)};
 }
 
 // 0x554850: The owner of the ground at the centre of a cell (8x8 tiles) of the computer players' land grid.
-std::uint16_t AI_CellCentreOwner(std::uint32_t cellX, std::uint32_t cellY) {
+std::uint16_t AI_CellCentreOwner(int cellX, int cellY) {
     const SitePlace centre = AI_CellCentre(cellX, cellY);
     return AI_TileOwner(centre.x, centre.y);
 }
@@ -57,13 +57,13 @@ S3RE_FUNCTION(0x00554850, AI_CellCentreOwner);
 S3RE_METHOD(0x00554770, ai::AiLandEvaluation::GridCellOfTile);
 
 // 0x554770: The land evaluation grid cell (8x8 tiles) that contains a tile.
-ai::AiGridCell* ai::AiLandEvaluation::GridCellOfTile(std::uint32_t x, std::uint32_t y) {
+ai::AiGridCell* ai::AiLandEvaluation::GridCellOfTile(int x, int y) {
     return GridCellWrapped((x & 0xffff) >> 3, (y & 0xffff) >> 3);
 }
 
 // 0x58e1c0: The record of a building for the computer players, or null for an id past the building count or an unused
 // slot.
-s3re::game::layout::Building* AI_UsedBuilding(std::uint32_t id) {
+s3re::game::layout::Building* AI_UsedBuilding(int id) {
     CGameData* world = g_aiWorld.get();
     id &= 0xffff;
     if (id > world->building_high_water) {

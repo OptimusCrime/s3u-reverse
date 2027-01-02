@@ -48,8 +48,8 @@ constexpr int kPagePioneers = 5;
 constexpr int kPageType22 = 6;
 constexpr int kPageType23 = 7;
 
-constexpr std::uint32_t kFeedbackGroup = 0x39;  // PushUiFeedback for the group buttons (probably a sound)
-constexpr std::uint32_t kFeedbackSpell = 0x31;
+constexpr int kFeedbackGroup = 0x39;  // PushUiFeedback for the group buttons (probably a sound)
+constexpr int kFeedbackSpell = 0x31;
 
 // Campaign mission 67 enables the mage page only with this bit of player
 // 0's mission_state (CheckGameEnd sets it).
@@ -62,7 +62,7 @@ constexpr int kSpells = 8;
 constexpr int kSpellTop[kSpells] = {84, 75, 68, 60, 52, 44, 36, 28};
 constexpr int kSpellBottom[kSpells] = {91, 83, 75, 67, 59, 51, 43, 35};
 // The spell tooltips per race (game texts, group 8).
-constexpr std::uint32_t kSpellTooltips[kRaces][kSpells] = {
+constexpr int kSpellTooltips[kRaces][kSpells] = {
     {0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39},
     {0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x40, 0x41},
     {0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49},
@@ -110,7 +110,7 @@ void SendGroupIfChanged(Run& run) {
         Command(run, 9 + 2 * i) = static_cast<std::uint8_t>(settler);
     }
     if (g_gameOutcome != 0) {
-        PushCommand(run, static_cast<std::uint32_t>(Command(run, 2)) >> 2);
+        PushCommand(run, Command(run, 2) >> 2);
     }
     g_settlerGroupChanged[g_currentSettlerGroup.get()] = 0;
 }
@@ -144,7 +144,7 @@ void SpellButtons(Run& run) {
         CGameData* world = run.world();
         const auto& player = world->players[world->local_player];
         if (run.Acting()) {
-            if (static_cast<std::uint32_t>(player.mana) < static_cast<std::uint32_t>(player.spell_mana[spell])) {
+            if (player.mana < player.spell_mana[spell]) {
                 continue;
             }
             Feedback(run, kFeedbackSpell);
@@ -249,16 +249,16 @@ void MoveToAveragePage(Run& run) {
     SendGroupIfChanged(run);
     Feedback(run, kFeedbackGroup);
     const int group = g_currentSettlerGroup;
-    const std::uint32_t count = GroupCount(group);
-    std::uint32_t sumX = 0;
-    std::uint32_t sumY = 0;
-    for (std::uint32_t i = 0; i < count; ++i) {
-        const auto& settler = run.world()->settlers[GroupEntry(group, static_cast<int>(i))];
+    const int count = GroupCount(group);
+    int sumX = 0;
+    int sumY = 0;
+    for (int i = 0; i < count; ++i) {
+        const auto& settler = run.world()->settlers[GroupEntry(group, i)];
         sumX += settler.x;
         sumY += settler.y;
     }
-    const std::uint32_t x = sumX / count;
-    const std::uint32_t y = sumY / count;
+    const int x = sumX / count;
+    const int y = sumY / count;
     CommandHeader(run, CommandId::MoveUnitsMode2, 12);
     Command(run, 4) = static_cast<std::uint8_t>(run.world()->local_player);
     Command(run, 5) = static_cast<std::uint8_t>(g_currentSettlerGroup);

@@ -23,7 +23,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kReleaseOne = 1;
+constexpr int kReleaseOne = 1;
 
 }  // namespace
 

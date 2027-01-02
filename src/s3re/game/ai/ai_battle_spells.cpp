@@ -38,9 +38,9 @@ constexpr int kTeleportEnemies = 4;             // 0x595bb0: enemies needed
 constexpr int kHealthShareDivisor = 3;          // 0x595fd0: cast at a third of the health
 constexpr std::size_t kFirstGroup = 1;          // 0x595fd0 sums the groups 1..9
 
-constexpr std::uint32_t kEnemySearchDistance = 20;  // 0x5955b8: enemy soldiers counted within 20 of the mage
-constexpr std::uint16_t kCastDrawAbove = 25000;     // 0x5955ee: a cast needs a draw above it (about 24 %)
-constexpr int kNoMinimum = 0;                       // CastBattleSpells passes minimum 0
+constexpr int kEnemySearchDistance = 20;         // 0x5955b8: enemy soldiers counted within 20 of the mage
+constexpr std::uint16_t kCastDrawAbove = 25000;  // 0x5955ee: a cast needs a draw above it (about 24 %)
+constexpr int kNoMinimum = 0;                    // CastBattleSpells passes minimum 0
 
 enum class Slot : std::uint32_t { First = 0, Second = 1, Third = 2 };
 enum class Side { Own, Enemy };
@@ -64,13 +64,13 @@ bool IsBowman(SettlerType type) {
     return type == SettlerType::Bowman1 || type == SettlerType::Bowman2 || type == SettlerType::Bowman3;
 }
 
-void CastAt(std::uint32_t player, std::uint32_t mage, Slot slot, std::uint32_t x, std::uint32_t y) {
+void CastAt(int player, int mage, Slot slot, int x, int y) {
     g_aiCommandSender->SendCastSpell(player, mage, Value(slot), x, y);
 }
 
 // The search shared by seven casters: the first settler of the wanted side
 // and types among the first 500 map offsets around the mage; 0 if none.
-std::uint32_t FindSettlerNear(std::uint32_t player, std::uint32_t mage, Side side, bool (*wanted)(SettlerType)) {
+int FindSettlerNear(int player, int mage, Side side, bool (*wanted)(SettlerType)) {
     const CGameData* world = g_aiMapWorld;
     const layout::Settler& caster = world->settlers[mage];  // (not range-checked)
     const int mageX = caster.x, mageY = caster.y;
@@ -82,7 +82,7 @@ std::uint32_t FindSettlerNear(std::uint32_t player, std::uint32_t mage, Side sid
             continue;
         }
         world = g_aiMapWorld;
-        const std::uint32_t id = (&world->tiles[0][0])[x * kMapRowTiles + y].settler;
+        const int id = (&world->tiles[0][0])[x * kMapRowTiles + y].settler;
         if (id == 0) {
             continue;
         }
@@ -98,8 +98,8 @@ std::uint32_t FindSettlerNear(std::uint32_t player, std::uint32_t mage, Side sid
 }
 
 // Casts the slot's spell at the first wanted settler near the mage.
-void CastAtSettlerNear(std::uint32_t player, std::uint32_t mage, Side side, bool (*wanted)(SettlerType), Slot slot) {
-    const std::uint32_t target = FindSettlerNear(player, mage, side, wanted);
+void CastAtSettlerNear(int player, int mage, Side side, bool (*wanted)(SettlerType), Slot slot) {
+    const int target = FindSettlerNear(player, mage, side, wanted);
     if (target == 0) {
         return;
     }
@@ -150,10 +150,10 @@ void AI_CastTeleportEnemies(std::uint32_t player, std::uint32_t mage, int enemie
     // Each draw: (Random & 0xffff) % map size, signed.
     const auto draw = [&] {
         const auto value = static_cast<int>(g_aiMapWorld->Random() & 0xffff);
-        return static_cast<std::uint32_t>(value % static_cast<int>(g_aiMapWorld.get()->map_size));
+        return value % static_cast<int>(g_aiMapWorld.get()->map_size);
     };
-    const std::uint32_t y = draw();  // the first draw is y
-    const std::uint32_t x = draw();
+    const int y = draw();  // the first draw is y
+    const int x = draw();
     CastAt(player, mage, Slot::Second, x, y);
 }
 
@@ -195,24 +195,23 @@ S3RE_FUNCTION(0x00595e80, AI_CastStrongHit);
 // its unit groups have lost two thirds of their health.
 void AI_CastGatherUnits(std::uint32_t player, std::uint32_t mage, int enemies, int minimum) {
     const CGameData* world = g_aiMapWorld;
-    std::uint32_t startHealth = 0;  // (both sums wrap)
-    std::uint32_t health = 0;
+    int startHealth = 0;  // (both sums wrap)
+    int health = 0;
     for (std::size_t group = kFirstGroup; group < kUnitGroups; ++group) {
         // (player not range-checked: the rows run on through the world)
         const int length = (&world->active_settler_counts[0][0])[player * kUnitGroups + group];
         const std::uint16_t* members = &world->active_settlers[0][0][0] + (player * kUnitGroups + group) * 100;
         for (int i = 0; i < length; ++i) {
             const layout::Settler& settler = world->settlers[members[i]];
-            startHealth += static_cast<std::uint32_t>((&g_settlerTypeStartHealth[0])[Value(settler.art)]);
+            startHealth += (&g_settlerTypeStartHealth[0])[Value(settler.art)];
             health += settler.health;
         }
     }
-    if (enemies <= minimum || static_cast<int>(health) > static_cast<int>(startHealth) / kHealthShareDivisor) {
+    if (enemies <= minimum || health > startHealth / kHealthShareDivisor) {
         return;
     }
     const layout::Player& owner = (&world->players[0])[player];
-    CastAt(player, mage, Slot::Third, static_cast<std::uint32_t>(owner.start_x),
-           static_cast<std::uint32_t>(owner.start_y));
+    CastAt(player, mage, Slot::Third, owner.start_x, owner.start_y);
 }
 
 S3RE_FUNCTION(0x00595fd0, AI_CastGatherUnits);
@@ -271,11 +270,11 @@ constexpr RaceOptions kRaceOptions[kRaces] = {
 // Bit k: the player's mana pays the spell of battle-spell slot k.
 std::uint32_t AffordableSlots(const layout::Player& owner, std::uint8_t race, std::size_t slots) {
     const AiCommandSender& sender = g_aiCommandSender;
-    const auto mana = static_cast<std::uint32_t>(owner.mana);
+    const int mana = owner.mana;
     std::uint32_t bits = 0;
     for (std::size_t k = 0; k < slots; ++k) {
         // (the spell number is not range-checked)
-        const auto cost = static_cast<std::uint32_t>((&owner.spell_mana[0])[sender.battle_spells[race][k]]);
+        const int cost = (&owner.spell_mana[0])[sender.battle_spells[race][k]];
         if (mana >= cost) {
             bits |= 1u << k;
         }
@@ -284,10 +283,10 @@ std::uint32_t AffordableSlots(const layout::Player& owner, std::uint8_t race, st
 }
 
 // One mage's turn.
-void CastWithMage(std::uint32_t player, std::uint32_t mage) {
+void CastWithMage(int player, int mage) {
     const CGameData* world = g_aiMapWorld;
     const layout::Settler& caster = world->settlers[mage];
-    const std::uint32_t x = caster.x, y = caster.y;
+    const int x = caster.x, y = caster.y;
     const std::uint8_t race = Value(caster.race);
     if (race >= kRaces) {
         return;
@@ -314,7 +313,7 @@ void CastWithMage(std::uint32_t player, std::uint32_t mage) {
 struct SlotSpell {
     std::size_t race;
     std::size_t slot;
-    std::uint32_t spell;
+    int spell;
 };
 
 constexpr SlotSpell kSlotSpells[] = {
@@ -332,9 +331,9 @@ S3RE_METHOD(0x00590870, ai::AiCommandSender::InitBattleSpellSlots);
 
 // 0x5953b0: Lets every mage of a computer player cast one of its race's battle spells that the player can pay for, now
 // and then (each try about one in four), when enemies are near.
-void AI_CastBattleSpells(std::uint32_t player) {
+void AI_CastBattleSpells(int player) {
     const CGameData* world = g_aiMapWorld;
-    std::uint32_t mage = (&world->players[0])[player].settler_lists[Value(SettlerType::Mage)];
+    int mage = (&world->players[0])[player].settler_lists[Value(SettlerType::Mage)];
     while (mage != 0) {
         CastWithMage(player, mage);
         world = g_aiMapWorld;

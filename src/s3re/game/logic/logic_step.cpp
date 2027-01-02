@@ -59,15 +59,15 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kStartStateReady = 250;        // g_logicStartState: the first step of a built game
-constexpr int kCameraNotDrawn = 10000000;              // camera_drawn_x/y: forces the draw thread to redraw
-constexpr std::uint32_t kStartFinishInitialising = 1;  // start_state
-constexpr std::uint32_t kStartWaiting = 2;
-constexpr std::uint32_t kStartWaited = 3;
-constexpr std::uint32_t kPausePaused = 1;  // pause_state
+constexpr int kStartStateReady = 250;        // g_logicStartState: the first step of a built game
+constexpr int kCameraNotDrawn = 10000000;    // camera_drawn_x/y: forces the draw thread to redraw
+constexpr int kStartFinishInitialising = 1;  // start_state
+constexpr int kStartWaiting = 2;
+constexpr int kStartWaited = 3;
+constexpr int kPausePaused = 1;  // pause_state
 constexpr std::uint32_t kPauseOneTick = 2;
-constexpr std::uint32_t kWaitGraphicsLock = 7;  // App::WaitTime kinds
-constexpr std::uint32_t kWaitLogicTimer = 4;
+constexpr int kWaitGraphicsLock = 7;  // App::WaitTime kinds
+constexpr int kWaitLogicTimer = 4;
 constexpr bool kThrowOnTimeout = true;
 constexpr int kUiModeObjectivesTimeout = 11;  // ui_selection_mode while the world updates are off
 constexpr int kUiModeMissionWon = 12;
@@ -79,20 +79,20 @@ constexpr int kOutcomeLost = 0;  // g_gameOutcome
 constexpr int kOutcomeWon = 1;
 constexpr int kOutcomeOpen = -1;
 constexpr int kCommandAttemptStep = 4;
-constexpr std::uint32_t kCommandsDone = 1;  // ExecuteCommands: the step's commands were all there
+constexpr int kCommandsDone = 1;  // ExecuteCommands: the step's commands were all there
 constexpr std::uint32_t kSyncTickMask = 0xff;
-constexpr std::uint32_t kSyncSlots = 32;
+constexpr int kSyncSlots = 32;
 constexpr std::uint16_t kPileClaims = 128;
 constexpr std::uint32_t kSaveReminderTicks = 28125;  // 30 min of 64 ms ticks
 constexpr int kSaveReminderMinutes = 30;
-constexpr std::uint32_t kTextSaveReminder = 0x80153;  // raw-ok: text id of the graphics data
-constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
+constexpr int kTextSaveReminder = 0x80153;  // raw-ok: text id of the graphics data
+constexpr int kCurrentLanguage = -1;
 constexpr std::uint8_t kTileDrawAllFog = 0x3f;
-constexpr std::uint32_t kMinimapSlices = 64;
-constexpr std::uint32_t kMsPerMinute = 60000;
+constexpr int kMinimapSlices = 64;
+constexpr int kMsPerMinute = 60000;
 constexpr std::uint32_t kTickShift = 6;  // 64 ms per tick
 constexpr std::uint32_t kMsPerTick = 64;
-constexpr std::uint32_t kRevealSeconds = 15;
+constexpr int kRevealSeconds = 15;
 constexpr std::size_t kTextBytes = 0x100;  // the original's sprintf buffers
 
 // Network message bytes (0x21 = a command of the logic thread).
@@ -103,17 +103,15 @@ constexpr std::uint8_t kCommandLost = 0xfc;
 constexpr std::uint8_t kCommandWonFinal = 0xfd;
 constexpr std::uint8_t kTwoDwordsBytes = 8;
 constexpr std::uint8_t kThreeDwordsBytes = 12;
-constexpr std::uint32_t kSignal = 1;
+constexpr int kSignal = 1;
 
 // What the last wait returned. The fast-forward doesn't wait and keeps the value of an earlier step, as in the
 // original. Only the logic thread uses it.
 const framework::CWin32Waitable* g_lastSignalled = nullptr;
 
-std::uint32_t WaitTime(std::uint32_t kind) { return App_WaitTime(kind); }
+std::uint32_t WaitTime(int kind) { return App_WaitTime(kind); }
 
-void WaitOn(framework::CWin32Waitable* waitable, std::uint32_t kind) {
-    waitable->Wait(WaitTime(kind), kThrowOnTimeout);
-}
+void WaitOn(framework::CWin32Waitable* waitable, int kind) { waitable->Wait(WaitTime(kind), kThrowOnTimeout); }
 
 void PrepareDrawData(CLogicThread* self, bool requested) { self->PrepareDrawData(requested); }
 
@@ -166,7 +164,7 @@ void WaitForTick(CLogicThread* self) {
         g_lastSignalled = tooling::WaitForLogicTick(self->wait_set, self->timer, timeout, kThrowOnTimeout);
         return;
     }
-    const std::uint32_t left = g_stepCountdown - 1;
+    const int left = g_stepCountdown - 1;
     g_stepCountdown = left;
     if (left != 0) {
         g_fastForwarding = 1;
@@ -195,7 +193,7 @@ void ShowWorldStopped(CLogicThread* self) {
 
 // 7. The sync message every 256 ticks.
 void SendSyncMessage(CLogicThread* self) {
-    const std::uint32_t slot = (self->tick >> 8) & (kSyncSlots - 1);
+    const int slot = (self->tick >> 8) & (kSyncSlots - 1);
     const std::uint16_t random = self->world->random_state[0];
     std::uint8_t message[12] = {kCommandMessage, kCommandSync, kThreeDwordsBytes};
     message[4] = static_cast<std::uint8_t>(slot >> 8);
@@ -245,13 +243,13 @@ void CheckObjectiveTime(CLogicThread* self) {
     }
     if (world->counters_disabled != 0) {
         g_worldUpdateDisabled = 1;
-        for (std::uint32_t x = 0; x < self->world->map_size; ++x) {
-            for (std::uint32_t y = 0; y < self->world->map_size; ++y) {
+        for (int x = 0; x < self->world->map_size; ++x) {
+            for (int y = 0; y < self->world->map_size; ++y) {
                 self->world->tiles[x][y].draw_flags = kTileDrawAllFog;
             }
         }
         self->world->minimap_ready = 1;
-        for (std::uint32_t slice = 0; slice < kMinimapSlices; ++slice) {
+        for (int slice = 0; slice < kMinimapSlices; ++slice) {
             self->world->UpdateMinimapSlice(slice);
         }
         self->world->UpdateAllBorderFlags();
@@ -274,7 +272,7 @@ void EndMapReveal(CLogicThread* self) {
     if (player.map_revealed == 0) {
         return;
     }
-    const std::uint32_t elapsedMs = (g_gameTick - static_cast<std::uint32_t>(player.map_revealed_tick)) * kMsPerTick;
+    const std::uint32_t elapsedMs = (g_gameTick - player.map_revealed_tick) * kMsPerTick;
     if (elapsedMs / 1000 < kRevealSeconds) {
         return;
     }

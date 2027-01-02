@@ -12,11 +12,11 @@ std::uint16_t AI_AreaGoodsAmount(std::uint8_t goods, std::uint16_t area);
 std::uint16_t AI_BuildingArea(std::uint16_t building);
 bool AI_IsOnMap(int v);
 void AI_ClampToMap(int* x, int* y);
-std::uint32_t AI_FreeTileArea(int x, int y);
+int AI_FreeTileArea(int x, int y);
 void AI_SetCurrentPlayer(ai::ComputerPlayer* player);
-bool AI_WordListInsert(std::uint32_t value, std::uint16_t* list, std::uint32_t count);
-bool AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::uint32_t count);
-void AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);
-std::uint16_t AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);
+bool AI_WordListInsert(int value, std::uint16_t* list, int count);
+bool AI_WordListRemove(int value, std::uint16_t* list, int count);
+void AI_RecordBestCandidate(int index, int score, int a, int b);
+std::uint16_t AI_CountBuildings(int player, int type, int area);
 
 }  // namespace s3re::game

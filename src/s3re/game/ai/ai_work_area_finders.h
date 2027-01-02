@@ -19,7 +19,7 @@ std::optional<ai::SitePlace> AI_FindStonecutterWorkArea(const layout::Building& 
 
 using WorkAreaFinder = std::optional<ai::SitePlace> (*)(const layout::Building& building);
 // Sends the work area a finder picks as the building's; without one (x, y), the building's own position.
-void AI_SendFoundWorkArea(WorkAreaFinder finder, const layout::Building* building, std::uint32_t id, std::uint8_t owner,
+void AI_SendFoundWorkArea(WorkAreaFinder finder, const layout::Building* building, int id, std::uint8_t owner,
                           std::uint16_t x, std::uint16_t y);
 
 }  // namespace s3re::game

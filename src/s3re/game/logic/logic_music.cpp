@@ -31,8 +31,8 @@ constexpr int kGoldCd2 = 5;
 // g_musicListLengths and log text.
 struct MusicCd {
     const std::int32_t* tracks;
-    std::uint32_t stride;
-    std::uint32_t lengths_row;
+    int stride;
+    int lengths_row;
     GameText log_text;
 };
 
@@ -67,10 +67,7 @@ void CLogicThread::PlayNextMusicTrack() {
     }
     const int track = music_track;
     // (length - 1 in 32-bit arithmetic, compared signed)
-    const int last = static_cast<int>(
-        static_cast<std::uint32_t>(
-            (&g_musicListLengths.get())[static_cast<int>(cd.lengths_row * kPlaylists) + music_playlist]) -
-        1);
+    const int last = ((&g_musicListLengths.get())[(cd.lengths_row * kPlaylists) + music_playlist]) - 1;
     if (track >= 0 && track < last) {
         music_track = track + 1;
     } else {
@@ -82,8 +79,7 @@ void CLogicThread::PlayNextMusicTrack() {
             }
         }
     }
-    const int number = cd.tracks[static_cast<int>(static_cast<std::uint32_t>(music_playlist) * cd.stride +
-                                                  static_cast<std::uint32_t>(music_track))];
+    const int number = cd.tracks[music_playlist * cd.stride + music_track];
     DebugLog(cd.log_text, number);
     CdPlay(number, number);
 }

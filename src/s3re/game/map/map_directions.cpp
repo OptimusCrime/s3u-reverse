@@ -14,7 +14,7 @@ namespace s3re::game {
 
 // 0x503700: The map is a grid where every tile has six neighbours. Given a tile's x coordinate and one of the six
 // directions, this returns the neighbour's x coordinate. Used everywhere settlers walk or the game looks around a tile.
-std::uint32_t NeighbourX(std::uint32_t x, std::uint32_t direction) {
+int NeighbourX(int x, int direction) {
     if (direction == 0 || direction == 1) {
         ++x;
     }
@@ -25,7 +25,7 @@ std::uint32_t NeighbourX(std::uint32_t x, std::uint32_t direction) {
 }
 
 // 0x503730: The y counterpart of NeighbourX: the neighbour's y coordinate in one of the six directions.
-std::uint32_t NeighbourY(std::uint32_t y, std::uint32_t direction) {
+int NeighbourY(int y, int direction) {
     if (direction == 1 || direction == 2) {
         ++y;
     }
@@ -37,17 +37,17 @@ std::uint32_t NeighbourY(std::uint32_t y, std::uint32_t direction) {
 
 // 0x5038a0: Turns one step counter-clockwise among the six directions (wrapping around). Used when settlers turn or
 // search around themselves.
-std::uint32_t PreviousDirection(std::uint32_t direction) { return direction == 0 ? 5 : direction - 1; }
+int PreviousDirection(int direction) { return direction == 0 ? 5 : direction - 1; }
 
 // 0x5038c0: Turns one step clockwise among the six directions (wrapping around).
-std::uint32_t NextDirection(std::uint32_t direction) { return direction == 5 ? 0 : direction + 1; }
+int NextDirection(int direction) { return direction == 5 ? 0 : direction + 1; }
 
 // 0x5037f0: Given how far apart two tiles are, picks which of the six directions points most closely from one to the
 // other. Used to decide which way a settler should step towards a goal.
-std::uint32_t DirectionFromDelta(int dx, int dy) {
+int DirectionFromDelta(int dx, int dy) {
     // Comparisons are signed; negations and doublings wrap.
-    auto neg = [](int v) { return static_cast<int>(0u - static_cast<std::uint32_t>(v)); };
-    auto twice = [](int v) { return static_cast<int>(static_cast<std::uint32_t>(v) * 2u); };
+    auto neg = [](int v) { return -v; };
+    auto twice = [](int v) { return v * 2; };
     if (dx > 0) {
         if (dy < 0) {
             return dx >= neg(dy) ? 0 : 5;  // setge, dec, and 5

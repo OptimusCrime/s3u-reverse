@@ -12,8 +12,8 @@ namespace s3re::game {
 // game/world/random.cpp
 void CGameData_SeedRandom_Impl(CGameData* world, std::uint32_t seed);
 // game/map/map_directions.cpp
-std::uint32_t NeighbourX(std::uint32_t x, std::uint32_t direction);
-std::uint32_t NeighbourY(std::uint32_t y, std::uint32_t direction);
+int NeighbourX(int x, int direction);
+int NeighbourY(int y, int direction);
 }  // namespace s3re::game
 
 namespace s3re::game {

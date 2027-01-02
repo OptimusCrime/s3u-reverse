@@ -38,7 +38,7 @@
 namespace s3re::game {
 
 // The game options' fog value, which decides in which phases of a fading light a cell is redrawn (+0x74).
-std::uint32_t GameConfig::FogSpeed() const { return fog_speed; }
+int GameConfig::FogSpeed() const { return fog_speed; }
 
 namespace prepare_draw_data {
 
@@ -49,20 +49,20 @@ using layout::Tile;
 using B = BuildingType;
 using S = SettlerType;
 
-constexpr int kEffectsInView = 100;                // CollectVisible's limit
-constexpr std::uint32_t kPanelGoods = 36;          // entries of g_panelGoods the menus use
-constexpr std::uint32_t kMapOffsetsNearSite = 90;  // offsets 1..90 checked around a site marker
-constexpr std::uint32_t kSiteGrid = 31;            // the site cache's 31 x 31 heights around a site
+constexpr int kEffectsInView = 100;      // CollectVisible's limit
+constexpr int kPanelGoods = 36;          // entries of g_panelGoods the menus use
+constexpr int kMapOffsetsNearSite = 90;  // offsets 1..90 checked around a site marker
+constexpr int kSiteGrid = 31;            // the site cache's 31 x 31 heights around a site
 constexpr int kSiteGridHalf = 15;
 constexpr std::uint16_t kAreaWater = 0x8000;  // tile areas from 0x8000 are water bodies
 constexpr std::uint8_t kNoPlayer = 0xff;
-constexpr std::uint32_t kSelectionBuildSite = 1;  // world ui_selection_mode 1: a building is being placed
+constexpr int kSelectionBuildSite = 1;  // world ui_selection_mode 1: a building is being placed
 
 // The side panel's menus (draw +0x60 = world ui_selection_mode).
 constexpr int kSaveMenuPage = 2;  // menu 7, special 2: the save slots
 
 constexpr std::uint32_t kHalfRedrawTicks = 0x1f;  // the panel is redrawn when the tick passes a multiple of 32
-constexpr std::uint32_t kLightSteps = 56;         // the fog-of-war fade cycles over 56 steps (world fog_cycle)
+constexpr int kLightSteps = 56;                   // the fog-of-war fade cycles over 56 steps (world fog_cycle)
 constexpr std::uint8_t kCellRedraw = 0x80;        // DrawCell::direction bit 7 (and Tile::draw_flags bit 7)
 
 // Cells outside the map.
@@ -85,7 +85,7 @@ inline int PanelGood(int i) { return g_panelGoods[i]; }
 inline int AllowedForLocalRace(CGameData* world, int i) {
     const int good = PanelGood(i);
     const std::uint8_t race = static_cast<std::uint8_t>(LocalPlayer(world).race);
-    const std::uint32_t allowed = GoodAllowedForRace(race, good);
+    const int allowed = GoodAllowedForRace(race, good);
     return (allowed & 0xff) != 0 ? 1 : 0;
 }
 
@@ -98,7 +98,7 @@ struct Frame {
     CLogicThread* thread;
     CGameData* world;
     DrawDataView* draw;
-    std::uint32_t fogSpeed;
+    int fogSpeed;
     std::int32_t view_x;  // the world's camera (read at 0x51f1c0)
     std::int32_t view_y;
     std::int32_t visible_columns;
@@ -120,8 +120,8 @@ DrawDataView* DrawBuffer(CLogicThread* self) {
 
 // The save slots' caption lines (two per slot) (0x51f1ea).
 void CopySaveSlotCaptions(CLogicThread* self, DrawDataView* draw) {
-    for (std::uint32_t slot = 0; slot < 8; ++slot) {
-        for (std::uint32_t line = 0; line < 2; ++line) {
+    for (int slot = 0; slot < 8; ++slot) {
+        for (int line = 0; line < 2; ++line) {
             const std::string* caption = &self->save_slot_captions[slot][line];
             draw->panel_captions[slot][line] = *caption;
         }
@@ -134,7 +134,7 @@ void CopyScalars(const Frame& f) {
     CLogicThread* self = f.thread;
     CGameData* world = f.world;
     DrawDataView* draw = f.draw;
-    draw->sound_volume = static_cast<std::uint32_t>(self->volume);
+    draw->sound_volume = self->volume;
     draw->logic_start_state = g_logicStartState;
     draw->drawn_view_x = world->camera_drawn_x;
     draw->drawn_view_y = world->camera_drawn_y;
@@ -150,12 +150,12 @@ void CopyScalars(const Frame& f) {
     draw->full_redraw = world->draw_flag_2d280;
     world->draw_flag_2d280 = 0;
     world->redraw = 1;
-    draw->clock = static_cast<std::uint32_t>(world->command_attempts);
+    draw->clock = world->command_attempts;
     draw->panel_menu = world->ui_selection_mode;
     draw->build_page = world->ui_selection_param1;
     draw->build_item = world->ui_selection_param2;
     draw->statistics_page = world->ui_2d290[0];
-    draw->menu_page = static_cast<std::uint32_t>(world->ui_special_menu);
+    draw->menu_page = world->ui_special_menu;
     draw->soldier_bars_hidden = world->ui_2d29c;
     draw->settlers_page = world->ui_2d2a0;
     draw->statistics_marked_slot = world->ui_2d2a4[0];
@@ -164,7 +164,7 @@ void CopyScalars(const Frame& f) {
     draw->local_mission_state = LocalPlayer(world).mission_state;
     draw->local_player = world->local_player;
     draw->cursor = static_cast<int>(self->group_selection_changed);
-    draw->panel_buttons_drawn = static_cast<std::uint32_t>(world->notification_blink);
+    draw->panel_buttons_drawn = world->notification_blink;
     draw->notice_text = world->notification_icon;
     // 0x51f772: one bit per notification list with an entry, while bit 5 of
     // the command attempts is set (blinking).
@@ -176,7 +176,7 @@ void CopyScalars(const Frame& f) {
             }
         }
     }
-    draw->panel_buttons = static_cast<std::uint32_t>(world->notification_blink);
+    draw->panel_buttons = world->notification_blink;
     draw->caption_text = self->caption_text;
     self->caption_text = -1;
     draw->label_shown = static_cast<int>(self->pending_ui_refresh);
@@ -199,13 +199,13 @@ void CopyTexts(const Frame& f) {
     draw->message_header.shown = self->chat_dirty;
     self->chat_dirty = 0;
     draw->message_header.to_enemies = 0;
-    for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
+    for (int p = 0; p < layout::kPlayers; ++p) {
         const Player& player = world->players[p];
         if (player.chat_recipient != 0 && player.active != 0 && player.team != LocalPlayer(world).team) {
             draw->message_header.to_enemies = 1;
         }
     }
-    for (std::uint32_t line = 0; line < kDrawMessageLines; ++line) {
+    for (int line = 0; line < kDrawMessageLines; ++line) {
         draw->messages[line] = self->messages[line];
         self->messages[line].dirty = 0;
     }
@@ -216,8 +216,8 @@ void CollectEffects(const Frame& f) {
     CGameData* world = f.world;
     const int bottom = Plus(f.view_y, static_cast<int>(g_screenHeight.get()));
     const int right = Plus(f.view_x, static_cast<int>(g_screenWidth.get()));
-    f.draw->extra_count = static_cast<std::uint32_t>(world->map_effects.CollectVisible(
-        world, static_cast<int>(g_gameTick.get()), f.view_x, f.view_y, right, bottom, f.draw->extras, kEffectsInView));
+    f.draw->extra_count = world->map_effects.CollectVisible(world, static_cast<int>(g_gameTick.get()), f.view_x,
+                                                            f.view_y, right, bottom, f.draw->extras, kEffectsInView);
 }
 
 // The part of the map in view. Rows are 9 pixels apart (two per 18), columns 16; every second row is shifted by half a
@@ -250,12 +250,12 @@ void ComputeView(Frame& f) {
 void CopyTeamsAndPanelRedraw(const Frame& f) {
     CGameData* world = f.world;
     DrawDataView* draw = f.draw;
-    for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
+    for (int p = 0; p < layout::kPlayers; ++p) {
         draw->player_team[p] = world->players[p].team;
     }
     draw->objectives_enabled = world->objectives_enabled;
     draw->counters_disabled = world->counters_disabled;
-    const std::uint32_t last = g_lastDrawnTick;
+    const int last = g_lastDrawnTick;
     if (((last ^ g_gameTick.get()) & ~kHalfRedrawTicks) != 0) {
         const int menu = draw->panel_menu;
         if (menu == kMenuStatistics || menu == kMenuSettlers || menu == kMenuBuilding || menu == kMenuSoldiers ||
@@ -284,7 +284,7 @@ void PlayersMenuValues(const Frame& f) {
     bool everybody = true;
     bool otherTeam = false;
     bool wholeTeam = true;
-    for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
+    for (int p = 0; p < layout::kPlayers; ++p) {
         const Player& player = world->players[p];
         v[3 * p] = player.active;
         v[3 * p + 1] = player.team;
@@ -328,7 +328,7 @@ void GroupMenuValues(const Frame& f) {
         const int group = g_currentSettlerGroup;
         if (groups.counts[group] == 1) {
             const Settler& settler = world->settlers[groups.lists[group][0]];
-            if (settler.owner == static_cast<std::uint32_t>(world->local_player) && settler.art == S::Mage) {
+            if (settler.owner == world->local_player && settler.art == S::Mage) {
                 oneMage = true;
             }
         }
@@ -342,10 +342,10 @@ void GroupMenuValues(const Frame& f) {
     // Swordsmen, bowmen and pikemen per level, then the others.
     int counts[14] = {};
     int catapultSlots[6] = {};
-    std::uint32_t catapults = 0;
+    int catapults = 0;
     const int group = g_currentSettlerGroup;
-    const std::uint32_t members = groups.counts[group];
-    for (std::uint32_t k = 0; k < members; ++k) {
+    const int members = groups.counts[group];
+    for (int k = 0; k < members; ++k) {
         const Settler& settler = world->settlers[groups.lists[group][k]];
         switch (settler.art) {
         case S::Swordsman1: ++counts[0]; break;
@@ -373,7 +373,7 @@ void GroupMenuValues(const Frame& f) {
     for (int i = 0; i < 13; ++i) {
         v[i] = counts[i];
     }
-    v[13] = static_cast<int>(catapults);
+    v[13] = catapults;
     for (int i = 0; i < 6; ++i) {
         v[14 + i] = catapultSlots[i];
     }
@@ -389,7 +389,7 @@ void BuildMenuValues(const Frame& f) {
     CGameData* world = f.world;
     std::int32_t* v = f.values();
     f.thread->panel_value_count = 24;
-    for (std::uint32_t i = 0; i < f.thread->panel_value_count; ++i) {
+    for (int i = 0; i < f.thread->panel_value_count; ++i) {
         v[i] = 0;
     }
     int types[12] = {};
@@ -467,11 +467,11 @@ void BuildMenuValues(const Frame& f) {
     }
     // 0x520369: every building record 0..3999.
     for (const Building& building : world->buildings) {
-        if (building.owner != static_cast<std::uint32_t>(world->local_player)) {
+        if (building.owner != world->local_player) {
             continue;
         }
         for (int j = 0; j < 12; ++j) {
-            if (types[j] != 0 && Value(building.art) == static_cast<std::uint32_t>(types[j])) {
+            if (types[j] != 0 && Value(building.art) == types[j]) {
                 if (building.buildup != 0) {
                     ++v[12 + j];
                 } else {
@@ -515,7 +515,7 @@ void TradeValues(const Frame& f) {
     v[0] = Value(b.art);
     const layout::Trade& trade = world->trades[b.trade];
     v[2] = trade.mode;
-    for (std::uint32_t i = 0; i < layout::kGoodsTypes; ++i) {
+    for (int i = 0; i < layout::kGoodsTypes; ++i) {
         v[3 + i] = trade.ordered[i];
     }
     f.thread->panel_value_count = 39;
@@ -534,8 +534,8 @@ void StorehouseValues(const Frame& f) {
     v[0] = 1;
     const Building& b = world->buildings[g_selectedBuilding];
     v[1] = Value(b.race);
-    const std::uint32_t chosen = b.pile_ring;
-    v[2] = static_cast<int>(chosen);
+    const int chosen = b.pile_ring;
+    v[2] = chosen;
     if (chosen != 0xff) {
         v[2] = g_panelGoodsPosition[chosen];
     }
@@ -544,15 +544,13 @@ void StorehouseValues(const Frame& f) {
     int y;
     if (world->offsets[0].distance > 5) {
         // Quirk kept: with the first offset farther than 5, the tile is this.
-        x = static_cast<int>(f.fogSpeed);
-        y = static_cast<int>(f.fogSpeed);
+        x = f.fogSpeed;
+        y = f.fogSpeed;
     } else {
-        for (std::uint32_t k = 0;; ++k) {
+        for (int k = 0;; ++k) {
             y = Plus(world->offsets[k].dy, b.y);
             x = Plus(world->offsets[k].dx, b.x);
-            const std::uint32_t mapSize = world->map_size;
-            if (static_cast<std::uint32_t>(x) < mapSize && static_cast<std::uint32_t>(y) < mapSize &&
-                TileAt(world, x, y).area != 0) {
+            if (world->IsOnMap(x, y) && TileAt(world, x, y).area != 0) {
                 break;
             }
             if (world->offsets[k + 1].distance > 5) {
@@ -560,13 +558,13 @@ void StorehouseValues(const Frame& f) {
             }
         }
     }
-    const std::uint32_t area = TileAt(world, x, y).area;
-    for (int i = 0; i < static_cast<int>(kPanelGoods); ++i) {
+    const int area = TileAt(world, x, y).area;
+    for (int i = 0; i < kPanelGoods; ++i) {
         v[3 + i] = AllowedForLocalRace(world, i);
     }
     f.thread->panel_value_count = 39;
     if (v[2] == 0xff) {
-        for (int i = 0; i < static_cast<int>(kPanelGoods); ++i) {
+        for (int i = 0; i < kPanelGoods; ++i) {
             v[39 + i] = world->areas[area].goods_stored[PanelGood(i)];
         }
         f.thread->panel_value_count += 36;
@@ -583,7 +581,7 @@ void SiteValues(const Frame& f, int selected) {
     CGameData* world = f.world;
     std::int32_t* v = f.values();
     const Building& b = world->buildings[selected];
-    if (b.owner != static_cast<std::uint32_t>(world->local_player)) {
+    if (b.owner != world->local_player) {
         return;
     }
     v[4] = b.site.boards_missing - PileAmount(world, b.piles[0]);
@@ -596,8 +594,8 @@ void SiteValues(const Frame& f, int selected) {
     const layout::PlayerSiteCache* cache = &world->site_cache[0][0] + (b.levelling_slot + Mul(world->local_player, 30));
     const bool valid = cache->valid != 0;
     std::uint16_t difference = 0;
-    for (int i = 0; i < static_cast<int>(kSiteGrid); ++i) {
-        for (int j = 0; j < static_cast<int>(kSiteGrid); ++j) {
+    for (int i = 0; i < kSiteGrid; ++i) {
+        for (int j = 0; j < kSiteGrid; ++j) {
             if (!valid) {
                 continue;
             }
@@ -611,14 +609,14 @@ void SiteValues(const Frame& f, int selected) {
         }
     }
     const std::uint16_t earth = b.input_amount[2];
-    v[9] = earth != 0 ? 100 - static_cast<int>(difference) * 100 / static_cast<int>(earth) : 0;
+    v[9] = earth != 0 ? 100 - difference * 100 / earth : 0;
 }
 
 // Menu 4, a mine (0x520c03): v[10] = the share of the last 32 digs that
 // found something (bits of work_x / work_y) in percent of the digs.
 void MineValues(const Frame& f, const Building& b) {
     std::int32_t* v = f.values();
-    std::uint32_t found = 0;
+    int found = 0;
     const std::uint8_t digs = b.production.digs;
     if (b.worker != 0 && digs != 0) {
         for (std::uint32_t bit = 0; bit < 16; ++bit) {
@@ -629,7 +627,7 @@ void MineValues(const Frame& f, const Building& b) {
                 ++found;
             }
         }
-        v[10] = static_cast<int>(found * 100 / digs);
+        v[10] = found * 100 / digs;
     } else {
         v[10] = 0;
     }
@@ -648,7 +646,7 @@ void MilitaryValues(const Frame& f, int selected) {
     const std::uint8_t region = TileAt(world, b.door_x, b.door_y).walk_region;
     auto near = [&](S type) {
         const std::uint16_t first = world->players[b.owner].settler_lists[Value(type)];
-        return static_cast<int>(world->CountListSettlersNear(first, 80, b.x, b.y, region));
+        return world->CountListSettlersNear(first, 80, b.x, b.y, region);
     };
     int swords = near(S::Swordsman1);
     swords += near(S::Swordsman2);
@@ -663,8 +661,8 @@ void MilitaryValues(const Frame& f, int selected) {
     v[11] = bows;
     v[12] = pikes;
     // 0x520fa6: the garrison (settlers linked by next).
-    std::uint32_t others = 0;
-    std::uint32_t bowmen = 0;
+    int others = 0;
+    int bowmen = 0;
     for (std::uint16_t s = b.garrison; s != 0; s = world->settlers[s].next) {
         const S type = world->settlers[s].art;
         if (IsBowman(type)) {
@@ -673,16 +671,16 @@ void MilitaryValues(const Frame& f, int selected) {
             v[13 + others++] = Value(type);
         }
     }
-    const std::uint32_t listed = others;
-    for (std::uint32_t i = others; i < 6; ++i) {
-        const std::uint32_t coming = b.military.class1_coming + b.military.class3_coming;
+    const int listed = others;
+    for (int i = others; i < 6; ++i) {
+        const int coming = b.military.class1_coming + b.military.class3_coming;
         if (coming > i - listed) {
             v[13 + i] = 0xff;
         } else {
-            v[13 + i] = i < static_cast<std::uint32_t>(b.military.class3_wanted + b.military.class1_wanted) ? 0xfe : 0;
+            v[13 + i] = i < b.military.class3_wanted + b.military.class1_wanted ? 0xfe : 0;
         }
     }
-    for (std::uint32_t i = bowmen; i < 4; ++i) {
+    for (int i = bowmen; i < 4; ++i) {
         if (b.military.class2_coming > i - bowmen) {
             v[19 + i] = 0xff;
         } else {
@@ -697,7 +695,7 @@ void MilitaryValues(const Frame& f, int selected) {
 void BuildingMenuValues(const Frame& f) {
     CGameData* world = f.world;
     std::int32_t* v = f.values();
-    const std::uint32_t special = static_cast<std::uint32_t>(world->ui_special_menu);
+    const int special = world->ui_special_menu;
     if (special >= 14 && special <= 16) {
         WorkshopValues(f);
         return;
@@ -753,7 +751,7 @@ void BuildingMenuValues(const Frame& f) {
 // with the centre at least 8 tiles from the map's edges). v[0] = 1 and
 // v[1], v[2] = its number >> 8 and & 0xff when found, else v[0] = 0.
 // Returns the area (0: none).
-std::uint32_t AreaInView(const Frame& f) {
+int AreaInView(const Frame& f) {
     CGameData* world = f.world;
     CLogicThread* self = f.thread;
     const int centreY = Plus(f.visible_rows / 2, f.origin_row);
@@ -764,14 +762,13 @@ std::uint32_t AreaInView(const Frame& f) {
     if (centreX < 8 || centreX >= limit || centreY < 8 || centreY >= limit) {
         return 0;
     }
-    std::uint32_t found = 0;
+    int found = 0;
     bool done = false;
-    for (std::uint32_t k = 0; world->offsets[k].distance <= 8 && !done; ++k) {
+    for (int k = 0; world->offsets[k].distance <= 8 && !done; ++k) {
         const int x = Plus(world->offsets[k].dx, centreX);
         const int y = Plus(centreY, world->offsets[k].dy);
         const std::uint16_t area = TileAt(world, x, y).area;
-        if (area != 0 && area < kAreaWater &&
-            world->areas[area].player == static_cast<std::uint32_t>(world->local_player)) {
+        if (area != 0 && area < kAreaWater && world->areas[area].player == world->local_player) {
             done = true;
             found = area;
             self->area_in_view = 1;
@@ -794,17 +791,17 @@ constexpr std::uint8_t kSettingsGoods[10] = {13, 12, 15, 14, 16, 32, 17, 18, 19,
 //     ui_2d2a4[3..8]: v[4 + k] the area's condition_enabled byte (-1 for
 //     none), v[10 + k] the consumer building's icon;
 //  4: v[3..38] / v[39..74] the area's transport_rank / goods_stored.
-void GoodsMenuValues(const Frame& f, std::uint32_t area) {
+void GoodsMenuValues(const Frame& f, int area) {
     CGameData* world = f.world;
     CLogicThread* self = f.thread;
     std::int32_t* v = f.values();
     const layout::Area& a = world->areas[area];
     const int page = f.draw->statistics_page;
     if (page == 1) {
-        for (int i = 0; i < static_cast<int>(kPanelGoods); ++i) {
+        for (int i = 0; i < kPanelGoods; ++i) {
             v[i] = LocalPlayer(world).goods[PanelGood(i)];
         }
-        for (int i = 0; i < static_cast<int>(kPanelGoods); ++i) {
+        for (int i = 0; i < kPanelGoods; ++i) {
             v[36 + i] = AllowedForLocalRace(world, i);
         }
         self->panel_value_count = 72;
@@ -832,7 +829,7 @@ void GoodsMenuValues(const Frame& f, std::uint32_t area) {
         self->panel_value_count = 16;
     }
     if (f.draw->statistics_page == 4) {
-        for (std::uint32_t i = 0; i < layout::kGoodsTypes; ++i) {
+        for (int i = 0; i < layout::kGoodsTypes; ++i) {
             v[3 + i] = a.transport_rank[i];
             v[39 + i] = a.goods_stored[i];
         }
@@ -852,10 +849,10 @@ void SettlerCensus(const Frame& f) {
     int carriers = 0, diggers = 0, builders = 0, mages = 0, geologists = 0, thieves = 0, pioneers = 0, donkeys = 0,
         swords = 0, pikes = 0, bows = 0, workers = 0;
     // (settlers 1..high-water, counted down)
-    const std::uint32_t high = world->settler_high_water;
-    for (std::uint32_t n = 0, s = 1; n < high; ++n, ++s) {
+    const int high = world->settler_high_water;
+    for (int n = 0, s = 1; n < high; ++n, ++s) {
         const Settler& settler = world->settlers[s];
-        if (settler.owner != static_cast<std::uint32_t>(world->local_player)) {
+        if (settler.owner != world->local_player) {
             continue;
         }
         const S type = settler.art;
@@ -940,24 +937,24 @@ void SettlerCensus(const Frame& f) {
 // v[10..12] the barracks' sent counts plus the area's counters_242, v[13]
 // its setting_241, v[14] the soldiers' strength in percent, v[15] the mana
 // for the next promotion in percent (at most 100; 0 without a cost).
-void SoldierValues(const Frame& f, std::uint32_t area) {
+void SoldierValues(const Frame& f, int area) {
     CGameData* world = f.world;
     std::int32_t* v = f.values();
     int missing[3] = {};
     int delivered[3] = {};
-    std::uint32_t carriers = 0;
+    int carriers = 0;
     for (std::uint16_t s = world->areas[area].settlers_by_type[0]; s != 0; s = world->settlers[s].next) {
         ++carriers;
     }
-    const std::uint32_t class0 = world->CountAreaSettlersOfClass0(area);
-    const std::uint32_t reserved = class0 * world->areas[area].settings_extra[0] / 100;
-    const std::uint32_t available = world->CountAreaSettlersOfType(area, 0) - reserved;
-    if (carriers > available) {
+    const int class0 = world->CountAreaSettlersOfClass0(area);
+    const int reserved = class0 * world->areas[area].settings_extra[0] / 100;
+    const int available = world->CountAreaSettlersOfType(area, 0) - reserved;
+    if (available >= 0 && carriers > available) {
         carriers = available;
     }
     // 0x521a4e: the barracks of the area (by their door tile).
-    const std::uint32_t high = world->building_high_water;
-    for (std::uint32_t m = 0, n = 1; m < high; ++m, ++n) {
+    const int high = world->building_high_water;
+    for (int m = 0, n = 1; m < high; ++m, ++n) {
         const Building& b = world->buildings[n];
         if (b.art != B::Barracks || b.buildup != 0 || TileAt(world, b.door_x, b.door_y).area != area) {
             continue;
@@ -975,7 +972,7 @@ void SoldierValues(const Frame& f, std::uint32_t area) {
     for (int k = 0; k < 3; ++k) {
         v[6 + k] = missing[k];
     }
-    v[9] = static_cast<int>(carriers);
+    v[9] = carriers;
     for (int k = 0; k < 3; ++k) {
         v[10 + k] = a.counters_242[k] + delivered[k];
     }
@@ -1003,12 +1000,12 @@ void SoldierValues(const Frame& f, std::uint32_t area) {
         }
     }
     v[14] = static_cast<int>(LocalPlayer(world).soldier_strength * 100 >> 8);
-    const std::uint32_t cost = static_cast<std::uint32_t>(LocalPlayer(world).promotion_cost);
-    if (cost == 0xffffffffu) {
+    const int cost = LocalPlayer(world).promotion_cost;
+    if (cost == -1) {
         v[15] = 0;
     } else {
-        const std::uint32_t share = static_cast<std::uint32_t>(LocalPlayer(world).mana_total) * 100 / cost;
-        v[15] = static_cast<int>(share);
+        const int share = LocalPlayer(world).mana_total * 100 / cost;
+        v[15] = share;
         if (share >= 100) {
             v[15] = 100;
         }
@@ -1019,7 +1016,7 @@ void SoldierValues(const Frame& f, std::uint32_t area) {
 // Menu 3 (settlers), by its page (draw +0x7c): 1 the census; 2 (an area)
 // v[3..5] the area's settings_extra; 3 (an area) the soldiers; 4 v[0..35]
 // the panel goods allowed for the race (and the chart is requested).
-void SettlersMenuValues(const Frame& f, std::uint32_t area) {
+void SettlersMenuValues(const Frame& f, int area) {
     CGameData* world = f.world;
     CLogicThread* self = f.thread;
     std::int32_t* v = f.values();
@@ -1038,7 +1035,7 @@ void SettlersMenuValues(const Frame& f, std::uint32_t area) {
     }
     if (f.draw->settlers_page == 4) {
         f.draw->full_redraw = 1;
-        for (int i = 0; i < static_cast<int>(kPanelGoods); ++i) {
+        for (int i = 0; i < kPanelGoods; ++i) {
             v[i] = AllowedForLocalRace(world, i);
         }
         self->panel_value_count = 36;
@@ -1056,7 +1053,7 @@ void ObjectivesValues(const Frame& f) {
     CLogicThread* self = f.thread;
     std::int32_t* v = f.values();
     self->panel_value_count = 31;
-    for (std::uint32_t i = 0; i < self->panel_value_count; ++i) {
+    for (int i = 0; i < self->panel_value_count; ++i) {
         v[i] = 0;
     }
     for (int k = 0; k < 7; ++k) {
@@ -1110,7 +1107,7 @@ void ComputePanelValues(const Frame& f) {
         BuildingMenuValues(f);
     }
     if ((menu == kMenuStatistics || menu == kMenuSettlers) && draw->redraw_panel != 0) {
-        const std::uint32_t area = AreaInView(f);
+        const int area = AreaInView(f);
         if (menu == kMenuStatistics) {
             GoodsMenuValues(f, area);
         } else {
@@ -1131,14 +1128,13 @@ void UpdateChart(const Frame& f) {
     if (draw->full_redraw == 0 && f.thread->chart_shown == 0) {
         return;
     }
-    draw->chart_good = static_cast<std::uint32_t>(world->chart_selection);
-    f.thread->chart_shown = static_cast<std::uint32_t>(draw->full_redraw);
+    draw->chart_good = world->chart_selection;
+    f.thread->chart_shown = draw->full_redraw;
     draw->full_redraw = 0;
     if (world->chart_selection == 0) {
         return;
     }
-    world->BuildStatisticsChart(static_cast<std::uint32_t>(world->local_player),
-                                static_cast<std::uint32_t>(PanelGood(world->chart_selection - 1)));
+    world->BuildStatisticsChart(world->local_player, PanelGood(world->chart_selection - 1));
     for (std::size_t i = 0; i < 256; ++i) {
         draw->chart_values[i] = world->chart[i];
     }
@@ -1155,15 +1151,15 @@ void PublishPanelValues(const Frame& f) {
     CGameData* world = f.world;
     DrawDataView* draw = f.draw;
     std::int32_t* const panel = &draw->building_type;
-    const std::uint32_t count = self->panel_value_count != 0 ? self->panel_value_count : self->published_panel_values;
-    for (std::uint32_t i = 0; i < count; ++i) {
+    const int count = self->panel_value_count != 0 ? self->panel_value_count : self->published_panel_values;
+    for (int i = 0; i < count; ++i) {
         panel[i] = self->panel_values[i];
     }
     self->published_panel_values = self->panel_value_count;
     // The count is read again per entry (entries past the ten read and write on, as in the original).
     std::uint32_t* const feedback = draw->ui_feedback;
     const std::uint32_t* const source = world->ui_feedback;
-    for (std::uint32_t i = 0; i < world->ui_feedback_count; ++i) {
+    for (int i = 0; i < world->ui_feedback_count; ++i) {
         feedback[i] = source[i];
     }
     draw->ui_feedback_count = world->ui_feedback_count;
@@ -1204,13 +1200,11 @@ void MarkBuildingSite(const Frame& f, int x, int y) {
         return;
     }
     const std::uint8_t counter = world->draw_call_counter;
-    if ((counter & 8) != 0 || static_cast<std::uint32_t>((counter >> 2) & 1) != static_cast<std::uint32_t>(y & 1) ||
-        ((static_cast<std::uint32_t>(x) ^ counter) & 3) != 0) {
+    if ((counter & 8) != 0 || ((counter >> 2) & 1) != (y & 1) || ((x ^ counter) & 3) != 0) {
         return;
     }
-    const std::uint8_t mark = static_cast<std::uint8_t>(world->CheckBuildingSite(
-        static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), static_cast<std::uint32_t>(world->ui_cursor_mode),
-        static_cast<std::uint32_t>(world->local_player), 0));
+    const std::uint8_t mark =
+        static_cast<std::uint8_t>(world->CheckBuildingSite(x, y, world->ui_cursor_mode, world->local_player, 0));
     Tile& tile = TileAt(world, x, y);
     tile.overlay_value = mark;
     tile.search_mark = world->search_generation;
@@ -1220,7 +1214,7 @@ void MarkBuildingSite(const Frame& f, int x, int y) {
         return;
     }
     bool best = true;
-    for (std::uint32_t k = 1; k <= kMapOffsetsNearSite; ++k) {
+    for (int k = 1; k <= kMapOffsetsNearSite; ++k) {
         const layout::MapOffset& offset = world->offsets[k];
         const Tile& near = TileAt(world, Plus(offset.dx, x), Plus(offset.dy, y));
         if (near.search_mark == world->search_generation && near.overlay_value >= 17) {
@@ -1236,7 +1230,7 @@ void MarkBuildingSite(const Frame& f, int x, int y) {
 // 0..2) times 9; while the level changes it fades from the previous one over the row's phase (`blend` / 256) and the
 // cell is redrawn (bit 7) in the phases where the GameConfig +0x74 mask and 55 - phase have no common bit; else the
 // tile's redraw bit is taken over (and cleared) (0x5223f5).
-void CopyTile(const Frame& f, DrawCell& cell, Tile& tile, std::uint32_t phase, std::uint32_t blend) {
+void CopyTile(const Frame& f, DrawCell& cell, Tile& tile, int phase, int blend) {
     CGameData* world = f.world;
     cell.lift = tile.height;
     cell.terrain = tile.terrain;
@@ -1247,17 +1241,17 @@ void CopyTile(const Frame& f, DrawCell& cell, Tile& tile, std::uint32_t phase, s
     cell.marker = tile.search_mark == world->search_generation ? tile.overlay_value : 0;
     cell.owner = tile.owner;
     const std::uint8_t flags = tile.draw_flags;
-    const std::uint32_t level = flags & 7;
-    const std::uint32_t target = (flags >> 3) & 7;
-    std::uint32_t light;
+    const int level = flags & 7;
+    const int target = (flags >> 3) & 7;
+    int light;
     if (level == target) {
-        light = level * 63 / 7 + (flags & 0xc0u);
+        light = level * 63 / 7 + (flags & 0xc0);
         if ((light & kCellRedraw) != 0) {
             tile.draw_flags = static_cast<std::uint8_t>(flags & 0x7f);
         }
     } else {
-        const std::uint32_t mixed = (256 - blend) * level + target * blend;
-        light = (mixed * 63 / 7 >> 8) + (flags & 0x40u);
+        const int mixed = (256 - blend) * level + target * blend;
+        light = (mixed * 63 / 7 >> 8) + (flags & 0x40);
         if ((f.fogSpeed & (55 - phase)) == 0) {
             light += kCellRedraw;
         }
@@ -1294,7 +1288,7 @@ void DescribeSettler(const Frame& f, DrawCell& cell, std::uint16_t number) {
         cell.cargo[0] = passengers;
         std::uint16_t next = settler.next;
         std::uint8_t* const types = &cell.cargo[1];
-        for (std::uint32_t i = 0; i < passengers; ++i) {
+        for (int i = 0; i < passengers; ++i) {
             types[i] = Value(world->settlers[next].art);
             next = world->settlers[next].next;
         }
@@ -1302,7 +1296,7 @@ void DescribeSettler(const Frame& f, DrawCell& cell, std::uint16_t number) {
     }
     if (type == S::TradeShip) {
         cell.building_type = 0;
-        for (std::uint32_t place = 0; place < kShipCargoPlaces; ++place) {
+        for (int place = 0; place < kShipCargoPlaces; ++place) {
             const ShipCargo cargo = ShipCargoAt(settler, place);
             cell.cargo[2 * place] = static_cast<std::uint8_t>(cargo.good);
             cell.cargo[2 * place + 1] = static_cast<std::uint8_t>(cargo.amount);
@@ -1317,8 +1311,8 @@ void DescribeGarrison(const Frame& f, DrawCell& cell, const Building& building) 
     CGameData* world = f.world;
     std::uint8_t* const soldiers = cell.workers;
     std::uint8_t* const archers = cell.bowmen;
-    std::uint32_t others = kSoldierSlotsFirst;
-    std::uint32_t bowmen = kBowmanSlotsFirst;
+    int others = kSoldierSlotsFirst;
+    int bowmen = kBowmanSlotsFirst;
     std::uint16_t s = building.garrison;
     if (s != 0) {
         do {
@@ -1334,20 +1328,18 @@ void DescribeGarrison(const Frame& f, DrawCell& cell, const Building& building) 
                 }
             }
             s = world->settlers[s].next;
-            if (others > static_cast<std::uint32_t>(kSoldierSlotsEnd) ||
-                bowmen > static_cast<std::uint32_t>(kBowmanSlotsEnd)) {
+            if (others > kSoldierSlotsEnd || bowmen > kBowmanSlotsEnd) {
                 const layout::BuildingMilitaryBytes& m = building.military;
-                DebugLog(texts::kWishOrderedLog, std::uint32_t{m.class1_coming}, std::uint32_t{m.class1_wanted},
-                         std::uint32_t{m.class2_coming}, std::uint32_t{m.class2_wanted}, std::uint32_t{m.class3_coming},
-                         std::uint32_t{m.class3_wanted});
+                DebugLog(texts::kWishOrderedLog, m.class1_coming, m.class1_wanted, m.class2_coming, m.class2_wanted,
+                         m.class3_coming, m.class3_wanted);
             }
         } while (s != 0);
     }
-    while (others < static_cast<std::uint32_t>(kSoldierSlotsEnd)) {
+    while (others < kSoldierSlotsEnd) {
         ++others;
         soldiers[others - kSoldierSlotsFirst - 1] = 0;
     }
-    while (bowmen < static_cast<std::uint32_t>(kBowmanSlotsEnd)) {
+    while (bowmen < kBowmanSlotsEnd) {
         archers[bowmen - kBowmanSlotsFirst] = 0;
         ++bowmen;
     }
@@ -1375,7 +1367,7 @@ void DescribeBuilding(const Frame& f, DrawCell& cell, std::uint16_t number) {
             const int full = type == B::SmallTower   ? g_militaryHitPoints[0]
                              : type == B::LargeTower ? g_militaryHitPoints[1]
                                                      : g_militaryHitPoints[2];
-            cell.health_level = static_cast<std::uint8_t>(static_cast<int>(b.hit_points) * 255 / full);
+            cell.health_level = static_cast<std::uint8_t>(b.hit_points * 255 / full);
             DescribeGarrison(f, cell, b);
         } else {
             cell.workers[0] = b.kind_bytes[0];
@@ -1391,7 +1383,7 @@ void DescribeBuilding(const Frame& f, DrawCell& cell, std::uint16_t number) {
     }
     const int done = (buildup + 50 * b.site.materials_used) * 249;
     int progress = done / (50 * b.site.materials_total + 4);
-    if (static_cast<std::uint32_t>(progress) < 2) {
+    if (progress < 2) {
         progress = 2;
     }
     cell.building_progress = static_cast<std::uint8_t>(progress);
@@ -1414,8 +1406,7 @@ void DescribePile(CGameData* world, DrawCell& cell, const Tile& tile, std::uint1
 }
 
 // One cell on the map (0x522219).
-void FillMapCell(const Frame& f, DrawCell& cell, int column, int row, int x, int y, std::uint32_t phase,
-                 std::uint32_t blend) {
+void FillMapCell(const Frame& f, DrawCell& cell, int column, int row, int x, int y, int phase, int blend) {
     CGameData* world = f.world;
     MarkBuildingSite(f, x, y);
     if (x == world->last_search_x && y == world->last_search_y) {
@@ -1447,12 +1438,11 @@ void FillCells(const Frame& f) {
     for (int row = 0; row <= f.visible_rows; ++row, y = Plus(y, 1)) {
         // The fog fade's phase of this row (the fade runs over the map from
         // top to bottom).
-        std::uint32_t phase =
-            world->fog_cycle - static_cast<std::uint32_t>(Mul(y, 16) / static_cast<int>(world->map_size)) + 16;
+        int phase = world->fog_cycle - (Mul(y, 16) / static_cast<int>(world->map_size)) + 16;
         if (phase > kLightSteps) {
             phase -= kLightSteps;
         }
-        const std::uint32_t blend = (phase << 8) / kLightSteps;
+        const int blend = (phase << 8) / kLightSteps;
         const int end = Plus(f.visible_columns, shift);
         int x = Plus(shift, f.origin_column);
         for (int column = shift; column <= end; ++column, x = Plus(x, 1)) {
@@ -1478,7 +1468,7 @@ void Finish(const Frame& f) {
     draw->minimap = world->minimap;
     draw->race_table = world->player_races;
     ++world->draw_call_counter;
-    const std::uint32_t last = g_lastDrawnTick;
+    const int last = g_lastDrawnTick;
     const std::uint32_t tick = g_gameTick.get();
     draw->sound_level = last == tick ? -1 : static_cast<int>(tick - last - 1);
     g_lastDrawnTick = static_cast<std::uint32_t>(g_gameTick.get());
@@ -1492,7 +1482,7 @@ void Finish(const Frame& f) {
 // when forced). CLogicThread::Step calls it between the update phases, unless it is fast-forwarding.
 void CLogicThread::PrepareDrawData(bool force) {
     using namespace prepare_draw_data;
-    const std::uint32_t fogSpeed = g_config.FogSpeed();
+    const int fogSpeed = g_config.FogSpeed();
     if (!force && !TakeDrawRequest()) {
         return;
     }

@@ -31,7 +31,7 @@ using B = BuildingType;
 using G = Good;
 
 // The trade piles of a harbour or marketplace.
-constexpr std::uint32_t kStorePiles = 6;
+constexpr int kStorePiles = 6;
 constexpr std::uint16_t kNoDirection = 0xffff;  // Building::dock_direction not chosen yet
 
 // The settler a finished military building gets (type 37 = 0x25, a placeholder; its job is
@@ -43,29 +43,26 @@ constexpr int kTempleMana = 8;
 constexpr int kPlayerFlagNoTempleMana = 1;  // Player::flags bit 0
 
 // The pending event BuildingDone queues first (QueuePendingEvent(1, building, 0)).
-constexpr std::uint32_t kEventBuildingDone = 1;
+constexpr int kEventBuildingDone = 1;
 
-std::uint32_t PileAt(CGameData* world, std::uint32_t x, std::uint32_t y, std::uint32_t good, PileKind kind) {
+int PileAt(CGameData* world, int x, int y, int good, PileKind kind) {
     return world->CreatePile(x, y, good, 0, Value(kind));
 }
 
-std::uint32_t PileAt(CGameData* world, std::uint32_t x, std::uint32_t y, Good good, PileKind kind) {
-    return PileAt(world, x, y, static_cast<std::uint32_t>(Value(good)), kind);
-}
+int PileAt(CGameData* world, int x, int y, Good good, PileKind kind) { return PileAt(world, x, y, Value(good), kind); }
 
 // The output pile at the door (the callers store it in pile_ring).
-std::uint16_t DoorPile(CGameData* world, const Building& building, std::uint32_t good) {
+std::uint16_t DoorPile(CGameData* world, const Building& building, int good) {
     return static_cast<std::uint16_t>(PileAt(world, building.door_x, building.door_y, good, PileKind::Output));
 }
 
 std::uint16_t DoorPile(CGameData* world, const Building& building, Good good) {
-    return DoorPile(world, building, static_cast<std::uint32_t>(Value(good)));
+    return DoorPile(world, building, Value(good));
 }
 
 // An output pile next to the door, not stored in the building.
 void PileNextToDoor(CGameData* world, const Building& building, int dx, int dy, Good good) {
-    PileAt(world, building.door_x + static_cast<std::uint32_t>(dx), building.door_y + static_cast<std::uint32_t>(dy),
-           good, PileKind::Output);
+    PileAt(world, building.door_x + dx, building.door_y + dy, good, PileKind::Output);
 }
 
 // The work tile becomes the position kept in pile_ring and piles[2] during construction.
@@ -95,7 +92,7 @@ void ResetSite(Building& building) {
 
 // Step 2: towers and castle get their hit points and their guard settler on a tile that depends on type and race (for a race
 // above 3 on the tile (building number, building number), as in the original).
-void FinishMilitaryBuilding(CGameData* world, std::uint32_t buildingId, Building& building, std::uint32_t kind) {
+void FinishMilitaryBuilding(CGameData* world, int buildingId, Building& building, int kind) {
     building.hit_points = static_cast<std::uint16_t>(g_militaryHitPoints[kind]);
     building.military.class1_wanted = 1;
     building.military.class2_wanted = 0;
@@ -107,27 +104,26 @@ void FinishMilitaryBuilding(CGameData* world, std::uint32_t buildingId, Building
         {{-1, 3}, {1, 6}, {0, 3}, {0, 4}},
     };
     const int race = Value(world->players[building.owner].race);
-    std::uint32_t x = buildingId;
-    std::uint32_t y = buildingId;
+    int x = buildingId;
+    int y = buildingId;
     if (race >= 0 && race < kRaces) {
-        x = building.x + static_cast<std::uint32_t>(kGuardTile[kind][race][0]);
-        y = building.y + static_cast<std::uint32_t>(kGuardTile[kind][race][1]);
+        x = building.x + kGuardTile[kind][race][0];
+        y = building.y + kGuardTile[kind][race][1];
     }
     world->UnblockTile(x, y);
-    const std::uint32_t guard = world->CreateSettler(x, y, Value(kGuardType), building.owner);
+    const int guard = world->CreateSettler(x, y, Value(kGuardType), building.owner);
     world->settlers[guard].job = SettlerJob::GuardHeal;
     world->settlers[guard].building = static_cast<std::uint16_t>(buildingId);
     building.guard = static_cast<std::uint16_t>(guard);
 }
 
 // Six store piles around the building (harbour and marketplace), linked to it.
-void CreateStorePiles(CGameData* world, std::uint32_t buildingId, const int* offsets) {
+void CreateStorePiles(CGameData* world, int buildingId, const int* offsets) {
     Building& building = world->buildings[buildingId];
-    std::uint32_t previous = 0;
-    for (std::uint32_t k = 0; k < kStorePiles; ++k) {
-        const std::uint32_t pile =
-            PileAt(world, building.x + static_cast<std::uint32_t>(offsets[2 * k]),
-                   building.y + static_cast<std::uint32_t>(offsets[2 * k + 1]), Good::Empty, PileKind::TradeRing);
+    int previous = 0;
+    for (int k = 0; k < kStorePiles; ++k) {
+        const int pile = PileAt(world, building.x + offsets[2 * k], building.y + offsets[2 * k + 1], Good::Empty,
+                                PileKind::TradeRing);
         world->piles[pile].prev = static_cast<std::uint16_t>(buildingId);
         if (k == 0) {
             building.pile_ring = static_cast<std::uint16_t>(pile);
@@ -165,7 +161,7 @@ void ClearWorkshopBytes(Building& building) {
 }
 
 // Step 3: the type's own piles and fields.
-void FinishByType(CGameData* world, std::uint32_t buildingId, Building& building, int race) {
+void FinishByType(CGameData* world, int buildingId, Building& building, int race) {
     switch (building.art) {
     // Producers whose work tile is the position kept during construction.
     case B::Stonecutter:
@@ -255,24 +251,21 @@ void FinishByType(CGameData* world, std::uint32_t buildingId, Building& building
     // Trade buildings: a ring of six store piles from the race's table (S3.EXE 0x6594a4, 0x659564).
     case B::Marketplace:
         building.trading.goods_cursor = 0;
-        CreateStorePiles(world, buildingId,
-                         &g_storePileOffsets22[0][0][0] + static_cast<std::uint32_t>(race) * kStorePiles * 2);
+        CreateStorePiles(world, buildingId, &g_storePileOffsets22[0][0][0] + race * kStorePiles * 2);
         break;
     case B::Harbour:
         building.dock_direction = kNoDirection;
         building.trading.goods_cursor = 0;
         building.trading.call_countdown = 0;
-        CreateStorePiles(world, buildingId,
-                         &g_storePileOffsets21[0][0][0] + static_cast<std::uint32_t>(race) * kStorePiles * 2);
+        CreateStorePiles(world, buildingId, &g_storePileOffsets21[0][0][0] + race * kStorePiles * 2);
         break;
 
     // The storehouse: six piles of its production good around it.
     case B::Storehouse: {
-        DebugLog(texts::kBuildingDoneProductionPile, static_cast<std::uint32_t>(building.pile_ring));
+        DebugLog(texts::kBuildingDoneProductionPile, building.pile_ring);
         static constexpr int kAround[kStorePiles][2] = {{-2, 0}, {2, 0}, {-2, -2}, {2, 2}, {0, -2}, {0, 2}};
         for (const auto& d : kAround) {
-            PileAt(world, building.x + static_cast<std::uint32_t>(d[0]), building.y + static_cast<std::uint32_t>(d[1]),
-                   building.pile_ring, PileKind::Storehouse);
+            PileAt(world, building.x + d[0], building.y + d[1], building.pile_ring, PileKind::Storehouse);
         }
         break;
     }
@@ -306,22 +299,19 @@ void CreateInputPiles(CGameData* world, Building& building) {
     building.piles[0] = 0;
     building.piles[1] = 0;
     building.piles[2] = 0;
-    for (std::uint32_t k = 0; k <= 2; ++k) {
+    for (int k = 0; k <= 2; ++k) {
         const int good = g_buildingInputGoods[Value(building.art)][k];
         if (good == 0) {
             continue;
         }
-        DebugLog(texts::kPileFoundAtBuilding, k + 1, static_cast<std::uint32_t>(good));
+        DebugLog(texts::kPileFoundAtBuilding, k + 1, good);
         // The race is read from the player again.
-        const std::uint32_t race = static_cast<std::uint32_t>(world->players[building.owner].race);
-        const std::uint32_t entry = (race * kBuildingTypeCount + Value(building.art)) * 3 + k;
+        const int race = static_cast<int>(world->players[building.owner].race);
+        const int entry = (race * kBuildingTypeCount + Value(building.art)) * 3 + k;
         const std::int32_t* offset = g_buildingInputOffsets[entry];
-        const std::uint32_t pile = PileAt(world, building.x + static_cast<std::uint32_t>(offset[0]),
-                                          building.y + static_cast<std::uint32_t>(offset[1]),
-                                          static_cast<std::uint32_t>(good), PileKind::Order);
+        const int pile = PileAt(world, building.x + offset[0], building.y + offset[1], good, PileKind::Order);
         building.piles[k] = static_cast<std::uint16_t>(pile);
-        DebugLog(texts::kAddBuilding, pile, static_cast<std::uint32_t>(building.piles[0]),
-                 static_cast<std::uint32_t>(building.piles[1]), static_cast<std::uint32_t>(building.piles[2]));
+        DebugLog(texts::kAddBuilding, pile, building.piles[0], building.piles[1], building.piles[2]);
     }
 }
 
@@ -330,7 +320,7 @@ void CreateInputPiles(CGameData* world, Building& building) {
 // 0x4dbc50: Turns a finished construction site into a working building: resets its construction state, puts the
 // garrison's first soldier into a military building, and creates the building's goods piles (output, input and storage
 // piles, by type and race).
-void CGameData::BuildingDone(std::uint32_t buildingId) {
+void CGameData::BuildingDone(int buildingId) {
     QueuePendingEvent(kEventBuildingDone, buildingId, 0);
     Building& building = buildings[buildingId];
     ResetSite(building);

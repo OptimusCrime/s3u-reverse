@@ -22,13 +22,13 @@ namespace {
 constexpr int kSpareBeds = 10;           // more free beds than this: a residence goes
 constexpr int kManySpareBeds = 30;       // more: a medium one
 constexpr int kVeryManySpareBeds = 100;  // more: a large one
-constexpr std::uint32_t kStepsPerInterval = 14;
+constexpr int kStepsPerInterval = 14;
 constexpr std::uint8_t kMostPromotions = 3;
 constexpr std::uint8_t kPromotionKinds[] = {0x81, 0x82, 0x83};
 
 enum class ResidenceSize { Small = 1, Medium = 2, Large = 3 };
 
-void DestroyBuilding(std::uint32_t building) { AI_SendDestroyBuilding(building, g_aiPlayerNumber); }
+void DestroyBuilding(int building) { AI_SendDestroyBuilding(building, g_aiPlayerNumber); }
 
 }  // namespace
 
@@ -48,11 +48,11 @@ void ai::EconomyAgent::DemolishSurplusResidence() {
     const ResidenceSize wanted = spare > kVeryManySpareBeds ? ResidenceSize::Large
                                  : spare > kManySpareBeds   ? ResidenceSize::Medium
                                                             : ResidenceSize::Small;
-    std::uint32_t small = 0;
-    std::uint32_t medium = 0;
-    const std::uint32_t end = world->building_high_water + 1;
+    int small = 0;
+    int medium = 0;
+    const int end = world->building_high_water + 1;
     bool found = false;  // the first residence of the wanted size ends the search
-    for (std::uint32_t id = 1; id < end && !found; ++id) {
+    for (int id = 1; id < end && !found; ++id) {
         const layout::Building& building = (&world->buildings[0])[id];
         if (building.owner != g_aiPlayerNumber || building.buildup != 0 || building.residence.births != 0) {
             continue;
@@ -77,7 +77,7 @@ void ai::EconomyAgent::DemolishSurplusResidence() {
         default: break;
         }
     }
-    const std::uint32_t chosen = medium != 0 ? medium : small;
+    const int chosen = medium != 0 ? medium : small;
     if (chosen != 0) {
         DestroyBuilding(chosen);
     }
@@ -87,9 +87,9 @@ void ai::EconomyAgent::DemolishSurplusResidence() {
 // and a small temple.
 void ai::EconomyAgent::PromoteSoldiers() {
     ComputerPlayer* computer = g_aiPlayer;
-    const std::uint32_t interval = g_aiPlayerSetup.get()->promotion_interval * kStepsPerInterval;
-    if (static_cast<int>(computer->steps) <= static_cast<int>(interval) || computer->promotions >= kMostPromotions ||
-        barracks == 0 || small_temples == 0) {
+    const int interval = g_aiPlayerSetup.get()->promotion_interval * kStepsPerInterval;
+    if (static_cast<int>(computer->steps) <= interval || computer->promotions >= kMostPromotions || barracks == 0 ||
+        small_temples == 0) {
         return;
     }
     computer->steps = 0;

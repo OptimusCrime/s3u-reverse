@@ -18,11 +18,11 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kMessageGameFinished = 0x801;  // probably "show the end-of-game screen"
+constexpr int kMessageGameFinished = 0x801;  // probably "show the end-of-game screen"
 constexpr int kRanks = 20;
 
 // The statistics as the original adds and compares them (32-bit, unsigned).
-std::uint32_t Unsigned(int value) { return static_cast<std::uint32_t>(value); }
+std::uint32_t Unsigned(int value) { return value; }
 
 std::uint32_t ScoreOf(const PlayerInfo& info) { return Unsigned(info.stats.score); }
 
@@ -42,11 +42,11 @@ void RankPlayers(const CGameData* world) {
     for (int rank = 1; rank <= kRanks; ++rank) {
         std::uint32_t best = 0;
         int winner = -1;
-        for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
+        for (int p = 0; p < layout::kPlayers; ++p) {
             const PlayerInfo& info = g_playerInfo[p];
             if (info.rank == 0 && world->players[p].active != 0 && ScoreOf(info) >= best) {
                 best = ScoreOf(info);
-                winner = static_cast<int>(p);
+                winner = p;
             }
         }
         if (winner != -1) {
@@ -55,7 +55,7 @@ void RankPlayers(const CGameData* world) {
     }
 }
 
-void PostToApp(std::uint32_t message) { framework::AppMessagedThread()->Post(message, 0, 0); }
+void PostToApp(int message) { framework::AppMessagedThread()->Post(message, 0, 0); }
 
 }  // namespace
 

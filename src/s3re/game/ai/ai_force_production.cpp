@@ -36,10 +36,10 @@ void COMP_ForceProduction(std::uint16_t player, std::uint16_t area, bool on);  /
 namespace {
 
 constexpr std::size_t kTextBytes = 256;
-constexpr std::uint32_t kEnoughCoal = 5;
-constexpr std::uint32_t kEnoughIron = 3;
+constexpr int kEnoughCoal = 5;
+constexpr int kEnoughIron = 3;
 constexpr std::uint16_t kNoteFlagWorkedOn = 8;  // BLACK_BOARD_NOTE::SetFlags(8) before the report
-constexpr std::uint32_t kToolFound = 100;
+constexpr int kToolFound = 100;
 constexpr std::uint16_t kWorkOnNoteResult = 100;
 
 bool HasToolsmith(std::uint8_t player, std::uint16_t area) {
@@ -60,8 +60,8 @@ namespace {
 
 // 0x573074: the commands when production is forced on.
 void ForceOn(std::uint16_t player, std::uint16_t area) {
-    const std::uint32_t coal = AI_AreaGoodsAmount(Value(Good::Coal), area);
-    const std::uint32_t iron = AI_AreaGoodsAmount(Value(Good::Iron), area);
+    const int coal = AI_AreaGoodsAmount(Value(Good::Coal), area);
+    const int iron = AI_AreaGoodsAmount(Value(Good::Iron), area);
     const CGameData* world = g_aiWorld;
     const auto race = static_cast<std::uint16_t>((&world->players[0])[player].race);
     const auto playerByte = static_cast<std::uint8_t>(player);
@@ -126,7 +126,7 @@ void COMP_ForceProduction(std::uint16_t player, std::uint16_t area, bool on) {
     char text[kTextBytes];
     // (the original logs "AUS" (off) when switching on and "AN" when off)
     const GameText& format = on ? texts::kForceProductionOff : texts::kForceProductionOn;
-    msvc6::Sprintf(text, format.c_str(), static_cast<std::uint32_t>(player), static_cast<std::uint32_t>(area));
+    msvc6::Sprintf(text, format.c_str(), static_cast<int>(player), static_cast<int>(area));
     LogDebugString(text);
     AiArea* record = g_aiLandEvaluation->FindArea(player, area);
     if (record == nullptr) {
@@ -165,8 +165,8 @@ void COMP_EmergencyPowersActWood(std::uint16_t player, std::uint16_t area, bool 
         return;
     }
     record->short_of_wood = on;
-    std::uint32_t error = 0;
-    std::uint32_t id = 0;
+    int error = 0;
+    int id = 0;
     do {
         ++id;
         const layout::Building* building = ai::BuildingOf(id, &error);
@@ -207,8 +207,8 @@ void COMP_EmergencyPowersActStone(std::uint16_t player, std::uint16_t area, bool
         return;
     }
     record->short_of_stone = on;
-    std::uint32_t error = 0;
-    std::uint32_t id = 0;
+    int error = 0;
+    int id = 0;
     do {
         ++id;
         const layout::Building* building = ai::BuildingOf(id, &error);
@@ -257,9 +257,9 @@ S3RE_FUNCTION(0x00573760, AI_EnsureGoodsSupply);
 // the tool's priority and forcing production), and stops the forced production when no tool is missing any more.
 void AI_OrderMissingTools(std::uint16_t player, std::uint16_t area) {
     const CGameData* world = g_aiWorld;
-    std::uint32_t error = 0;
+    int error = 0;
     bool needed = false;
-    std::uint32_t id = 0;
+    int id = 0;
     do {
         ++id;
         const layout::Building* building = ai::BuildingOf(id, &error);
@@ -302,7 +302,7 @@ bool LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(RequestNote* note) {
     if (tool == 0) {
         return true;
     }
-    const std::uint32_t area = AI_AreaAlongRow(note->x, note->y);
+    const int area = AI_AreaAlongRow(note->x, note->y);
     if (AI_CountAreaSettlersOfType(entry.worker, area) != 0) {
         return true;
     }
@@ -320,7 +320,7 @@ std::uint32_t LocalWareRequestAgent::WorkOnNote(BlackBoardNote* wareRequest) {
     auto* const note = static_cast<RequestNote*>(wareRequest);
     g_aiPlayer->DeactivateNoteOf(note);
     note->SetFlags(kNoteFlagWorkedOn);
-    const std::uint32_t found = LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(note);
+    const int found = LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(note);
     note->ReportToRequester(found != 0 ? kToolFound : 0, 0);
     return kWorkOnNoteResult;
 }

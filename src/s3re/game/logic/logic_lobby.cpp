@@ -26,16 +26,16 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kTextLadderConnectionsLost = 0x90147;  // raw-ok: text id, not an offset
-constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
-constexpr std::uint32_t kPlayers = 20;
+constexpr int kTextLadderConnectionsLost = 0x90147;  // raw-ok: text id, not an offset
+constexpr int kCurrentLanguage = -1;
+constexpr int kPlayers = 20;
 constexpr std::uint8_t kConnectedToLobby = 1;
 constexpr std::uint32_t kMessageBytes = 0x400;
 
 bool IsLadderGame() { return static_cast<std::uint8_t>(g_gameSettings.Option2A()) != 0; }
 
 // Shows the text `id` in a line of its own, in the player's colour.
-void ShowMessageText(CLogicThread* thread, std::uint32_t id) {
+void ShowMessageText(CLogicThread* thread, int id) {
     char buffer[kMessageBytes];
     msvc6::Sprintf(buffer, g_gfxData->TextAddress(id));
     const std::string text(buffer);
@@ -47,7 +47,7 @@ void ShowMessageText(CLogicThread* thread, std::uint32_t id) {
 
 // --- PollLobbyChat ---------------------------------------------------------
 
-constexpr std::uint32_t kServerSender = 0;
+constexpr int kServerSender = 0;
 
 void ShowServerMessage(CLogicThread* self, const lobby::ChatMessage& message) {
     const std::u16string wide = NarrowToWideString(message.text);
@@ -57,7 +57,7 @@ void ShowServerMessage(CLogicThread* self, const lobby::ChatMessage& message) {
 
 // --- SendGameStatusToLobby -------------------------------------------------
 
-constexpr std::uint32_t kSetupNone = 0xff;  // of an unused setup, probably
+constexpr int kSetupNone = 0xff;  // of an unused setup, probably
 constexpr std::uint32_t kStatusFlagNoSetup = 4;
 constexpr std::uint32_t kStatusFlagKind2 = 1;
 constexpr std::uint32_t kStatusFlagKind3 = 2;
@@ -73,13 +73,13 @@ bool IsMilitary(const layout::Building& building) {
 
 // A player's record of the game setup (looked up again for every question,
 // as the original does).
-const DirkPlayer* SetupOf(std::uint32_t player) { return g_gameSettings.PlayerSetup(static_cast<int>(player)); }
+const DirkPlayer* SetupOf(int player) { return g_gameSettings.PlayerSetup(player); }
 
 // Adds every playing player's record; true when a ladder game has a player
 // without a lobby id.
 bool CollectPlayers(CLogicThread* self, lobby::GameStatuses& players) {
     bool invalid = false;
-    for (std::uint32_t p = 0; p < kPlayers; ++p) {
+    for (int p = 0; p < kPlayers; ++p) {
         if (self->world->players[p].active == 0) {
             continue;
         }
@@ -108,8 +108,8 @@ bool CollectPlayers(CLogicThread* self, lobby::GameStatuses& players) {
 // The only team that has finished military buildings (-1: none or several).
 int FindWinner(CGameData* world) {
     std::uint16_t towers[kPlayers] = {};
-    const std::uint32_t count = world->building_high_water;
-    for (std::uint32_t n = 0; n < count; ++n) {
+    const int count = world->building_high_water;
+    for (int n = 0; n < count; ++n) {
         const layout::Building& building = world->buildings[n + 1];  // records 1..high water
         if (building.owner == kNoBuildingOwner || building.buildup != 0 || !IsMilitary(building)) {
             continue;
@@ -121,10 +121,10 @@ int FindWinner(CGameData* world) {
     }
     std::uint16_t teams = 0;
     int winner = kNoWinner;
-    for (std::uint32_t t = 0; t < kPlayers; ++t) {
+    for (int t = 0; t < kPlayers; ++t) {
         if (towers[t] != 0) {
             ++teams;
-            winner = static_cast<int>(t);
+            winner = t;
         }
     }
     return teams > 1 ? kNoWinner : winner;
@@ -138,8 +138,7 @@ void ShowInvalidLadderGame(CLogicThread* self) {
 
 void SendResult(CLogicThread* self, lobby::GameStatuses& players, std::uint32_t flags, int winner) {
     DebugLog(texts::kLogicSendGameStatus, winner);
-    self->lobby_client->SendGameStatus(g_gameSettings.MapName(), players, flags, static_cast<std::uint32_t>(winner),
-                                       static_cast<std::uint32_t>(g_gameTick));
+    self->lobby_client->SendGameStatus(g_gameSettings.MapName(), players, flags, winner, static_cast<int>(g_gameTick));
 }
 
 void SendStatus(CLogicThread* self, bool force) {
@@ -158,7 +157,7 @@ void SendStatus(CLogicThread* self, bool force) {
     }
     if (invalid) {
         flags |= kGameFlagNotValid;
-        DebugLog(texts::kLobbyInvalidLadderId, force ? 1u : 0u);
+        DebugLog(texts::kLobbyInvalidLadderId, force ? 1 : 0);
         ShowInvalidLadderGame(self);
     }
     if (force || (winner != kNoWinner && self->game_status_sent == 0)) {
@@ -171,11 +170,11 @@ void SendStatus(CLogicThread* self, bool force) {
 
 // --- PollLobbyStatus -------------------------------------------------------
 
-constexpr std::uint32_t kStatusConnectionLost = 6;
-constexpr std::uint32_t kStatusGameStored = 7;
-constexpr std::uint32_t kTextLobbyConnectionLost = 0x90146;  // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextGameStatusStored = 0x90148;     // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextGameStatusInvalid = 0x90149;    // raw-ok: text id, not an offset
+constexpr int kStatusConnectionLost = 6;
+constexpr int kStatusGameStored = 7;
+constexpr int kTextLobbyConnectionLost = 0x90146;  // raw-ok: text id, not an offset
+constexpr int kTextGameStatusStored = 0x90148;     // raw-ok: text id, not an offset
+constexpr int kTextGameStatusInvalid = 0x90149;    // raw-ok: text id, not an offset
 constexpr std::uint8_t kCommandMessage = 0x21;
 constexpr std::uint8_t kClearPlayerFlag = 0xf2;
 constexpr std::uint32_t kCommandBytes = 12;
@@ -195,8 +194,8 @@ void PollStatus(CLogicThread* self) {
         return;
     }
     while (self->lobby_client->TakeStatusMessage(&status)) {
-        const std::uint32_t value = status.GetValue();
-        const std::uint32_t kind = status.GetKind();
+        const int value = status.GetValue();
+        const int kind = status.GetKind();
         DebugLog(texts::kLobbyStatus, kind, value);
         switch (status.GetKind()) {
         case kStatusConnectionLost:
@@ -230,7 +229,7 @@ S3RE_METHOD(0x005411b0, CLogicThread::CheckLobbyConnections);
 // After a player left a ladder game: when no player is connected to the lobby any more, tells the player that the game
 // no longer counts for the ladder.
 void CLogicThread::CheckLobbyConnections() {
-    for (std::uint32_t player = 0; player < kPlayers; ++player) {
+    for (int player = 0; player < kPlayers; ++player) {
         if (player_flags[player] == kConnectedToLobby) {
             return;
         }

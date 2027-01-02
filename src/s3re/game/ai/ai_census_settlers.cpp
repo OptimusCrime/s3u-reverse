@@ -22,9 +22,9 @@ using layout::kPlayers;
 
 namespace {
 
-constexpr std::uint32_t kSlices = 8;
-constexpr std::uint32_t kLastStep = 8;
-constexpr std::uint32_t kSmallMap = 50;  // fewer settler slots (high-water mark + 1): counted at once
+constexpr int kSlices = 8;
+constexpr int kLastStep = 8;
+constexpr int kSmallMap = 50;  // fewer settler slots (high-water mark + 1): counted at once
 
 // The census soldier kind of a settler type (soldiers[owner][kind]), or -1.
 int SoldierKind(SettlerType type) {
@@ -57,7 +57,7 @@ void ClearCounts(AiAgentData* census) {
     census->settlers_counted = 0;
 }
 
-void CountSettler(AiAgentData* census, std::uint32_t id) {
+void CountSettler(AiAgentData* census, int id) {
     const layout::Settler& settler = g_aiMapWorld.get()->settlers[id];
     const std::uint8_t owner = settler.owner;
     if (owner >= kPlayers) {
@@ -86,7 +86,7 @@ S3RE_METHOD(0x0055b880, ai::AiAgentData::CountSettlers);
 // pioneers, catapults), one step of nine per call: step 0 clears the counts, steps 1..7 count a slice of an eighth of
 // the settler array each, step 8 the rest and marks the counts as valid. A small map is counted in one go every time.
 void ai::AiAgentData::CountSettlers() {
-    const std::uint32_t slice = (g_aiMapWorld.get()->settler_high_water + 1) >> 3;
+    const int slice = (g_aiMapWorld.get()->settler_high_water + 1) >> 3;
     std::uint32_t& step = g_aiCensusStep.get();
     std::uint32_t& cursor = g_aiCensusCursor.get();
     int first = 0;
@@ -135,7 +135,7 @@ void ai::AiAgentData::CountSettlers() {
         return;
     }
     for (int id = first; id < end; ++id) {
-        CountSettler(this, static_cast<std::uint32_t>(id));
+        CountSettler(this, id);
     }
 }
 

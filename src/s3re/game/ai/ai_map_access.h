@@ -23,17 +23,17 @@ enum class GroundKind : std::uint8_t {
 
 namespace s3re::game {
 
-layout::Building* AI_GetBuilding(std::uint32_t id, std::uint32_t* error);
+layout::Building* AI_GetBuilding(int id, int* error);
 std::uint16_t AI_AreaAlongRow(std::uint16_t x, std::uint16_t y);
 ai::GroundKind AI_SiteKindOf(std::uint16_t type);
-ai::SitePlace AI_CellCentre(std::uint32_t cellX, std::uint32_t cellY);
-std::uint16_t AI_CellCentreOwner(std::uint32_t cellX, std::uint32_t cellY);
+ai::SitePlace AI_CellCentre(int cellX, int cellY);
+std::uint16_t AI_CellCentreOwner(int cellX, int cellY);
 
 }  // namespace s3re::game
 
 namespace s3re::game::ai {
 
 // The building with that id; null for a free record. *error = 1: the id is above the highest one used.
-inline layout::Building* BuildingOf(std::uint32_t id, std::uint32_t* error) { return AI_GetBuilding(id, error); }
+inline layout::Building* BuildingOf(int id, int* error) { return AI_GetBuilding(id, error); }
 
 }  // namespace s3re::game::ai

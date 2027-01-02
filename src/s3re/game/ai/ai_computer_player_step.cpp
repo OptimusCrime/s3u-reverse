@@ -25,12 +25,12 @@ namespace {
 
 // The three timers: each runs its work when it passes player + its period
 // and restarts at player + its start (so the computer players take turns).
-constexpr std::uint32_t kCountdownPeriod = 14;  // timer274: candidate countdowns (every 15 steps)
-constexpr std::uint32_t kResourcePeriod = 71;   // timer278: exploited resources, foresters
-constexpr std::uint32_t kResourceStart = 1;
-constexpr std::uint32_t kEconomyPeriod = 844;  // timer27c: tools, mine food, basic economy
-constexpr std::uint32_t kEconomyStart = 4;
-constexpr std::uint32_t kNoArea = 0xffffffff;  // area before the first step (Init)
+constexpr int kCountdownPeriod = 14;  // timer274: candidate countdowns (every 15 steps)
+constexpr int kResourcePeriod = 71;   // timer278: exploited resources, foresters
+constexpr int kResourceStart = 1;
+constexpr int kEconomyPeriod = 844;  // timer27c: tools, mine food, basic economy
+constexpr int kEconomyStart = 4;
+constexpr int kNoArea = -1;  // area before the first step (Init)
 
 AiLandEvaluation* LandOf(const ComputerPlayer* self) { return self->land_evaluation.get(); }
 
@@ -62,7 +62,7 @@ void MoveToNextArea(ComputerPlayer* self) {
 }
 
 // The low word.
-std::uint32_t WordSlot(std::uint32_t value) { return value & 0xffff; }
+std::uint32_t WordSlot(int value) { return value & 0xffff; }
 
 }  // namespace
 
@@ -97,8 +97,8 @@ void ai::ComputerPlayer::Step() {
     if (timer278 > this->player + kResourcePeriod) {
         timer278 = static_cast<std::uint16_t>(this->player + kResourceStart);
         AI_DiscountExploitedResources(this->player);
-        const std::uint32_t area = WordSlot(this->area);
-        const std::uint32_t player = WordSlot(this->player);
+        const int area = WordSlot(this->area);
+        const int player = WordSlot(this->player);
         AI_SetForestersWorking(area, player);
         return;
     }
@@ -108,8 +108,8 @@ void ai::ComputerPlayer::Step() {
     if (timer27c > this->player + kEconomyPeriod) {
         // 0x55117e
         timer27c = static_cast<std::uint16_t>(this->player + kEconomyStart);
-        const std::uint32_t player = WordSlot(this->player);
-        const std::uint32_t area = WordSlot(this->area);
+        const int player = WordSlot(this->player);
+        const int area = WordSlot(this->area);
         AI_OrderMissingTools(player, area);
         COMP_FoodForMines(player, area);
         AI_CheckBasicEconomy(player, data);

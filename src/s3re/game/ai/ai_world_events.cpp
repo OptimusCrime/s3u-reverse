@@ -32,22 +32,22 @@ namespace s3re::game {
 using namespace ai;
 using layout::kPlayers;
 
-int AI_MilitaryBuildingNearestStart(std::uint32_t player);  // below
+int AI_MilitaryBuildingNearestStart(int player);  // below
 
 namespace {
 
-constexpr std::uint32_t kFirstGroup = 1;
-constexpr std::uint32_t kLastGroup = 9;
+constexpr int kFirstGroup = 1;
+constexpr int kLastGroup = 9;
 constexpr int kFarthest = 0x7fffffff;
 constexpr int kComputerControlled = 2;
-constexpr std::uint32_t kOrderBits = 32000;
-constexpr std::uint32_t kGarrisonBits = 4000;
-constexpr std::uint32_t kEventRing = 1000;
-constexpr std::uint32_t kThreatDistance = 30;  // event 4: enemies counted around the building
-constexpr std::uint32_t kDigInDelay = 2800;    // - up to 699
-constexpr std::uint32_t kDigInDelaySpread = 700;
-constexpr std::uint32_t kDefendDelay = 100;  // - up to 24
-constexpr std::uint32_t kDefendDelaySpread = 25;
+constexpr int kOrderBits = 32000;
+constexpr int kGarrisonBits = 4000;
+constexpr int kEventRing = 1000;
+constexpr int kThreatDistance = 30;  // event 4: enemies counted around the building
+constexpr int kDigInDelay = 2800;    // - up to 699
+constexpr int kDigInDelaySpread = 700;
+constexpr int kDefendDelay = 100;  // - up to 24
+constexpr int kDefendDelaySpread = 25;
 constexpr int kDefendRounds = 20;
 
 enum EventType : std::int32_t {
@@ -59,11 +59,9 @@ enum EventType : std::int32_t {
     kAreasChanged = 6,
 };
 
-void QueueChangeGarrison(std::uint32_t player, std::uint32_t building) {
-    g_aiCommandSender->QueueChangeGarrison(player, building, 1);
-}
+void QueueChangeGarrison(int player, int building) { g_aiCommandSender->QueueChangeGarrison(player, building, 1); }
 
-void SendToBuilding(std::uint32_t player, std::uint32_t group, std::uint32_t building) {
+void SendToBuilding(int player, int group, int building) {
     const layout::Building& record = (&g_aiMapWorld.get()->buildings[0])[building];
     g_aiCommandSender->SendMoveGroup(player, group, record.x, record.y);
 }
@@ -75,21 +73,21 @@ void LogDebugLog(const GameText& format, Args... args) {
     DebugLog(text);
 }
 
-std::uint16_t DoorArea(std::uint32_t building) {
+std::uint16_t DoorArea(int building) {
     const layout::Building& record = BuildingAt(building);
     return (&g_aiMapWorld.get()->tiles[0][0])[record.door_x * layout::kMapRowTiles + record.door_y].area;
 }
 
-bool IsComputer(std::uint32_t player) { return g_aiMapWorld.get()->players[player].active == kComputerControlled; }
+bool IsComputer(int player) { return g_aiMapWorld.get()->players[player].active == kComputerControlled; }
 
-const layout::Settler& FirstMember(std::uint32_t index) {
+const layout::Settler& FirstMember(int index) {
     return SettlerAt((&g_aiMapWorld.get()->active_settlers[0][0][0])[index * kGroupSlots]);
 }
 
-std::uint8_t& Defending(std::uint32_t index) { return (&g_aiCensus.get().group_defending[0][0])[index]; }
-std::uint8_t& StealFlag(std::uint32_t index) { return (&g_aiGroupOrders.get().group_flags[0][0])[index]; }
+std::uint8_t& Defending(int index) { return (&g_aiCensus.get().group_defending[0][0])[index]; }
+std::uint8_t& StealFlag(int index) { return (&g_aiGroupOrders.get().group_flags[0][0])[index]; }
 // 0x590de7: events 1 and 5.
-void SettlerGone(std::uint32_t settler, int type, std::uint32_t player) {
+void SettlerGone(std::uint32_t settler, int type, int player) {
     AiGroupOrders& orders = g_aiGroupOrders.get();
     if (settler >= kOrderBits) {
         msvc6::ThrowBitsetPosition();
@@ -103,7 +101,7 @@ void SettlerGone(std::uint32_t settler, int type, std::uint32_t player) {
         own.erase(entry);
     }
     // 0x590e96: hunters after it stop
-    for (std::uint32_t p = 0; p < kPlayers; ++p) {
+    for (int p = 0; p < kPlayers; ++p) {
         if (!IsComputer(p)) {
             continue;
         }
@@ -124,11 +122,11 @@ void SettlerGone(std::uint32_t settler, int type, std::uint32_t player) {
             const std::uint32_t* const first = catapults.data();
             LogDebugString(texts::kAiDeleteCatapult, settler, first + k, first, first + catapults.size(),
                            static_cast<std::uint32_t>(catapults.size()));
-            for (std::uint32_t p = 0; p < kPlayers; ++p) {
+            for (int p = 0; p < kPlayers; ++p) {
                 if (!IsComputer(p)) {
                     continue;
                 }
-                for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
+                for (int group = kFirstGroup; group <= kLastGroup; ++group) {
                     if (orders.group_targets[p][group].prey == settler) {
                         AI_ResetUnitGroup(p, group);
                     }
@@ -140,8 +138,8 @@ void SettlerGone(std::uint32_t settler, int type, std::uint32_t player) {
         return;
     }
     // 0x591036: empty groups dissolved
-    for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
-        if (ListLength(player * kUnitGroups + group) != 0 || static_cast<int>(group) > orders.highest_group[player]) {
+    for (int group = kFirstGroup; group <= kLastGroup; ++group) {
+        if (ListLength(player * kUnitGroups + group) != 0 || group > orders.highest_group[player]) {
             continue;
         }
         LogDebugString(texts::kAiArmyKilled, player, group);
@@ -157,12 +155,12 @@ void BuildingGone(std::uint32_t building) {
     }
     g_aiGarrisonedBuildings.get()[building >> 5] &= ~(1u << (building & 31));
     AiGroupOrders& orders = g_aiGroupOrders.get();
-    for (std::uint32_t p = 0; p < kPlayers; ++p) {
+    for (int p = 0; p < kPlayers; ++p) {
         if (!IsComputer(p)) {
             continue;
         }
-        for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
-            const std::uint32_t index = p * kUnitGroups + group;
+        for (int group = kFirstGroup; group <= kLastGroup; ++group) {
+            const int index = p * kUnitGroups + group;
             if (GroupTargetBuilding(index) == building) {
                 AI_ResetUnitGroup(p, group);
             }
@@ -181,10 +179,10 @@ void BuildingGone(std::uint32_t building) {
 }
 
 // 0x5911a8: event 3.
-void BuildingTaken(std::uint32_t building, std::uint32_t oldOwner, std::uint32_t newOwner) {
+void BuildingTaken(int building, int oldOwner, int newOwner) {
     AiGroupOrders& orders = g_aiGroupOrders.get();
-    for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
-        const std::uint32_t index = oldOwner * kUnitGroups + group;
+    for (int group = kFirstGroup; group <= kLastGroup; ++group) {
+        const int index = oldOwner * kUnitGroups + group;
         std::uint16_t& home = (&orders.home_buildings[0][0])[index];
         if (home == building) {
             home = 0;
@@ -199,9 +197,9 @@ void BuildingTaken(std::uint32_t building, std::uint32_t oldOwner, std::uint32_t
     }
     if (IsComputer(newOwner)) {
         QueueChangeGarrison(newOwner, building);
-        const std::uint32_t doorArea = DoorArea(building);
+        const int doorArea = DoorArea(building);
         bool patrolled = false;
-        for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
+        for (int group = kFirstGroup; group <= kLastGroup; ++group) {
             const AiGroupTarget& target = GroupTarget(newOwner * kUnitGroups + group);
             if (target.patrol0 == building || target.patrol1 == building) {
                 patrolled = true;
@@ -209,8 +207,8 @@ void BuildingTaken(std::uint32_t building, std::uint32_t oldOwner, std::uint32_t
             }
         }
         bool assigned = false;
-        for (std::uint32_t group = 0; group < kUnitGroups; ++group) {
-            const std::uint32_t index = newOwner * kUnitGroups + group;
+        for (int group = 0; group < kUnitGroups; ++group) {
+            const int index = newOwner * kUnitGroups + group;
             if (GroupTargetBuilding(index) != building) {
                 continue;
             }
@@ -218,7 +216,7 @@ void BuildingTaken(std::uint32_t building, std::uint32_t oldOwner, std::uint32_t
             if (!assigned && !patrolled) {
                 assigned = true;
                 bool homeTaken = false;
-                for (std::uint32_t other = kFirstGroup; other <= kLastGroup; ++other) {
+                for (int other = kFirstGroup; other <= kLastGroup; ++other) {
                     if (orders.home_areas[newOwner][other] == doorArea) {
                         homeTaken = true;
                         break;
@@ -247,12 +245,12 @@ void BuildingTaken(std::uint32_t building, std::uint32_t oldOwner, std::uint32_t
         }
     }
     // 0x591445: every computer player's attack on it ends
-    for (std::uint32_t p = 0; p < kPlayers; ++p) {
+    for (int p = 0; p < kPlayers; ++p) {
         if (!IsComputer(p)) {
             continue;
         }
-        for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
-            const std::uint32_t index = p * kUnitGroups + group;
+        for (int group = kFirstGroup; group <= kLastGroup; ++group) {
+            const int index = p * kUnitGroups + group;
             if (GroupTargetBuilding(index) == building) {
                 GroupTargetBuilding(index) = 0;
                 StealFlag(index) = 0;
@@ -263,22 +261,22 @@ void BuildingTaken(std::uint32_t building, std::uint32_t oldOwner, std::uint32_t
 }
 
 // Every group with members retreats into the castle (or tower) nearest to the start.
-void DigIn(std::uint32_t player) {
+void DigIn(int player) {
     const int castle = AI_MilitaryBuildingNearestStart(player);
     if (castle <= 0) {
         return;
     }
-    const auto refuge = static_cast<std::uint32_t>(castle);
+    const int refuge = castle;
     QueueChangeGarrison(player, refuge);
     AiGroupOrders& orders = g_aiGroupOrders.get();
-    for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
-        const std::uint32_t index = player * kUnitGroups + group;
+    for (int group = kFirstGroup; group <= kLastGroup; ++group) {
+        const int index = player * kUnitGroups + group;
         if (ListLength(index) <= 0) {
             continue;
         }
         GroupTargetBuilding(index) = static_cast<std::uint16_t>(refuge);
         Defending(index) = 1;
-        const std::uint32_t draw = LoggedRandom();
+        const int draw = LoggedRandom();
         AttackDelay(index) += kDigInDelay - draw % kDigInDelaySpread;
         g_aiArmyState.get().gather_countdowns[player] = 0;
         GroupTarget(index).patrol0 = 0;
@@ -291,15 +289,15 @@ void DigIn(std::uint32_t player) {
 }
 
 // 0x59180b: event 4, the nearest groups defend the building.
-void DefendBuilding(std::uint32_t player, std::uint32_t building, int enemies) {
+void DefendBuilding(int player, int building, int enemies) {
     // (indexed by group 1..highest group, which the army keeps at most 9)
     bool chosen[2 * kUnitGroups] = {};
     int members = 0;
     for (int round = 0;; ++round) {
         int nearest = kFarthest;
-        std::uint32_t best = 0;
+        int best = 0;
         for (int group = 1; group <= g_aiGroupOrders.get().highest_group[player]; ++group) {
-            const std::uint32_t index = player * kUnitGroups + static_cast<std::uint32_t>(group);
+            const int index = player * kUnitGroups + group;
             if (ListLength(index) == 0 || chosen[group]) {
                 continue;
             }
@@ -308,10 +306,10 @@ void DefendBuilding(std::uint32_t player, std::uint32_t building, int enemies) {
             const int distance = TileDistance(record.x, record.y, first.x, first.y);
             if (distance < nearest) {
                 nearest = distance;
-                best = static_cast<std::uint32_t>(group);
+                best = group;
             }
         }
-        if (static_cast<int>(best) > 0) {
+        if (best > 0) {
             chosen[best] = true;
             members += ListLength(player * kUnitGroups + best);
         }
@@ -320,17 +318,17 @@ void DefendBuilding(std::uint32_t player, std::uint32_t building, int enemies) {
         }
     }
     AiGroupOrders& orders = g_aiGroupOrders.get();
-    for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
+    for (int group = kFirstGroup; group <= kLastGroup; ++group) {
         if (!chosen[group]) {
             continue;
         }
-        const std::uint32_t index = player * kUnitGroups + group;
+        const int index = player * kUnitGroups + group;
         GroupTargetBuilding(index) = static_cast<std::uint16_t>(building);
         Defending(index) = 1;
         GroupTarget(index).patrol0 = 0;
         GroupTarget(index).patrol1 = 0;
         StealFlag(index) = 0;
-        const std::uint32_t draw = LoggedRandom();
+        const int draw = LoggedRandom();
         AttackDelay(index) += kDefendDelay - draw % kDefendDelaySpread;
         orders.gather_buildings[player] = 0;
         g_aiArmyState.get().gather_countdowns[player] = 0;
@@ -340,7 +338,7 @@ void DefendBuilding(std::uint32_t player, std::uint32_t building, int enemies) {
 }
 
 // 0x5914c0: event 4.
-void BuildingAttacked(std::uint32_t building, std::uint32_t defender, std::uint32_t attacker) {
+void BuildingAttacked(int building, int defender, int attacker) {
     if (!IsComputer(defender)) {
         return;
     }
@@ -354,9 +352,8 @@ void BuildingAttacked(std::uint32_t building, std::uint32_t defender, std::uint3
     const auto towers =
         static_cast<int>(buildings[Value(BuildingType::Castle)] + buildings[Value(BuildingType::LargeTower)] +
                          buildings[Value(BuildingType::SmallTower)]);
-    const bool outnumbered = static_cast<int>(static_cast<std::uint32_t>(highest) * 2) < towers &&
-                             attackers > static_cast<int>(static_cast<std::uint32_t>(own) * 3);
-    if (outnumbered || enemies > static_cast<int>(static_cast<std::uint32_t>(own) * 2)) {
+    const bool outnumbered = highest * 2 < towers && attackers > own * 3;
+    if (outnumbered || enemies > own * 2) {
         DigIn(defender);
     } else {
         DefendBuilding(defender, building, enemies);
@@ -366,11 +363,11 @@ void BuildingAttacked(std::uint32_t building, std::uint32_t defender, std::uint3
 // 0x591b0e: event 6, the home areas follow the home buildings.
 void RefreshHomeAreas() {
     AiGroupOrders& orders = g_aiGroupOrders.get();
-    for (std::uint32_t p = 0; p < kPlayers; ++p) {
+    for (int p = 0; p < kPlayers; ++p) {
         if (!IsComputer(p)) {
             continue;
         }
-        for (std::uint32_t group = 0; group < kUnitGroups; ++group) {
+        for (int group = 0; group < kUnitGroups; ++group) {
             const std::uint16_t home = orders.home_buildings[p][group];
             std::uint16_t& area = orders.home_areas[p][group];
             if (home == 0) {
@@ -393,21 +390,13 @@ void AI_ProcessWorldEvents() {
         const layout::Event& event = world->events[world->event_index.read];
         switch (event.type) {
         case kSettlerGone:
-        case kSettlerRemoved:
-            SettlerGone(static_cast<std::uint32_t>(event.a), event.b, static_cast<std::uint32_t>(event.c));
-            break;
-        case kBuildingGone: BuildingGone(static_cast<std::uint32_t>(event.a)); break;
-        case kBuildingTaken:
-            BuildingTaken(static_cast<std::uint32_t>(event.a), static_cast<std::uint32_t>(event.b),
-                          static_cast<std::uint32_t>(event.c));
-            break;
-        case kBuildingAttacked:
-            BuildingAttacked(static_cast<std::uint32_t>(event.a), static_cast<std::uint32_t>(event.b),
-                             static_cast<std::uint32_t>(event.c));
-            break;
+        case kSettlerRemoved: SettlerGone(event.a, event.b, event.c); break;
+        case kBuildingGone: BuildingGone(event.a); break;
+        case kBuildingTaken: BuildingTaken(event.a, event.b, event.c); break;
+        case kBuildingAttacked: BuildingAttacked(event.a, event.b, event.c); break;
         case kAreasChanged: areasChanged = true; break;
         default: {
-            const std::uint32_t read = world->event_index.read;
+            const int read = world->event_index.read;
             LogDebugLog(texts::kAiWrongEvent, read, world->events[read].type, world->events[read].a,
                         world->events[read].b);
             break;
@@ -428,14 +417,14 @@ S3RE_FUNCTION(0x00590da0, AI_ProcessWorldEvents);
 
 // 0x58b1a0: The computer player's castle (else large, else small tower) nearest to its start position: where its unit
 // groups retreat when it is attacked by a much stronger enemy.
-int AI_MilitaryBuildingNearestStart(std::uint32_t player) {
+int AI_MilitaryBuildingNearestStart(int player) {
     const layout::Player& record = g_aiMapWorld.get()->players[player];
-    const auto startX = static_cast<std::uint32_t>(record.start_x);
-    const auto startY = static_cast<std::uint32_t>(record.start_y);
+    const int startX = record.start_x;
+    const int startY = record.start_y;
     int nearest = kFarthest;
     int result = 0;
     const auto search = [&](BuildingType type) {
-        for (std::uint32_t id = 1; id < g_aiMapWorld.get()->building_high_water + 1; ++id) {
+        for (int id = 1; id < g_aiMapWorld.get()->building_high_water + 1; ++id) {
             const layout::Building& building = BuildingAt(id);
             if (building.owner != player || building.buildup != 0 || building.art != type) {
                 continue;
@@ -443,7 +432,7 @@ int AI_MilitaryBuildingNearestStart(std::uint32_t player) {
             const int distance = TileDistance(startX, startY, building.x, building.y);
             if (distance < nearest) {
                 nearest = distance;
-                result = static_cast<int>(id);
+                result = id;
             }
         }
     };

@@ -3,11 +3,14 @@
 #include "game/enums/buildings.h"
 #include "game/enums/goods.h"
 #include "game/enums/job_ids.h"
+#include "game/enums/races.h"
 #include "game/enums/settler_types.h"
 #include "game/enums/terrain.h"
 #include "game/globals.h"
 #include "game/logic/commands/execute_commands.h"
 #include "game/logic/logic_thread_layout.h"
+#include "game/tables.h"
+#include "tests/game_tables.h"
 #include "tests/job_world.h"
 
 #include <gtest/gtest.h>
@@ -137,6 +140,28 @@ TEST_F(Commands, SoldiersArePromotedForMana) {
     Give(commands::PromoteSoldiers, {kPlayer, 2});
     EXPECT_EQ(2, player.soldier_levels[1]);
     EXPECT_EQ(90, player.mana_total);
+}
+
+// The original takes 2 from the distance before it compares it with the range, without a sign: 0 and 1 become huge
+// (0x53888e).
+TEST_F(Commands, APriestCastsNeitherTooFarNorRightBesideHim) {
+    constexpr int kSpell = 7;
+    constexpr int kPriest = 1;
+    SetTable(g_raceSpells, 0, {kSpell});
+    SetTable(g_spellCastRange, kSpell, {10});
+    world->players[kPlayer].race = Race::Roman;
+    PutSettler(kPriest, SettlerType::Mage, kPlayer, 30, 30, Job::UnitIdle);
+    const auto castsAt = [&](int x) {
+        world->timers[1].type = layout::TimerType::Free;
+        world->timers[2].type = layout::TimerType::Free;
+        Give(commands::CastSpell, {kPlayer, 0, 0, static_cast<std::uint8_t>(x), 0, 30, 0, kPriest});
+        return world->timers[2].type == layout::TimerType::Spell;
+    };
+    EXPECT_FALSE(castsAt(30));
+    EXPECT_FALSE(castsAt(31));
+    EXPECT_TRUE(castsAt(32));
+    EXPECT_TRUE(castsAt(41));
+    EXPECT_FALSE(castsAt(42));
 }
 
 TEST_F(Commands, ACatapultIsLoadedFromTheWorkshopsNearby) {

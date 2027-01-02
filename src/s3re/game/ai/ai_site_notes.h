@@ -6,6 +6,6 @@
 
 namespace s3re::game {
 
-bool AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);
+bool AI_HasSiteNoteNear(int type, int x, int y, int distance);
 
 }  // namespace s3re::game

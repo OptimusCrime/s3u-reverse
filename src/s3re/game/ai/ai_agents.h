@@ -6,6 +6,6 @@
 
 namespace s3re::game {
 
-std::uint32_t AI_CountPlayersTakingPart();
+int AI_CountPlayersTakingPart();
 
 }  // namespace s3re::game

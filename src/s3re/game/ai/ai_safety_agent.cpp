@@ -31,13 +31,13 @@ constexpr std::int16_t kLargeTowerProtection = -250;
 constexpr std::int16_t kCastleProtection = -350;
 constexpr std::int16_t kDangerous = 100;      // a sum of at least this asks for protection
 constexpr std::int16_t kVeryDangerous = 200;  // above this a castle may be asked for
-constexpr std::uint32_t kPercent = 100;
+constexpr int kPercent = 100;
 constexpr std::uint16_t kLargeTowerDistance = 48;
 constexpr std::uint16_t kCastleDistance = 64;
 constexpr std::uint16_t kEnoughProtection = 3;  // this many towers / castles near: nothing asked
-constexpr std::uint32_t kSafetyPriority = 30000;
+constexpr int kSafetyPriority = 30000;
 
-std::uint32_t Random() { return g_aiWorld->Random(); }
+int Random() { return g_aiWorld->Random(); }
 
 bool Has(std::uint32_t bits, int bit) { return ((bits >> bit) & 1) != 0; }
 
@@ -147,8 +147,8 @@ S3RE_METHOD(0x00586850, SafetyAgent::Run);
 // maybe a castle, unless three of them or an order for one are near.
 void ai::SafetyAgent::CheckNextGridCell() {
     const AiLandEvaluation& land = *g_aiLandEvaluation.get();
-    const std::uint32_t width = land.width;
-    const std::uint32_t height = land.height;
+    const int width = land.width;
+    const int height = land.height;
     if (++cell_x == width) {
         ++cell_y;
         cell_x = 0;
@@ -170,7 +170,7 @@ void ai::SafetyAgent::CheckNextGridCell() {
         const auto x = static_cast<std::int16_t>(left + i);
         for (int j = 0; j <= 2 * kAround; ++j) {
             const auto y = static_cast<std::int16_t>(top + j);
-            if (x < 0 || x >= static_cast<int>(width) || y < 0 || y >= static_cast<int>(height)) {
+            if (x < 0 || x >= width || y < 0 || y >= height) {
                 continue;
             }
             const AiGridCell* cell = g_aiLandEvaluation->GridCell(x, y);
@@ -188,8 +188,8 @@ void ai::SafetyAgent::CheckNextGridCell() {
     if (sum > kVeryDangerous) {
         castle = (Random() & 0xffff) % kPercent < g_aiPlayerSetup.get()->castle_percent;
     }
-    const std::uint32_t type = Value(castle ? BuildingType::Castle : BuildingType::LargeTower);
-    const std::uint32_t distance = castle ? kCastleDistance : kLargeTowerDistance;
+    const int type = Value(castle ? BuildingType::Castle : BuildingType::LargeTower);
+    const int distance = castle ? kCastleDistance : kLargeTowerDistance;
     const auto nearby = AI_CountBuildingsNear(type, centreX, centreY, distance, g_aiPlayerNumber);
     if (nearby >= kEnoughProtection) {
         return;

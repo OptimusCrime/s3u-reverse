@@ -27,9 +27,9 @@
 
 namespace s3re::game {
 
-std::uint32_t DirectionFromDelta(int dx, int dy);          // map/map_directions.cpp
-std::uint32_t NextDirection(std::uint32_t direction);      // map/map_directions.cpp
-std::uint32_t PreviousDirection(std::uint32_t direction);  // map/map_directions.cpp
+int DirectionFromDelta(int dx, int dy);  // map/map_directions.cpp
+int NextDirection(int direction);        // map/map_directions.cpp
+int PreviousDirection(int direction);    // map/map_directions.cpp
 
 }  // namespace s3re::game
 
@@ -52,7 +52,7 @@ enum class JobResult {
 // One settler's turn.
 struct SettlerContext {
     CGameData* world;
-    std::uint32_t number;
+    int number;
     Settler& settler;
     // As they were when its turn began (a handler changes them).
     Job job;
@@ -60,12 +60,12 @@ struct SettlerContext {
     SettlerClass typeClass;
     // The pile that a settler of this step last took from, put on or looked at. In the original it shares a variable of the
     // loop, so it may still be an earlier settler's (ShipLoadAtHarbour).
-    std::uint32_t& lastPile;
+    int& lastPile;
 
     Tile& OwnTile() const;        // where it stands
     Building& Workplace() const;  // Settler::building
-    void Animate(std::uint32_t animation) const { world->SetSettlerAnimation(number, animation); }
-    void SetTarget(std::uint32_t x, std::uint32_t y) const { world->SetSettlerTarget(number, x, y); }
+    void Animate(int animation) const { world->SetSettlerAnimation(number, animation); }
+    void SetTarget(int x, int y) const { world->SetSettlerTarget(number, x, y); }
 };
 
 // The job handler families (update_settlers.cpp dispatches by kJobFamily).
@@ -92,7 +92,7 @@ inline JobResult WaitTen(SettlerContext& ctx) {
 }
 
 // The next job and its animation.
-inline JobResult NextStep(SettlerContext& ctx, Job next, std::uint32_t animation) {
+inline JobResult NextStep(SettlerContext& ctx, Job next, int animation) {
     ctx.settler.job = next;
     ctx.Animate(animation);
     return JobResult::Next;
@@ -153,14 +153,13 @@ inline JobResult WalkHomeAgain(SettlerContext& ctx, Job job) {
 }
 
 // 0x4f221a, 0x4f2eda, 0x4f3294: into the building.
-inline JobResult GoIn(SettlerContext& ctx, Job job, std::uint32_t animation) {
+inline JobResult GoIn(SettlerContext& ctx, Job job, int animation) {
     ctx.world->MoveSettlerIntoBuilding(ctx.number);
     return NextStep(ctx, job, animation);
 }
 
 // Back at the door: puts down what it carries, or goes in without.
-inline JobResult ComeHome(SettlerContext& ctx, Job deliver, std::uint32_t deliverAnimation, Job goIn,
-                          std::uint32_t goInAnimation) {
+inline JobResult ComeHome(SettlerContext& ctx, Job deliver, int deliverAnimation, Job goIn, int goInAnimation) {
     if (ctx.settler.slot != 0) {
         return NextStep(ctx, deliver, deliverAnimation);
     }
@@ -169,29 +168,29 @@ inline JobResult ComeHome(SettlerContext& ctx, Job deliver, std::uint32_t delive
 
 inline bool WantsWork(const SettlerContext& ctx) { return (ctx.Workplace().request_flags & kRequestWork) != 0; }
 // Whether goods lie in input pile `slot` (1 the first, as the original counts them here).
-inline bool HasInput(const SettlerContext& ctx, std::uint32_t slot) {
+inline bool HasInput(const SettlerContext& ctx, int slot) {
     return ctx.world->BuildingPileHasGoods(ctx.settler.building, slot);
 }
 inline bool OutputHasRoom(const SettlerContext& ctx) {
     return PileAt(ctx.world, ctx.Workplace().pile_ring).amount <= kPileFull;
 }
 // One unit of input pile `index` (0 the first) is promised to this worker.
-inline void ReserveInput(const SettlerContext& ctx, std::uint32_t index) {
+inline void ReserveInput(const SettlerContext& ctx, int index) {
     ctx.world->PileIncAmountLeaving(ctx.Workplace().piles[index]);
 }
 // Takes one unit from input pile `index`, off the player's goods.
-inline void TakeInput(const SettlerContext& ctx, std::uint32_t index, Good good) {
+inline void TakeInput(const SettlerContext& ctx, int index, Good good) {
     ctx.world->TakeGoodFromPile(ctx.Workplace().piles[index]);
     ctx.world->SubtractPlayerCounter(ctx.settler.owner, Value(good), 1);
 }
 // The same for the pile's own good, read after the unit was taken.
-inline void TakeInput(const SettlerContext& ctx, std::uint32_t index) {
+inline void TakeInput(const SettlerContext& ctx, int index) {
     ctx.world->TakeGoodFromPile(ctx.Workplace().piles[index]);
     const Good good = PileAt(ctx.world, ctx.Workplace().piles[index]).good;
     ctx.world->SubtractPlayerCounter(ctx.settler.owner, Value(good), 1);
 }
 // Counts a produced unit: the statistics and the player's goods.
-inline void CountProduct(const SettlerContext& ctx, std::uint32_t good) {
+inline void CountProduct(const SettlerContext& ctx, int good) {
     ctx.world->AddStatistic(ctx.settler.owner, good, 1);
     ctx.world->AddPlayerCounter(ctx.settler.owner, good, 1);
 }
@@ -209,13 +208,13 @@ JobResult PutOrderedInput(SettlerContext& ctx, Good third, Job next);  // settle
 // ------------------------------------------------------------- the search around a building's work point
 
 // A search looks at some entries of CGameData::offsets per turn; Settler::next is where the next one starts.
-inline TilePosition SearchPlace(const SettlerContext& ctx, std::uint32_t tries) {
+inline TilePosition SearchPlace(const SettlerContext& ctx, int tries) {
     const Building& building = ctx.Workplace();
     return TileAround(ctx.world, building.work_x, building.work_y, ctx.settler.next + tries);
 }
 
 // The next search starts after the entries tried (at least one further), from `end` on at the work point again.
-inline void AdvanceSearch(SettlerContext& ctx, std::uint32_t tried, std::uint16_t end) {
+inline void AdvanceSearch(SettlerContext& ctx, int tried, std::uint16_t end) {
     Settler& settler = ctx.settler;
     settler.next = static_cast<std::uint16_t>(settler.next + (tried == 0 ? 1 : tried));
     if (settler.next >= end) {
@@ -224,7 +223,7 @@ inline void AdvanceSearch(SettlerContext& ctx, std::uint32_t tried, std::uint16_
 }
 
 // Before leaving for (x, y): the worker appears on its tile.
-inline void SetOutFor(const SettlerContext& ctx, std::uint32_t x, std::uint32_t y) {
+inline void SetOutFor(const SettlerContext& ctx, int x, int y) {
     ctx.OwnTile().settler = static_cast<std::uint16_t>(ctx.number);
     ctx.SetTarget(x, y);
 }

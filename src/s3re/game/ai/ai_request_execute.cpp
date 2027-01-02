@@ -30,7 +30,7 @@ using B = BuildingType;
 namespace {
 
 constexpr std::uint16_t kMaxEarlySmallTowers = 4;
-constexpr std::uint32_t kPlaced = 100;  // HOUSE_REQUEST_AGENT::Execute's result
+constexpr int kPlaced = 100;  // HOUSE_REQUEST_AGENT::Execute's result
 
 }  // namespace
 
@@ -38,12 +38,12 @@ S3RE_METHOD(0x00576430, ai::HouseGroundRequestNote::PlaceBuilding);
 
 // 0x5721a0: Whether a computer player may already place a building of this type: anything once its basic economy
 // stands; before that only its first woodcutter, stonecutter, sawmill and forester and up to four small towers.
-bool AI_IsAllowedBeforeBasicEconomy(std::uint32_t type) {
+bool AI_IsAllowedBeforeBasicEconomy(int type) {
     AiArea* data = g_aiPlayerData;
     if (data->basic_economy != 0) {
         return true;
     }
-    const std::uint32_t player = g_aiPlayerNumber;
+    const int player = g_aiPlayerNumber;
     if (AI_CheckBasicEconomy(player, data)) {
         return true;
     }
@@ -69,9 +69,9 @@ S3RE_FUNCTION(0x005721a0, AI_IsAllowedBeforeBasicEconomy);
 
 // 0x576430: Places the building a computer player has found ground for, if the place is still its own, a military site
 // has no small tower of its own near, and the type is allowed yet; 1 if the order went out.
-std::uint32_t ai::HouseGroundRequestNote::PlaceBuilding() {
-    const std::uint32_t x = static_cast<std::uint16_t>(spiral.x);
-    const std::uint32_t y = static_cast<std::uint16_t>(spiral.y);
+int ai::HouseGroundRequestNote::PlaceBuilding() {
+    const int x = static_cast<std::uint16_t>(spiral.x);
+    const int y = static_cast<std::uint16_t>(spiral.y);
     if (AI_TileOwner(x, y) != g_aiPlayerNumber) {
         return 0;
     }
@@ -81,7 +81,7 @@ std::uint32_t ai::HouseGroundRequestNote::PlaceBuilding() {
             return 0;
         }
     }
-    const std::uint32_t area = AI_AreaAlongRow(x, y);
+    const int area = AI_AreaAlongRow(x, y);
     if (!AI_IsAllowedBeforeBasicEconomy(type)) {
         return 0;
     }
@@ -95,8 +95,8 @@ std::uint32_t HouseGroundRequestAgent::Execute(BlackBoardNote* note) {
 
 namespace {
 
-constexpr std::uint32_t kGroundRequestNote = 1;  // the child types the agents pass the request on to
-constexpr std::uint32_t kHouseRequestType = 2;
+constexpr int kGroundRequestNote = 1;  // the child types the agents pass the request on to
+constexpr int kHouseRequestType = 2;
 
 }  // namespace
 

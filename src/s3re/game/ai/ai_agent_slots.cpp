@@ -40,11 +40,11 @@ BlackBoardAgent::~BlackBoardAgent() noexcept(false) = default;
 // The base class's answers.
 void BlackBoardAgent::TakeNote(BlackBoardNote* /*note*/) {}
 std::uint32_t BlackBoardAgent::WorkOnNote(BlackBoardNote* /*note*/) { return 0; }
-std::uint32_t BlackBoardAgent::IsBusy() { return 0; }
+int BlackBoardAgent::IsBusy() { return 0; }
 std::uint32_t BlackBoardAgent::WantsToRun() { return 0; }
 void BlackBoardAgent::Run() {}
-void BlackBoardAgent::NoteReported(BlackBoardNote* /*parent*/, BlackBoardNote* /*note*/, std::uint32_t /*result*/,
-                                   std::uint32_t /*value*/) {}
+void BlackBoardAgent::NoteReported(BlackBoardNote* /*parent*/, BlackBoardNote* /*note*/, int /*result*/,
+                                   int /*value*/) {}
 std::uint32_t BlackBoardAgent::Execute(BlackBoardNote* /*note*/) { return 0; }
 
 std::uint16_t DoBuildHouseAgent::GetNoteTypes(std::uint16_t* types) {

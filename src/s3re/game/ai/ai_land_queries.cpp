@@ -25,7 +25,7 @@ namespace {
 
 constexpr std::uint16_t kRings = 2;
 constexpr std::uint16_t kSides = 6;
-constexpr std::uint32_t kToNextRing = 4;  // the step direction (x - 1, y - 1) onto the next ring
+constexpr int kToNextRing = 4;  // the step direction (x - 1, y - 1) onto the next ring
 
 constexpr std::uint8_t kGrainLandAbove = 40;
 constexpr std::uint8_t kWineLandFrom = 10;
@@ -48,7 +48,7 @@ S3RE_FUNCTION(0x00571f60, AI_ResourceAmountOfKindAt);
 // choice of a mine site.
 std::uint16_t AI_ResourceAmountNear(std::uint16_t x, std::uint16_t y, std::uint16_t kind) {
     WrappedPos position(x, y, g_aiMapSizeX, g_aiMapSizeY);
-    std::uint32_t total = AI_ResourceAmountOfKindAt(x, y, kind);
+    int total = AI_ResourceAmountOfKindAt(x, y, kind);
     for (std::uint16_t ring = 1; ring <= kRings; ++ring) {
         position.Step(kToNextRing);
         for (std::uint16_t side = 0; side < kSides; ++side) {

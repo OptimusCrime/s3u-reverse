@@ -36,7 +36,7 @@ constexpr std::uint8_t kSiteLevelling = 1;  // Building::buildup
 // The counter of one kind has this bit while it is not 0, next to the number of sites.
 constexpr std::uint16_t kCounterInUse = 0x80;
 
-void EndPriority(CGameData* world, std::uint32_t number, std::uint8_t bit, std::size_t counter) {
+void EndPriority(CGameData* world, int number, std::uint8_t bit, std::size_t counter) {
     Building& building = world->buildings[number];
     if ((building.request_flags & bit) == 0) {
         return;
@@ -50,7 +50,7 @@ void EndPriority(CGameData* world, std::uint32_t number, std::uint8_t bit, std::
     player.settler_lists[counter] = value == kCounterInUse ? 0 : value;
 }
 
-void Prioritize(CGameData* world, std::uint32_t number, std::uint8_t bit, std::size_t counter) {
+void Prioritize(CGameData* world, int number, std::uint8_t bit, std::size_t counter) {
     Building& building = world->buildings[number];
     Player& player = world->players[building.owner];
     const std::uint16_t sites = player.settler_lists[kSitesCounter];
@@ -70,21 +70,19 @@ void Prioritize(CGameData* world, std::uint32_t number, std::uint8_t bit, std::s
 }  // namespace
 
 // 0x4df490
-void CGameData::EndBoardsPriority(std::uint32_t number) { EndPriority(this, number, kBoardsFirst, kBoardsCounter); }
+void CGameData::EndBoardsPriority(int number) { EndPriority(this, number, kBoardsFirst, kBoardsCounter); }
 
 // 0x4df510
-void CGameData::EndStonesPriority(std::uint32_t number) { EndPriority(this, number, kStonesFirst, kStonesCounter); }
+void CGameData::EndStonesPriority(int number) { EndPriority(this, number, kStonesFirst, kStonesCounter); }
 
 // 0x4df590
-void CGameData::EndBuildersPriority(std::uint32_t number) {
-    EndPriority(this, number, kBuildersFirst, kBuildersCounter);
-}
+void CGameData::EndBuildersPriority(int number) { EndPriority(this, number, kBuildersFirst, kBuildersCounter); }
 
 // 0x4df610
-void CGameData::EndDiggersPriority(std::uint32_t number) { EndPriority(this, number, kDiggersFirst, kDiggersCounter); }
+void CGameData::EndDiggersPriority(int number) { EndPriority(this, number, kDiggersFirst, kDiggersCounter); }
 
 // 0x4df690: Nothing if the boards still missing all lie at the site already.
-void CGameData::PrioritizeBoards(std::uint32_t number) {
+void CGameData::PrioritizeBoards(int number) {
     const Building& building = buildings[number];
     if (building.site.boards_missing != piles[building.piles[0]].amount) {
         Prioritize(this, number, kBoardsFirst, kBoardsCounter);
@@ -92,7 +90,7 @@ void CGameData::PrioritizeBoards(std::uint32_t number) {
 }
 
 // 0x4df730: Nothing if the stones still missing all lie at the site already.
-void CGameData::PrioritizeStones(std::uint32_t number) {
+void CGameData::PrioritizeStones(int number) {
     const Building& building = buildings[number];
     if (building.site.stones_missing != piles[building.piles[1]].amount) {
         Prioritize(this, number, kStonesFirst, kStonesCounter);
@@ -100,10 +98,10 @@ void CGameData::PrioritizeStones(std::uint32_t number) {
 }
 
 // 0x4df7d0
-void CGameData::PrioritizeBuilders(std::uint32_t number) { Prioritize(this, number, kBuildersFirst, kBuildersCounter); }
+void CGameData::PrioritizeBuilders(int number) { Prioritize(this, number, kBuildersFirst, kBuildersCounter); }
 
 // 0x4df850: Only while the ground is being levelled.
-void CGameData::PrioritizeDiggers(std::uint32_t number) {
+void CGameData::PrioritizeDiggers(int number) {
     if (buildings[number].buildup == kSiteLevelling) {
         Prioritize(this, number, kDiggersFirst, kDiggersCounter);
     }

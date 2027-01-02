@@ -44,10 +44,10 @@ constexpr int kPageGoods = 4;     // the goods history chart
 
 // PushUiFeedback values of these buttons (probably sounds): a small and a
 // big step up and down (a switch: big up = on, big down = off).
-constexpr std::uint32_t kFeedbackMore = 0x2f;
-constexpr std::uint32_t kFeedbackLess = 0x30;
-constexpr std::uint32_t kFeedbackMuchMore = 0x31;
-constexpr std::uint32_t kFeedbackMuchLess = 0x32;
+constexpr int kFeedbackMore = 0x2f;
+constexpr int kFeedbackLess = 0x30;
+constexpr int kFeedbackMuchMore = 0x31;
+constexpr int kFeedbackMuchLess = 0x32;
 
 constexpr std::uint8_t kCommandSize12 = 12;  // bytes (3 dwords)
 constexpr std::uint8_t kCommandSize8 = 8;    // bytes (2 dwords)
@@ -69,7 +69,7 @@ bool LocalPlayerIsAmazon(const Run& run) {
 }
 
 // The hover event: the tooltip, the Amazons' own text if there is one.
-void SetTooltip(Run& run, std::uint32_t text, std::uint32_t amazonText) {
+void SetTooltip(Run& run, int text, int amazonText) {
     run.thread->tooltip = Tooltip(LocalPlayerIsAmazon(run) ? amazonText : text);
 }
 
@@ -89,7 +89,7 @@ void ToolSettingsCommand(Run& run, std::uint8_t kind, std::uint8_t value) {
 struct Tab {
     Rect rect;
     std::int32_t page;
-    std::uint32_t tooltip;
+    int tooltip;
 };
 constexpr Tab kTabs[] = {
     {{0, 9, 11, 18}, 1, 0x5a},  // 0x52c244..0x52c39c
@@ -137,7 +137,7 @@ void Shares(Run& run) {
             continue;
         }
         if (!run.Acting()) {
-            SetTooltip(run, 0x67u + button.kind - 1, 0x17fu + button.kind - 1);
+            SetTooltip(run, 0x67 + button.kind - 1, 0x17f + button.kind - 1);
             continue;
         }
         Feedback(run, button.value != 0 ? kFeedbackMore : kFeedbackLess);
@@ -151,8 +151,8 @@ void Shares(Run& run) {
 struct SelectButton {
     Rect rect;
     SettlerType type;
-    std::uint32_t mode;
-    std::uint32_t tooltip, amazonTooltip;
+    int mode;
+    int tooltip, amazonTooltip;
 };
 constexpr SelectButton kSelectButtons[] = {
     {{1, 3, 62, 65}, SettlerType::Geologist, 3, 0xb2, 0x185}, {{1, 3, 66, 69}, SettlerType::Geologist, 2, 0xb2, 0x185},
@@ -172,24 +172,22 @@ void SelectSpecialists(Run& run) {
             continue;
         }
         // No feedback and no ClearSelection here.
-        run.thread->SelectSettlersOfType(static_cast<std::uint32_t>(button.type), button.mode);
+        run.thread->SelectSettlersOfType(static_cast<int>(button.type), button.mode);
     }
 }
 
 // The tile at the screen centre, like CGameData::ScreenCenterTileX/Y (0x52cb62).
 struct TilePoint {
-    std::uint32_t x, y;
+    int x, y;
 };
 
 TilePoint ScreenCentreTile(const CGameData* world) {
-    const auto rowOfCamera =
-        static_cast<std::uint32_t>(static_cast<int>(static_cast<std::uint32_t>(world->camera_y) + 1600) / 18);
-    const std::uint32_t top = 2 * rowOfCamera - 200;
-    const auto left =
-        static_cast<std::uint32_t>(static_cast<int>(static_cast<std::uint32_t>(world->camera_x) - 208) / 16);
-    const std::uint32_t column = left - ((world->map_size - top) >> 1);
-    const auto rows = static_cast<std::uint32_t>(static_cast<int>(g_screenHeight + 255) / 9 + 11);
-    const auto columns = static_cast<std::uint32_t>(static_cast<int>(g_screenWidth + 23) / 16 + 10);
+    const int rowOfCamera = (world->camera_y + 1600) / 18;
+    const int top = 2 * rowOfCamera - 200;
+    const int left = (world->camera_x - 208) / 16;
+    const int column = left - ((world->map_size - top) >> 1);
+    const int rows = static_cast<int>(g_screenHeight + 255) / 9 + 11;
+    const int columns = static_cast<int>(g_screenWidth + 23) / 16 + 10;
     return {(rows >> 2) + column + (columns >> 1), top + (rows >> 1)};
 }
 
@@ -199,7 +197,7 @@ struct ConvertButton {
     Rect rect;
     std::uint8_t kind;
     std::uint8_t count;
-    std::uint32_t tooltip, amazonTooltip;
+    int tooltip, amazonTooltip;
 };
 constexpr ConvertButton kConvertButtons[] = {
     {{13, 17, 62, 67}, 1, 5, 0x79, 0x177}, {{13, 17, 68, 73}, 1, 1, 0x7a, 0x178}, {{13, 17, 76, 81}, 2, 5, 0x7b, 0x179},
@@ -244,7 +242,7 @@ void Promotions(Run& run) {
         }
         CGameData* world = run.world();
         if (!run.Acting()) {
-            SetTooltip(run, 0xa9u + kind - 1, 0x182u + kind - 1);
+            SetTooltip(run, 0xa9 + kind - 1, 0x182 + kind - 1);
             continue;
         }
         const layout::Player& player = world->players[world->local_player];
@@ -265,10 +263,10 @@ void Promotions(Run& run) {
 // The three percentages of the area up (kinds 4..6) or down (7..9) by 5 or 1 (0x52d889).
 struct PercentButton {
     Rect rect;
-    std::uint32_t feedback;
+    int feedback;
     std::uint8_t kind;
     std::uint8_t value;
-    std::uint32_t tooltip;
+    int tooltip;
 };
 constexpr PercentButton kPercentButtons[] = {
     {{16, 19, 62, 67}, kFeedbackMuchMore, 4, 5, 0x6a}, {{20, 23, 62, 67}, kFeedbackMore, 4, 1, 0x6a},
@@ -299,8 +297,7 @@ constexpr Rect kSwitchRect = {16, 37, 86, 91};
 constexpr std::uint8_t kSwitchKind = 10;
 
 std::uint8_t SwitchOfArea(const Run& run) {
-    const std::uint32_t area =
-        (static_cast<std::uint32_t>(run.thread->area_high) << 8) + static_cast<std::uint32_t>(run.thread->area_low);
+    const int area = (run.thread->area_high << 8) + run.thread->area_low;
     return run.world()->areas[area].setting_241;
 }
 
@@ -334,10 +331,10 @@ void GoodsChart(Run& run) {
                              kGoodsPerRow * ((run.row - kGoodsGrid.firstRow) / kGoodsCell) + 1;
     world = run.world();
     const int good = g_chartGoods[world->chart_selection];
-    const auto player = static_cast<std::uint32_t>(world->local_player);
+    const int player = world->local_player;
     const std::uint32_t race =
-        ((5 * player) & 0xffffff00u) | (static_cast<std::uint32_t>(world->players[world->local_player].race) & 0xffu);
-    const auto allowed = static_cast<std::uint8_t>(GoodAllowedForRace(race, static_cast<std::uint32_t>(good)));
+        ((5 * player) & 0xffffff00u) | (static_cast<int>(world->players[world->local_player].race) & 0xff);
+    const auto allowed = static_cast<std::uint8_t>(GoodAllowedForRace(race, good));
     if (allowed == 0) {
         run.world()->chart_selection = 0;
     }

@@ -34,31 +34,31 @@ using layout::Building;
 using layout::Player;
 
 // Text ids of the graphics data.
-constexpr std::uint32_t kTextCannotDestroy = 0x8018e;       // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextPlayerLost = 0x80114;          // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextPlayerDropped = 0x80116;       // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextPlayerLeft = 0x80117;          // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextSaveAllPlayersDone = 0x80125;  // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextSaveFailedFor = 0x80126;       // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextSaveRequested = 0x80127;       // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextSaveFailed = 0x80128;          // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextDesync = 0x80129;              // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextChecksumFailure = 0x8012a;     // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextLagging = 0x80156;             // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextYouLag = 0x8015d;              // raw-ok: text id, not an offset
-constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
+constexpr int kTextCannotDestroy = 0x8018e;              // raw-ok: text id, not an offset
+constexpr int kTextPlayerLost = 0x80114;                 // raw-ok: text id, not an offset
+constexpr int kTextPlayerDropped = 0x80116;              // raw-ok: text id, not an offset
+constexpr int kTextPlayerLeft = 0x80117;                 // raw-ok: text id, not an offset
+constexpr int kTextSaveAllPlayersDone = 0x80125;         // raw-ok: text id, not an offset
+constexpr int kTextSaveFailedFor = 0x80126;              // raw-ok: text id, not an offset
+constexpr int kTextSaveRequested = 0x80127;              // raw-ok: text id, not an offset
+constexpr int kTextSaveFailed = 0x80128;                 // raw-ok: text id, not an offset
+constexpr int kTextDesync = 0x80129;                     // raw-ok: text id, not an offset
+constexpr std::uint32_t kTextChecksumFailure = 0x8012a;  // raw-ok: text id, not an offset
+constexpr int kTextLagging = 0x80156;                    // raw-ok: text id, not an offset
+constexpr int kTextYouLag = 0x8015d;                     // raw-ok: text id, not an offset
+constexpr int kCurrentLanguage = -1;
 
-constexpr std::uint32_t kPlayers = 20;
+constexpr int kPlayers = 20;
 constexpr int kPlayerActive = 1;
 constexpr int kPlayerDropped = 2;
-constexpr std::uint32_t kLagLimit = 5000;         // ms, probably (0x22)
+constexpr int kLagLimit = 5000;                   // ms, probably (0x22)
 constexpr std::uint32_t kSaveRequestTicks = 937;  // 0xfa: a new save only this long after the last
-constexpr std::uint32_t kQuitMessage = 0x12;      // posted to the application window (FilmEnd)
-constexpr std::uint32_t kSyncKinds = 7;
+constexpr int kQuitMessage = 0x12;                // posted to the application window (FilmEnd)
+constexpr int kSyncKinds = 7;
 constexpr int kPlayerFlagNoTempleMana = 1;  // Player::flags bit 0 (building_done.cpp)
 // 0xfe / 0xff assertion lines (Volker\LogicHandleNet.cpp).
 
-std::uint32_t ColourOf(std::uint32_t player) { return g_playerColourIndex[player]; }
+std::uint32_t ColourOf(int player) { return g_playerColourIndex[player]; }
 
 // ------------------------------------------------------------ text helpers
 
@@ -78,14 +78,14 @@ void ShowBuffer(Run& run, const char* buffer, std::uint32_t colourPlayer) {
 }
 
 // Shows the text `id` of the graphics data (formatted without arguments).
-void ShowGfxText(Run& run, std::uint32_t id, std::uint32_t colourPlayer) {
+void ShowGfxText(Run& run, int id, std::uint32_t colourPlayer) {
     char buffer[2048];
     Format(buffer, g_gfxData->TextAddress(id));
     ShowBuffer(run, buffer, colourPlayer);
 }
 
 // Shows the text `id` formatted with the player's name (from the game setup / lobby).
-void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint32_t colourPlayer) {
+void ShowPlayerText(Run& run, int id, int player, std::uint32_t colourPlayer) {
     const std::string& name = g_gameSettings.PlayerSetup(player)->Name();
     char buffer[2048];
     Format(buffer, g_gfxData->TextAddress(id), name.c_str());
@@ -99,7 +99,7 @@ void ShowWideText(Run& run, const char16_t* text, std::uint32_t colourPlayer) {
     ShowWide(run, wide, colour);
 }
 
-std::uint32_t LocalPlayer(Run& run) { return static_cast<std::uint32_t>(run.world()->local_player); }
+int LocalPlayer(Run& run) { return run.world()->local_player; }
 
 // Pushes {0x21, id, 8, ?, player} (2 dwords) to the network.
 void PushReply(Run& run, CommandId id, std::uint8_t player) {
@@ -112,9 +112,9 @@ void PushReply(Run& run, CommandId id, std::uint8_t player) {
 }
 
 // The player whose network id (Player +0x1c) is `id`, or 20.
-std::uint32_t PlayerOfNetId(CGameData* world, std::uint32_t id) {
-    std::uint32_t player = 0;
-    while (player < kPlayers && static_cast<std::uint32_t>(PlayerAt(world, player).net_slot) != id) {
+int PlayerOfNetId(CGameData* world, int id) {
+    int player = 0;
+    while (player < kPlayers && PlayerAt(world, player).net_slot != id) {
         ++player;
     }
     return player;
@@ -128,13 +128,13 @@ bool IsBigTemple(BuildingType type) {
 // 0xfe, 0xff: a computer takes over a player that dropped out or left.
 enum class Departure { Dropped, Left };
 
-void HandOverToComputer(Run& run, std::uint32_t player, Departure departure) {
+void HandOverToComputer(Run& run, int player, Departure departure) {
     CGameData* world = run.world();
     Player& p = PlayerAt(world, player);
     if (p.active != kPlayerActive) {
         return;
     }
-    DebugLog(texts::kDroppedPlayer, player, static_cast<std::uint32_t>(p.net_slot));
+    DebugLog(texts::kDroppedPlayer, player, p.net_slot);
     PlayerAt(run.world(), player).active = kPlayerDropped;
     if (run.world()->objectives_enabled != 0) {
         return;
@@ -153,8 +153,8 @@ void HandOverToComputer(Run& run, std::uint32_t player, Departure departure) {
 // (Player +0x08 bit 0: no more temple mana); CrushBuilding; if that fails
 // for the local player's building, a message. The selection is cleared.
 void DestroyBuilding(Run& run) {
-    const std::uint32_t number = run.Word(0);
-    const std::uint32_t player = run.Byte(2);
+    const int number = run.Word(0);
+    const int player = run.Byte(2);
     CGameData* world = run.world();
     const Building& building = BuildingAt(world, number);
     if (building.owner != player) {
@@ -165,11 +165,11 @@ void DestroyBuilding(Run& run) {
     }
     if (run.world()->CrushBuilding(number) == 0) {
         world = run.world();
-        if (BuildingAt(world, number).owner == static_cast<std::uint32_t>(world->local_player)) {
+        if (BuildingAt(world, number).owner == world->local_player) {
             ShowGfxText(run, kTextCannotDestroy, LocalPlayer(run));  // 0x537353
         }
     }
-    if (number == static_cast<std::uint32_t>(g_selectedBuilding)) {
+    if (number == static_cast<int>(g_selectedBuilding)) {
         g_selectedBuilding = 0;
     }
 }
@@ -190,7 +190,7 @@ namespace {
 
 std::uint32_t BigEndian32(Run& run, std::size_t at) { return run.Word(at) << 16 | run.Word(at + 2); }
 
-void ReportDesync(Run& run, std::uint32_t kind) {
+void ReportDesync(Run& run, int kind) {
     constexpr int kDumpedRowTiles = 770;
     static_assert(kDumpedRowTiles * sizeof(layout::Tile) == 0x4830);
     struct Part {
@@ -246,17 +246,16 @@ void ReportDesync(Run& run, std::uint32_t kind) {
 }  // namespace
 
 void SyncCheck(Run& run) {
-    const std::uint32_t player = run.Byte(0);
+    const int player = run.Byte(0);
     const std::uint32_t stamp = BigEndian32(run, 30);
     std::uint32_t* checks = *(&g_syncChecksums[0]) + player * 8;
     std::uint32_t& checkStamp = checks[7];
-    std::uint32_t mismatches = 0;
-    for (std::uint32_t kind = 0; kind < kSyncKinds; ++kind) {
+    int mismatches = 0;
+    for (int kind = 0; kind < kSyncKinds; ++kind) {
         const std::uint32_t checksum = BigEndian32(run, 2 + 4 * kind);
         if (stamp == checkStamp && stamp != 0) {
             if (checks[kind] != checksum && g_simulationPaused == 0) {
-                DebugLog(texts::kCheckSumPlayer, static_cast<std::uint32_t>(run.Byte(1)), checksum, player, kind,
-                         checks[kind]);
+                DebugLog(texts::kCheckSumPlayer, run.Byte(1), checksum, player, kind, checks[kind]);
                 ++mismatches;
                 ReportDesync(run, kind);
             }
@@ -289,9 +288,9 @@ void SaveRequest(Run& run) {
 
 // 0xf8 (0x53a97e): once every active player has saved, commit.
 void SaveDone(Run& run) {
-    const std::uint32_t acks = ++run.thread->save_acks;
-    std::uint32_t active = 0;
-    for (std::uint32_t p = 0; p < kPlayers; ++p) {
+    const int acks = ++run.thread->save_acks;
+    int active = 0;
+    for (int p = 0; p < kPlayers; ++p) {
         if (PlayerAt(run.world(), p).active == kPlayerActive) {
             ++active;
         }
@@ -315,7 +314,7 @@ void SaveDone(Run& run) {
 // 0xf9 (0x53aaa1): a player's save failed: roll back (once).
 void SaveFailed(Run& run) {
     ++run.thread->save_failures;
-    const std::uint32_t player = run.Byte(0);
+    const int player = run.Byte(0);
     if (player != LocalPlayer(run)) {
         ShowGfxText(run, kTextSaveFailedFor, player);
     }
@@ -331,11 +330,11 @@ void SaveFailed(Run& run) {
 
 // 0xfa (0x53abb3): a player asks for a save; the asking machine sends 0xf7.
 void SaveAllowed(Run& run) {
-    const std::uint32_t last = run.thread->save_request_tick;
+    const int last = run.thread->save_request_tick;
     if (g_gameTick - last <= kSaveRequestTicks && last != 0) {
         return;
     }
-    const std::uint32_t player = run.Byte(0);
+    const int player = run.Byte(0);
     if (player == LocalPlayer(run)) {
         PushReply(run, CommandId::SaveRequest, static_cast<std::uint8_t>(run.world()->local_player));
     }
@@ -347,9 +346,9 @@ void SaveAllowed(Run& run) {
 // history word (g_syncRandomHistory, CLogicThread::Step) that differs
 // from ours: "Desync!".
 void SyncRandomCheck(Run& run) {
-    const std::uint32_t index = run.Word(0);
+    const int index = run.Word(0);
     const std::uint32_t word = run.Word(2);
-    const std::uint32_t player = run.Byte(4);
+    const int player = run.Byte(4);
     if (player == LocalPlayer(run) || g_syncRandomHistory[index] == word) {
         return;
     }
@@ -362,7 +361,7 @@ void SyncRandomCheck(Run& run) {
 // Payload: player. Another player's defeat is shown; without objectives (or
 // before the counters stop) the player's military buildings are crushed.
 void PlayerLost(Run& run) {
-    const std::uint32_t player = run.Byte(0);
+    const int player = run.Byte(0);
     if (player != LocalPlayer(run)) {
         ShowPlayerText(run, kTextPlayerLost, player, player);
     }
@@ -371,14 +370,14 @@ void PlayerLost(Run& run) {
     if (world->objectives_enabled != 0 && world->counters_disabled != 0) {
         return;
     }
-    for (std::uint32_t n = 1; n <= run.world()->building_high_water; ++n) {
+    for (int n = 1; n <= run.world()->building_high_water; ++n) {
         world = run.world();
         const Building& building = BuildingAt(world, n);
         if (building.owner != run.Byte(0) || !IsMilitary(building.art)) {
             continue;
         }
         world->CrushBuilding(n);
-        if (n == static_cast<std::uint32_t>(g_selectedBuilding)) {
+        if (n == static_cast<int>(g_selectedBuilding)) {
             g_selectedBuilding = 0;
         }
     }
@@ -390,7 +389,7 @@ void PlayerWon(Run& run) { run.thread->SendGameStatusToLobby(false); }
 // Payload: player. An active player becomes 2 and a computer takes over
 // (without objectives); a message; 0xfe also sends the kill message.
 void DropPlayer(Run& run) {
-    const std::uint32_t player = run.Byte(0);
+    const int player = run.Byte(0);
     if (PlayerAt(run.world(), player).active != kPlayerActive) {
         return;
     }
@@ -404,7 +403,7 @@ void DropPlayer(Run& run) {
 }
 
 void PlayerLeft(Run& run) {
-    const std::uint32_t player = run.Byte(0);
+    const int player = run.Byte(0);
     if (PlayerAt(run.world(), player).active != kPlayerActive) {
         return;
     }
@@ -419,7 +418,7 @@ void PlayerLeft(Run& run) {
 // network id (byte 1) and, if it is active, 0xfe for it.
 void NetPlayerLost(Run& run) {
     DebugLog(texts::kMessagePlayerLost);
-    const std::uint32_t player = PlayerOfNetId(run.world(), run.Id());
+    const int player = PlayerOfNetId(run.world(), run.Id());
     DebugLog(texts::kKillBecauseOfLag);
     if (player >= kPlayers) {
         return;
@@ -441,7 +440,7 @@ void NetFilmEnd(Run&) {
 // 5 (0x53b483): kill the player with network id byte 1: 0xff for it.
 void NetKillPlayer(Run& run) {
     DebugLog(texts::kMessageKillPlayer);
-    const std::uint32_t player = PlayerOfNetId(run.world(), run.Id());
+    const int player = PlayerOfNetId(run.world(), run.Id());
     if (player >= kPlayers || PlayerAt(run.world(), player).active == 0) {
         return;
     }
@@ -451,7 +450,7 @@ void NetKillPlayer(Run& run) {
 // 6 (0x53b521): a chat line (wide text from message byte 12) of network id byte 4.
 void NetInGameChat(Run& run) {
     DebugLog(texts::kMessageInGameChat);
-    const std::uint32_t player = PlayerOfNetId(run.world(), run.Byte(0));
+    const int player = PlayerOfNetId(run.world(), run.Byte(0));
     if (player >= kPlayers) {
         return;
     }
@@ -461,7 +460,7 @@ void NetInGameChat(Run& run) {
 // 8 (0x53b59a): another machine's checksums differ (network id byte 4).
 void NetChecksumFailure(Run& run) {
     DebugLog(texts::kMessageChecksumFailure);
-    const std::uint32_t player = PlayerOfNetId(run.world(), run.Byte(0));
+    const int player = PlayerOfNetId(run.world(), run.Byte(0));
     if (player >= kPlayers) {
         return;
     }
@@ -473,13 +472,13 @@ void NetChecksumFailure(Run& run) {
 // we lag ourselves.
 void NetLagReport(Run& run) {
     const std::uint8_t* message = run.frame->message.bytes;
-    for (std::uint32_t player = 0; player < kPlayers; ++player) {
+    for (int player = 0; player < kPlayers; ++player) {
         const Player& p = PlayerAt(run.world(), player);
         if (p.active != kPlayerActive) {
             continue;
         }
         std::uint16_t lag = 0;
-        std::memcpy(&lag, message + 10 + static_cast<std::uint32_t>(p.net_slot) * 4, 2);
+        std::memcpy(&lag, message + 10 + p.net_slot * 4, 2);
         if (lag > kLagLimit) {
             ShowPlayerText(run, kTextLagging, player, player);
         }

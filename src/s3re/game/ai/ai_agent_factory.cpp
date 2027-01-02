@@ -15,7 +15,7 @@ namespace s3re::game {
 using namespace ai;
 
 // 0x56f6d0: Makes a computer player's agent of a kind (economy, attack, safety, map worker, the request handlers,...).
-std::unique_ptr<ai::BlackBoardAgent> AI_CreateAgent(std::uint32_t kind) {
+std::unique_ptr<ai::BlackBoardAgent> AI_CreateAgent(int kind) {
     switch (static_cast<AgentKind>(static_cast<std::uint16_t>(kind))) {  //
     case AgentKind::LocalWareRequest: return std::make_unique<LocalWareRequestAgent>();
     case AgentKind::HouseGroundRequest: return std::make_unique<HouseGroundRequestAgent>();

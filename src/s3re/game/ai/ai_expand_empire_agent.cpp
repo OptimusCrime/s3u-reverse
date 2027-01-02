@@ -35,12 +35,12 @@ namespace {
 
 constexpr std::uint16_t kNone = 0xffff;
 constexpr std::uint8_t kNoOwner = 0xff;
-constexpr std::uint32_t kLongNotExpanded = 4200;  // steps_since_expansion above this: look in every direction
-constexpr std::uint32_t kDirections = 6;
-constexpr std::uint32_t kExtraSteps = 5;       // beyond the territory radius
+constexpr int kLongNotExpanded = 4200;  // steps_since_expansion above this: look in every direction
+constexpr int kDirections = 6;
+constexpr int kExtraSteps = 5;                 // beyond the territory radius
 constexpr std::uint16_t kNoStepping = 0xffff;  // AreaInDirection's direction: no step (above 5)
-constexpr std::uint32_t kTowerNoteDistance = 24;
-constexpr std::uint32_t kTowerNoteValue = 32;
+constexpr int kTowerNoteDistance = 24;
+constexpr int kTowerNoteValue = 32;
 constexpr std::uint16_t kRootNote = kNoNote;
 constexpr const BlackBoardAgent* kNoRequester = nullptr;
 constexpr int kTilesPerCellShift = 3;  // 8 x 8 tiles per grid cell
@@ -68,13 +68,11 @@ enum SiteKind : std::size_t {
     kRiceSites = 29,      // rice farm
 };
 
-std::uint32_t SiteCount(const AiArea* record, SiteKind kind) {
+int SiteCount(const AiArea* record, SiteKind kind) {
     return static_cast<std::uint32_t>(record->site_trees[kind].size());
 }
 
-std::uint32_t Advance(WrappedPos* pos, std::uint32_t direction, std::uint32_t count) {
-    return pos->Advance(direction, count);
-}
+int Advance(WrappedPos* pos, int direction, int count) { return pos->Advance(direction, count); }
 
 std::uint16_t AreaInDirection(const WrappedPos& pos, std::uint16_t direction) {
     const auto x = static_cast<std::uint16_t>(pos.x);
@@ -82,7 +80,7 @@ std::uint16_t AreaInDirection(const WrappedPos& pos, std::uint16_t direction) {
     return AI_AreaInDirection(x, y, direction);
 }
 
-std::uint32_t Random() { return g_aiWorld->Random(); }
+int Random() { return g_aiWorld->Random(); }
 
 // The tile owner is another player's (not free, not ours) and FewUnownedTilesNear lets that pass (it always does).
 bool BlockedByOtherOwner(std::uint16_t owner, std::uint16_t x, std::uint16_t y) {
@@ -120,7 +118,7 @@ bool IsExpansionSite(const WrappedPos& pos, std::uint16_t direction, std::uint16
 struct WantedResources {
     bool trees = false, stones = false, water = false, fish = false, farmland = false;
     bool rice = false, sulfur = false, gems = false, vineyard = false;
-    std::uint32_t options = 1;  // building at once, plus one per missing kind
+    int options = 1;  // building at once, plus one per missing kind
 };
 
 void Ask(bool missing, const GameText& question, WantedResources& wanted, bool* flag) {
@@ -224,8 +222,7 @@ bool FindResourceCell(const WrappedPos& pos, const WantedResources& wanted, std:
             const int cellY = cellY0 + j;
             const auto cx = static_cast<std::int16_t>(cellX);
             const auto cy = static_cast<std::int16_t>(cellY);
-            if (cx < 0 || static_cast<std::uint32_t>(cx) >= land->width || cy < 0 ||
-                static_cast<std::uint32_t>(cy) >= land->height) {
+            if (cx < 0 || cx >= land->width || cy < 0 || cy >= land->height) {
                 continue;
             }
             const auto [tileX, tileY] = AI_CellCentre(cellX, cellY);
@@ -235,19 +232,18 @@ bool FindResourceCell(const WrappedPos& pos, const WantedResources& wanted, std:
             if (AI_WalkRegionAlongRow(tileX, tileY) != region) {
                 continue;
             }
-            const auto owner = static_cast<std::uint16_t>(
-                AI_CellCentreOwner(static_cast<std::uint32_t>(cx), static_cast<std::uint32_t>(cy)));
+            const auto owner = static_cast<std::uint16_t>(AI_CellCentreOwner(cx, cy));
             if (BlockedByOtherOwner(owner, static_cast<std::uint16_t>(tileX), static_cast<std::uint16_t>(tileY))) {
                 continue;
             }
-            const AiGridCell* cell = land->GridCell(static_cast<std::uint32_t>(cx), static_cast<std::uint32_t>(cy));
+            const AiGridCell* cell = land->GridCell(cx, cy);
             if (const GameText* found = ResourceFound(*cell, wanted, race)) {
                 DebugLog(*found);
                 return true;
             }
         }
     }
-    DebugLog(texts::kExpandNothingFound, static_cast<std::uint32_t>(area));
+    DebugLog(texts::kExpandNothingFound, area);
     return false;
 }
 
@@ -266,7 +262,7 @@ void OrderSmallTower(const WrappedPos& pos) {
 
 }  // namespace
 
-void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(std::uint32_t x, std::uint32_t y, std::uint32_t radius);
+void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(int x, int y, int radius);
 
 S3RE_METHOD(0x0056cd20, ExpandEmpireAgent::Run);
 
@@ -279,14 +275,14 @@ void ExpandEmpireAgent::Run() {
         return;
     }
     tower.score = 0;
-    const std::uint32_t id = AI_NextGarrisonedMilitaryBuilding(military_cursor, g_aiPlayerNumber);
+    const int id = AI_NextGarrisonedMilitaryBuilding(military_cursor, g_aiPlayerNumber);
     military_cursor = id;
     if (id == kNone) {
         return;
     }
     const layout::Building* building = AI_UsedBuilding(id);
     const std::uint16_t type = Value(building->art);
-    const std::uint32_t radius = AI_TerritoryRadius(type);
+    const int radius = AI_TerritoryRadius(type);
     GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(building->x, building->y, radius);
 }
 
@@ -294,19 +290,19 @@ void ExpandEmpireAgent::Run() {
 // direction where the land is another area of the same walkable region next to foreign land. After a long time without
 // expanding in any such direction, otherwise in a random one. In the random case every kind of site the area has none
 // of adds an option to a second draw: 0 builds at once, anything else only when such a resource is near.
-void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(std::uint32_t x, std::uint32_t y, std::uint32_t radius) {
+void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(int x, int y, int radius) {
     const auto area = AI_AreaAlongRow(x, y);
     if (area == kNone) {
         return;
     }
     const auto region = static_cast<std::uint8_t>(AI_WalkRegionAlongRow(x, y));
     WrappedPos pos(x, y, g_aiMapSizeX, g_aiMapSizeY);
-    const std::uint32_t steps = radius + kExtraSteps;
+    const int steps = radius + kExtraSteps;
     DebugLog(texts::kExpandStart);
     AiArea* data = g_aiPlayerData;
     if (data->steps_since_expansion > kLongNotExpanded) {
         // 0x56ce1c: every direction from the building.
-        for (std::uint32_t direction = 0; direction < kDirections; ++direction) {
+        for (int direction = 0; direction < kDirections; ++direction) {
             pos.SetPosition(x, y);
             if (Advance(&pos, direction, steps) != 0 && IsExpansionSite(pos, kNoStepping, area, region, true)) {
                 DebugLog(texts::kExpandLongNotExpanded);

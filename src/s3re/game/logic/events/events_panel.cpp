@@ -28,7 +28,7 @@ constexpr int kPanelColumns = 40;  // 0..39
 constexpr int kPanelRows = 106;    // 0..105
 constexpr int kMinimapButtonColumns = 20;
 constexpr int kMinimapButtonRows = 40;
-constexpr std::uint32_t kNoTooltip = 0xffffffff;
+constexpr int kNoTooltip = -1;
 constexpr int kTutorialMission = 99;
 // The tutorial's "continue" area: the bottom left corner of the view.
 constexpr int kTutorialAreaWidth = 50;

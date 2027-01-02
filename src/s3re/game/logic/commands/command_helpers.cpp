@@ -14,6 +14,7 @@
 #include <cstring>
 #include <initializer_list>
 #include <iterator>
+#include <limits>
 #include <vector>
 
 namespace s3re::game {
@@ -51,8 +52,8 @@ bool IsCarrierJob(Job job) {
 }
 
 // Carriers of the building go idle, then the building leaves the area's request lists (0x4dee4f).
-void RecallCarriers(CGameData* world, std::uint32_t building) {
-    for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
+void RecallCarriers(CGameData* world, int building) {
+    for (int n = 1; n <= world->settler_high_water; ++n) {
         const Settler& settler = world->settlers[n];
         if (settler.owner != kFree && settler.building == building && IsCarrierJob(settler.job)) {
             world->ResetSettlerToIdle(n);
@@ -65,7 +66,7 @@ void RecallCarriers(CGameData* world, std::uint32_t building) {
 
 // Sends the carriers working for a construction site back to idle and withdraws its goods requests (the player stopped
 // the site, or another site got priority). For a finished building only the requests go.
-void CGameData::RecallSiteCarriers(std::uint32_t building) {
+void CGameData::RecallSiteCarriers(int building) {
     if (buildings[building].buildup == 0) {
         RemoveBuildingFromAreaRequests(building);
         return;
@@ -75,15 +76,15 @@ void CGameData::RecallSiteCarriers(std::uint32_t building) {
 
 // Sends the carriers working for a building back to idle and withdraws its goods requests (the player stopped the
 // building's work).
-void CGameData::RecallBuildingCarriers(std::uint32_t building) { RecallCarriers(this, building); }
+void CGameData::RecallBuildingCarriers(int building) { RecallCarriers(this, building); }
 
 // When the player gives one construction site priority, the other waiting sites of the same economy area lose their
 // carriers, so the materials go to the chosen site first (probably). The chosen one has its request bits set already
 // and is skipped.
-void CGameData::RecallCarriersOfOtherSites(std::uint32_t building) {
+void CGameData::RecallCarriersOfOtherSites(int building) {
     const Building& chosen = buildings[building];
     const std::uint16_t area = tiles[chosen.door_x][chosen.door_y].area;
-    for (std::uint32_t n = 1; n <= building_high_water; ++n) {
+    for (int n = 1; n <= building_high_water; ++n) {
         const Building& other = buildings[n];
         if (other.owner == chosen.owner && tiles[other.door_x][other.door_y].area == area && other.buildup != 0 &&
             (other.request_flags & kRequestsEnabled) != 0 && (other.request_flags & kRequestBits) == 0) {
@@ -94,7 +95,7 @@ void CGameData::RecallCarriersOfOtherSites(std::uint32_t building) {
 
 // Changes which goods an empty storehouse pile, with nothing on its way to it, takes (or makes it take none, 0xff), as
 // the player set it in the storehouse menu (probably).
-void CGameData::ChangePileGood(std::uint32_t pile, std::uint32_t good) {
+void CGameData::ChangePileGood(int pile, int good) {
     const Pile& record = piles[pile];
     if (record.amount != 0 || record.coming != 0) {
         return;
@@ -110,21 +111,19 @@ void CGameData::ChangePileGood(std::uint32_t pile, std::uint32_t good) {
 
 // Sets the mana price of the player's next soldier promotion, which rises with the promotions bought: 10, 20, 30, 50,
 // 60, 30 for 0..5 of them, else -1.
-void CGameData::SetPromotionCost(std::uint32_t player) {
+void CGameData::SetPromotionCost(int player) {
     static constexpr int kCostByPromotions[] = {10, 20, 30, 50, 60, 30};
     constexpr int kNoMorePromotions = -1;
     Player& record = players[player];
     // The soldier levels (swords, bows, pikes) and the price.
-    const auto promotions = static_cast<int>(static_cast<std::uint32_t>(record.soldier_levels[2]) +
-                                             static_cast<std::uint32_t>(record.soldier_levels[0]) +
-                                             static_cast<std::uint32_t>(record.soldier_levels[1]));
+    const int promotions = record.soldier_levels[2] + record.soldier_levels[0] + record.soldier_levels[1];
     const bool listed = promotions >= 0 && promotions < static_cast<int>(std::size(kCostByPromotions));
     record.promotion_cost = listed ? kCostByPromotions[promotions] : kNoMorePromotions;
 }
 
 // Lays one tile of a shipyard's or harbour's dock line: the tile becomes the player's, walkable, and gets the line
 // marker.
-void CGameData::OpenDockLineTile(std::uint32_t x, std::uint32_t y, std::uint32_t player) {
+void CGameData::OpenDockLineTile(int x, int y, int player) {
     Tile& tile = TileAt(this, x, y);
     if (tile.owner != kFree) {
         ClearTileOwner(x, y);
@@ -136,30 +135,26 @@ void CGameData::OpenDockLineTile(std::uint32_t x, std::uint32_t y, std::uint32_t
 
 namespace {
 
-constexpr std::uint32_t kDockSearchOffsets = 91;  // MapOffset entries searched around the chosen tile
-constexpr int kMarkerClearance = 10;              // no line marker at offsets of a smaller distance
-constexpr std::uint32_t kDirections = 6;
-constexpr std::uint32_t kMaxWalk = 7;  // steps from a water tile towards the shore
+constexpr int kDockSearchOffsets = 91;  // MapOffset entries searched around the chosen tile
+constexpr int kMarkerClearance = 10;    // no line marker at offsets of a smaller distance
+constexpr int kDirections = 6;
+constexpr int kMaxWalk = 7;  // steps from a water tile towards the shore
 
 struct DockResult {
     bool found = false;
-    std::uint32_t direction = 0;
-    std::uint32_t x = 0;
-    std::uint32_t y = 0;
-    std::uint32_t distance = 0xffffffff;
+    int direction = 0;
+    int x = 0;
+    int y = 0;
+    int distance = std::numeric_limits<int>::max();
 };
 
-bool OnMap(const CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return x < world->map_size && y < world->map_size;
-}
-
 // A line marker on one of the near offset tiles around (x, y) (0x4db793).
-bool MarkerNear(CGameData* world, std::uint32_t x, std::uint32_t y) {
+bool MarkerNear(CGameData* world, int x, int y) {
     bool found = false;
-    for (std::uint32_t k = 0; world->offsets[k].distance < kMarkerClearance; ++k) {
-        const std::uint32_t nx = static_cast<std::uint32_t>(world->offsets[k].dx) + x;
-        const std::uint32_t ny = static_cast<std::uint32_t>(world->offsets[k].dy) + y;
-        if (OnMap(world, nx, ny) && world->tiles[nx][ny].object == kObjectDockLine) {
+    for (int k = 0; world->offsets[k].distance < kMarkerClearance; ++k) {
+        const int nx = world->offsets[k].dx + x;
+        const int ny = world->offsets[k].dy + y;
+        if (world->IsOnMap(nx, ny) && world->tiles[nx][ny].object == kObjectDockLine) {
             found = true;
         }
     }
@@ -168,20 +163,20 @@ bool MarkerNear(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 // From the water tile (x, y), the shore tiles of the building's area reachable in a straight line; keeps the one
 // nearest to the door (0x4db7eb).
-void WalkToShores(CGameData* world, const Building& building, std::uint32_t x, std::uint32_t y, DockResult& best) {
-    for (std::uint32_t direction = 0; direction < kDirections; ++direction) {
-        std::uint32_t wx = x;
-        std::uint32_t wy = y;
-        for (std::uint32_t step = 0; step < kMaxWalk; ++step) {
+void WalkToShores(CGameData* world, const Building& building, int x, int y, DockResult& best) {
+    for (int direction = 0; direction < kDirections; ++direction) {
+        int wx = x;
+        int wy = y;
+        for (int step = 0; step < kMaxWalk; ++step) {
             wx = NeighbourX(wx, direction);
             wy = NeighbourY(wy, direction);
-            if (!OnMap(world, wx, wy) || world->tiles[wx][wy].terrain != kTerrainShore) {
+            if (!world->IsOnMap(wx, wy) || world->tiles[wx][wy].terrain != kTerrainShore) {
                 continue;
             }
             if (world->tiles[wx][wy].area != world->tiles[building.door_x][building.door_y].area) {
                 break;  // a shore of another area ends this direction
             }
-            const std::uint32_t distance = TileDistance(wx, wy, building.door_x, building.door_y);
+            const int distance = TileDistance(wx, wy, building.door_x, building.door_y);
             if (distance < best.distance) {
                 best = {true, direction, x, y, distance};
             }
@@ -190,8 +185,8 @@ void WalkToShores(CGameData* world, const Building& building, std::uint32_t x, s
     }
 }
 
-std::uint32_t StepX(std::uint32_t x, std::uint32_t direction) { return NeighbourX(x, direction); }
-std::uint32_t StepY(std::uint32_t y, std::uint32_t direction) { return NeighbourY(y, direction); }
+int StepX(int x, int direction) { return NeighbourX(x, direction); }
+int StepY(int y, int direction) { return NeighbourY(y, direction); }
 
 }  // namespace
 
@@ -199,14 +194,14 @@ std::uint32_t StepY(std::uint32_t y, std::uint32_t direction) { return Neighbour
 // building's area nearest to its door and lays the line from there to the shore. Start candidates are water tiles among
 // the 91 around (x, y) without a dock line nearby; from each up to 7 steps in the 6 directions; of equally near shores
 // the first wins.
-void CGameData::PlaceDockLine(std::uint32_t number, std::uint32_t x, std::uint32_t y) {
+void CGameData::PlaceDockLine(int number, int x, int y) {
     Building& building = buildings[number];
     DockResult best;
     // The start candidates (0x4db74b).
-    for (std::uint32_t k = 0; k < kDockSearchOffsets; ++k) {
-        const std::uint32_t cx = static_cast<std::uint32_t>(offsets[k].dx) + x;
-        const std::uint32_t cy = static_cast<std::uint32_t>(offsets[k].dy) + y;
-        if (!OnMap(this, cx, cy) || tiles[cx][cy].terrain != kTerrainWater) {
+    for (int k = 0; k < kDockSearchOffsets; ++k) {
+        const int cx = offsets[k].dx + x;
+        const int cy = offsets[k].dy + y;
+        if (!this->IsOnMap(cx, cy) || tiles[cx][cy].terrain != kTerrainWater) {
             continue;
         }
         if (!MarkerNear(this, cx, cy)) {
@@ -217,14 +212,14 @@ void CGameData::PlaceDockLine(std::uint32_t number, std::uint32_t x, std::uint32
         return;
     }
     // Off the start tile's water body, then one step more (0x4db93a).
-    std::uint32_t lx = best.x;
-    std::uint32_t ly = best.y;
+    int lx = best.x;
+    int ly = best.y;
     while (TileAt(this, lx, ly).area != 0) {
         lx = StepX(lx, best.direction);
         ly = StepY(ly, best.direction);
     }
-    std::uint32_t wx = StepX(lx, best.direction);
-    std::uint32_t wy = StepY(ly, best.direction);
+    int wx = StepX(lx, best.direction);
+    int wy = StepY(ly, best.direction);
     building.work_x = static_cast<std::uint16_t>(wx);
     building.work_y = static_cast<std::uint16_t>(wy);
     building.dock_direction = static_cast<std::uint16_t>(best.direction);
@@ -234,7 +229,7 @@ void CGameData::PlaceDockLine(std::uint32_t number, std::uint32_t x, std::uint32
         wy = StepY(wy, best.direction);
     }
     // Back to the work tile, laying the line (0x4dba45).
-    const std::uint32_t back = (best.direction + kDirections / 2) % kDirections;
+    const int back = (best.direction + kDirections / 2) % kDirections;
     while (wx != building.work_x || wy != building.work_y) {
         wx = StepX(wx, back);
         wy = StepY(wy, back);
@@ -264,7 +259,7 @@ constexpr std::uint8_t kConditionGroups[][8] = {
 
 // When the player changes one of an economy area's settings (menu 3), the counters that belong to that group of
 // settings start again from 0 (probably the production counts the settings refer to).
-void CGameData::ResetAreaConditionCounters(std::uint32_t area, std::uint32_t kind) {
+void CGameData::ResetAreaConditionCounters(int area, int kind) {
     for (const auto& group : kConditionGroups) {
         bool member = false;
         for (std::uint8_t k : group) {

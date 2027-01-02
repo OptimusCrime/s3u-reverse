@@ -26,25 +26,25 @@ namespace {
 // The drawn camera position after loading: far off, so the next frame
 // redraws everything (0x508fd9).
 constexpr int kCameraNotDrawn = 10000000;
-constexpr std::uint32_t kMinimapCycleAfterLoad = 63;
+constexpr int kMinimapCycleAfterLoad = 63;
 constexpr int kDefaultObjectiveTimeout = 60;
-constexpr std::uint32_t kAreaCount = 4096;
+constexpr int kAreaCount = 4096;
 constexpr std::uint8_t kFreeArea = 0xff;
 
 template <typename Chunk>
-const Chunk* GetChunk(CMapFile* file, SaveChunk type, std::uint32_t subIndex = 0) {
-    return static_cast<const Chunk*>(file->GetChunk(static_cast<std::uint32_t>(type), subIndex));
+const Chunk* GetChunk(CMapFile* file, SaveChunk type, int subIndex = 0) {
+    return static_cast<const Chunk*>(file->GetChunk(static_cast<int>(type), subIndex));
 }
 
-void ReleaseChunk(CMapFile* file, SaveChunk type, std::uint32_t subIndex = 0) {
-    file->ReleaseChunk(static_cast<std::uint32_t>(type), subIndex);
+void ReleaseChunk(CMapFile* file, SaveChunk type, int subIndex = 0) {
+    file->ReleaseChunk(static_cast<int>(type), subIndex);
 }
 
 // Copies `bytes` from a chunk into a world field.
 void CopyFrom(void* target, const void* source, std::uint32_t bytes) { std::memcpy(target, source, bytes); }
 
 // A table chunk's records 0..high water (high water + 1 records).
-std::uint32_t TableBytes(std::uint32_t highWater, std::uint32_t recordSize) { return (highWater + 1) * recordSize; }
+std::uint32_t TableBytes(int highWater, int recordSize) { return (highWater + 1) * recordSize; }
 
 // Chunk 1, "general" (0x508fd1).
 void LoadGeneral(CGameData* world, CMapFile* file) {
@@ -98,10 +98,9 @@ void LoadEvents(CGameData* world, CMapFile* file) {
 // One chunk per tile row (the map size is re-read each row, as the original does) (0x50920e).
 void LoadTiles(CGameData* world, CMapFile* file) {
     for (int row = 0; row < static_cast<int>(world->map_size); ++row) {
-        const auto* chunk =
-            GetChunk<fileformats::SaveDataChunk>(file, SaveChunk::TileRow, static_cast<std::uint32_t>(row));
+        const auto* chunk = GetChunk<fileformats::SaveDataChunk>(file, SaveChunk::TileRow, row);
         CopyFrom(world->tiles[row], chunk->data, world->map_size * sizeof(layout::Tile));
-        ReleaseChunk(file, SaveChunk::TileRow, static_cast<std::uint32_t>(row));
+        ReleaseChunk(file, SaveChunk::TileRow, row);
     }
 }
 
@@ -189,7 +188,7 @@ void LoadVersionedChunks(CGameData* world, CMapFile* file, int version) {
         const auto* colours = GetChunk<fileformats::SaveDataChunk>(file, SaveChunk::PlayerColours);
         // The file holds only 16 of the 20 entries (its size counts the chunk's header too), so the original
         // reads four entries past the chunk's buffer; there are at most 16 real ones. Only what is there is read.
-        constexpr std::uint32_t kReadEntries = 16;
+        constexpr int kReadEntries = 16;
         CopyFrom(&g_playerColourIndex[0], colours->data, kReadEntries * sizeof(std::uint16_t));
         if (world->victory_conditions.protect_players != 0) {
             g_victoryProtectActive = 1;
@@ -197,7 +196,7 @@ void LoadVersionedChunks(CGameData* world, CMapFile* file, int version) {
         ReleaseChunk(file, SaveChunk::PlayerColours);
     } else {
         DebugLog(texts::kClearingPlayerColors);
-        for (std::uint32_t i = 0; i < kColourEntries; ++i) {
+        for (int i = 0; i < kColourEntries; ++i) {
             g_playerColourIndex[i] = static_cast<std::uint16_t>(i);
         }
     }
@@ -256,7 +255,7 @@ void DropUnusedSectors(CGameData* world) {
             }
         }
     }
-    for (std::uint32_t area = 0; area < kAreaCount; ++area) {
+    for (int area = 0; area < kAreaCount; ++area) {
         if (used[area] != 0) {
             continue;
         }

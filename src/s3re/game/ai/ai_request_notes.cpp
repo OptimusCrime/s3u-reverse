@@ -44,8 +44,7 @@ S3RE_METHOD(0x00575d60, ai::HouseGroundRequestNote::Init);
 
 // 0x575d60: Sets up a request for ground for a building (made by the house request agent): where the search for a site
 // starts, how far it may go, and whether the building needs a military site.
-void ai::HouseGroundRequestNote::Init(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
-                                      std::uint32_t radius) {
+void ai::HouseGroundRequestNote::Init(int buildingType, int x, int y, int radius) {
     BlackBoardNote::Init(Value(NoteType::HouseGroundRequest));
     building_type = static_cast<std::uint16_t>(buildingType);
     this->x = static_cast<std::uint16_t>(x);
@@ -72,7 +71,7 @@ S3RE_METHOD(0x00578760, ai::HouseRequestNote::HouseRequestNote);
 S3RE_METHOD(0x00565470, ai::DoBuildHouseNote::DoBuildHouseNote);
 
 // 0x57ab20: A request for a building's worker or tool (made by the house request agent from its house request).
-ai::LocalWareRequestNote::LocalWareRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y) {
+ai::LocalWareRequestNote::LocalWareRequestNote(int buildingType, int x, int y) {
     Init(Value(NoteType::LocalWareRequest));
     building_type = static_cast<std::uint16_t>(buildingType);
     this->x = static_cast<std::uint16_t>(x);
@@ -80,8 +79,7 @@ ai::LocalWareRequestNote::LocalWareRequestNote(std::uint32_t buildingType, std::
 }
 
 // What a house request and a build order have in common.
-ai::TrackedRequestNote::TrackedRequestNote(NoteType type, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
-                                           std::uint32_t radius) {
+ai::TrackedRequestNote::TrackedRequestNote(NoteType type, int buildingType, int x, int y, int radius) {
     Init(Value(type));
     building_type = static_cast<std::uint16_t>(buildingType);
     this->x = static_cast<std::uint16_t>(x);
@@ -92,17 +90,14 @@ ai::TrackedRequestNote::TrackedRequestNote(NoteType type, std::uint32_t building
 }
 
 // 0x578760: A building request (made by the build-house agent from its order).
-ai::HouseRequestNote::HouseRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
-                                       std::uint32_t radius)
+ai::HouseRequestNote::HouseRequestNote(int buildingType, int x, int y, int radius)
     : TrackedRequestNote(NoteType::HouseRequest, buildingType, x, y, radius) {}
 
 // 0x565470: An order to build a house (e.g. a small tower to expand the land).
-ai::DoBuildHouseNote::DoBuildHouseNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
-                                       std::uint32_t radius)
+ai::DoBuildHouseNote::DoBuildHouseNote(int buildingType, int x, int y, int radius)
     : TrackedRequestNote(NoteType::DoBuildHouse, buildingType, x, y, radius) {}
 
-ai::HouseGroundRequestNote::HouseGroundRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
-                                                   std::uint32_t radius) {
+ai::HouseGroundRequestNote::HouseGroundRequestNote(int buildingType, int x, int y, int radius) {
     Init(buildingType, x, y, radius);
 }
 

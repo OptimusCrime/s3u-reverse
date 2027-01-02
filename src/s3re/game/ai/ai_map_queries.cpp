@@ -24,14 +24,14 @@ using layout::Tile;
 namespace {
 
 constexpr std::uint16_t kNone = 0xffff;
-constexpr std::uint32_t kWalkSearchSteps = 16;
+constexpr int kWalkSearchSteps = 16;
 
 // Landscape objects (Tile::object, re/structs.md).
 constexpr std::uint8_t kFirstTree = 0x44;
 constexpr std::uint8_t kLastTree = 0x53;
-constexpr std::uint8_t kFirstStone = 0x73;       // the largest stone (12 units)
-constexpr std::uint8_t kLastStone = 0x7e;        // the smallest (1 unit)
-constexpr std::uint32_t kStoneUnitsBase = 0x7f;  // units = 0x7f - object
+constexpr std::uint8_t kFirstStone = 0x73;  // the largest stone (12 units)
+constexpr std::uint8_t kLastStone = 0x7e;   // the smallest (1 unit)
+constexpr int kStoneUnitsBase = 0x7f;       // units = 0x7f - object
 
 constexpr std::uint8_t kResourceAmountMask = 0x0f;
 constexpr std::uint8_t kResourceKindMask = 0xf0;
@@ -88,10 +88,10 @@ std::uint16_t AI_WalkRegionAlongRow(std::uint16_t x, std::uint16_t y) {
         return kNone;
     }
     // At most 16 steps, while x < size - 1.
-    for (std::uint32_t steps = 0; AiTile(x, y).walk_region == 0 && steps < kWalkSearchSteps; ++steps) {
+    for (int steps = 0; AiTile(x, y).walk_region == 0 && steps < kWalkSearchSteps; ++steps) {
         const auto next = static_cast<std::uint16_t>(x + 1);
         x = next;
-        if (static_cast<int>(next) >= static_cast<int>(sizeX) - 1) {
+        if (next >= sizeX - 1) {
             break;
         }
     }
@@ -185,8 +185,8 @@ S3RE_FUNCTION(0x0058ed70, AI_SiteKindOf);
 
 // 0x58ecb0: Takes the best place found for a building type for building it: moves it to the "taken" candidates (57 +
 // type) and clears it.
-void AI_TakeBestCandidate(std::uint32_t typeArg) {
-    const std::uint32_t type = typeArg & 0xffff;
+void AI_TakeBestCandidate(int typeArg) {
+    const int type = typeArg & 0xffff;
     AiArea* data = g_aiPlayerData;
     // (Not range-checked.)
     AiCandidate& best = data->best[type];
@@ -203,9 +203,9 @@ S3RE_FUNCTION(0x0058ecb0, AI_TakeBestCandidate);
 
 // 0x59dbb0: How many construction sites a player has in an economy area, for the computer players.
 std::uint16_t AI_CountSitesInArea(std::uint8_t player, std::uint16_t area) {
-    std::uint32_t error = 0;
+    int error = 0;
     std::uint16_t count = 0;
-    std::uint32_t id = 0;
+    int id = 0;
     do {
         ++id;
         const layout::Building* building = ai::BuildingOf(id, &error);
@@ -222,10 +222,10 @@ S3RE_FUNCTION(0x0059dbb0, AI_CountSitesInArea);
 
 // 0x59dc70: How many settlers of a type an economy area has (the length of its settler list for the type), for the
 // computer players.
-std::uint32_t AI_CountAreaSettlersOfType(std::uint8_t type, std::uint16_t area) {
+int AI_CountAreaSettlersOfType(std::uint8_t type, std::uint16_t area) {
     const CGameData* world = g_aiWorld;
     // (Neither index is range-checked.)
-    std::uint32_t count = 0;
+    int count = 0;
     for (std::uint16_t settler = world->areas[area].settlers_by_type[type]; settler != 0;
          settler = world->settlers[settler].next) {
         ++count;
@@ -237,7 +237,7 @@ S3RE_FUNCTION(0x0059dc70, AI_CountAreaSettlersOfType);
 
 // 0x593140: Whether a player's team still has a player taking part (Player::active == 1; the player itself counts), for
 // the computer players.
-bool AI_TeamHasActivePlayer(std::uint32_t player) {
+bool AI_TeamHasActivePlayer(int player) {
     const CGameData* world = g_aiMapWorld;
     const int team = world->players[player].team;
     for (const layout::Player& player : world->players) {
@@ -255,8 +255,8 @@ namespace {
 constexpr int kDirectionSearchSteps = 10;
 
 // One step in a direction, clamped to the map.
-void StepInDirection(std::uint16_t direction, std::uint32_t& x, std::uint32_t& y) {
-    const std::uint32_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
+void StepInDirection(std::uint16_t direction, int& x, int& y) {
+    const int sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
     const auto right = [&] { x = x + 1 == sizeX ? sizeX - 1 : x + 1; };
     const auto down = [&] { y = y + 1 == sizeY ? sizeY - 1 : y + 1; };
     const auto left = [&] { x = x == 0 ? 0 : x - 1; };
@@ -286,7 +286,7 @@ std::uint16_t AI_AreaInDirection(std::uint16_t x, std::uint16_t y, std::uint16_t
     if (!OnAiMap(x, y)) {
         return kNone;
     }
-    std::uint32_t tx = x, ty = y;
+    int tx = x, ty = y;
     for (int steps = 0; steps < kDirectionSearchSteps &&
                         AiTile(static_cast<std::uint16_t>(tx), static_cast<std::uint16_t>(ty)).area == 0;
          ++steps) {

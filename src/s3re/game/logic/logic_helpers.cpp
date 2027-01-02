@@ -24,8 +24,8 @@ namespace {
 using layout::Settler;
 using layout::Tile;
 
-constexpr std::uint32_t kTileRingEntries = 10000;
-constexpr std::uint32_t kGroups = SettlerGroups::kGroups;
+constexpr int kTileRingEntries = 10000;
+constexpr int kGroups = SettlerGroups::kGroups;
 
 // A new worn path's traffic counter grows by this (it was 12 when WearPath was called).
 constexpr std::uint8_t kWornPathTraffic = 9;
@@ -42,9 +42,7 @@ constexpr int kRadius2[18] = {0x300, -0x300, 1,      -1,     0x301,  -0x301, 0x6
                               0x302, 2,      -0x2ff, -0x600, -0x601, -0x602, -0x302, -2,    0x2ff};
 
 // The tile `delta` tile indices from the tile at byte offset `centre` (may lie outside the map).
-Tile& TileNear(CGameData* world, std::uint32_t centre, int delta) {
-    return TileAtOffset(world, centre + static_cast<std::uint32_t>(delta * kTileBytes));
-}
+Tile& TileNear(CGameData* world, int centre, int delta) { return TileAtOffset(world, centre + (delta * kTileBytes)); }
 
 }  // namespace
 
@@ -52,8 +50,8 @@ S3RE_METHOD(0x0051b7f0, CGameData::WearPath);
 
 // Turns a much-walked grass tile (its traffic counter reached 12) into a worn path (which decays back to grass in
 // UpdateEnvironment) if its neighbours are grass or path, smoothing grass variants around it.
-void CGameData::WearPath(std::uint32_t x, std::uint32_t y) {
-    const std::uint32_t centre = TileOffset(x, y);
+void CGameData::WearPath(int x, int y) {
+    const int centre = TileOffset(x, y);
     Tile& tile = TileAtOffset(this, centre);
     const std::uint8_t terrain = tile.terrain;
     if (terrain != kTerrainGrass && !IsGrassVariant(terrain)) {
@@ -80,8 +78,8 @@ S3RE_METHOD(0x0051d000, CGameData::QueueMarkedTileWithRoom);
 
 // One step of a flood fill over marked tiles that only spreads to places with room: no blocked tile and no mountain
 // within two steps (probably to find space for something large).
-void CGameData::QueueMarkedTileWithRoom(std::uint32_t x, std::uint32_t y) {
-    const std::uint32_t centre = TileOffset(x, y);
+void CGameData::QueueMarkedTileWithRoom(int x, int y) {
+    const int centre = TileOffset(x, y);
     Tile& tile = TileAtOffset(this, centre);
     const std::uint8_t flags = tile.flags;
     if ((flags & layout::kTileFloodMark) == 0 || (flags & layout::kTileBlocked) != 0) {
@@ -104,7 +102,7 @@ void CGameData::QueueMarkedTileWithRoom(std::uint32_t x, std::uint32_t y) {
     tile_ring[index].x = static_cast<std::uint16_t>(x);
     tile_ring[index].y = static_cast<std::uint16_t>(y);
     tile.flags &= static_cast<std::uint8_t>(~layout::kTileFloodMark);
-    const std::uint32_t next = index + 1;
+    const int next = index + 1;
     index = next == kTileRingEntries ? 0 : next;
 }
 
@@ -112,9 +110,9 @@ S3RE_METHOD(0x0050e2c0, CGameData::SetSettlerAnimation);
 
 // Gives a settler the animation of a kind of activity for its race (graphics id and frame count, probably walking,
 // carrying, working...).
-void CGameData::SetSettlerAnimation(std::uint32_t settler, std::uint32_t kind) {
+void CGameData::SetSettlerAnimation(int settler, int kind) {
     Settler& record = settlers[settler];
-    const std::uint32_t entry = Value(record.race) + kind * kRaces;  // one id per kind and race
+    const int entry = Value(record.race) + kind * kRaces;  // one id per kind and race
     record.animation = g_settlerAnimations[entry];
     record.counter = static_cast<std::uint16_t>(g_gfxData.get()->SequenceFrameCount(g_settlerAnimations[entry]) - 1);
 }
@@ -123,22 +121,22 @@ S3RE_METHOD(0x005428e0, CLogicThread::RemoveSettlerFromGroups);
 
 // Takes a settler out of the player's numbered settler groups (the selection groups), except the given one (nothing at
 // all for group 0). The entry that moves into the freed place is not looked at again.
-void CLogicThread::RemoveSettlerFromGroups(std::uint32_t settler, std::uint32_t group) {
+void CLogicThread::RemoveSettlerFromGroups(int settler, int group) {
     if (group == 0) {
         return;
     }
     SettlerGroups& groups = GlobalSettlerGroups();
-    for (std::uint32_t g = 0; g < kGroups; ++g) {
+    for (int g = 0; g < kGroups; ++g) {
         if (g == group) {
             continue;
         }
         std::uint16_t& count = groups.counts[g];
         std::uint16_t* list = groups.lists[g];
-        for (std::uint32_t k = 0; k < count; ++k) {
+        for (int k = 0; k < count; ++k) {
             if (list[k] != settler) {
                 continue;
             }
-            for (std::uint32_t m = k; m + 1 < count; ++m) {
+            for (int m = k; m + 1 < count; ++m) {
                 list[m] = list[m + 1];
             }
             --count;

@@ -19,7 +19,7 @@ using namespace ai;
 
 namespace {
 
-constexpr std::uint32_t kTilesPerCell = 64;
+constexpr int kTilesPerCell = 64;
 constexpr int kCellSide = 8;
 
 std::weak_ptr<AiLandEvaluation> g_sharedLandEvaluation;
@@ -34,8 +34,8 @@ S3RE_METHOD(0x00553ea0, ai::AiLandEvaluation::Init);
 
 // 0x558e80: Removes the record of an economy area from a computer player's list when the player loses the area; marks
 // the list as changed.
-void ai::AiLandEvaluation::RemoveArea(std::uint32_t area, std::uint32_t player) {
-    const std::uint32_t index = player & 0xffff;
+void ai::AiLandEvaluation::RemoveArea(int area, int player) {
+    const int index = player & 0xffff;
     std::list<AiArea>& records = areas[index];
     const auto record = std::find_if(records.begin(), records.end(), [area](const AiArea& one) {
         return one.area == static_cast<std::uint16_t>(area);
@@ -47,7 +47,7 @@ void ai::AiLandEvaluation::RemoveArea(std::uint32_t area, std::uint32_t player) 
 }
 
 // 0x573be0: A computer player's record of one economy area (its build priorities, building counts and flags), or null.
-AiArea* ai::AiLandEvaluation::FindArea(std::uint32_t player, std::uint32_t area) {
+AiArea* ai::AiLandEvaluation::FindArea(int player, int area) {
     for (AiArea& record : areas[player & 0xffff]) {  // (not range-checked)
         if (record.area == static_cast<std::uint16_t>(area)) {
             return &record;
@@ -81,8 +81,8 @@ void ai::AiLandEvaluation::Init() {
     tiles_per_cell = kTilesPerCell;
     cursor_x = 0;
     cursor_y = 0;
-    width = static_cast<std::uint32_t>(side);
-    height = static_cast<std::uint32_t>(side);
+    width = side;
+    height = side;
     cell_count = width * height;
     cells.assign(cell_count, AiGridCell{});
     std::memset(areas_changed, 0, sizeof(areas_changed));
@@ -93,7 +93,7 @@ void ai::AiLandEvaluation::Init() {
 
 // 0x572fa0: Whether the computer player has ordered forced production in an economy area (probably to get goods it
 // urgently needs). An area without a record would fault, as in the original.
-bool AI_IsForceProduction(std::uint32_t player, std::uint32_t area) {
+bool AI_IsForceProduction(int player, int area) {
     return g_aiLandEvaluation->FindArea(player, area)->force_production != 0;
 }
 

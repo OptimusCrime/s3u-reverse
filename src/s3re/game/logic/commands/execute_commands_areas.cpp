@@ -51,20 +51,18 @@ constexpr int kPageTransport = 4;
 constexpr int kPageShares = 2;
 constexpr int kPageTools = 3;
 
-constexpr std::uint32_t kGoodsTypes = static_cast<std::uint32_t>(layout::kGoodsTypes);
+constexpr int kGoodsTypes = static_cast<std::uint32_t>(layout::kGoodsTypes);
 
 // ------------------------------------------------------------ 0x0a ChangeTransportOrder (0x53919d)
 
-std::uint8_t& OrderOf(Run& run, std::uint32_t area, std::uint32_t good) {
-    return AreaAt(run.world(), area).transport_rank[good];
-}
+std::uint8_t& OrderOf(Run& run, int area, int good) { return AreaAt(run.world(), area).transport_rank[good]; }
 
-void RefreshTransportPage(Run& run, std::uint32_t player) {
+void RefreshTransportPage(Run& run, int player) {
     RefreshIfMenuShows(run, player, kMenuStatistics, run.world()->ui_2d290[0], kPageTransport);
 }
 
 // The last place of the transport order per race (0x5394d5..0x539578).
-void PutAtRaceEnd(Run& run, std::uint32_t area, std::uint32_t i) {
+void PutAtRaceEnd(Run& run, int area, int i) {
     struct RaceEnd {
         Race race;
         std::uint8_t place;
@@ -83,10 +81,10 @@ void PutAtRaceEnd(Run& run, std::uint32_t area, std::uint32_t i) {
 
 void ChangeTransportOrder(Run& run) {
     enum Operation : std::uint32_t { kOn = 1, kOff = 2, kTop = 3, kUp = 4, kDown = 5, kLast = 6 };
-    const std::uint32_t good = run.Byte(0);
-    const std::uint32_t operation = run.Byte(1);
-    const std::uint32_t player = run.Byte(2);
-    const std::uint32_t area = run.Word(3);
+    const int good = run.Byte(0);
+    const int operation = run.Byte(1);
+    const int player = run.Byte(2);
+    const int area = run.Word(3);
     Area& settings = AreaAt(run.world(), area);
     if (settings.player != player || good == 0) {
         return;
@@ -107,8 +105,8 @@ void ChangeTransportOrder(Run& run) {
         return;
     case kTop: {
         // 0x539289: the goods before it move one down, it becomes first.
-        const std::uint32_t place = OrderOf(run, area, good);
-        for (std::uint32_t i = 0; i < kGoodsTypes; ++i) {
+        const int place = OrderOf(run, area, good);
+        for (int i = 0; i < kGoodsTypes; ++i) {
             std::uint8_t& other = OrderOf(run, area, i);
             if (other != 0 && other < place) {
                 ++other;
@@ -121,11 +119,11 @@ void ChangeTransportOrder(Run& run) {
     }
     case kUp: {
         // 0x539318: swaps with every good one place before it.
-        const std::uint32_t place = OrderOf(run, area, good);
+        const int place = OrderOf(run, area, good);
         if (place == 1) {
             return;
         }
-        for (std::uint32_t i = 0; i < kGoodsTypes; ++i) {
+        for (int i = 0; i < kGoodsTypes; ++i) {
             std::uint8_t& other = OrderOf(run, area, i);
             if (other == place - 1) {
                 ++other;
@@ -137,8 +135,8 @@ void ChangeTransportOrder(Run& run) {
     }
     case kDown: {
         // 0x5393d1: swaps with every good one place after it.
-        const std::uint32_t place = OrderOf(run, area, good);
-        for (std::uint32_t i = 0; i < kGoodsTypes; ++i) {
+        const int place = OrderOf(run, area, good);
+        for (int i = 0; i < kGoodsTypes; ++i) {
             std::uint8_t& other = OrderOf(run, area, i);
             if (other == place + 1) {
                 --other;
@@ -150,8 +148,8 @@ void ChangeTransportOrder(Run& run) {
     }
     case kLast: {
         // The goods after it move one up, it (and any good at its place) goes to the race's last place (0x539476).
-        const std::uint32_t place = OrderOf(run, area, good);
-        for (std::uint32_t i = 0; i < kGoodsTypes; ++i) {
+        const int place = OrderOf(run, area, good);
+        for (int i = 0; i < kGoodsTypes; ++i) {
             std::uint8_t& other = OrderOf(run, area, i);
             if (other > place) {
                 --other;
@@ -169,12 +167,12 @@ void ChangeTransportOrder(Run& run) {
 // ------------------------------------------------------------ 0x0b ChangeToolSettings (0x5395b5)
 
 void ChangeToolSettings(Run& run) {
-    constexpr std::uint32_t kShareStep = 5;
+    constexpr int kShareStep = 5;
     constexpr int kSharesBeforeRaise = 95;  // a share may grow while the three sum to at most 95
-    constexpr std::uint32_t kPercentMax = 100;
-    const std::uint32_t kind = run.Byte(0);
+    constexpr int kPercentMax = 100;
+    const int kind = run.Byte(0);
     const std::uint8_t value = run.Byte(1);
-    const std::uint32_t player = run.Byte(2);
+    const int player = run.Byte(2);
     Area& area = AreaAt(run.world(), run.Word(3));
     if (area.player != player) {
         return;
@@ -224,13 +222,13 @@ namespace {
 // Soldiers in the garrison chain by class (0x539b32..0x539c5c).
 struct GarrisonCount {
     std::uint32_t swordsmen = 0;
-    std::uint32_t bowmen = 0;
-    std::uint32_t pikemen = 0;
+    int bowmen = 0;
+    int pikemen = 0;
 };
 
-GarrisonCount CountGarrison(CGameData* world, std::uint32_t first) {
+GarrisonCount CountGarrison(CGameData* world, int first) {
     GarrisonCount count;
-    for (std::uint32_t n = first; n != 0;) {
+    for (int n = first; n != 0;) {
         switch (SettlerAt(world, n).art) {
         case SettlerType::Swordsman1:
         case SettlerType::Swordsman2:
@@ -252,7 +250,7 @@ GarrisonCount CountGarrison(CGameData* world, std::uint32_t first) {
 }
 
 // 6..8: one less of a class, keeping at least one soldier unless another class is present.
-void OneLess(std::uint8_t& wanted, std::uint32_t others) {
+void OneLess(std::uint8_t& wanted, int others) {
     if (wanted == 0) {
         return;
     }
@@ -275,9 +273,9 @@ void ChangeGarrison(Run& run) {
         kLessBows = 7,
         kLessPikes = 8,
     };
-    const std::uint32_t number = run.Word(0);
-    const std::uint32_t player = run.Byte(2);
-    const std::uint32_t operation = run.Byte(3);
+    const int number = run.Word(0);
+    const int player = run.Byte(2);
+    const int operation = run.Byte(3);
     CGameData* world = run.world();
     Building& building = BuildingAt(world, number);
     if (building.owner == player) {
@@ -298,19 +296,19 @@ void ChangeGarrison(Run& run) {
             break;
         default: break;
         }
-        const std::uint32_t soldiers = frame.garrison_soldiers;
-        const std::uint32_t bowmen = frame.garrison_bowmen;
+        const int soldiers = frame.garrison_soldiers;
+        const int bowmen = frame.garrison_bowmen;
         const GarrisonCount present = CountGarrison(world, building.garrison);
         layout::BuildingMilitaryBytes& wanted = building.military;
         switch (operation) {
         case kSpread: {
             // 0x539c6d: bowmen to the maximum, the rest alternately to swords and pikes.
             wanted.class2_wanted = static_cast<std::uint8_t>(bowmen);
-            const std::uint32_t taken = wanted.class1_wanted + wanted.class3_wanted;
+            const int taken = wanted.class1_wanted + wanted.class3_wanted;
             if (taken == soldiers) {
                 break;
             }
-            for (std::uint32_t left = soldiers - taken; left != 0; --left) {
+            for (int left = soldiers - taken; left != 0; --left) {
                 if (wanted.class1_wanted <= wanted.class3_wanted) {
                     ++wanted.class1_wanted;
                 } else {
@@ -320,7 +318,7 @@ void ChangeGarrison(Run& run) {
             break;
         }
         case kMoreSwords:
-            if (wanted.class3_wanted + static_cast<std::uint32_t>(wanted.class1_wanted) != soldiers) {
+            if (wanted.class3_wanted + wanted.class1_wanted != soldiers) {
                 ++wanted.class1_wanted;
             }
             break;
@@ -330,7 +328,7 @@ void ChangeGarrison(Run& run) {
             }
             break;
         case kMorePikes:
-            if (wanted.class1_wanted + static_cast<std::uint32_t>(wanted.class3_wanted) != soldiers) {
+            if (wanted.class1_wanted + wanted.class3_wanted != soldiers) {
                 ++wanted.class3_wanted;
             }
             break;
@@ -358,7 +356,7 @@ bool IsConvertibleJob(SettlerJob job) {
            job == SettlerJob::UnitWalk;
 }
 
-bool IsNewUnit(std::uint32_t type) {
+bool IsNewUnit(int type) {
     return type == Value(SettlerType::Geologist) || type == Value(SettlerType::Thief) ||
            type == Value(SettlerType::Pioneer);
 }
@@ -366,13 +364,13 @@ bool IsNewUnit(std::uint32_t type) {
 }  // namespace
 
 void ConvertCarriers(Run& run) {
-    constexpr std::uint32_t kSearchOffsets = 3000;  // MapOffset table entries searched
-    constexpr std::uint8_t kClearMark = 0x7f;       // Settler::flags & 0x7f: the carrier mark 0x80 goes
-    const std::uint32_t kind = run.Byte(0);
-    const std::uint32_t player = run.Byte(1);
-    const std::uint32_t x = run.Word(2);
-    const std::uint32_t y = run.Word(4);
-    std::uint32_t left = run.Byte(6);
+    constexpr int kSearchOffsets = 3000;       // MapOffset table entries searched
+    constexpr std::uint8_t kClearMark = 0x7f;  // Settler::flags & 0x7f: the carrier mark 0x80 goes
+    const int kind = run.Byte(0);
+    const int player = run.Byte(1);
+    const int x = run.Word(2);
+    const int y = run.Word(4);
+    int left = run.Byte(6);
     SettlerType from = SettlerType::Carrier;
     SettlerType to = SettlerType::Carrier;
     switch (kind) {
@@ -383,16 +381,15 @@ void ConvertCarriers(Run& run) {
     default: return;
     }
     SettlerGroups& groups = g_settlerGroups;
-    if (static_cast<std::uint32_t>(run.world()->local_player) == player) {
+    if (run.world()->local_player == player) {
         groups.counts[0] = 0;  // 0x53a00d: the local player's new units become group 0
         g_settlerGroupChanged[0] = 1;
     }
-    for (std::uint32_t i = 0; left != 0 && i < kSearchOffsets; ++i) {
+    for (int i = 0; left != 0 && i < kSearchOffsets; ++i) {
         CGameData* world = run.world();
         const layout::MapOffset& offset = *(world->offsets + i);
-        const Tile& tile = TileAtOffset(
-            world, TileOffset(x + static_cast<std::uint32_t>(offset.dx), y + static_cast<std::uint32_t>(offset.dy)));
-        const std::uint32_t n = tile.settler;
+        const Tile& tile = TileAtOffset(world, TileOffset(x + offset.dx, y + offset.dy));
+        const int n = tile.settler;
         if (n == 0) {
             continue;
         }
@@ -407,7 +404,7 @@ void ConvertCarriers(Run& run) {
         --left;
         SettlerAt(run.world(), n).job = SettlerJob::New;
         if (IsNewUnit(Value(to))) {
-            if (static_cast<std::uint32_t>(run.world()->local_player) == player) {
+            if (run.world()->local_player == player) {
                 // 0x53a157: add it to group 0 and show that group.
                 const std::uint16_t count = groups.counts[0];
                 ++groups.counts[0];
@@ -416,10 +413,10 @@ void ConvertCarriers(Run& run) {
                 g_currentSettlerGroup = 0;
                 run.thread->group_selection_changed = 1;
                 g_selectedBuilding = 0;
-                run.thread->UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup));
+                run.thread->UpdateGroupMenu(static_cast<int>(g_currentSettlerGroup));
             }
         } else if (to == SettlerType::Carrier) {
-            run.thread->RemoveSettlerFromGroups(n, static_cast<std::uint32_t>(g_currentSettlerGroup));
+            run.thread->RemoveSettlerFromGroups(n, static_cast<int>(g_currentSettlerGroup));
         }
     }
 }

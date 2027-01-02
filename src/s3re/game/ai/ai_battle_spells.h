@@ -8,6 +8,6 @@
 
 namespace s3re::game {
 
-void AI_CastBattleSpells(std::uint32_t player);
+void AI_CastBattleSpells(int player);
 
 }  // namespace s3re::game

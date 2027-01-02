@@ -3,9 +3,11 @@
 #include "game/enums/buildings.h"
 #include "game/enums/directions.h"
 #include "game/enums/goods.h"
+#include "game/enums/objects.h"
 #include "game/enums/piles.h"
 #include "game/enums/races.h"
 #include "game/enums/settler_types.h"
+#include "game/enums/terrain.h"
 #include "game/replacements.h"
 #include "game/world.h"
 #include "tests/empty_world.h"
@@ -22,9 +24,9 @@
 namespace s3re::game {
 // game/map/map_directions.cpp
 
-std::uint32_t PreviousDirection(std::uint32_t direction);
-std::uint32_t NextDirection(std::uint32_t direction);
-std::uint32_t DirectionFromDelta(int dx, int dy);
+int PreviousDirection(int direction);
+int NextDirection(int direction);
+int DirectionFromDelta(int dx, int dy);
 // game/world/player_queries.cpp
 int GoodAllowedForRace(std::uint32_t race, int good);
 
@@ -73,6 +75,14 @@ TEST(Distance, IsTheNumberOfSteps) {
             EXPECT_EQ(Steps(dx, dy), TileDistance(100, 100, 100 + dx, 100 + dy)) << dx << ", " << dy;
         }
     }
+}
+
+// The coordinates are compared without their signs: a place left of the map lies behind everything on it, and the
+// distance to it can come out below zero (worked out from the original's comparisons, 0x4ff320).
+TEST(Distance, ToAPlaceOffTheMap) {
+    EXPECT_EQ(-11, static_cast<int>(TileDistance(10, 10, -1, -1)));
+    EXPECT_EQ(-11, static_cast<int>(TileDistance(-1, -1, 10, 10)));
+    EXPECT_EQ(5, static_cast<int>(TileDistance(10, 30, -5, 10)));
 }
 
 // The searches' table: every tile around a place once, the nearer ones first, six at a time (a tile and where it comes
@@ -188,6 +198,33 @@ TEST(Terrain, ReplacedEverywhereButOnTheBorder) {
     EXPECT_EQ(48, world->tiles[6][6].terrain);
     EXPECT_EQ(16, world->tiles[7][3].terrain);
     EXPECT_EQ(32, world->tiles[4][4].terrain);
+}
+
+// A coast: land up to x = 19, the shore at 20, then water; the lake's own area begins at 25. The click is seven steps
+// from the shore, straight to the left.
+TEST(DockLine, FromTheClickedWaterToTheShoreNearestToTheDoor) {
+    const World world = EmptyWorld();
+    world->map_size = 64;
+    world->BuildOffsetTable();
+    for (int x = 0; x < 64; ++x) {
+        for (int y = 0; y < 64; ++y) {
+            auto& tile = world->tiles[x][y];
+            tile.terrain = x < 20 ? kTerrainGrass : x == 20 ? kTerrainShore : kTerrainWater5;
+            tile.area = x <= 20 ? 1 : x < 25 ? 0 : 2;
+            tile.owner = 0xff;
+        }
+    }
+    auto& building = world->buildings[1];
+    building.door_x = 18;
+    building.door_y = 30;
+    building.owner = 0xff;
+    world->PlaceDockLine(1, 27, 30);
+    EXPECT_EQ(23, building.work_x);
+    EXPECT_EQ(30, building.work_y);
+    EXPECT_EQ(3, building.dock_direction);
+    EXPECT_EQ(kObjectDockLine, world->tiles[21][30].object);
+    EXPECT_EQ(kObjectDockLine, world->tiles[23][30].object);
+    EXPECT_NE(kObjectDockLine, world->tiles[24][30].object);
 }
 
 TEST(Races, GoodsOnlySomeHave) {

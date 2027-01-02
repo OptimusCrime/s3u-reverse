@@ -102,12 +102,12 @@ struct BlackBoardNote {
     std::uint16_t handler;
 
     std::uint32_t ClearFlags(std::uint32_t bits);
-    std::uint32_t ExecuteAtHandler();
-    BlackBoardNote* FindChildOfType(std::uint32_t type);
+    int ExecuteAtHandler();
+    BlackBoardNote* FindChildOfType(int type);
     bool HasFlags(std::uint32_t bits);
-    void Init(std::uint32_t type);
+    void Init(int type);
     void MarkDispatched();
-    void ReportToRequester(std::uint32_t result, std::uint32_t value);
+    void ReportToRequester(int result, int value);
     void ResetLinks();
     std::uint32_t SetFlags(std::uint32_t bits);
 };
@@ -148,11 +148,11 @@ struct BlackBoardAgent {
     virtual std::uint16_t GetNoteTypes(std::uint16_t* types) = 0;
     virtual void TakeNote(BlackBoardNote* note);             // a new note of a type it handles
     virtual std::uint32_t WorkOnNote(BlackBoardNote* note);  // an active note of its type, when not busy
-    virtual std::uint32_t IsBusy();                          // non-zero: WorkOnNote is skipped this time
+    virtual int IsBusy();                                    // non-zero: WorkOnNote is skipped this time
     virtual std::uint32_t WantsToRun();                      // non-zero: Run is called
     virtual void Run();                                      // the agent's own work
     // A note made by it reports back (result 0 or 100).
-    virtual void NoteReported(BlackBoardNote* parent, BlackBoardNote* note, std::uint32_t result, std::uint32_t value);
+    virtual void NoteReported(BlackBoardNote* parent, BlackBoardNote* note, int result, int value);
     virtual std::uint32_t Execute(BlackBoardNote* note);  // carry out a note it took; whether it succeeded
 
     std::uint16_t kind;  // 0x04
@@ -167,14 +167,13 @@ struct RequestNote : BlackBoardNote {  // what the four have in common
 };
 
 struct LocalWareRequestNote : RequestNote {  // type 0, LOCAL_WARE_REQUEST_NOTE
-    LocalWareRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y);
+    LocalWareRequestNote(int buildingType, int x, int y);
 };
 
 // The three requests that keep track of an answer.
 struct TrackedRequestNote : RequestNote {
     TrackedRequestNote() = default;
-    TrackedRequestNote(NoteType type, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
-                       std::uint32_t value);
+    TrackedRequestNote(NoteType type, int buildingType, int x, int y, int value);
 
     // 0x24 0 after the init. T_DO_BUILD_HOUSE_NOTE: the request's state (NoteReported: 2 placed, 8 site found but not
     // placed, 4 no site); HOUSE_REQUEST_NOTE: bit 0 the ground request succeeded, bit 1 the ware request.
@@ -182,13 +181,13 @@ struct TrackedRequestNote : RequestNote {
     std::uint16_t reports;  // 0x26 0 after the init; HOUSE_REQUEST_NOTE: its children's reports
 };
 
-struct DoBuildHouseNote : TrackedRequestNote {  // type 4, T_DO_BUILD_HOUSE_NOTE
-    DoBuildHouseNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // 0x5801c0
+struct DoBuildHouseNote : TrackedRequestNote {                    // type 4, T_DO_BUILD_HOUSE_NOTE
+    DoBuildHouseNote(int buildingType, int x, int y, int value);  // 0x5801c0
 };
 
 // HOUSE_REQUEST_NOTE: + the site its ground request found (x | y << 16, HOUSE_REQUEST_AGENT::NoteReported).
 struct HouseRequestNote : TrackedRequestNote {  // type 2, HOUSE_REQUEST_NOTE
-    HouseRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);
+    HouseRequestNote(int buildingType, int x, int y, int value);
 
     std::uint32_t site;  // 0x28
 };
@@ -214,8 +213,8 @@ struct HouseRequestAgent : BlackBoardAgent {  // kind 2, HOUSE_REQUEST_AGENT
     HouseRequestAgent();
     std::uint16_t GetNoteTypes(std::uint16_t* types) override;  // 0x5787b0
     void TakeNote(BlackBoardNote* note) override;               // 0x5787c0
-    void NoteReported(BlackBoardNote* parent, BlackBoardNote* note, std::uint32_t result,
-                      std::uint32_t value) override;       // 0x578920
+    void NoteReported(BlackBoardNote* parent, BlackBoardNote* note, int result,
+                      int value) override;                 // 0x578920
     std::uint32_t Execute(BlackBoardNote* note) override;  // 0x5789b0
 };
 
@@ -224,8 +223,8 @@ struct DoBuildHouseAgent : BlackBoardAgent {  // kind 4, T_DO_BUILD_HOUSE_AGENT
     std::uint16_t GetNoteTypes(std::uint16_t* types) override;  // 0x5654c0
     void TakeNote(BlackBoardNote* note) override;               // 0x5654d0
     std::uint32_t WorkOnNote(BlackBoardNote* note) override;    // 0x5655c0
-    void NoteReported(BlackBoardNote* parent, BlackBoardNote* note, std::uint32_t result,
-                      std::uint32_t value) override;       // 0x5656a0
+    void NoteReported(BlackBoardNote* parent, BlackBoardNote* note, int result,
+                      int value) override;                 // 0x5656a0
     std::uint32_t Execute(BlackBoardNote* note) override;  // 0x5656e0
 };
 
@@ -252,7 +251,7 @@ constexpr std::size_t kAgentKinds = 11;
 
 struct ComputerPlayer : framework::CObject {
     // 0x550900
-    ComputerPlayer(s3re::game::CGameData* gameData, MessageQueue* queue, std::uint32_t number, std::uint32_t first);
+    ComputerPlayer(s3re::game::CGameData* gameData, MessageQueue* queue, int number, int first);
     ComputerPlayer(const ComputerPlayer&) = delete;
     ~ComputerPlayer() noexcept(false) override;  // 0x5509d0
 
@@ -291,32 +290,32 @@ struct ComputerPlayer : framework::CObject {
     // 0x77c that record's economy area (a tile area id, CComputerPlayer::StartBestBuilding)
     std::uint32_t area;
 
-    std::uint32_t ActivateNote(std::uint32_t id);
-    std::uint32_t ActivateNoteOf(BlackBoardNote* note);
-    void AddActiveNote(std::uint32_t id);
+    int ActivateNote(int id);
+    int ActivateNoteOf(BlackBoardNote* note);
+    void AddActiveNote(int id);
     void AddAgent(std::unique_ptr<BlackBoardAgent> agent);
-    std::uint32_t AddNote(std::unique_ptr<BlackBoardNote> note, std::uint32_t parent, const BlackBoardAgent* requester);
-    std::uint32_t AddNoteUnder(std::unique_ptr<BlackBoardNote> note, const BlackBoardNote* parent,
-                               const BlackBoardAgent* requester);
-    std::uint32_t AddPendingNote(std::uint32_t id);
-    void AddRootNote(std::uint32_t id);
-    void DeactivateNote(std::uint32_t id);
+    int AddNote(std::unique_ptr<BlackBoardNote> note, int parent, const BlackBoardAgent* requester);
+    int AddNoteUnder(std::unique_ptr<BlackBoardNote> note, const BlackBoardNote* parent,
+                     const BlackBoardAgent* requester);
+    int AddPendingNote(int id);
+    void AddRootNote(int id);
+    void DeactivateNote(int id);
     void DeactivateNoteOf(BlackBoardNote* note);
-    void DeleteAgent(std::uint32_t kind);
+    void DeleteAgent(int kind);
     void DeleteDoomedNotes();
-    std::uint32_t DeleteNote(std::uint32_t id);
+    int DeleteNote(int id);
     void DispatchNote(BlackBoardNote* noteAddress);
     void DispatchPendingNotes();
-    std::uint32_t DoomNote(std::uint32_t id);
-    void DoomNoteId(std::uint32_t id);
+    int DoomNote(int id);
+    void DoomNoteId(int id);
     void DoomNoteOf(BlackBoardNote* note);
     void Init();
     void InitAiGlobals();
     void RaiseBuildPriorities();
-    void RemoveActiveNote(std::uint32_t id);
-    void RemoveDoomedNote(std::uint32_t id);
-    void RemovePendingNote(std::uint32_t id);
-    void RemoveRootNote(std::uint32_t id);
+    void RemoveActiveNote(int id);
+    void RemoveDoomedNote(int id);
+    void RemovePendingNote(int id);
+    void RemoveRootNote(int id);
     void RunAgents();
     void Shutdown();
     void StartBestBuilding();
@@ -345,7 +344,7 @@ struct MapWorkerAgent : BlackBoardAgent {  // kind 6
     std::uint8_t run_count;  // 0x08 T_MAP_WORKER_AGENT::Run works every 14th run
     // 0x0e the garrisoned military building a small residence went to last (MakeBuildOrders)
     std::uint16_t residence_cursor;
-    void MakeBuildOrders(std::uint32_t type, std::uint16_t x, std::uint16_t y);
+    void MakeBuildOrders(int type, std::uint16_t x, std::uint16_t y);
 };
 
 // best[kOrderedCandidates + type]: the candidate taken for building.
@@ -519,23 +518,23 @@ struct AiGroupOrders {
     AiGroupPosition gather_positions[layout::kPlayers][kUnitGroups];  // 0x1db0
     AiGroupPosition gather_offsets[kUnitGroups];                      // 0x20d0 added to the gather position
 
-    void AssignIdleUnits(std::uint32_t player);
-    bool AssignMage(std::uint32_t player, std::uint32_t mage);
-    bool AssignSoldier(std::uint32_t player, std::uint32_t soldier);
-    std::uint32_t CountSpareGroups(std::uint32_t player);
-    std::uint32_t CountSpareSoldiers(std::uint32_t player);
+    void AssignIdleUnits(int player);
+    bool AssignMage(int player, int mage);
+    bool AssignSoldier(int player, int soldier);
+    int CountSpareGroups(int player);
+    int CountSpareSoldiers(int player);
     void DisbandWeakGroups();
-    int FindSpareGroup(std::uint32_t player, std::uint32_t building, std::uint8_t anyDelay);
-    bool GroupFightingShareAbove(std::uint32_t player, std::uint32_t group, int percent);
-    void HuntEnemyMages(std::uint32_t player);
-    void HuntEnemyThieves(std::uint32_t player);
-    void MoveLastGroupInto(std::uint32_t player, std::uint32_t group);
-    void PruneHunters(std::uint32_t player);
+    int FindSpareGroup(int player, int building, std::uint8_t anyDelay);
+    bool GroupFightingShareAbove(int player, int group, int percent);
+    void HuntEnemyMages(int player);
+    void HuntEnemyThieves(int player);
+    void MoveLastGroupInto(int player, int group);
+    void PruneHunters(int player);
     void RebuildAssignedSettlers();
-    void ReturnGroupHome(std::uint32_t player, std::uint32_t group);
-    void SendHunter(std::uint32_t player, std::uint32_t prey);
+    void ReturnGroupHome(int player, int group);
+    void SendHunter(int player, int prey);
 
-    void AttackEnemyCatapults(std::uint32_t player);
+    void AttackEnemyCatapults(int player);
     void Reset();
 };
 static_assert(offsetof(AiGroupOrders, group_flags) == 0x320);
@@ -697,21 +696,21 @@ struct AiLandEvaluation {
     std::uint32_t cursor_y;           // 0x154
     std::vector<AiGridCell> cells;    // 0x158 the grid
 
-    void AddArea(std::uint32_t area, std::uint32_t player);
+    void AddArea(int area, int player);
     void EvaluateAllCells();
-    void EvaluateCell(std::uint32_t cellX, std::uint32_t cellY);
-    void FillAreaSiteLists(AiArea* record, std::uint32_t player);
-    AiArea* FindArea(std::uint32_t player, std::uint32_t area);
-    AiGridCell* GridCell(std::uint32_t x, std::uint32_t y);
-    AiGridCell* GridCellOfTile(std::uint32_t x, std::uint32_t y);
-    AiGridCell* GridCellWrapped(std::uint32_t x, std::uint32_t y);
-    void GridSumAround(std::uint32_t x, std::uint32_t y);
-    bool HasBuildingTypeNear(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t radius);
+    void EvaluateCell(int cellX, int cellY);
+    void FillAreaSiteLists(AiArea* record, int player);
+    AiArea* FindArea(int player, int area);
+    AiGridCell* GridCell(int x, int y);
+    AiGridCell* GridCellOfTile(int x, int y);
+    AiGridCell* GridCellWrapped(int x, int y);
+    void GridSumAround(int x, int y);
+    bool HasBuildingTypeNear(int x, int y, int type, int radius);
     void Init();
     bool ProcessPendingEvents();
-    void ReevaluateAroundTile(std::uint32_t x, std::uint32_t y);
-    void RefillAreaSiteList(std::uint32_t player, std::uint32_t area, std::uint32_t type);
-    void RemoveArea(std::uint32_t area, std::uint32_t player);
+    void ReevaluateAroundTile(int x, int y);
+    void RefillAreaSiteList(int player, int area, int type);
+    void RemoveArea(int area, int player);
     void SumAllCells();
     void UpdateNextCells();
 };
@@ -723,14 +722,12 @@ struct AiCommandSender {
     std::uint8_t battle_spells[4][3];  // 0x00 per race the spell of battle-spell slot k
     std::uint8_t message[12];          // 0x0c the command being sent (0x21, id, size, ...)
 
-    void QueueChangeGarrison(std::uint32_t player, std::uint32_t building, std::uint32_t op);
-    void SendCastSpell(std::uint32_t player, std::uint32_t priest, std::uint32_t slot, std::uint32_t x,
-                       std::uint32_t y);
-    void SendConvertCarriers(std::uint32_t player, std::uint32_t kind, std::uint32_t count, std::uint32_t x,
-                             std::uint32_t y);
-    void SendMoveGroup(std::uint32_t player, std::uint32_t group, std::uint32_t x, std::uint32_t y);
-    void SendMoveSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);
-    void SendPatrolSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);
+    void QueueChangeGarrison(int player, int building, int op);
+    void SendCastSpell(int player, int priest, int slot, int x, int y);
+    void SendConvertCarriers(int player, int kind, int count, int x, int y);
+    void SendMoveGroup(int player, int group, int x, int y);
+    void SendMoveSettler(int player, int settler, int x, int y);
+    void SendPatrolSettler(int player, int settler, int x, int y);
 
     void InitBattleSpellSlots();
 };
@@ -741,25 +738,25 @@ static_assert(sizeof(AiCommandSender) == 0x18);
 // A position on a width x height grid that wraps at the edges, the cursor of the computer players' searches around a tile.
 struct WrappedPos {
     WrappedPos() = default;  // 0x597070: a 1 x 1 grid
-    WrappedPos(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
+    WrappedPos(int x, int y, int width, int height);
 
     std::int16_t x = 0;        // +0x0
     std::int16_t y = 0;        // +0x2
     std::uint16_t width = 1;   // +0x4
     std::uint16_t height = 1;  // +0x6
 
-    std::uint32_t Advance(std::uint32_t direction, std::uint32_t countArg);
-    std::uint16_t Distance(std::uint32_t x, std::uint32_t y);
-    void SetPosition(std::uint32_t x, std::uint32_t y);
-    void SetSize(std::uint32_t width, std::uint32_t height);
-    void Step(std::uint32_t direction);
+    int Advance(int direction, int countArg);
+    std::uint16_t Distance(int x, int y);
+    void SetPosition(int x, int y);
+    void SetSize(int width, int height);
+    void Step(int direction);
     void Wrap();
-    std::uint32_t WrapCoords(std::int16_t* x, std::int16_t* y);
+    int WrapCoords(std::int16_t* x, std::int16_t* y);
 };
 
 // The request for ground for a building; its agent searches a spiral around (x, y).
 struct HouseGroundRequestNote : TrackedRequestNote {  // type 1
-    HouseGroundRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t radius);
+    HouseGroundRequestNote(int buildingType, int x, int y, int radius);
 
     std::uint16_t found;        // 0x28 0 after Init; 1 once WorkOnNote found a site
     WrappedPos spiral;          // 0x2c the search position: map-sized, starting at (x, y)
@@ -773,9 +770,9 @@ struct HouseGroundRequestNote : TrackedRequestNote {  // type 1
 
     bool CheckAndImproveSite();
     std::uint8_t CheckSite(std::uint16_t x, std::uint16_t y);
-    void Init(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t radius);
+    void Init(int buildingType, int x, int y, int radius);
     bool NextSpiralPosition();
-    std::uint32_t PlaceBuilding();
+    int PlaceBuilding();
 };
 
 // ---------------------------------------------------------------- tools

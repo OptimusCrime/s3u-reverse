@@ -16,7 +16,7 @@ namespace s3re::game {
 
 // Hands the draw data the logic thread just filled to the draw thread (swapping buffers with it) and wakes the draw
 // thread up.
-std::uint32_t CLogicThread::PublishDrawData() {
+int CLogicThread::PublishDrawData() {
     draw_data = draw_slot->Exchange(std::move(draw_data));
     return draw_event->Set();
 }

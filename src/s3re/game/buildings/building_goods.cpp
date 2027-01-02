@@ -26,8 +26,8 @@ using layout::kGoodsTypes;
 
 constexpr int kNoSlot = -1;
 constexpr int kInputSlots = 3;
-constexpr std::uint32_t kBoards = Value(Good::Board);
-constexpr std::uint32_t kStones = Value(Good::Stone);
+constexpr int kBoards = Value(Good::Board);
+constexpr int kStones = Value(Good::Stone);
 
 // One of the two per-slot word arrays: "word 24" (input_amount) or "word 2A"
 // (input_next).
@@ -37,36 +37,34 @@ constexpr InputWords kNextWanting = &Building::input_next;
 
 // The input slot of `goods`: a construction site takes boards in slot 0 and stones in slot 1; a finished building the goods of
 // its type's table, first match.
-int InputSlot(const Building& record, std::uint32_t goods) {
+int InputSlot(const Building& record, int goods) {
     if (record.buildup != 0) {
         return goods == kBoards ? 0 : goods == kStones ? 1 : kNoSlot;
     }
     const std::int32_t* inputs = g_buildingInputGoods[Value(record.art)];
     for (int slot = 0; slot < kInputSlots; ++slot) {
-        if (goods == static_cast<std::uint32_t>(inputs[slot])) {
+        if (goods == inputs[slot]) {
             return slot;
         }
     }
     return kNoSlot;
 }
 
-std::uint32_t GetWord(CGameData* world, std::uint32_t building, std::uint32_t goods, InputWords words,
-                      const GameText& trouble) {
+std::uint32_t GetWord(CGameData* world, int building, int goods, InputWords words, const GameText& trouble) {
     Building& record = world->buildings[building];
     const int slot = InputSlot(record, goods);
     if (slot == kNoSlot) {
-        DebugLog(trouble, goods, static_cast<std::uint32_t>(record.art));
+        DebugLog(trouble, goods, static_cast<int>(record.art));
         return 0;
     }
     return (record.*words)[slot];
 }
 
-void SetWord(CGameData* world, std::uint32_t building, std::uint32_t goods, std::uint32_t value, InputWords words,
-             const GameText& trouble) {
+void SetWord(CGameData* world, int building, int goods, int value, InputWords words, const GameText& trouble) {
     Building& record = world->buildings[building];
     const int slot = InputSlot(record, goods);
     if (slot == kNoSlot) {
-        DebugLog(trouble, goods, static_cast<std::uint32_t>(record.art));
+        DebugLog(trouble, goods, static_cast<int>(record.art));
     } else {
         (record.*words)[slot] = static_cast<std::uint16_t>(value);
     }
@@ -76,22 +74,22 @@ void SetWord(CGameData* world, std::uint32_t building, std::uint32_t goods, std:
 
 // 0x4df150: Every building takes in up to three kinds of goods (a construction site takes building materials). For one
 // kind of goods, this reads the link to the next building in the area's 'wants these goods' list.
-std::uint32_t CGameData::NextBuildingWanting(std::uint32_t building, std::uint32_t goods) {
+int CGameData::NextBuildingWanting(int building, int goods) {
     return GetWord(this, building, goods, kNextWanting, texts::kIllegalGoodCheck1);
 }
 
 // 0x4df220: For one kind of goods a building takes in, reads how many it has asked for.
-std::uint32_t CGameData::WantedGoods(std::uint32_t building, std::uint32_t goods) {
+int CGameData::WantedGoods(int building, int goods) {
     return GetWord(this, building, goods, kWanted, texts::kIllegalGoodCheck2);
 }
 
 // 0x4df2f0: Sets the 'next building wanting these goods' link of one of a building's inputs (see NextBuildingWanting).
-void CGameData::SetNextBuildingWanting(std::uint32_t building, std::uint32_t goods, std::uint32_t value) {
+void CGameData::SetNextBuildingWanting(int building, int goods, int value) {
     SetWord(this, building, goods, value, kNextWanting, texts::kIllegalGoodCheck3);
 }
 
 // 0x4df3c0: Sets how many of one kind of goods a building has asked for.
-void CGameData::SetWantedGoods(std::uint32_t building, std::uint32_t goods, std::uint32_t value) {
+void CGameData::SetWantedGoods(int building, int goods, int value) {
     SetWord(this, building, goods, value, kWanted, texts::kIllegalGoodCheck4);
 }
 
@@ -103,17 +101,17 @@ S3RE_METHOD(0x004df3c0, CGameData::SetWantedGoods);
 namespace {
 
 // The area of the building's door tile.
-std::uint32_t BuildingArea(CGameData* world, std::uint32_t building) {
+int BuildingArea(CGameData* world, int building) {
     const Building& record = world->buildings[building];
-    const std::uint32_t x = record.door_x;
-    const std::uint32_t y = record.door_y;
+    const int x = record.door_x;
+    const int y = record.door_y;
     return TileAtOffset(world, TileOffset(x, y)).area;
 }
 
 // The head of the area's request list for the goods. The original computes
 // its offset as 0xe145e8 + 0x52 + ((area * 0x170 + goods) * 2) in 32 bits;
 // indexing gives the same address for any area and goods.
-std::uint16_t& RequestHead(CGameData* world, std::uint32_t area, std::uint32_t goods) {
+std::uint16_t& RequestHead(CGameData* world, int area, int goods) {
     return world->areas[area].requests_by_goods[goods];
 }
 
@@ -121,9 +119,8 @@ std::uint16_t& RequestHead(CGameData* world, std::uint32_t area, std::uint32_t g
 
 // 0x4ddf30: A building asks for goods: it is added to its area's list of buildings that want that kind of goods,
 // together with the amount. Carriers serve these lists.
-void CGameData::AddBuildingGoodsRequest(std::uint32_t building, std::uint32_t goods, std::uint32_t amount,
-                                        std::uint32_t condition) {
-    const std::uint32_t area = BuildingArea(this, building);
+void CGameData::AddBuildingGoodsRequest(int building, int goods, int amount, int condition) {
+    const int area = BuildingArea(this, building);
     if (condition != 0 && areas[area].condition_enabled[condition] == 0) {
         return;
     }
@@ -138,13 +135,13 @@ void CGameData::AddBuildingGoodsRequest(std::uint32_t building, std::uint32_t go
 
 // 0x4def80: Takes a building off all of its area's 'wants goods' lists (a finished harbour or marketplace off the
 // area's two trade lists instead). Used when a building no longer needs goods or is removed.
-void CGameData::RemoveBuildingFromAreaRequests(std::uint32_t building) {
-    const std::uint32_t area = BuildingArea(this, building);
+void CGameData::RemoveBuildingFromAreaRequests(int building) {
+    const int area = BuildingArea(this, building);
     const Building& record = buildings[building];
     const BuildingType type = record.art;
     if ((type == BuildingType::Marketplace || type == BuildingType::Harbour) && record.buildup == 0) {
         Area& areaRecord = areas[area];
-        for (std::uint32_t k = 0; k < kGoodsTypes; ++k) {
+        for (int k = 0; k < kGoodsTypes; ++k) {
             for (std::uint16_t* words : {areaRecord.trade_last, areaRecord.trade_first}) {
                 std::uint16_t& word = words[k];
                 if (word == building) {
@@ -154,9 +151,9 @@ void CGameData::RemoveBuildingFromAreaRequests(std::uint32_t building) {
         }
         return;
     }
-    for (std::uint32_t goods = 0; goods < kGoodsTypes; ++goods) {
+    for (int goods = 0; goods < kGoodsTypes; ++goods) {
         std::uint16_t& head = RequestHead(this, area, goods);
-        std::uint32_t other = head;
+        int other = head;
         if (other == building) {
             head = static_cast<std::uint16_t>(NextBuildingWanting(building, goods));
         } else if (other != 0) {
@@ -178,10 +175,10 @@ S3RE_METHOD(0x004def80, CGameData::RemoveBuildingFromAreaRequests);
 
 // 0x4ff380: How urgently a building asks for more of an input good: high when its input pile is empty and nothing is on
 // the way, lower for every unit there or coming (probably the request priority).
-std::uint32_t CGameData::GoodsRequestPriority(std::uint32_t amount, std::uint32_t coming) {
-    constexpr std::uint32_t kEmptyPriority = 64000;
-    constexpr std::uint32_t kPerUnitThere = 8000;
-    constexpr std::uint32_t kPerUnitComing = 4000;
+int CGameData::GoodsRequestPriority(int amount, int coming) {
+    constexpr int kEmptyPriority = 64000;
+    constexpr int kPerUnitThere = 8000;
+    constexpr int kPerUnitComing = 4000;
     return kEmptyPriority - amount * kPerUnitThere - coming * kPerUnitComing;  // (wraps)
 }
 

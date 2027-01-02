@@ -16,42 +16,41 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uint8_t kBorderFlag = layout::kTileDrawBorder;
-constexpr std::uint32_t kNoOwner = 0xff;
-constexpr std::uint32_t kAroundEntries = 7;  // world->offsets[0..6]
+constexpr int kNoOwner = 0xff;
+constexpr int kAroundEntries = 7;  // world->offsets[0..6]
 
 // Marker terrain values of the map generator (not real terrains; marker
 // bytes, so hex): 0xf3 a placeholder the generator replaces at the end,
 // 0xf0 the tiles GrowTerrain has just converted.
-constexpr std::uint32_t kPlaceholderTerrain = 0xf3;
-constexpr std::uint32_t kGrowMarkerTerrain = 0xf0;
+constexpr int kPlaceholderTerrain = 0xf3;
+constexpr int kGrowMarkerTerrain = 0xf0;
 
 // Land a player can own: terrain class (high nibble) not water.
-bool IsLand(std::uint32_t terrain) { return (terrain & kTerrainClassMask) != kTerrainClassWater; }
+bool IsLand(int terrain) { return (terrain & kTerrainClassMask) != kTerrainClassWater; }
 
 // SpreadTerrainRandomly's chance: (Random() & 0xffff) * 100 >> 16 is 0..99.
 constexpr std::uint32_t kRandomLowBits = 0xffff;
-constexpr std::uint32_t kPercent = 100;
+constexpr int kPercent = 100;
 constexpr std::uint32_t kRandomLowBitsShift = 16;
 
 // Tiles are carried as 32-bit byte offsets from the world (TileOffset) and stepped to their neighbours.
 constexpr int kRow = kTileRowBytes;  // x + 1
 constexpr int kColumn = kTileBytes;  // y + 1
 
-std::uint32_t Terrain(CGameData* world, std::uint32_t tile) { return TileAtOffset(world, tile).terrain; }
+int Terrain(CGameData* world, int tile) { return TileAtOffset(world, tile).terrain; }
 
 }  // namespace
 
 // 0x51a400: Map generation: turns the placeholder terrain 0xf3 into a real terrain type.
-void CGameData::ReplacePlaceholderTerrain(std::uint32_t newType) { ReplaceTerrainType(kPlaceholderTerrain, newType); }
+void CGameData::ReplacePlaceholderTerrain(int newType) { ReplaceTerrainType(kPlaceholderTerrain, newType); }
 
 // 0x519330: Map generation: tiles of one terrain next to another terrain randomly change, so terrain edges look natural
 // instead of straight.
-void CGameData::SpreadTerrainRandomly(std::uint32_t from, std::uint32_t neighbour, std::uint32_t to,
-                                      std::uint32_t percent) {
+void CGameData::SpreadTerrainRandomly(int from, int neighbour, int to, int percent) {
     auto last = [&] { return static_cast<int>(map_size - 1); };
     for (int x = 1; x < last(); ++x) {
         for (int y = 1; y < last(); ++y) {
-            const std::uint32_t tile = TileOffset(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
+            const int tile = TileOffset(x, y);
             if (Terrain(this, tile) != from) {
                 continue;
             }
@@ -63,7 +62,7 @@ void CGameData::SpreadTerrainRandomly(std::uint32_t from, std::uint32_t neighbou
                 continue;
             }
             const int roll = static_cast<int>((this->Random() & kRandomLowBits) * kPercent) >> kRandomLowBitsShift;
-            if (roll < static_cast<int>(percent)) {
+            if (roll < percent) {
                 TileAtOffset(this, tile).terrain = static_cast<std::uint8_t>(to);
             }
         }
@@ -72,19 +71,19 @@ void CGameData::SpreadTerrainRandomly(std::uint32_t from, std::uint32_t neighbou
 
 // 0x51a460: Updates the 'territory border' mark of a tile and its neighbours: a tile is on the border if it is owned
 // land next to land of another owner. Probably what the game uses to draw the border stones.
-void CGameData::UpdateBorderFlagsAround(std::uint32_t x, std::uint32_t y) {
+void CGameData::UpdateBorderFlagsAround(int x, int y) {
     static constexpr int kNeighbours[6] = {kRow, kRow + kColumn, kColumn, -kRow, -kRow - kColumn, -kColumn};
-    for (std::uint32_t entry = 0; entry < kAroundEntries; ++entry) {
+    for (int entry = 0; entry < kAroundEntries; ++entry) {
         const auto [tx, ty] = TileAround(this, x, y, entry);
         if (!IsInsideMapBorder(tx, ty)) {
             continue;
         }
-        const std::uint32_t tile = TileOffset(tx, ty);
-        const std::uint32_t owner = TileAtOffset(this, tile).owner;
+        const int tile = TileOffset(tx, ty);
+        const int owner = TileAtOffset(this, tile).owner;
         bool border = false;
         if (IsLand(Terrain(this, tile)) && owner != kNoOwner) {
             for (const int step : kNeighbours) {
-                const std::uint32_t neighbour = tile + step;
+                const int neighbour = tile + step;
                 if (TileAtOffset(this, neighbour).owner != owner && IsLand(Terrain(this, neighbour))) {
                     border = true;
                     break;
@@ -103,7 +102,7 @@ S3RE_METHOD(0x0051a460, CGameData::UpdateBorderFlagsAround);
 
 // 0x519470: Map generation: lets one terrain grow randomly into its neighbour terrain by one step (via a temporary
 // marker, so new tiles don't keep growing in the same pass).
-void CGameData::GrowTerrain(std::uint32_t from, std::uint32_t into, std::uint32_t percent) {
+void CGameData::GrowTerrain(int from, int into, int percent) {
     SpreadTerrainRandomly(from, into, kGrowMarkerTerrain, percent);
     ReplaceTerrainType(kGrowMarkerTerrain, into);
 }
@@ -111,8 +110,8 @@ void CGameData::GrowTerrain(std::uint32_t from, std::uint32_t into, std::uint32_
 // 0x51a420: Recomputes the territory border marks of the whole map (e.g. at game start or after big territory changes).
 void CGameData::UpdateAllBorderFlags() {
     auto size = [&] { return map_size; };
-    for (std::uint32_t x = 0; x < size(); ++x) {
-        for (std::uint32_t y = 0; y < size(); ++y) {
+    for (int x = 0; x < size(); ++x) {
+        for (int y = 0; y < size(); ++y) {
             UpdateBorderFlagsAround(x, y);
         }
     }
@@ -126,16 +125,16 @@ S3RE_METHOD(0x0051a420, CGameData::UpdateAllBorderFlags);
 
 // 0x519720: How light a tile is drawn: computed from the slope of the land around it (probably the landscape's
 // lighting, so hills look three-dimensional).
-std::uint32_t CGameData::TileShade(std::uint32_t x, std::uint32_t y) {
-    const std::uint32_t tile = TileOffset(x, y);
+int CGameData::TileShade(int x, int y) {
+    const int tile = TileOffset(x, y);
     const int own = TileAtOffset(this, tile).height;
     auto f = [&](int step) {
-        const int d = TileAtOffset(this, tile + static_cast<std::uint32_t>(step)).height - own;
+        const int d = TileAtOffset(this, tile + step).height - own;
         return d > 4 ? d + 4 : d < -4 ? d - 4 : 2 * d;
     };
     const int sum = 2 * (f(-kColumn) - f(kColumn)) - f(kRow + kColumn) - f(-kRow) + f(kRow) + f(-kRow - kColumn);
     const int shade = sum * 45000 / 65536 + 64;
-    return static_cast<std::uint32_t>(shade < 0 ? 0 : shade > 127 ? 127 : shade);
+    return shade < 0 ? 0 : shade > 127 ? 127 : shade;
 }
 
 S3RE_METHOD(0x00519720, CGameData::TileShade);
@@ -152,14 +151,14 @@ constexpr std::uint8_t kEdgeTerrain = 7;  // deep water around the map
 // 0x519e80: Prepares a freshly loaded map for drawing and play: the shading of every tile from the heights, a border of
 // deep water around the map, and the border flags of the territories.
 void CGameData::InitTileShadesAndMapEdge() {
-    for (std::uint32_t y = 1; y < map_size - 1; ++y) {
-        for (std::uint32_t x = 1; x < map_size - 1; ++x) {
-            const std::uint32_t shade = TileShade(x, y);
+    for (int y = 1; y < map_size - 1; ++y) {
+        for (int x = 1; x < map_size - 1; ++x) {
+            const int shade = TileShade(x, y);
             TileAt(this, x, y).shade = static_cast<std::uint8_t>(shade);
         }
     }
-    for (std::uint32_t i = 0; i < map_size; ++i) {
-        const std::uint32_t last = map_size - 1;
+    for (int i = 0; i < map_size; ++i) {
+        const int last = map_size - 1;
         TileAt(this, i, 0).shade = kEdgeShade;
         TileAt(this, i, last).shade = kEdgeShade;
         TileAt(this, 0, i).shade = kEdgeShade;

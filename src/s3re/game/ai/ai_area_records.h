@@ -9,7 +9,7 @@
 namespace s3re::game {
 
 std::shared_ptr<ai::AiLandEvaluation> AI_CEvaLand_Acquire();
-bool AI_IsForceProduction(std::uint32_t player, std::uint32_t area);
+bool AI_IsForceProduction(int player, int area);
 void AI_CEvaLand_ResetGlobals();
 
 }  // namespace s3re::game

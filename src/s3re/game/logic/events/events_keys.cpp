@@ -50,7 +50,7 @@
 namespace s3re::game {
 // Sets the game options' screen layout (F1..F3: the display mode less 1; the code of CEventFile::SetHeaderValue
 // 0x49ded0).
-void GameConfig::SetScreenLayout(std::uint32_t layout) { screen_layout = layout; }
+void GameConfig::SetScreenLayout(int layout) { screen_layout = layout; }
 
 }  // namespace s3re::game
 
@@ -80,11 +80,11 @@ constexpr int kKeyF12 = 0x7b;
 
 constexpr int kMinVolume = -10000;
 constexpr int kVolumeStep = 20;
-constexpr std::uint32_t kFastForwardSteps = 882;
+constexpr int kFastForwardSteps = 882;
 constexpr int kCheatOn = 9;  // g_cheatMode after the sequence
-constexpr std::uint32_t kLastCampaignMission = 72;
-constexpr std::uint8_t kChatMessageType = 6;          // NetMessage::InGameChat
-constexpr std::uint32_t kLineReleaseSemaphore = 299;  // Win32\synchronize.ipp
+constexpr int kLastCampaignMission = 72;
+constexpr std::uint8_t kChatMessageType = 6;  // NetMessage::InGameChat
+constexpr int kLineReleaseSemaphore = 299;    // Win32\synchronize.ipp
 
 }  // namespace
 
@@ -155,7 +155,7 @@ void ChatEnter(Run& run) {
         std::uint32_t recipients = 0;
         for (const auto& player : run.world()->players) {
             if (player.chat_recipient != 0) {
-                recipients |= 1u << (static_cast<std::uint32_t>(player.net_slot) & 31);
+                recipients |= 1u << (player.net_slot & 31);
             }
         }
         message.recipients = recipients;
@@ -178,15 +178,15 @@ void SwitchDisplayMode(int mode) {
     if (g_logicStartState != 0 || g_displayMode == mode) {
         return;
     }
-    g_config.SetScreenLayout(static_cast<std::uint32_t>(mode - 1));
+    g_config.SetScreenLayout(mode - 1);
     const auto handle = g_graphicsDataLock->handle;
     if (AddToSemaphore(handle, 1, nullptr) == 0) {
         std::string message(texts::kEmpty.c_str());
-        const std::uint32_t error = LastSystemError();
+        const int error = LastSystemError();
         game::Win32_ThrowWin32Error(texts::kVerifyReleaseSemaphore, texts::kSynchronizeIpp, kLineReleaseSemaphore,
                                     error, &message);
     }
-    g_logicStartState = static_cast<std::uint32_t>(mode);
+    g_logicStartState = mode;
 }
 
 void ScrollBy(Run& run, int dx, int dy) {
@@ -251,12 +251,12 @@ void AnnounceCampaign(Run& run, const char* format, const char* logFormat, int f
 // 0x5262f9: F8 without Shift: the campaign from the map name.
 void CheatCampaignFromMapName(Run& run) {
     const std::string& name = g_gameSettings.MapName();
-    auto at = [&](std::uint32_t i) { return name[i]; };
+    auto at = [&](int i) { return name[i]; };
     // 0x526378: "Single" with digits at 8 and 9 (each digit is read twice, as
     // the original does).
     constexpr char kSingle[] = "Single";
     bool matches = name.size() >= 13;
-    for (std::uint32_t i = 0; matches && i < 6; ++i) {
+    for (int i = 0; matches && i < 6; ++i) {
         matches = at(i) == kSingle[i];
     }
     matches = matches && at(8) >= '0' && at(8) <= '9' && at(9) >= '0' && at(9) <= '9';
@@ -287,7 +287,7 @@ void CheatCampaignFromMapName(Run& run) {
         if (at(7) == 'G') {
             twoDigits(0x3c);
         }
-        const auto mission = static_cast<std::uint32_t>(g_campaignMission.get());
+        const int mission = g_campaignMission.get();
         if (mission >= 49 && mission <= 60) {
             AnnounceCampaign(run, texts::kCampaignAmazonsVsOthers, texts::kCampaignAmazonsVsOthersLog, 0x30);
         } else if (mission >= 61 && mission <= 72) {
@@ -306,7 +306,7 @@ void CheatKey(Run& run, int key) {
         return;
     }
     if (run.event().modifiers == kModShift) {
-        const auto mission = static_cast<std::uint32_t>(g_campaignMission.get());
+        const int mission = g_campaignMission.get();
         if (mission >= 1 && mission <= kLastCampaignMission) {
             g_gameOutcome = 1;  // won
         }

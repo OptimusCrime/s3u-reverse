@@ -30,7 +30,7 @@ using namespace ai;
 namespace {
 
 constexpr int kComputerControlled = 2;  // Player::active of a computer player
-constexpr std::uint32_t kGarrisonOp = 1;
+constexpr int kGarrisonOp = 1;
 constexpr std::uint8_t kGoods13 = 13;  // the goods the residences ask for (EnsureGoodsSupply)
 constexpr std::uint8_t kGoods12 = 12;
 
@@ -49,8 +49,8 @@ void UnblockType(std::uint8_t owner, std::uint16_t area, std::uint8_t type) {
 
 // The gem mine replaces the owner's gold industry.
 void DestroyGoldIndustry(std::uint8_t owner) {
-    std::uint32_t error = 0;
-    std::uint32_t id = 0;
+    int error = 0;
+    int id = 0;
     do {
         ++id;
         const layout::Building* other = ai::BuildingOf(id, &error);
@@ -65,7 +65,7 @@ void DestroyGoldIndustry(std::uint8_t owner) {
 
 // 0x573890: A computer player's building was finished: its type may be planned again in that area, and some types need
 // a follow-up order (a work area, tool settings, goods, a garrison, or tearing down the gold industry for a gem mine).
-void AI_OnBuildingFinished(std::uint32_t id) {
+void AI_OnBuildingFinished(int id) {
     const layout::Building* building = AI_UsedBuilding(id);
     if (building == nullptr) {
         DebugLog(texts::kAiFinishedHouseGone);

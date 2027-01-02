@@ -54,13 +54,13 @@ constexpr int kConditionKinds = 3;     // 0x2d2b0..0x2d2c4 the category's condit
 constexpr int kConditionSlots = 6;
 
 // CLogicThread::PushUiFeedback values of this menu (probably sounds).
-constexpr std::uint32_t kFeedbackUp = 0x2f;
-constexpr std::uint32_t kFeedbackDown = 0x30;
-constexpr std::uint32_t kFeedbackTop = 0x31;
-constexpr std::uint32_t kFeedbackLast = 0x32;
-constexpr std::uint32_t kFeedbackOn = 0x37;
-constexpr std::uint32_t kFeedbackOff = 0x38;
-constexpr std::uint32_t kFeedbackCommand9 = 0x3c;
+constexpr int kFeedbackUp = 0x2f;
+constexpr int kFeedbackDown = 0x30;
+constexpr int kFeedbackTop = 0x31;
+constexpr int kFeedbackLast = 0x32;
+constexpr int kFeedbackOn = 0x37;
+constexpr int kFeedbackOff = 0x38;
+constexpr int kFeedbackCommand9 = 0x3c;
 
 // The command messages (bytes of FrameLocals::command).
 constexpr std::uint8_t kAreaCommandSize = 12;  // {0x21, id, 12, ?, a, b, player, area high, area low}
@@ -76,9 +76,7 @@ std::uint8_t Byte(int value) { return static_cast<std::uint8_t>(value); }
 std::int32_t& Ui2d2a4(Run& run, int index) { return run.world()->ui_2d2a4[index]; }
 
 // The area number of the commands and of GoodsPriorityPosition.
-std::uint32_t AreaNumber(const CLogicThread* thread) {
-    return (static_cast<std::uint32_t>(thread->area_high) << 8) + static_cast<std::uint32_t>(thread->area_low);
-}
+int AreaNumber(const CLogicThread* thread) { return (thread->area_high << 8) + thread->area_low; }
 
 // {0x21, id, 12, ?, a, b, player, area high, area low}, pushed (3 dwords)
 // while g_gameOutcome != 0, then ClearSelection.
@@ -101,7 +99,7 @@ void PushAreaCommand(Run& run, CommandId id, std::uint8_t a, std::uint8_t b) {
 // 0x528b9e (page 2) / 0x52c19f (page 4): command 9 {0x21, 9, 8, ?, which,
 // player, area high, area low} (2 dwords). ExecuteCommands runs id 9 as
 // MoveUnits, which does not fit this payload: its meaning here is unknown.
-void Command9Button(Run& run, std::uint32_t feedback, std::uint8_t which) {
+void Command9Button(Run& run, int feedback, std::uint8_t which) {
     if (!run.Acting()) {
         run.thread->tooltip = Tooltip(0x5e);
         return;
@@ -125,7 +123,7 @@ void Command9Button(Run& run, std::uint32_t feedback, std::uint8_t which) {
 void PageTabs(Run& run) {
     struct Tab {
         std::int32_t first, last, page;
-        std::uint32_t tooltip;
+        int tooltip;
     };
     static constexpr Tab kTabs[] = {{0, 9, kPageGoods, 0x51},
                                     {10, 19, kPageGoodsSettings, 0x52},
@@ -224,8 +222,8 @@ constexpr int kConditionTable[kCategories][kRaces][kConditionSlots] = {
 };
 // The tooltips of the categories; category 4's depends on the race.
 constexpr int kCategoryWithRaceTooltip = 4;
-constexpr std::uint32_t kCategoryTooltips[kCategories] = {0x83, 0x84, 0x85, 0, 0x89, 0x8a, 0x8b, 0x8c, 0x8d};
-constexpr std::uint32_t kCategory4Tooltips[kRaces] = {0x86, 0x87, 0x88, 0x16f};
+constexpr int kCategoryTooltips[kCategories] = {0x83, 0x84, 0x85, 0, 0x89, 0x8a, 0x8b, 0x8c, 0x8d};
+constexpr int kCategory4Tooltips[kRaces] = {0x86, 0x87, 0x88, 0x16f};
 
 int LocalRace(Run& run) {
     CGameData* world = run.world();
@@ -310,11 +308,11 @@ void GoodsMap(Run& run) {
             continue;
         }
         Feedback(run);
-        const auto good = static_cast<std::uint32_t>(i + 1);
-        Ui2d2a4(run, kTransportChoice) = static_cast<int>(thread->GoodsPriorityPosition(AreaNumber(thread), good));
+        const int good = i + 1;
+        Ui2d2a4(run, kTransportChoice) = thread->GoodsPriorityPosition(AreaNumber(thread), good);
         if (i == 0) {  // 0x52b1ee: only the first good logs
-            game::DebugLog(texts::kGoodsPriorityLog.c_str(), static_cast<std::uint32_t>(Ui2d2a4(run, kTransportChoice)),
-                           static_cast<std::uint32_t>(thread->area_high), static_cast<std::uint32_t>(thread->area_low));
+            game::DebugLog(texts::kGoodsPriorityLog.c_str(), Ui2d2a4(run, kTransportChoice), thread->area_high,
+                           thread->area_low);
         }
         RefreshUi(run);
         thread->ClearSelection();
@@ -326,8 +324,8 @@ void GoodsMap(Run& run) {
 void TransportButtons(Run& run) {
     struct Button {
         std::int32_t first, last;
-        std::uint32_t feedback;
-        std::uint32_t tooltip;
+        int feedback;
+        int tooltip;
     };
     static constexpr Button kButtons[] = {{1, 6, kFeedbackOn, 0x61},     {7, 12, kFeedbackOff, 0x62},
                                           {15, 20, kFeedbackTop, 0x63},  {21, 26, kFeedbackUp, 0x64},

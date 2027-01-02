@@ -11,8 +11,8 @@
 namespace s3re::game {
 
 // map_directions.cpp
-std::uint32_t NeighbourX(std::uint32_t x, std::uint32_t direction);
-std::uint32_t NeighbourY(std::uint32_t y, std::uint32_t direction);
+int NeighbourX(int x, int direction);
+int NeighbourY(int y, int direction);
 
 // world_search.cpp
 int TileDistance(int x0, int y0, int x1, int y1);

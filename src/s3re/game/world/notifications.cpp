@@ -109,8 +109,8 @@ void CGameData::GoToNotification(int list) {
     notification_icon = g_notificationKinds[entries[0].type].icon;
     const int seconds = (g_gameTick - jump_tick) * kTickMilliseconds / 1000;
     if (jump_return_x == 0 || seconds > kJumpMemorySeconds) {
-        jump_return_x = static_cast<int>(ScreenCenterTileX());
-        jump_return_y = static_cast<int>(ScreenCenterTileY());
+        jump_return_x = ScreenCenterTileX();
+        jump_return_y = ScreenCenterTileY();
     }
     jump_tick = g_gameTick;
     CenterCameraOnTile(entries[0].x, entries[0].y);

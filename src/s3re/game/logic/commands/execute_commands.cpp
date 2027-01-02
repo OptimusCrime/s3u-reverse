@@ -58,16 +58,16 @@ constexpr int kPageSoldiers = 3;
 // The campaign mission in which buildings may be placed without a military building.
 constexpr int kMissionWithoutGarrison = 66;
 // SetWorkArea: the work tile must lie closer than this to the building.
-constexpr std::uint32_t kWorkAreaRange = 60;
+constexpr int kWorkAreaRange = 60;
 // UnloadShip: steps it looks for a shore.
-constexpr std::uint32_t kShoreSearchSteps = 8;
+constexpr int kShoreSearchSteps = 8;
 // LoadAmmunition: the shots a war machine holds; offsets (MapOffset table) up to this distance around it.
 constexpr std::uint8_t kFullAmmunition = 6;
 constexpr int kLoadAmmunitionRange = 15;
 // CastSpell: the priest's distance counts minus this.
-constexpr std::uint32_t kSpellDistanceAllowance = 2;
+constexpr int kSpellDistanceAllowance = 2;
 // PromoteSoldiers: kinds above this first set the mana to the cost.
-constexpr std::uint32_t kPromoteFree = 0x80;
+constexpr int kPromoteFree = 0x80;
 // Godly event records (AddTimer): the spell, then its follow-up.
 
 // ------------------------------------------------------------ helpers
@@ -78,17 +78,16 @@ void PushToNet(CLogicThread* thread, const void* message, std::uint32_t dwordCou
     replay::Hooked_MessageQueue_Push(thread->toNet, message, static_cast<int>(dwordCount), true);
 }
 
-void RefreshIfBuildingShown(Run& run, std::uint32_t building) {
+void RefreshIfBuildingShown(Run& run, int building) {
     // 0x537084
-    if (static_cast<std::uint32_t>(g_selectedBuilding) == building && run.world()->ui_selection_mode == kMenuBuilding) {
+    if (static_cast<int>(g_selectedBuilding) == building && run.world()->ui_selection_mode == kMenuBuilding) {
         run.world()->refresh_ui = 1;
     }
 }
 
-void RefreshIfMenuShows(Run& run, std::uint32_t player, int menu, int page, int value) {
+void RefreshIfMenuShows(Run& run, int player, int menu, int page, int value) {
     CGameData* world = run.world();
-    if (static_cast<std::uint32_t>(world->local_player) == player && world->ui_selection_mode == menu &&
-        page == value) {
+    if (world->local_player == player && world->ui_selection_mode == menu && page == value) {
         world->refresh_ui = 1;  // 0x5370a5
     }
 }
@@ -97,14 +96,14 @@ void RefreshIfMenuShows(Run& run, std::uint32_t player, int menu, int page, int 
 // Payload: x, y, type (words), player. Outside campaign mission 66 the
 // player needs a finished tower or castle with soldiers in it.
 void PlaceBuilding(Run& run) {
-    const std::uint32_t x = run.Word(0);
-    const std::uint32_t y = run.Word(2);
-    const std::uint32_t type = run.Word(4);
-    const std::uint32_t player = run.Byte(6);
+    const int x = run.Word(0);
+    const int y = run.Word(2);
+    const int type = run.Word(4);
+    const int player = run.Byte(6);
     CGameData* world = run.world();
     if (g_campaignMission != kMissionWithoutGarrison) {
         int garrisoned = 0;
-        for (std::uint32_t n = 1; n <= world->building_high_water; ++n) {
+        for (int n = 1; n <= world->building_high_water; ++n) {
             const Building& building = BuildingAt(world, n);
             if (building.owner == player && building.buildup == 0 && IsMilitary(building.art) &&
                 building.garrison != 0) {
@@ -115,10 +114,10 @@ void PlaceBuilding(Run& run) {
             return;
         }
     }
-    constexpr std::uint32_t kPlaceSite = 1;  // CheckBuildingSite mode: place the site
+    constexpr int kPlaceSite = 1;  // CheckBuildingSite mode: place the site
     world->CheckBuildingSite(x, y, type, player, kPlaceSite);
-    if (static_cast<std::uint32_t>(world->local_player) == player && world->ui_selection_mode == kMenuBuild &&
-        world->ui_selection_param1 != 0 && world->ui_selection_param2 != 0) {
+    if (world->local_player == player && world->ui_selection_mode == kMenuBuild && world->ui_selection_param1 != 0 &&
+        world->ui_selection_param2 != 0) {
         world->NextSearchGeneration();
     }
 }
@@ -129,8 +128,8 @@ void ScrollCamera(Run& run) {
     CGameData* world = run.world();
     const std::uint32_t dx = run.Word(0) << 16 | run.Word(2);
     const std::uint32_t dy = run.Word(4) << 16 | run.Word(6);
-    world->camera_x = static_cast<int>(static_cast<std::uint32_t>(world->camera_x) + dx);
-    world->camera_y = static_cast<int>(static_cast<std::uint32_t>(world->camera_y) + dy);
+    world->camera_x = static_cast<int>(world->camera_x + dx);
+    world->camera_y = static_cast<int>(world->camera_y + dy);
     world->ClampCamera();
     world->redraw = 0;
 }
@@ -139,16 +138,16 @@ void ScrollCamera(Run& run) {
 // Payload: player, group, count (word), then the settler numbers (words).
 void SetSettlerGroup(Run& run) {
     CGameData* world = run.world();
-    const std::uint32_t player = run.Byte(0);
-    const std::uint32_t group = run.Byte(1);
-    const std::uint32_t count = run.Word(2);
+    const int player = run.Byte(0);
+    const int group = run.Byte(1);
+    const int count = run.Word(2);
     std::uint16_t* settlers = GroupSettlers(world, player, group);
-    for (std::uint32_t i = 0; i < count; ++i) {
+    for (int i = 0; i < count; ++i) {
         // A count beyond the message (more than 124 settlers, which the game's UI never sends) reads zeros.
         const std::size_t at = 4 + 2 * static_cast<std::size_t>(i);
         settlers[i] = static_cast<std::uint16_t>(at + 1 < 4 * kMessageDwords - 4 ? run.Word(at) : 0);
     }
-    GroupLength(world, player, group) = static_cast<int>(count);
+    GroupLength(world, player, group) = count;
 }
 
 // ------------------------------------------------------------ 0x04 SetBuildingWorking (0x536fbf)
@@ -157,9 +156,9 @@ void SetSettlerGroup(Run& run) {
 // building recalls its carriers.
 void SetBuildingWorking(Run& run) {
     CGameData* world = run.world();
-    const std::uint32_t number = run.Word(0);
+    const int number = run.Word(0);
     const std::uint8_t working = run.Byte(2);
-    const std::uint32_t player = run.Byte(3);
+    const int player = run.Byte(3);
     Building& building = BuildingAt(world, number);
     if (building.owner == player) {
         // (A value above 1 carries into bit 1.)
@@ -198,10 +197,10 @@ bool HasWorkArea(BuildingType type) {
 }
 
 void SetWorkArea(Run& run) {
-    const std::uint32_t x = run.Word(0);
-    const std::uint32_t y = run.Word(2);
-    const std::uint32_t number = run.Word(4);
-    const std::uint32_t player = run.Byte(6);
+    const int x = run.Word(0);
+    const int y = run.Word(2);
+    const int number = run.Word(4);
+    const int player = run.Byte(6);
     CGameData* world = run.world();
     if (BuildingAt(world, number).owner != player) {
         return;
@@ -226,7 +225,7 @@ void SetWorkArea(Run& run) {
     if (const std::uint16_t worker = building.worker; worker != 0) {
         SettlerAt(world, worker).next = 0;  // 0x53724e
     }
-    if (static_cast<std::uint32_t>(g_selectedBuilding) == number && world->ui_selection_mode == kMenuBuilding) {
+    if (static_cast<int>(g_selectedBuilding) == number && world->ui_selection_mode == kMenuBuilding) {
         run.thread->DrawWorkAreaOverlay(number);
         run.world()->refresh_ui = 1;
     }
@@ -238,9 +237,9 @@ void SetWorkArea(Run& run) {
 // 0x5375c7: a goods priority one up (value != 0) or down, within 0..20.
 void ChangeGoodsPriority(Run& run) {
     constexpr std::uint8_t kHighest = 20;
-    const std::uint32_t good = run.Byte(0);
+    const int good = run.Byte(0);
     const bool up = run.Byte(1) != 0;
-    const std::uint32_t player = run.Byte(2);
+    const int player = run.Byte(2);
     Area& area = AreaAt(run.world(), run.Word(3));
     if (area.player != player) {
         return;
@@ -262,10 +261,10 @@ void ChangeGoodsPriority(Run& run) {
 
 // 0x53767d
 void SetGoodsSetting(Run& run) {
-    const std::uint32_t good = run.Byte(0);
+    const int good = run.Byte(0);
     const std::uint8_t value = run.Byte(1);
-    const std::uint32_t player = run.Byte(2);
-    const std::uint32_t number = run.Word(3);
+    const int player = run.Byte(2);
+    const int number = run.Word(3);
     Area& area = AreaAt(run.world(), number);
     if (area.player != player) {
         return;
@@ -277,10 +276,10 @@ void SetGoodsSetting(Run& run) {
 
 // 0x537728
 void SetAreaCondition(Run& run) {
-    const std::uint32_t kind = run.Byte(0);
+    const int kind = run.Byte(0);
     const std::uint8_t value = run.Byte(1);
-    const std::uint32_t player = run.Byte(2);
-    const std::uint32_t number = run.Word(3);
+    const int player = run.Byte(2);
+    const int number = run.Word(3);
     Area& area = AreaAt(run.world(), number);
     if (area.player != player) {
         return;
@@ -294,10 +293,10 @@ void SetAreaCondition(Run& run) {
 // Payload: x, y, building (words), player. A finished, idle shipyard or
 // harbour of the player gets a new dock line near (x, y).
 void SetDock(Run& run, BuildingType type) {
-    const std::uint32_t x = run.Word(0);
-    const std::uint32_t y = run.Word(2);
-    const std::uint32_t number = run.Word(4);
-    const std::uint32_t player = run.Byte(6);
+    const int x = run.Word(0);
+    const int y = run.Word(2);
+    const int number = run.Word(4);
+    const int player = run.Byte(6);
     const Building& building = BuildingAt(run.world(), number);
     if (building.art != type || building.buildup != 0 || building.workshop.state != 0 || building.owner != player) {
         return;
@@ -316,11 +315,11 @@ void SetHarbourDock(Run& run) { SetDock(run, BuildingType::Harbour); }
 // if the player has the mana and the tile is in range. The mana is not
 // taken here.
 void CastSpell(Run& run) {
-    const std::uint32_t player = run.Byte(0);
-    const std::uint32_t slot = run.Byte(1);
-    const std::uint32_t x = run.Word(2);
-    const std::uint32_t y = run.Word(4);
-    const std::uint32_t priest = run.Word(6);
+    const int player = run.Byte(0);
+    const int slot = run.Byte(1);
+    const int x = run.Word(2);
+    const int y = run.Word(4);
+    const int priest = run.Word(6);
     CGameData* world = run.world();
     const Settler& mage = SettlerAt(world, priest);
     if (mage.owner != player || mage.art != SettlerType::Mage) {
@@ -331,22 +330,18 @@ void CastSpell(Run& run) {
         return;
     }
     // g_raceSpells[race][slot], unchecked (race * 8 + slot, any values).
-    const std::uint32_t spell = *(&g_raceSpells[0][0] + (static_cast<std::uint32_t>(owner.race) * 8 + slot));
+    const int spell = *(&g_raceSpells[0][0] + (static_cast<int>(owner.race) * 8 + slot));
     DebugLog(texts::kGodlyEventRange, spell, g_spellCastRange[spell]);
     world = run.world();
-    const std::uint32_t distance = TileDistance(x, y, SettlerAt(world, priest).x, SettlerAt(world, priest).y);
-    if (distance - kSpellDistanceAllowance >= g_spellCastRange[spell]) {
+    const int distance = TileDistance(x, y, SettlerAt(world, priest).x, SettlerAt(world, priest).y);
+    // A priest nearer than the allowance can't cast either: the difference was unsigned.
+    if (distance < kSpellDistanceAllowance || distance - kSpellDistanceAllowance >= g_spellCastRange[spell]) {
         return;
     }
-    run.world()->AddTimer(layout::TimerType::SpellEffects, 1,
-                          {static_cast<int>(player), static_cast<int>(x), static_cast<int>(y), static_cast<int>(priest),
-                           static_cast<int>(spell)});
-    run.world()->AddTimer(layout::TimerType::Spell, static_cast<std::uint32_t>(g_spellTicks[spell]) + 1,
-                          {static_cast<int>(player), static_cast<int>(x), static_cast<int>(y), static_cast<int>(priest),
-                           static_cast<int>(spell)});
+    run.world()->AddTimer(layout::TimerType::SpellEffects, 1, {player, x, y, priest, spell});
+    run.world()->AddTimer(layout::TimerType::Spell, g_spellTicks[spell] + 1, {player, x, y, priest, spell});
     const Settler& after = SettlerAt(run.world(), priest);
-    DebugLog(texts::kGodlyEventHappened, spell, x, y, static_cast<std::uint32_t>(after.x),
-             static_cast<std::uint32_t>(after.y), g_spellCastRange[spell]);
+    DebugLog(texts::kGodlyEventHappened, spell, x, y, after.x, after.y, g_spellCastRange[spell]);
 }
 
 // ------------------------------------------------------------ 0x16 UnloadShip (0x538bd3)
@@ -354,39 +349,39 @@ void CastSpell(Run& run) {
 // water (terrain 5 or 6) with passengers looks for the shore (terrain 48)
 // in its six directions, up to 8 steps; its passengers are put down there.
 void UnloadShip(Run& run) {
-    const std::uint32_t player = run.Byte(0);
-    const std::uint32_t number = run.Word(1);
+    const int player = run.Byte(0);
+    const int number = run.Word(1);
     CGameData* world = run.world();
     Settler& ship = SettlerAt(world, number);
     if (ship.owner != player || ship.art != SettlerType::Ferry) {
         return;
     }
-    const std::uint32_t shipX = ship.x;
-    const std::uint32_t shipY = ship.y;
+    const int shipX = ship.x;
+    const int shipY = ship.y;
     const std::uint8_t water = TileAt(world, shipX, shipY).terrain;
     if ((water != kTerrainWater5 && water != kTerrainWater6) || ship.passengers == 0) {
         return;
     }
     // Walk outwards in all six directions at once; in the first step that reaches a shore tile the last direction that
     // does wins (0x538c67).
-    std::uint32_t walkX[kDirectionCount];
-    std::uint32_t walkY[kDirectionCount];
-    for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
+    int walkX[kDirectionCount];
+    int walkY[kDirectionCount];
+    for (int d = 0; d < kDirectionCount; ++d) {
         walkX[d] = shipX;
         walkY[d] = shipY;
     }
     bool found = false;
-    std::uint32_t shoreX = 0;
-    std::uint32_t shoreY = 0;
-    std::uint32_t shoreDirection = 0;
-    for (std::uint32_t step = 0; step < kShoreSearchSteps && !found; ++step) {
-        for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
-            const std::uint32_t nx = NeighbourX(walkX[d], d);
+    int shoreX = 0;
+    int shoreY = 0;
+    int shoreDirection = 0;
+    for (int step = 0; step < kShoreSearchSteps && !found; ++step) {
+        for (int d = 0; d < kDirectionCount; ++d) {
+            const int nx = NeighbourX(walkX[d], d);
             walkX[d] = nx;
-            const std::uint32_t ny = NeighbourY(walkY[d], d);
+            const int ny = NeighbourY(walkY[d], d);
             walkY[d] = ny;
             world = run.world();
-            if (nx < world->map_size && ny < world->map_size && TileAt(world, nx, ny).terrain == kTerrainShore) {
+            if (world->IsOnMap(nx, ny) && TileAt(world, nx, ny).terrain == kTerrainShore) {
                 found = true;
                 shoreX = nx;
                 shoreY = ny;
@@ -401,12 +396,12 @@ void UnloadShip(Run& run) {
     // and is placed near the shore tile (job 0), or goes back aboard.
     world = run.world();
     SettlerAt(world, number).direction = shoreDirection;
-    std::uint32_t passenger = SettlerAt(world, number).next;
+    int passenger = SettlerAt(world, number).next;
     SettlerAt(world, number).next = 0;
-    const std::uint32_t count = SettlerAt(run.world(), number).passengers;
+    const int count = SettlerAt(run.world(), number).passengers;
     SettlerAt(run.world(), number).passengers = 0;
-    for (std::uint32_t i = 0; i < count; ++i) {
-        const std::uint32_t following = SettlerAt(run.world(), passenger).next;
+    for (int i = 0; i < count; ++i) {
+        const int following = SettlerAt(run.world(), passenger).next;
         if (run.world()->PlaceSettlerNear(passenger, shoreX, shoreY) == 0) {
             world = run.world();
             SettlerAt(world, passenger).next = SettlerAt(world, number).next;
@@ -425,8 +420,8 @@ void UnloadShip(Run& run) {
 // (Player +0xb4, promotion_cost) from mana_total; level 1 -> 2 needs both other kinds at
 // level 1 or more, higher levels can't be bought here.
 void PromoteSoldiers(Run& run) {
-    const std::uint32_t player = run.Byte(0);
-    std::uint32_t kind = run.Byte(1);
+    const int player = run.Byte(0);
+    int kind = run.Byte(1);
     if (kind >= kPromoteFree) {
         kind -= kPromoteFree;
         Player& p = PlayerAt(run.world(), player);
@@ -455,28 +450,28 @@ void PromoteSoldiers(Run& run) {
 // player that is not full takes the shots in stock (+0x36) at the war machine workshops of its owner within
 // distance 15.
 void LoadAmmunition(Run& run) {
-    const std::uint32_t player = run.Byte(0);
-    const std::uint32_t number = run.Word(1);
+    const int player = run.Byte(0);
+    const int number = run.Word(1);
     CGameData* world = run.world();
     if (SettlerAt(world, number).ammunition == kFullAmmunition || SettlerAt(world, number).owner != player) {
         return;
     }
-    const std::uint32_t machineX = SettlerAt(world, number).x;
-    const std::uint32_t machineY = SettlerAt(world, number).y;
-    for (std::uint32_t i = 0;; ++i) {
+    const int machineX = SettlerAt(world, number).x;
+    const int machineY = SettlerAt(world, number).y;
+    for (int i = 0;; ++i) {
         world = run.world();
         if ((world->offsets + i)->distance > kLoadAmmunitionRange ||
             SettlerAt(world, number).ammunition == kFullAmmunition) {
             return;
         }
-        const std::uint32_t x = machineX + static_cast<std::uint32_t>((world->offsets + i)->dx);
-        const std::uint32_t y = machineY + static_cast<std::uint32_t>((world->offsets + i)->dy);
+        const int x = machineX + (world->offsets + i)->dx;
+        const int y = machineY + (world->offsets + i)->dy;
         if (!world->IsOnMap(x, y)) {
             continue;
         }
         world = run.world();
         const Tile& tile = TileAt(world, x, y);
-        const std::uint32_t buildingNumber = tile.object_number;
+        const int buildingNumber = tile.object_number;
         if ((tile.flags & layout::kTileHasBuilding) == 0 || buildingNumber == 0) {
             continue;
         }
@@ -497,13 +492,13 @@ void LoadAmmunition(Run& run) {
 // or walk get flag 0x20 (no fighting) and, when walking, their position as
 // their target.
 void HoldPosition(Run& run) {
-    const std::uint32_t player = run.Byte(0);
-    const std::uint32_t group = run.Byte(1);
+    const int player = run.Byte(0);
+    const int group = run.Byte(1);
     CGameData* world = run.world();
     if (GroupLength(world, player, group) == 0) {
         return;
     }
-    for (std::uint32_t i = 0; i < static_cast<std::uint32_t>(GroupLength(run.world(), player, group)); ++i) {
+    for (int i = 0; i < GroupLength(run.world(), player, group); ++i) {
         world = run.world();
         Settler& settler = SettlerAt(world, GroupSettlers(world, player, group)[i]);
         const int settlerClass = Value(ClassOf(settler));
@@ -528,8 +523,8 @@ void HoldPosition(Run& run) {
 // Payload: building (word), player, good. A storehouse of the player keeps
 // the good (+0x0e) and its six piles (two tiles away) change to it.
 void SetStorehouseGoods(Run& run) {
-    const std::uint32_t number = run.Word(0);
-    const std::uint32_t player = run.Byte(2);
+    const int number = run.Word(0);
+    const int player = run.Byte(2);
     const std::uint8_t good = run.Byte(3);
     Building& building = BuildingAt(run.world(), number);
     if (building.owner != player || building.art != BuildingType::Storehouse) {
@@ -542,8 +537,7 @@ void SetStorehouseGoods(Run& run) {
     for (const auto& offset : kPileTiles) {
         CGameData* world = run.world();
         const Building& b = BuildingAt(world, number);
-        const std::uint32_t at = TileOffset(b.x, b.y) + static_cast<std::uint32_t>(offset[0]) * kTileRowBytes +
-                                 static_cast<std::uint32_t>(offset[1]) * kTileBytes;
+        const int at = TileOffset(b.x, b.y) + offset[0] * kTileRowBytes + offset[1] * kTileBytes;
         world->ChangePileGood(TileAtOffset(world, at).object_number, good);
     }
 }
@@ -554,8 +548,8 @@ void RevealMap(Run&) { g_revealMap = 1; }
 // ------------------------------------------------------------ 0xf5, 0xf6: site priority (0x53a608, 0x53a690)
 // Payload: building (word), player.
 void PrioritizeSite(Run& run) {
-    const std::uint32_t number = run.Word(0);
-    const std::uint32_t player = run.Byte(2);
+    const int number = run.Word(0);
+    const int player = run.Byte(2);
     if (BuildingAt(run.world(), number).owner != player) {
         return;
     }
@@ -568,8 +562,8 @@ void PrioritizeSite(Run& run) {
 }
 
 void UnprioritizeSite(Run& run) {
-    const std::uint32_t number = run.Word(0);
-    const std::uint32_t player = run.Byte(2);
+    const int number = run.Word(0);
+    const int player = run.Byte(2);
     if (BuildingAt(run.world(), number).owner != player) {
         return;
     }
@@ -591,7 +585,7 @@ namespace {
 
 // Waits for the next message and pops it into the frame (0x535a00).
 void ReceiveMessage(CLogicThread* thread, FrameLocals& frame) {
-    constexpr std::uint32_t kWaitKind = 5;
+    constexpr int kWaitKind = 5;
     const std::uint32_t timeout = App_WaitTime(kWaitKind);
     MessageQueue* queue = thread->fromNet;
     queue->WaitForMessage(timeout, true);
@@ -652,7 +646,7 @@ void ExecuteCommand(Run& run) {
 }
 
 // Messages until the step message. `stepped`: whether the step counted up; it keeps its value when waiting throws.
-void ExecuteMessages(CLogicThread* thread, FrameLocals& frame, std::uint32_t& stepped) {
+void ExecuteMessages(CLogicThread* thread, FrameLocals& frame, int& stepped) {
     Run run{thread, &frame};
     bool advance = thread->step == 0;  // 0x5359fa: the first call only asks for step 1
     if (!advance) {
@@ -661,7 +655,7 @@ void ExecuteMessages(CLogicThread* thread, FrameLocals& frame, std::uint32_t& st
             const std::uint8_t type = frame.message.bytes[0];
             if (type == Value(NetMessage::StepGrant)) {
                 // 0x53b35d: run up to the granted step; count up unless already there.
-                const std::uint32_t granted = frame.message.dwords[1];
+                const int granted = frame.message.dwords[1];
                 thread->granted_step = granted;
                 advance = thread->step < granted;
                 break;
@@ -674,7 +668,7 @@ void ExecuteMessages(CLogicThread* thread, FrameLocals& frame, std::uint32_t& st
             case NetMessage::InGameChat: NetInGameChat(run); break;
             case NetMessage::ChecksumFailure: NetChecksumFailure(run); break;
             case NetMessage::LagReport: NetLagReport(run); break;
-            default: DebugLog(texts::kInvalidNetMessage, static_cast<std::uint32_t>(type)); break;
+            default: DebugLog(texts::kInvalidNetMessage, type); break;
             }
         }
     }
@@ -693,7 +687,7 @@ void ExecuteMessages(CLogicThread* thread, FrameLocals& frame, std::uint32_t& st
 
 // Runs the commands of the next lockstep step (all players' input and the computer players' decisions) and asks the
 // network thread for the step after it; returns 1 when the logic may run a step.
-std::uint32_t CLogicThread::ExecuteCommands() {
+int CLogicThread::ExecuteCommands() {
     commands::FrameLocals frame;
     // The outgoing messages the frame keeps.
     constexpr std::uint8_t kStepMessage[8] = {Value(NetMessage::StepRequest), 0, 8, 0, 0, 0, 0, 0};
@@ -704,7 +698,7 @@ std::uint32_t CLogicThread::ExecuteCommands() {
     std::memset(frame.reply_message, 0, sizeof(frame.reply_message));
     frame.garrison_soldiers = 0;
     frame.garrison_bowmen = 0;
-    std::uint32_t stepped = 0;
+    int stepped = 0;
     try {
         commands::ExecuteMessages(this, frame, stepped);
     } catch (const framework::CTimeout&) {  // 0x53b823: no message in time

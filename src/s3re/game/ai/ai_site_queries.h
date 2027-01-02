@@ -10,12 +10,10 @@ namespace s3re::game {
 
 void AI_CountNodeBuildingsByType(std::uint16_t player, std::uint16_t area);
 bool AI_CheckBasicEconomy(std::uint16_t player, ai::AiArea* data);
-void AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);
-bool AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
-                        std::uint32_t player);
-std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);
+void AI_ResetUnitGroup(int player, int group);
+bool AI_HasBuildingNear(int type, int x, int y, int distance, int player);
+std::uint16_t AI_NextGarrisonedMilitaryBuilding(int startArg, int playerArg);
 bool AI_HasSiteNoteInArea(std::uint16_t type, std::uint16_t area);
-std::uint16_t AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
-                                    std::uint32_t player);
+std::uint16_t AI_CountBuildingsNear(int type, int x, int y, int distance, int player);
 
 }  // namespace s3re::game

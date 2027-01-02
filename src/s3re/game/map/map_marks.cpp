@@ -13,27 +13,27 @@ namespace {
 
 using layout::Tile;
 
-constexpr std::uint32_t kSliceRows = 8;
+constexpr int kSliceRows = 8;
 
-std::uint32_t MapSize(CGameData* world) { return world->map_size; }
+int MapSize(CGameData* world) { return world->map_size; }
 
 // Tile (x + dx, size - 1 - x - dy) next to the anti-diagonal.
-Tile& AntiDiagonal(CGameData* world, std::uint32_t x, std::uint32_t dx, std::uint32_t dy) {
+Tile& AntiDiagonal(CGameData* world, int x, int dx, int dy) {
     return TileAtOffset(world, TileOffset(x + dx, MapSize(world) - 1 - x - dy));
 }
 
 void WriteDiagonals(CGameData* world, std::uint32_t flags, std::uint8_t value) {
     if ((flags & 1) != 0) {
-        for (std::uint32_t i = 0; i < MapSize(world); ++i) {
+        for (int i = 0; i < MapSize(world); ++i) {
             // Original: 0x6744b + i * 0x4818.
             TileAtOffset(world, TileOffset(i, i)).object = value;
         }
     }
     if ((flags & 2) != 0) {
-        for (std::uint32_t i = 0; i < MapSize(world); ++i) {
+        for (int i = 0; i < MapSize(world); ++i) {
             AntiDiagonal(world, i, 0, 0).object = value;
         }
-        for (std::uint32_t i = 0; i < MapSize(world) - 1; ++i) {
+        for (int i = 0; i < MapSize(world) - 1; ++i) {
             AntiDiagonal(world, i, 0, 1).object = value;
             AntiDiagonal(world, i, 1, 0).object = value;
         }
@@ -51,14 +51,14 @@ void CGameData::ClearDiagonalMarks(std::uint32_t flags) { WriteDiagonals(this, f
 
 // 0x518ec0: Clears one field (probably a resource or effect value) in every eighth row of the map. The landscape update
 // does one slice per step so the work is spread over time.
-void CGameData::ClearSightSlice(std::uint32_t first) {
+void CGameData::ClearSightSlice(int first) {
     if (first >= MapSize(this)) {
         return;
     }
-    std::uint32_t x = 0;
-    std::uint32_t row = TileOffset(0, first);
-    for (std::uint32_t y = first; y < MapSize(this); y += kSliceRows) {
-        std::uint32_t tile = row;
+    int x = 0;
+    int row = TileOffset(0, first);
+    for (int y = first; y < MapSize(this); y += kSliceRows) {
+        int tile = row;
         for (x = 0; x < MapSize(this); ++x) {
             TileAtOffset(this, tile).sight = 0;
             tile += kTileRowBytes;

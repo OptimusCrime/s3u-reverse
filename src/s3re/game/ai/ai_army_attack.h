@@ -9,7 +9,7 @@
 
 namespace s3re::game {
 
-void AI_StartAttack(std::uint32_t player, float ratio);
+void AI_StartAttack(int player, float ratio);
 void AI_RecruitGeologistsAndThieves();
 
 }  // namespace s3re::game

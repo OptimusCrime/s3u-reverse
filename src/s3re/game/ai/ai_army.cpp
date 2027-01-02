@@ -24,8 +24,8 @@ using layout::kPlayers;
 namespace {
 
 constexpr int kInitialGroupSize = 7;
-constexpr std::uint32_t kGroupSlots = 100;   // settlers per unit group list (CGameData::active_settlers)
-constexpr std::uint32_t kOrderBits = 32000;  // the settler bitset's size
+constexpr int kGroupSlots = 100;   // settlers per unit group list (CGameData::active_settlers)
+constexpr int kOrderBits = 32000;  // the settler bitset's size
 constexpr double kPercent = 100.0;
 
 // Where each group gathers relative to the gather position: groups 1..9; group 0's entry is left as it is.
@@ -68,16 +68,16 @@ void ai::AiGroupOrders::Reset() {
 
 // 0x593040: Whether more than a given share of a computer player's unit group is fighting, for the military AI's
 // decision to gather or attack.
-bool ai::AiGroupOrders::GroupFightingShareAbove(std::uint32_t player, std::uint32_t group, int percent) {
+bool ai::AiGroupOrders::GroupFightingShareAbove(int player, int group, int percent) {
     const CGameData* world = g_aiMapWorld;
-    const std::uint32_t index = player * kUnitGroups + group;
-    const auto length = static_cast<std::uint32_t>((&world->active_settler_counts[0][0])[index]);
+    const int index = player * kUnitGroups + group;
+    const int length = (&world->active_settler_counts[0][0])[index];
     if (length == 0) {
         return false;
     }
     const std::uint16_t* members = &world->active_settlers[0][0][0] + index * kGroupSlots;
     double fighting = 0.0;
-    for (std::uint32_t i = 0; i < length; ++i) {
+    for (int i = 0; i < length; ++i) {
         if (world->settlers[members[i]].job == SettlerJob::UnitFighting) {
             fighting += 1.0;
         }
@@ -88,7 +88,7 @@ bool ai::AiGroupOrders::GroupFightingShareAbove(std::uint32_t player, std::uint3
 
 // 0x5934a0: Drops the hunters of a computer player whose prey is gone or has left the player's land, so that they can
 // get new orders. Original quirk, kept: after an erased entry the one that moves into its place is skipped.
-void ai::AiGroupOrders::PruneHunters(std::uint32_t player) {
+void ai::AiGroupOrders::PruneHunters(int player) {
     std::vector<HunterEntry>& hunters = g_aiHunterVectors[player];
     for (std::size_t k = 0; k < hunters.size(); ++k) {
         const HunterEntry entry = hunters[k];

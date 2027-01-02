@@ -24,8 +24,8 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
-constexpr std::uint32_t kLineCharacters = 75;
+constexpr int kCurrentLanguage = -1;
+constexpr int kLineCharacters = 75;
 constexpr int kShownLines = 4;
 constexpr char16_t kSpace = 0x20;
 constexpr int kKindTutorial = 253;    // a text that waits for the player (probably)
@@ -40,19 +40,19 @@ S3RE_METHOD(0x0053fbb0, CLogicThread::UpdateTutorial);
 
 namespace {
 
-constexpr std::uint32_t kTutorialPlayer = 0;
-constexpr std::uint32_t kCameraMovedTiles = 30;
-constexpr std::uint32_t kStrengthGoal = 170;
+constexpr int kTutorialPlayer = 0;
+constexpr int kCameraMovedTiles = 30;
+constexpr int kStrengthGoal = 170;
 
-std::uint32_t Buildings(CGameData* world, BuildingType type) {
-    return world->CountBuildings(kTutorialPlayer, static_cast<std::uint32_t>(type));
+int Buildings(CGameData* world, BuildingType type) {
+    return world->CountBuildings(kTutorialPlayer, static_cast<int>(type));
 }
 std::uint32_t BuildingsFlag21Clear(CGameData* world, BuildingType type) {
-    return world->CountFinishedBuildings(kTutorialPlayer, static_cast<std::uint32_t>(type));
+    return world->CountFinishedBuildings(kTutorialPlayer, static_cast<int>(type));
 }
 // Medium, small and large residences, in this order.
-std::uint32_t Residences(CGameData* world) {
-    std::uint32_t count = Buildings(world, BuildingType::MediumResidence);
+int Residences(CGameData* world) {
+    int count = Buildings(world, BuildingType::MediumResidence);
     count += Buildings(world, BuildingType::SmallResidence);
     count += Buildings(world, BuildingType::LargeResidence);
     return count;
@@ -91,11 +91,11 @@ bool TutorialGoalReached(CLogicThread* self, int step) {
     case 600: return WaitDone(world);
     case 22: {
         // The camera moved at least 30 tiles away from the start.
-        const std::uint32_t y = world->ScreenCenterTileY();
-        const std::uint32_t x = self->world->ScreenCenterTileX();
+        const int y = world->ScreenCenterTileY();
+        const int x = self->world->ScreenCenterTileX();
         const auto& player = world->players[kTutorialPlayer];
-        return TileDistance(static_cast<std::uint32_t>(player.start_x), static_cast<std::uint32_t>(player.start_y), x,
-                            y) >= kCameraMovedTiles;
+        const int distance = TileDistance(player.start_x, player.start_y, x, y);
+        return distance < 0 || distance >= kCameraMovedTiles;  // (below 0: off the map)
     }
     case 40: return world->IsUiSelectionMode(1);
     case 50: return world->IsUiSelectionParam1(1);
@@ -107,13 +107,10 @@ bool TutorialGoalReached(CLogicThread* self, int step) {
     case 110: return Buildings(world, BuildingType::SmallTower) >= 4;
     case 120: return Residences(world) >= 1;
     case 130: return Buildings(world, BuildingType::Forester) != 0;
-    case 135:
-        return world->CountOccupiedBuildings(kTutorialPlayer, static_cast<std::uint32_t>(BuildingType::SmallTower)) >=
-               4;
+    case 135: return world->CountOccupiedBuildings(kTutorialPlayer, static_cast<int>(BuildingType::SmallTower)) >= 4;
     case 140: return Buildings(world, BuildingType::Woodcutter) >= 2;
-    case 160: return world->CountSettlers(kTutorialPlayer, static_cast<std::uint32_t>(SettlerType::Geologist)) >= 3;
-    case 190:
-        return world->CountSettlersWithJob(kTutorialPlayer, static_cast<std::uint32_t>(SettlerJob::GeologistWork)) != 0;
+    case 160: return world->CountSettlers(kTutorialPlayer, static_cast<int>(SettlerType::Geologist)) >= 3;
+    case 190: return world->CountSettlersWithJob(kTutorialPlayer, static_cast<int>(SettlerJob::GeologistWork)) != 0;
     case 220:
         return Buildings(world, BuildingType::CoalMine) != 0 &&
                Buildings(self->world.get(), BuildingType::IronMine) != 0;
@@ -137,7 +134,7 @@ bool TutorialGoalReached(CLogicThread* self, int step) {
                Buildings(self->world.get(), BuildingType::Bakery) != 0;
     case 500: return Buildings(world, BuildingType::Barracks) != 0;
     case 505: return Residences(world) >= 3;
-    case 520: return world->CountSettlers(kTutorialPlayer, static_cast<std::uint32_t>(SettlerType::Thief)) >= 1;
+    case 520: return world->CountSettlers(kTutorialPlayer, static_cast<int>(SettlerType::Thief)) >= 1;
     case 570: return world->players[kTutorialPlayer].soldier_strength >= kStrengthGoal;
     case 590: return world->IsGameOutcome1();
     default: return false;
@@ -161,8 +158,8 @@ void CLogicThread::ShowTutorialText(const std::u16string* text, int kind) {
     ClearMessages();
     auto length = static_cast<std::uint32_t>(text->size());
     int line = 0;
-    for (std::uint32_t pos = 0; pos < length; ++line) {
-        std::uint32_t end = pos + kLineCharacters;
+    for (int pos = 0; pos < length; ++line) {
+        int end = pos + kLineCharacters;
         if (end >= length) {
             end = length;
         } else {
@@ -186,7 +183,7 @@ void CLogicThread::ShowTutorialText(const std::u16string* text, int kind) {
 // Goes on to the next tutorial step and shows its text.
 void CLogicThread::AdvanceTutorialStep() {
     CGameData* world = this->world.get();
-    std::uint32_t index = 0;
+    int index = 0;
     while (g_tutorialSteps[index].step != world->tutorial_step) {
         ++index;
     }

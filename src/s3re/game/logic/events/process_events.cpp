@@ -30,7 +30,7 @@ namespace events {
 
 namespace {
 
-constexpr std::uint32_t kHoverDelay = 10;     // calls without a mouse move until the tooltip
+constexpr int kHoverDelay = 10;               // calls without a mouse move until the tooltip
 constexpr std::uint8_t kMusicTrackEnded = 1;  // UiEvent::arg2 of a Music event
 
 // Pops the next event into frame->event (0x524ffe..0x525054). False when the
@@ -117,7 +117,7 @@ Next NormalEvent(Run& run) {
 
 }  // namespace
 
-void Feedback(Run& run, std::uint32_t value) { run.thread->PushUiFeedback(value); }
+void Feedback(Run& run, int value) { run.thread->PushUiFeedback(value); }
 
 std::uint8_t* BeginCommand(Run& run, CommandId id, std::uint8_t size) {
     std::uint8_t* const command = run.frame->command;
@@ -133,7 +133,7 @@ void SendCommand(Run& run, std::uint32_t dwords) {
     }
 }
 
-bool Press(Run& run, std::uint32_t tooltip, std::uint32_t feedback) {
+bool Press(Run& run, std::uint32_t tooltip, int feedback) {
     if (!run.Acting()) {
         run.thread->tooltip = tooltip;
         return false;
@@ -152,7 +152,7 @@ bool IsMultiplayer() { return g_gameSettings.IsMultiplayer(); }
 
 void Run_(CLogicThread* thread, FrameLocals& frame) {
     // 0x524fc3: the hover state of this call.
-    const std::uint32_t idle = ++thread->idle_steps;
+    const int idle = ++thread->idle_steps;
     if (idle > kHoverDelay) {
         thread->hover_state = kHoverIdle;
     } else if (idle == kHoverDelay) {

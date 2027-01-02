@@ -63,9 +63,9 @@ bool TileHasResource(int x, int y, std::uint16_t player, std::uint16_t goods) {
 
 // 0x599df0: Whether a computer player's land in a grid cell holds stone, trees or water, so that a stonecutter,
 // woodcutter or well placed there would have work.
-bool AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods) {
-    const int left = static_cast<int>(cellX & 0xffff) * kCellTiles;
-    const int top = static_cast<int>(cellY & 0xffff) * kCellTiles;
+bool AI_OwnersLandHasResource(int cellX, int cellY, int player, int goods) {
+    const int left = (cellX & 0xffff) * kCellTiles;
+    const int top = (cellY & 0xffff) * kCellTiles;
     const auto owner = static_cast<std::uint16_t>(player);
     const auto kind = static_cast<std::uint16_t>(goods);
     for (int y = top; y < top + kCellTiles; ++y) {
@@ -82,9 +82,9 @@ S3RE_FUNCTION(0x00599df0, AI_OwnersLandHasResource);
 
 namespace {
 
-bool WorkCellHas(const layout::Building* building, std::uint32_t goods) {
-    const std::uint32_t cellX = static_cast<std::uint16_t>(building->work_x >> kCellShift);
-    const std::uint32_t cellY = static_cast<std::uint16_t>(building->work_y >> kCellShift);
+bool WorkCellHas(const layout::Building* building, int goods) {
+    const int cellX = static_cast<std::uint16_t>(building->work_x >> kCellShift);
+    const int cellY = static_cast<std::uint16_t>(building->work_y >> kCellShift);
     return AI_OwnersLandHasResource(cellX, cellY, building->owner, goods);
 }
 
@@ -103,18 +103,17 @@ S3RE_FUNCTION(0x0059a8b0, AI_WorkCellHasStones);
 
 // 0x59a120: Finds a grid cell next to a tile where the computer player's land has stone or trees, and moves the tile to
 // that cell's centre (probably a new work area for a stonecutter or woodcutter).
-bool AI_FindResourceCellAround(std::uint16_t* x, std::uint16_t* y, std::uint32_t player, std::uint32_t goods) {
+bool AI_FindResourceCellAround(std::uint16_t* x, std::uint16_t* y, int player, int goods) {
     ai::AiLandEvaluation* const land = g_aiLandEvaluation;
     const auto* evaluation = land;
-    const std::uint32_t width = evaluation->width, height = evaluation->height;
+    const int width = evaluation->width, height = evaluation->height;
     const auto firstX = static_cast<std::uint16_t>((*x >> kCellShift) - 1);
     const auto firstY = static_cast<std::uint16_t>((*y >> kCellShift) - 1);
     for (std::uint16_t i = 0; i < 3; ++i) {
         const auto cellX = static_cast<std::int16_t>(firstX + i);
         for (std::uint16_t j = 0; j < 3; ++j) {
             const auto cellY = static_cast<std::int16_t>(firstY + j);
-            if (cellX < 0 || static_cast<std::uint32_t>(cellX) >= width || cellY < 0 ||
-                static_cast<std::uint32_t>(cellY) >= height) {
+            if (cellX < 0 || cellX >= width || cellY < 0 || cellY >= height) {
                 continue;
             }
             const AiGridCell* cell = land->GridCell(cellX, cellY);
@@ -143,11 +142,11 @@ S3RE_FUNCTION(0x0059a120, AI_FindResourceCellAround);
 
 namespace {
 
-constexpr std::uint32_t kFieldSlope = 7;  // grain and rice up to 7, wine from 7
+constexpr int kFieldSlope = 7;  // grain and rice up to 7, wine from 7
 constexpr std::uint8_t kTileNotFree = layout::kTileBlocked | layout::kTileBuildingFootprint;
 
 // The amount of a mine resource of the given kind on the tile, else 0.
-std::uint32_t ResourceOfKind(std::uint16_t x, std::uint16_t y, std::uint8_t kind) {
+int ResourceOfKind(std::uint16_t x, std::uint16_t y, std::uint8_t kind) {
     return AI_ResourceKindAt(x, y) == kind ? AI_ResourceAmountAt(x, y) : 0;
 }
 
@@ -161,12 +160,12 @@ bool IsFieldLand(int x, int y, bool swampyGrass, bool steep) {
     if (!ground || (tile.flags & kTileNotFree) != 0) {
         return false;
     }
-    const std::uint32_t slope = g_aiWorld->TileSlope(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
+    const int slope = g_aiWorld->TileSlope(x, y);
     return steep ? slope >= kFieldSlope : slope <= kFieldSlope;
 }
 
 // What one tile owned by the player adds.
-std::uint32_t TileResource(int x, int y, std::uint16_t player, std::uint16_t goods) {
+int TileResource(int x, int y, std::uint16_t player, std::uint16_t goods) {
     const auto tileX = static_cast<std::uint16_t>(x), tileY = static_cast<std::uint16_t>(y);
     switch (goods) {
     case Value(Good::Stone): {
@@ -196,13 +195,12 @@ std::uint32_t TileResource(int x, int y, std::uint16_t player, std::uint16_t goo
 
 // 0x599a30: How much of a resource (stone, trees, ore, field land, water) a computer player's own land in a grid cell
 // holds, to rate places for the buildings that use it.
-std::uint16_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
-                                           std::uint32_t goods) {
-    const int left = static_cast<int>(cellX & 0xffff) * kCellTiles;
-    const int top = static_cast<int>(cellY & 0xffff) * kCellTiles;
+std::uint16_t AI_CountResourceInOwnersLand(int cellX, int cellY, int player, int goods) {
+    const int left = (cellX & 0xffff) * kCellTiles;
+    const int top = (cellY & 0xffff) * kCellTiles;
     const auto owner = static_cast<std::uint16_t>(player);
     const auto kind = static_cast<std::uint16_t>(goods);
-    std::uint32_t sum = 0;
+    int sum = 0;
     for (int y = top; y < top + kCellTiles; ++y) {
         for (int x = left; x < left + kCellTiles; ++x) {
             if (OwnedBy(x, y, owner)) {
@@ -239,18 +237,18 @@ const std::uint8_t* PresenceByte(const AiGridCell& cell, std::uint16_t goods) {
 
 // 0x599f50: How much of a resource a computer player's land holds in and around a grid cell (the 3 x 3 cells), skipping
 // cells the land evaluation says have none; used to rate building places.
-std::uint32_t AI_CountPlayersResourcesAround(std::uint16_t cellX, std::uint16_t cellY, std::uint16_t player,
-                                             std::uint16_t goods) {
+int AI_CountPlayersResourcesAround(std::uint16_t cellX, std::uint16_t cellY, std::uint16_t player,
+                                   std::uint16_t goods) {
     const auto* evaluation = g_aiLandEvaluation.get();
-    const std::uint32_t width = evaluation->width, height = evaluation->height;
+    const int width = evaluation->width, height = evaluation->height;
     const auto firstX = static_cast<std::uint16_t>(cellX - 1);
     const auto firstY = static_cast<std::uint16_t>(cellY - 1);
-    std::uint32_t sum = 0;
+    int sum = 0;
     for (std::uint16_t i = 0; i < 3; ++i) {
         const auto x = static_cast<std::int16_t>(firstX + i);
         for (std::uint16_t j = 0; j < 3; ++j) {
             const auto y = static_cast<std::int16_t>(firstY + j);
-            if (x < 0 || static_cast<std::uint32_t>(x) >= width || y < 0 || static_cast<std::uint32_t>(y) >= height) {
+            if (x < 0 || x >= width || y < 0 || y >= height) {
                 continue;
             }
             const AiGridCell* cell = g_aiLandEvaluation->GridCell(x, y);
@@ -276,21 +274,21 @@ S3RE_FUNCTION(0x00599f50, AI_CountPlayersResourcesAround);
 namespace {
 
 constexpr std::uint16_t kNoArea = 0xffff;
-constexpr std::uint32_t kTreeSearchDistance = 30;
-constexpr std::uint32_t kStoneSearchDistance = 45;
+constexpr int kTreeSearchDistance = 30;
+constexpr int kStoneSearchDistance = 45;
 
 bool IsFieldBuilding(BuildingType art) {
     return art == BuildingType::RiceFarm || art == BuildingType::Vineyard || art == BuildingType::Farm;
 }
 
 // The shared search of AI::FindTreesNearOwnFields / AI::FindStonesNearOwnFields.
-bool FindNearOwnFields(std::uint16_t* x, std::uint16_t* y, bool stones, std::uint32_t maxDistance) {
+bool FindNearOwnFields(std::uint16_t* x, std::uint16_t* y, bool stones, int maxDistance) {
     const auto area = AI_AreaAlongRow(*x, *y);
     if (area == kNoArea) {
         return false;
     }
-    std::uint32_t error = 0;
-    std::uint32_t id = 0;
+    int error = 0;
+    int id = 0;
     do {
         ++id;
         const auto* building = ai::BuildingOf(id, &error);
@@ -301,7 +299,7 @@ bool FindNearOwnFields(std::uint16_t* x, std::uint16_t* y, bool stones, std::uin
         if (AI_BuildingArea(id) != area) {
             continue;
         }
-        const std::uint32_t distance = TileDistance(building->work_x, building->work_y, *x, *y);
+        const int distance = TileDistance(building->work_x, building->work_y, *x, *y);
         if (distance >= maxDistance) {
             continue;
         }

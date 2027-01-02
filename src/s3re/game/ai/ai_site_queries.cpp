@@ -35,10 +35,10 @@ constexpr std::uint16_t kBuildHouseNote = 4;     // probably T_DO_BUILD_HOUSE_NO
 // The notes AI::HasSiteNoteInArea reads are RequestNotes (building type, x, y; ai_layout.h).
 
 // AI_ArmyState_Reset's values.
-constexpr std::uint32_t kPlayerStep000 = 25;
-constexpr std::uint32_t kFar = 2000000;
-constexpr std::uint32_t kUnk504 = 300;
-constexpr std::uint32_t kUnk50c = 500;
+constexpr int kPlayerStep000 = 25;
+constexpr int kFar = 2000000;
+constexpr int kUnk504 = 300;
+constexpr int kUnk50c = 500;
 
 }  // namespace
 
@@ -67,10 +67,9 @@ S3RE_FUNCTION(0x00571d00, AI_HasSiteNoteInArea);
 
 // 0x571d90: Whether the player has a building of a type within a distance of a position (e.g. a tower near a planned
 // site).
-bool AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
-                        std::uint32_t player) {
-    std::uint32_t error = 0;
-    std::uint32_t id = 0;
+bool AI_HasBuildingNear(int type, int x, int y, int distance, int player) {
+    int error = 0;
+    int id = 0;
     for (;;) {
         ++id;
         const auto* building = ai::BuildingOf(id, &error);
@@ -88,11 +87,10 @@ bool AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, st
 S3RE_FUNCTION(0x00571d90, AI_HasBuildingNear);
 
 // 0x571e30: How many of the player's buildings of a type (0xffff: of any type) lie within a distance of a position.
-std::uint16_t AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
-                                    std::uint32_t player) {
-    std::uint32_t error = 0;
-    std::uint32_t count = 0;
-    std::uint32_t id = 0;
+std::uint16_t AI_CountBuildingsNear(int type, int x, int y, int distance, int player) {
+    int error = 0;
+    int count = 0;
+    int id = 0;
     do {
         ++id;
         const auto* building = ai::BuildingOf(id, &error);
@@ -111,7 +109,7 @@ S3RE_FUNCTION(0x00571e30, AI_CountBuildingsNear);
 
 // 0x571ee0: The player's next military building with soldiers inside, going round the building ids from start + 1
 // (probably to pick the next one to take soldiers from or to check); 0xffff after a full round.
-std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg) {
+std::uint16_t AI_NextGarrisonedMilitaryBuilding(int startArg, int playerArg) {
     const auto player = static_cast<std::uint8_t>(playerArg);
     const auto last = static_cast<std::uint16_t>(g_aiWorld.get()->building_high_water);
     // 0x571ef4: the id after `start`, or 0.
@@ -131,7 +129,7 @@ std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uin
             return id;
         }
         ++id;
-        if (static_cast<int>(id) >= static_cast<int>(last) + 1) {
+        if (id >= last + 1) {
             id = 0;
         }
         if (id == start) {
@@ -179,8 +177,8 @@ void AI_CountNodeBuildingsByType(std::uint16_t player, std::uint16_t area) {
     for (std::uint16_t& count : record->building_counts) {
         count = 0;
     }
-    std::uint32_t error = 0;
-    std::uint32_t id = 0;
+    int error = 0;
+    int id = 0;
     do {
         ++id;
         const auto* building = ai::BuildingOf(id, &error);
@@ -194,9 +192,9 @@ S3RE_FUNCTION(0x00572420, AI_CountNodeBuildingsByType);
 
 // 0x5930f0: Forgets what the computer players planned for one of a player's unit groups (probably when the group is
 // disbanded or re-formed).
-void AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
+void AI_ResetUnitGroup(int player, int group) {
     // Flat index, not range-checked.
-    const std::uint32_t index = player * kUnitGroups + group;
+    const int index = player * kUnitGroups + group;
     AiAgentData& census = g_aiCensus;
     AiArmyState& army = g_aiArmyState;
     AiGroupOrders& orders = g_aiGroupOrders;
@@ -223,7 +221,7 @@ void ai::AiArmyState::Reset() {
         g_aiCatapultHuntSteps[p] = 0;
         geologist_timers[p] = kFar;
         // Groups 1..9.
-        for (std::uint32_t group = 1; group < kUnitGroups; ++group) {
+        for (int group = 1; group < kUnitGroups; ++group) {
             attack_delays[p][group] = 10 + 2 * group;
         }
     }

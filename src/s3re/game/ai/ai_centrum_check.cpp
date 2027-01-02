@@ -39,20 +39,20 @@ namespace {
 
 constexpr std::uint16_t kRunsPerCheck = 42;
 constexpr std::uint16_t kSlowCheckSteps = 60;  // the forester's and waterworks' counters
-constexpr std::uint32_t kPlentyInStock = 10;
+constexpr int kPlentyInStock = 10;
 constexpr std::uint8_t kLogs = 3;  // goods (AI::AreaGoodsAmount)
 constexpr std::uint8_t kStones = 2;
-constexpr std::uint32_t kForesterDistance = 30;
+constexpr int kForesterDistance = 30;
 constexpr int kWorstMinePercent = 6;  // a mine at 1..6 % is torn down
 
 void Reevaluate(const SitePlace& at) { g_aiLandEvaluation->ReevaluateAroundTile(at.x, at.y); }
 
-void SendWorkArea(std::uint32_t id, const SitePlace& at) {
+void SendWorkArea(int id, const SitePlace& at) {
     Reevaluate(at);
     AI_SendSetWorkArea(id, g_aiPlayerNumber, at.x, at.y);
 }
 
-void Destroy(std::uint32_t id) { AI_SendDestroyBuilding(id, g_aiPlayerNumber); }
+void Destroy(int id) { AI_SendDestroyBuilding(id, g_aiPlayerNumber); }
 
 // Resources next to the player's own fields: moves `at` there (false: none).
 bool FindNearOwnFields(bool woodcutter, SitePlace& at) {
@@ -69,7 +69,7 @@ std::optional<SitePlace> FindCutterWorkArea(bool woodcutter, const layout::Build
 }
 
 // 0x560e90 (woodcutter) and 0x560feb..0x561102 (stonecutter).
-void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcutter) {
+void CheckCutter(const layout::Building* building, int id, bool woodcutter) {
     SitePlace at{building->x, building->y};
     const std::uint16_t area = AI_BuildingRecordArea(building);
     const std::uint8_t goods = woodcutter ? kLogs : kStones;
@@ -114,8 +114,8 @@ void CentrumCheckAgent::Run() {
         return;
     }
     run_count = 0;
-    std::uint32_t error = 0;
-    std::uint32_t id = 0;
+    int error = 0;
+    int id = 0;
     do {
         ++id;
         const layout::Building* building = ai::BuildingOf(id, &error);
@@ -147,7 +147,7 @@ void CentrumCheckAgent::Run() {
         case B::IronMine:
         case B::SulfurMine:
         case B::GemMine: {
-            const auto percent = static_cast<int>(AI_MineSuccessPercent(id));
+            const int percent = AI_MineSuccessPercent(id);
             if (percent > 0 && percent <= kWorstMinePercent) {
                 Destroy(id);
             }

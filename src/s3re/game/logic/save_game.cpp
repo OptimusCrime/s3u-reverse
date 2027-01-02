@@ -41,37 +41,37 @@ constexpr std::uint32_t kColourEntries = 20;
 // The chunk header of a table chunk (+8 the high-water mark, then the
 // records, which go out as WriteChunkWithTail's tail).
 struct TableHeader : ChunkHeader {
-    std::uint32_t high_water;
+    int high_water;
 };
 static_assert(sizeof(TableHeader) == 0x0c);
 
 // The header part of an events chunk (2/0, 2/1).
 struct EventsHeader : ChunkHeader {
-    std::uint32_t read;
-    std::uint32_t write;
+    int read;
+    int write;
 };
 static_assert(sizeof(EventsHeader) == 0x10);
 
 // The fixed part of chunk 4 ("sectors"); the areas are the tail.
 constexpr std::uint32_t kSectorsHeaderBytes = offsetof(fileformats::SaveSectorsChunk, areas);
 
-void SetHeader(ChunkHeader& header, SaveChunk type, std::uint32_t subIndex, std::uint32_t size) {
-    header.key = fileformats::ChunkKey(static_cast<std::uint32_t>(type), subIndex);
+void SetHeader(ChunkHeader& header, SaveChunk type, int subIndex, int size) {
+    header.key = fileformats::ChunkKey(static_cast<int>(type), subIndex);
     header.size = size;
 }
 
 void WriteChunk(CMapFile* file, SaveChunk type, const ChunkHeader* chunk) {
-    file->WriteChunk(static_cast<std::uint32_t>(type), 0, chunk);
+    file->WriteChunk(static_cast<int>(type), 0, chunk);
 }
 
-void WriteChunkWithTail(CMapFile* file, SaveChunk type, std::uint32_t subIndex, const ChunkHeader* chunk,
-                        std::uint32_t tailBytes, const void* tail) {
-    file->WriteChunkWithTail(static_cast<std::uint32_t>(type), subIndex, chunk, tailBytes,
+void WriteChunkWithTail(CMapFile* file, SaveChunk type, int subIndex, const ChunkHeader* chunk, std::uint32_t tailBytes,
+                        const void* tail) {
+    file->WriteChunkWithTail(static_cast<int>(type), subIndex, chunk, tailBytes,
                              static_cast<const std::uint8_t*>(tail));
 }
 
-void WriteChunkData(CMapFile* file, SaveChunk type, std::uint32_t subIndex, std::uint32_t bytes, const void* data) {
-    file->WriteChunkData(static_cast<std::uint32_t>(type), subIndex, bytes, static_cast<const std::uint8_t*>(data));
+void WriteChunkData(CMapFile* file, SaveChunk type, int subIndex, std::uint32_t bytes, const void* data) {
+    file->WriteChunkData(static_cast<int>(type), subIndex, bytes, static_cast<const std::uint8_t*>(data));
 }
 
 // No bound, as in the original.
@@ -125,7 +125,7 @@ void WriteGeneral(CGameData* world, CMapFile* file) {
     general->last_drawn_tick = g_lastDrawnTick;
     general->game_tick = g_gameTick;
     // The player info table (0x50a163).
-    for (std::uint32_t i = 0; i < layout::kPlayers; ++i) {
+    for (int i = 0; i < layout::kPlayers; ++i) {
         const PlayerInfo& info = g_playerInfo[i];
         fileformats::SavedPlayerInfo& saved = general->players[i];
         saved.unk00 = info.unk00;
@@ -158,8 +158,7 @@ void WriteEvents(CGameData* world, CMapFile* file) {
 // One chunk per tile row (0x50a32f).
 void WriteTiles(CGameData* world, CMapFile* file) {
     for (int row = 0; row < static_cast<int>(world->map_size); ++row) {
-        WriteChunkData(file, SaveChunk::TileRow, static_cast<std::uint32_t>(row),
-                       world->map_size * sizeof(layout::Tile), world->tiles[row]);
+        WriteChunkData(file, SaveChunk::TileRow, row, world->map_size * sizeof(layout::Tile), world->tiles[row]);
     }
 }
 
@@ -192,7 +191,7 @@ void WritePlayers(CGameData* world, CMapFile* file) {
 
 // Chunks 7, 8, 9, 13, 14: the high-water mark, then the records 0..high water.
 template <typename Record>
-void WriteTable(CMapFile* file, SaveChunk type, const std::uint32_t& highWater, const Record* records) {
+void WriteTable(CMapFile* file, SaveChunk type, const int& highWater, const Record* records) {
     const auto table = std::make_unique<TableHeader>();
     SetHeader(*table, type, 0, highWater * sizeof(Record) + sizeof(TableHeader) + sizeof(Record));
     table->high_water = highWater;
@@ -246,7 +245,7 @@ void WriteWarMap(CGameData* world, CMapFile* file) {
 
 // A chunk of `bufferBytes` whose data are `bytes` copied from `source`,
 // with `size` in its header (0x18, 0x19, 0x1c).
-void WriteCopy(CMapFile* file, SaveChunk type, std::uint32_t size, const void* source, std::uint32_t bytes) {
+void WriteCopy(CMapFile* file, SaveChunk type, int size, const void* source, std::uint32_t bytes) {
     std::vector<std::uint8_t> chunk(sizeof(ChunkHeader) + bytes);
     ChunkHeader header;
     SetHeader(header, type, 0, size);

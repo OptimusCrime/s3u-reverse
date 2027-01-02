@@ -30,8 +30,8 @@ using G = Good;
 constexpr std::uint8_t kTileBlockedOrFootprint = 0x09;  // layout::kTileBlocked | kTileBuildingFootprint
 constexpr std::uint8_t kTileNotFree = 0x4d;             // 0x12e: blocked, footprint, has building, owned
 constexpr std::uint8_t kFree = 0xff;
-constexpr std::uint32_t kSearchTries = 50;  // offset-table entries tried per search step
-constexpr std::uint32_t kRingSize = 10000;  // tile_ring2
+constexpr int kSearchTries = 50;  // offset-table entries tried per search step
+constexpr int kRingSize = 10000;  // tile_ring2
 
 // ------------------------------------------------------------------ helpers
 
@@ -58,7 +58,7 @@ bool EveryRace(Race) { return true; }
 bool WantsGems(Race race) { return race == Race::Egyptian || race == Race::Amazon; }
 bool WantsSulfur(Race race) { return race == Race::Asian || race == Race::Amazon; }
 
-constexpr std::uint32_t kRichAmount = 8;  // from here on the rich sign
+constexpr int kRichAmount = 8;  // from here on the rich sign
 
 constexpr GeologistSigns kSigns[] = {
     {kResourceCoal, 0xe9, Notice::kCoalFound, Notice::kCoalDeposit, EveryRace},
@@ -69,13 +69,13 @@ constexpr GeologistSigns kSigns[] = {
 };
 
 // How many signs of a kind (`poor` or the next one) are around a tile, within distance 4.
-std::uint32_t CountSignsNear(CGameData* world, std::uint32_t x, std::uint32_t y, std::uint32_t poor) {
+int CountSignsNear(CGameData* world, int x, int y, int poor) {
     constexpr int kSignDistance = 4;
-    std::uint32_t count = 0;
-    for (std::uint32_t k = 1; world->offsets[k].distance <= kSignDistance; ++k) {
+    int count = 0;
+    for (int k = 1; world->offsets[k].distance <= kSignDistance; ++k) {
         const auto [nearX, nearY] = TileAround(world, x, y, k);
         if (world->IsOnMap(nearX, nearY)) {
-            const std::uint32_t object = TileAt(world, nearX, nearY).object;
+            const int object = TileAt(world, nearX, nearY).object;
             if (object == poor || object == poor + 1) {
                 ++count;
             }
@@ -86,13 +86,13 @@ std::uint32_t CountSignsNear(CGameData* world, std::uint32_t x, std::uint32_t y,
 
 // 0xd4: the geologist examines its tile.
 JobResult GeologistWork(SettlerContext& ctx) {
-    constexpr std::uint32_t kDepositSigns = 5;
+    constexpr int kDepositSigns = 5;
     CGameData* const world = ctx.world;
     ctx.settler.job = Job::GeologistDone;
     ctx.Animate(0xd5);
     Tile& tile = ctx.OwnTile();
-    const std::uint32_t resources = tile.resources;
-    const std::uint32_t amount = resources & kResourceAmountMask;
+    const int resources = tile.resources;
+    const int amount = resources & kResourceAmountMask;
     const GeologistSigns* told = nullptr;
     tile.object = kObjectSignNothing;
     for (const GeologistSigns& signs : kSigns) {
@@ -107,7 +107,7 @@ JobResult GeologistWork(SettlerContext& ctx) {
         return JobResult::Next;
     }
     // (without anything to tell, the original counts the tiles whose object is 0 or 1: the sound below depends on it)
-    const std::uint32_t count = CountSignsNear(world, ctx.settler.x, ctx.settler.y, told != nullptr ? told->poor : 0);
+    const int count = CountSignsNear(world, ctx.settler.x, ctx.settler.y, told != nullptr ? told->poor : 0);
     if (count != 0 && count < kDepositSigns) {
         return JobResult::Next;
     }
@@ -140,7 +140,7 @@ bool SameTeam(SettlerContext& ctx, std::uint8_t owner) {
 }
 
 // Takes tile (x, y) for the pioneer's player (0x4f3b02.., 0x4f3c25..).
-void TakeTile(SettlerContext& ctx, std::uint32_t x, std::uint32_t y, std::uint8_t owner, std::uint8_t flags) {
+void TakeTile(SettlerContext& ctx, int x, int y, std::uint8_t owner, std::uint8_t flags) {
     if (owner == ctx.settler.owner) {
         return;
     }
@@ -154,7 +154,7 @@ void TakeTile(SettlerContext& ctx, std::uint32_t x, std::uint32_t y, std::uint8_
 }
 
 // 0x4f3ad4: flood fill from (x, y) over the takeable tiles.
-void FillEnclosure(SettlerContext& ctx, std::uint32_t x, std::uint32_t y, Tile& start) {
+void FillEnclosure(SettlerContext& ctx, int x, int y, Tile& start) {
     CGameData* const world = ctx.world;
     world->tile_ring2[0].x = static_cast<std::uint16_t>(x);
     world->tile_ring2[0].y = static_cast<std::uint16_t>(y);
@@ -162,14 +162,14 @@ void FillEnclosure(SettlerContext& ctx, std::uint32_t x, std::uint32_t y, Tile& 
     world->tile_ring2_index.write = 1;
     TakeTile(ctx, x, y, start.owner, start.flags);
     while (world->tile_ring2_index.read != world->tile_ring2_index.write) {
-        const std::uint32_t read = world->tile_ring2_index.read;
-        const std::uint32_t cx = world->tile_ring2[read].x;
-        const std::uint32_t cy = world->tile_ring2[read].y;
+        const int read = world->tile_ring2_index.read;
+        const int cx = world->tile_ring2[read].x;
+        const int cy = world->tile_ring2[read].y;
         world->UpdateBorderFlagsAround(cx, cy);
-        for (std::uint32_t d = 0; d <= 5; ++d) {
-            const std::uint32_t ex = NeighbourX(cx, d);
-            const std::uint32_t ey = NeighbourY(cy, d);
-            if (ex >= world->map_size || ey >= world->map_size) {
+        for (int d = 0; d <= 5; ++d) {
+            const int ex = NeighbourX(cx, d);
+            const int ey = NeighbourY(cy, d);
+            if (!world->IsOnMap(ex, ey)) {
                 continue;
             }
             Tile& t = TileAt(world, ex, ey);
@@ -182,7 +182,7 @@ void FillEnclosure(SettlerContext& ctx, std::uint32_t x, std::uint32_t y, Tile& 
                 continue;
             }
             TakeTile(ctx, ex, ey, owner, flags);
-            const std::uint32_t write = world->tile_ring2_index.write;
+            const int write = world->tile_ring2_index.write;
             world->tile_ring2[write].x = static_cast<std::uint16_t>(ex);
             world->tile_ring2[world->tile_ring2_index.write].y = static_cast<std::uint16_t>(ey);
             if (++world->tile_ring2_index.write == kRingSize) {
@@ -199,16 +199,16 @@ void FillEnclosure(SettlerContext& ctx, std::uint32_t x, std::uint32_t y, Tile& 
 // contains (nx, ny), starting towards the pioneer. True when the walk came
 // back to the start three times or turned six times in a row (the region
 // is enclosed); false when it met an edge it cannot pass.
-bool RegionIsEnclosed(SettlerContext& ctx, std::uint32_t nx, std::uint32_t ny, std::uint32_t d) {
+bool RegionIsEnclosed(SettlerContext& ctx, int nx, int ny, int d) {
     CGameData* const world = ctx.world;
-    std::uint32_t cx = nx;
-    std::uint32_t cy = ny;
-    std::uint32_t dir = (d + 3) % 6;
-    std::uint32_t closed = 0;
-    std::uint32_t turns = 0;
+    int cx = nx;
+    int cy = ny;
+    int dir = (d + 3) % 6;
+    int closed = 0;
+    int turns = 0;
     while (closed != 3) {
-        const std::uint32_t px = NeighbourX(cx, dir);
-        const std::uint32_t py = NeighbourY(cy, dir);
+        const int px = NeighbourX(cx, dir);
+        const int py = NeighbourY(cy, dir);
         const Tile& t = TileAt(world, px, py);
         const bool sameTeam = SameTeam(ctx, t.owner);
         if (!sameTeam && (t.flags & kTileBlockedOrFootprint) != 0 && (t.terrain & 0xf0) != 0) {
@@ -237,8 +237,8 @@ JobResult PioneerWork(SettlerContext& ctx) {
     CGameData* const world = ctx.world;
     ctx.settler.job = Job::PioneerDone;
     ctx.Animate(0x110);
-    const std::uint32_t x = ctx.settler.x;
-    const std::uint32_t y = ctx.settler.y;
+    const int x = ctx.settler.x;
+    const int y = ctx.settler.y;
     Tile& here = TileAt(world, x, y);
     if ((here.flags & kTileNotFree) != 0) {
         return JobResult::Next;
@@ -255,9 +255,9 @@ JobResult PioneerWork(SettlerContext& ctx) {
     }
     world->SetOwnerOfFreeTile(ctx.settler.x, ctx.settler.y, ctx.settler.owner);
     world->UpdateBorderFlagsAround(ctx.settler.x, ctx.settler.y);
-    for (std::uint32_t d = 0; d <= 5; ++d) {
-        const std::uint32_t nx = NeighbourX(ctx.settler.x, d);
-        const std::uint32_t ny = NeighbourY(ctx.settler.y, d);
+    for (int d = 0; d <= 5; ++d) {
+        const int nx = NeighbourX(ctx.settler.x, d);
+        const int ny = NeighbourY(ctx.settler.y, d);
         Tile& next = TileAt(world, nx, ny);
         if (SameTeam(ctx, next.owner)) {
             continue;
@@ -277,12 +277,12 @@ JobResult PioneerWork(SettlerContext& ctx) {
 // The search of the rice farmer and the winegrower: up to 50 offset-table entries from the settler's cursor
 // around the building's work point. 2 = a ripe field, 1 = a spot to plant.
 struct FieldSearch {
-    std::uint32_t margin;  // positions closer than this to the map edge are skipped
+    int margin;  // positions closer than this to the map edge are skipped
     std::uint8_t ripeFirst, ripeLast;
     std::uint16_t cursorEnd;  // the cursor wraps to 0 here
     std::uint16_t counter;    // counter when something was found
     Job harvest, plant;       // next jobs
-    std::uint32_t harvestAnimation, plantAnimation;
+    int harvestAnimation, plantAnimation;
     bool (*canPlant)(SettlerContext& ctx, std::uint32_t x, std::uint32_t y, std::uint32_t offset);
 };
 
@@ -338,13 +338,13 @@ JobResult SearchField(SettlerContext& ctx, const FieldSearch& s) {
         ctx.settler.counter = kWaitTicks;
         return JobResult::Next;
     }
-    std::uint32_t found = 0;
-    std::uint32_t tries = 0;
+    int found = 0;
+    int tries = 0;
     TilePosition at{};
     while (found == 0 && tries < kSearchTries) {
         at = SearchPlace(ctx, tries);
         const auto [x, y] = at;
-        const std::uint32_t limit = world->map_size - s.margin;
+        const int limit = world->map_size - s.margin;
         if (x < s.margin || x >= limit || y < s.margin || y >= limit) {
             ++tries;
             continue;
@@ -403,8 +403,8 @@ constexpr FieldSearch kVineSearchParams{2,
 // 0xe6: plants rice on the settler's tile (a patch of seven tiles).
 JobResult PlantRice(SettlerContext& ctx) {
     CGameData* const world = ctx.world;
-    const std::uint32_t x = ctx.settler.x;
-    const std::uint32_t y = ctx.settler.y;
+    const int x = ctx.settler.x;
+    const int y = ctx.settler.y;
     const std::uint32_t offset = TileOffset(x, y);
     if (!IsFreeFieldTile(world, ctx.Workplace(), offset) ||
         TileAtOffset(world, offset).terrain != kTerrainSwampyGrass) {
@@ -412,12 +412,12 @@ JobResult PlantRice(SettlerContext& ctx) {
     }
     world->MakeFieldTile(x, y);
     // The six neighbours, each with the settler's position read again.
-    world->MakeFieldTile(ctx.settler.x + 1u, ctx.settler.y);
-    world->MakeFieldTile(ctx.settler.x - 1u, ctx.settler.y);
-    world->MakeFieldTile(ctx.settler.x, ctx.settler.y + 1u);
-    world->MakeFieldTile(ctx.settler.x, ctx.settler.y - 1u);
-    world->MakeFieldTile(ctx.settler.x + 1u, ctx.settler.y + 1u);
-    world->MakeFieldTile(ctx.settler.x - 1u, ctx.settler.y - 1u);
+    world->MakeFieldTile(ctx.settler.x + 1, ctx.settler.y);
+    world->MakeFieldTile(ctx.settler.x - 1, ctx.settler.y);
+    world->MakeFieldTile(ctx.settler.x, ctx.settler.y + 1);
+    world->MakeFieldTile(ctx.settler.x, ctx.settler.y - 1);
+    world->MakeFieldTile(ctx.settler.x + 1, ctx.settler.y + 1);
+    world->MakeFieldTile(ctx.settler.x - 1, ctx.settler.y - 1);
     ctx.settler.job = Job::RiceFarmerPlanted;
     ctx.Animate(0xe0);
     return JobResult::Next;
@@ -426,8 +426,8 @@ JobResult PlantRice(SettlerContext& ctx) {
 // 0xf7: plants a vine on the settler's tile.
 JobResult PlantVine(SettlerContext& ctx) {
     CGameData* const world = ctx.world;
-    const std::uint32_t x = ctx.settler.x;
-    const std::uint32_t y = ctx.settler.y;
+    const int x = ctx.settler.x;
+    const int y = ctx.settler.y;
     if (!CanPlantVineAt(ctx, x, y, TileOffset(x, y))) {
         return WalkHome(ctx, Job::WinegrowerWalkHome);  // 0x4f4d46 -> 0x4f323b
     }
@@ -438,7 +438,7 @@ JobResult PlantVine(SettlerContext& ctx) {
 }
 
 // 0xeb / 0xfc: at a ripe field: start harvesting.
-JobResult StartHarvest(SettlerContext& ctx, std::uint8_t first, std::uint8_t last, Job harvest, std::uint32_t animation,
+JobResult StartHarvest(SettlerContext& ctx, std::uint8_t first, std::uint8_t last, Job harvest, int animation,
                        Job walkHome) {
     const std::uint8_t object = ctx.OwnTile().object;
     if (object < first || object > last) {
@@ -500,12 +500,12 @@ JobResult WineArrive(SettlerContext& ctx) {
 // either go on at once or wait. The take steps are separate cases below.
 struct TwoInputWorkshop {
     Job first;  // the check's next job (take input A)
-    std::uint32_t firstAnimation;
+    int firstAnimation;
     Good product;
     Job again;  // inputs there after producing: take input A at once
-    std::uint32_t againAnimation;
+    int againAnimation;
     Job wait;  // else: leave the work tile, check again
-    std::uint32_t waitAnimation;
+    int waitAnimation;
 };
 
 // 0x105..: coal and rice -> rice liquor.
@@ -534,7 +534,7 @@ JobResult WorkshopCheck(SettlerContext& ctx, const TwoInputWorkshop& w) {
     return JobResult::Next;
 }
 
-JobResult WorkshopTake(SettlerContext& ctx, std::uint32_t pile, Good good, Job next, std::uint32_t animation) {
+JobResult WorkshopTake(SettlerContext& ctx, int pile, Good good, Job next, int animation) {
     TakeInput(ctx, pile, good);
     return NextStep(ctx, next, animation);
 }
@@ -562,7 +562,7 @@ bool CharcoalInputsReady(CGameData* world, const Building& b) {
     return PileAt(world, b.piles[0]).amount >= kBoardsPerCoal && PileAt(world, b.pile_ring).amount <= kPileFull;
 }
 
-void ReserveFiveBoards(SettlerContext& ctx, std::uint32_t firstPile) {
+void ReserveFiveBoards(SettlerContext& ctx, int firstPile) {
     ctx.world->PileIncAmountLeaving(firstPile);
     for (int k = 1; k < kBoardsPerCoal; ++k) {
         ctx.world->PileIncAmountLeaving(ctx.Workplace().piles[0]);
@@ -589,9 +589,9 @@ JobResult CharcoalCheck(SettlerContext& ctx) {
 // 0x11c / 0x11f: the first board goes in; smoke rises from the building (MapEffects).
 JobResult CharcoalFirstBoard(SettlerContext& ctx) {
     CGameData* const world = ctx.world;
-    const std::uint32_t number = ctx.settler.building;
+    const int number = ctx.settler.building;
     const Building& b = BuildingAt(world, number);
-    const std::uint32_t pile = b.piles[0];
+    const int pile = b.piles[0];
     world->TakeGoodFromPile(pile);
     world->SubtractPlayerCounter(ctx.settler.owner, Value(G::Board), 1);
     ctx.settler.job = Job::CharcoalBurnerTakeBoard2;

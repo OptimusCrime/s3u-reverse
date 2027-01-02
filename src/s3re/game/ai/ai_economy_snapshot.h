@@ -8,6 +8,6 @@
 
 namespace s3re::game {
 
-std::uint32_t AI_AreaPopulation(std::uint16_t area);
+int AI_AreaPopulation(std::uint16_t area);
 
 }  // namespace s3re::game

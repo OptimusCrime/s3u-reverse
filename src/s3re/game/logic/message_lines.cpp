@@ -18,13 +18,13 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kFeedbackMessage = 0x3d;  // the UI feedback ShowMessage pushes
-constexpr int kLifetime = 800;                    // ticks a message stays
-constexpr int kLongLifetime = 1000000;            // kinds >= 250 (tutorial and system texts)
+constexpr int kFeedbackMessage = 0x3d;  // the UI feedback ShowMessage pushes
+constexpr int kLifetime = 800;          // ticks a message stays
+constexpr int kLongLifetime = 1000000;  // kinds >= 250 (tutorial and system texts)
 constexpr int kLongLivedKinds = 250;
 constexpr int kHiddenKinds = 20;  // kinds below this don't keep the next line
-constexpr std::uint32_t kKeyBackspace = 8;
-constexpr std::uint32_t kKeyEnter = 13;
+constexpr int kKeyBackspace = 8;
+constexpr int kKeyEnter = 13;
 
 }  // namespace
 
@@ -51,7 +51,7 @@ void CLogicThread::ShowMessage(std::u16string text, int kind) {
 
 // Handles a control key typed into the chat input: Backspace removes the last character (not the prompt), Enter is left
 // to the caller (it sends the message).
-bool CLogicThread::ChatInputKey(std::uint32_t key) {
+bool CLogicThread::ChatInputKey(int key) {
     if (key == kKeyEnter) {
         return false;
     }
@@ -62,10 +62,10 @@ bool CLogicThread::ChatInputKey(std::uint32_t key) {
     return true;
 }
 
-constexpr std::uint32_t kChatCharacters = 80;  // the chat text's limit (prompt included)
+constexpr int kChatCharacters = 80;  // the chat text's limit (prompt included)
 
 // Adds a typed character to the chat input (printable characters only, up to 80).
-void CLogicThread::ChatInputChar(std::uint32_t character) {
+void CLogicThread::ChatInputChar(int character) {
     if (!msvc6::IsPrintable(static_cast<char16_t>(character))) {
         return;
     }

@@ -37,40 +37,40 @@ constexpr int kBlocked = 0x10000;
 
 // What the helpers return to their callers inside the pathfinder (the
 // directions 0..5 in the low bits, as FindPath's own result, pathing.h).
-constexpr std::uint32_t kNoStep = kPathNoWay;  // 0xff: no direction this round
-constexpr std::uint32_t kStepBlocked = 0x20;   // every way is blocked for good
-constexpr std::uint32_t kStepRandom = 0x40;    // ResolveBlocker: a random free direction instead
+constexpr int kNoStep = kPathNoWay;  // 0xff: no direction this round
+constexpr int kStepBlocked = 0x20;   // every way is blocked for good
+constexpr int kStepRandom = 0x40;    // ResolveBlocker: a random free direction instead
 // ChooseSextant: the target is within kNearSteps; the sextant is in the low
 // five bits.
-constexpr std::uint32_t kTargetNear = 0x20;
+constexpr int kTargetNear = 0x20;
 constexpr int kNearSteps = 3;
 // ChooseStepByCost: a best score this high means blocked.
 constexpr int kHopelessScore = 0xf000;
 
 // StepOut's results.
-constexpr std::uint32_t kStepOutFree = 0;
-constexpr std::uint32_t kStepOutBlocked = 0x20;
-constexpr std::uint32_t kStepOutOffMap = 0xff;
+constexpr int kStepOutFree = 0;
+constexpr int kStepOutBlocked = 0x20;
+constexpr int kStepOutOffMap = 0xff;
 // CompareEdges' results: which hand reached StepOut's free tile first.
-constexpr std::uint32_t kEdgeRightHand = 0;
-constexpr std::uint32_t kEdgeLeftHand = 1;  // becomes the settler's kPathEdgeLeft
-constexpr std::uint32_t kEdgeNone = 0x20;
-constexpr std::uint32_t kEdgeUndecided = 0xff;
+constexpr int kEdgeRightHand = 0;
+constexpr int kEdgeLeftHand = 1;  // becomes the settler's kPathEdgeLeft
+constexpr int kEdgeNone = 0x20;
+constexpr int kEdgeUndecided = 0xff;
 constexpr int kEdgeSteps = 4;  // steps each walker takes at most
 
 // TraceLine: the line from the target to the settler hits an obstacle.
-constexpr std::uint32_t kTraceClear = 0;
-constexpr std::uint32_t kTraceHit = 0x20;
+constexpr int kTraceClear = 0;
+constexpr int kTraceHit = 0x20;
 // FollowRightWall's results, and its walkers' states.
-constexpr std::uint32_t kWallNone = 0;
-constexpr std::uint32_t kWallDirect = 0x20;  // a walker reached the trace point in the first round
-constexpr std::uint32_t kWallDetour = 0x40;  // the target is now a point beside the obstacle
-constexpr std::uint32_t kWallFailed = 0x80;  // both walks failed (also: the right-hand walker is stuck)
-constexpr std::uint32_t kWallLeftStuck = 0x81;
-constexpr std::uint32_t kWallBothStuck = 0x82;
+constexpr int kWallNone = 0;
+constexpr int kWallDirect = 0x20;  // a walker reached the trace point in the first round
+constexpr int kWallDetour = 0x40;  // the target is now a point beside the obstacle
+constexpr int kWallFailed = 0x80;  // both walks failed (also: the right-hand walker is stuck)
+constexpr int kWallLeftStuck = 0x81;
+constexpr int kWallBothStuck = 0x82;
 constexpr int kWallWalkSteps = 10000;
 // PlanLine: no straight leg was found; FindPath gives up.
-constexpr std::uint32_t kPlanGaveUp = 0x40;
+constexpr int kPlanGaveUp = 0x40;
 // PlanLine's rounds: with a free target tile at most 32, then 256 without.
 constexpr int kPlanRoundsFreeTarget = 32;
 constexpr int kPlanRounds = 256;
@@ -89,28 +89,28 @@ std::uint8_t SwitchPathMode(std::uint8_t pathMode, std::uint8_t mode) {
 }
 
 // The progress phases (g_pathPhase, pathing.h).
-constexpr std::uint32_t kPhaseFindPath = 1;
-constexpr std::uint32_t kPhaseWalkLine = 2;
-constexpr std::uint32_t kPhaseChooseSextant = 3;
-constexpr std::uint32_t kPhaseChooseStepByCost = 4;
-constexpr std::uint32_t kPhaseTryStep = 5;
-constexpr std::uint32_t kPhaseStartEdgeWalk = 6;
-constexpr std::uint32_t kPhaseFollowEdge = 8;
-constexpr std::uint32_t kPhasePlanLine = 10;         // also when SetupLineStep, TraceLine and FollowRightWall end
-constexpr std::uint32_t kPhaseSetupLineStep = 100;   // 0x64
-constexpr std::uint32_t kPhaseTraceLine = 101;       // 0x65
-constexpr std::uint32_t kPhaseTraceBehind = 102;     // 0x66: past the obstacle
-constexpr std::uint32_t kPhaseWallFirstRound = 103;  // 0x67
-constexpr std::uint32_t kPhaseWallWalk = 104;        // 0x68
+constexpr int kPhaseFindPath = 1;
+constexpr int kPhaseWalkLine = 2;
+constexpr int kPhaseChooseSextant = 3;
+constexpr int kPhaseChooseStepByCost = 4;
+constexpr int kPhaseTryStep = 5;
+constexpr int kPhaseStartEdgeWalk = 6;
+constexpr int kPhaseFollowEdge = 8;
+constexpr int kPhasePlanLine = 10;         // also when SetupLineStep, TraceLine and FollowRightWall end
+constexpr int kPhaseSetupLineStep = 100;   // 0x64
+constexpr int kPhaseTraceLine = 101;       // 0x65
+constexpr int kPhaseTraceBehind = 102;     // 0x66: past the obstacle
+constexpr int kPhaseWallFirstRound = 103;  // 0x67
+constexpr int kPhaseWallWalk = 104;        // 0x68
 
 // The assertions' line numbers in Pathing.cpp.
-constexpr std::uint32_t kLineTileCost = 1033;          // 0x409
-constexpr std::uint32_t kLineSectorTileCost = 1062;    // 0x426
-constexpr std::uint32_t kLineFreeTileCost = 1097;      // 0x449
-constexpr std::uint32_t kLineDirectionOfDelta = 1171;  // 0x493
-constexpr std::uint32_t kLineDistanceAlong = 1814;     // 0x716
-constexpr std::uint32_t kLineAngle = 1900;             // 0x76c
-constexpr std::uint32_t kLineChooseSextant = 320;      // 0x140
+constexpr int kLineTileCost = 1033;          // 0x409
+constexpr int kLineSectorTileCost = 1062;    // 0x426
+constexpr int kLineFreeTileCost = 1097;      // 0x449
+constexpr int kLineDirectionOfDelta = 1171;  // 0x493
+constexpr int kLineDistanceAlong = 1814;     // 0x716
+constexpr int kLineAngle = 1900;             // 0x76c
+constexpr int kLineChooseSextant = 320;      // 0x140
 
 // Angle's units: 0x20000 per quarter turn.
 constexpr int kQuarterTurn = 0x20000;
@@ -119,23 +119,23 @@ constexpr int kNoAngle = 0x7fffffff;  // TrackAngle: no angle seen yet
 
 // 16.16 fixed point (SetupLineStep, TraceLine).
 constexpr int kFixedOne = 0x10000;
-constexpr std::uint32_t kFixedHalf = 0x8000;
+constexpr int kFixedHalf = 0x8000;
 
 // The region a path must stay in (CGameData::SettlerGroup).
-constexpr std::uint32_t kSectorArea = 1;
-constexpr std::uint32_t kSectorWalkRegion = 2;
-constexpr std::uint32_t kSectorWideRegion = 3;
+constexpr int kSectorArea = 1;
+constexpr int kSectorWalkRegion = 2;
+constexpr int kSectorWideRegion = 3;
 
 // The search for one step of one settler.
 class Pathfinder {
 public:
-    Pathfinder(CGameData* game, std::uint32_t settlerNumber);
+    Pathfinder(CGameData* game, int settlerNumber);
     std::uint32_t Run();
 
 private:
     int SectorTileCost(int tx, int ty) const;
     int FreeTileCost(int tx, int ty) const;
-    bool InSector(const Tile& tile, std::uint32_t assertionLine) const;
+    bool InSector(const Tile& tile, int assertionLine) const;
     bool CanEnter(int tx, int ty, bool needEmpty, bool blockBusy) const;
     bool CanStep(int fromX, int fromY, int direction, bool needEmpty, bool blockBusy = true) const;
     int FirstFreeDirection(int fromX, int fromY, int direction, bool down, bool blockBusy) const;
@@ -147,35 +147,33 @@ private:
     void AdvanceTurn(int steps);
     std::uint32_t ChooseStepByCost();
     std::uint32_t TryStep();
-    std::uint32_t ResolveBlocker(std::uint32_t direction);
+    std::uint32_t ResolveBlocker(int direction);
     std::uint32_t WalkLine();
 
-    std::uint32_t StepOut();
-    std::uint32_t CompareEdges();
-    std::uint32_t StartEdgeWalk();
+    int StepOut();
+    int CompareEdges();
+    int StartEdgeWalk();
     std::uint32_t FollowEdge();
 
     void SetupLineStep();
     void AdvanceTrace(int& px, int& py);
-    std::uint32_t TraceLine();
-    std::uint32_t FollowRightWall();
-    std::uint32_t PlanLine();
+    int TraceLine();
+    int FollowRightWall();
+    int PlanLine();
 
-    void SetPhase(std::uint32_t phase) const { g_pathPhase = (sector_type << 8) | phase | (area << 16); }
-    Tile& TileAt(int tx, int ty) const {
-        return TileAtOffset(world, TileOffset(static_cast<std::uint32_t>(tx), static_cast<std::uint32_t>(ty)));
-    }
+    void SetPhase(int phase) const { g_pathPhase = (sector_type << 8) | phase | (area << 16); }
+    Tile& TileAt(int tx, int ty) const { return TileAtOffset(world, TileOffset(tx, ty)); }
 
     CGameData* const world;
-    const std::uint32_t number;
+    const int number;
     Settler& settler;
     const std::int32_t x, y;  // the settler's position
 
     // The regions of its tile, and which of them the path must stay in.
-    const std::uint32_t walk_region;
-    const std::uint32_t area;
-    const std::uint32_t wide_region;
-    const std::uint32_t sector_type;
+    const int walk_region;
+    const int area;
+    const int wide_region;
+    const int sector_type;
 
     std::int32_t dx = 0, dy = 0;  // from the settler to the waypoint; in PlanLine from the target to the settler
     std::int32_t abs_dx = 0, abs_dy = 0;
@@ -216,7 +214,7 @@ int PreviousDirection(int direction) { return direction == 0 ? kDirections - 1 :
 int StepX(int x, int direction) { return x + g_directionDx[direction]; }
 int StepY(int y, int direction) { return y + g_directionDy[direction]; }
 
-bool SameRegion(std::uint32_t sectorType, const Tile& a, const Tile& b) {
+bool SameRegion(int sectorType, const Tile& a, const Tile& b) {
     switch (sectorType) {
     case kSectorArea: return a.area == b.area;
     case kSectorWalkRegion: return a.walk_region == b.walk_region;
@@ -239,7 +237,7 @@ int Fraction(const CGameData* world, int part, int whole) {
 }
 
 // Whether the tile lies in the region the path must stay in.
-bool Pathfinder::InSector(const Tile& tile, std::uint32_t assertionLine) const {
+bool Pathfinder::InSector(const Tile& tile, int assertionLine) const {
     switch (sector_type) {
     case kSectorArea: return tile.area == area;
     case kSectorWalkRegion: return tile.walk_region == walk_region;
@@ -448,7 +446,7 @@ std::uint32_t Pathfinder::ChooseSextant() {
         Win32_ThrowAssertmentFailed(texts::kShouldManage, texts::kPathingFile, kLineChooseSextant);
     }
     SetPhase(kPhaseFindPath);
-    return static_cast<std::uint32_t>(sextant) | (near ? kTargetNear : 0);
+    return sextant | (near ? kTargetNear : 0);
 }
 
 // 0x4a3d30: Prepares the two steps (16.16) that alternate along the line: a whole one along the longer axis, and the share of
@@ -475,9 +473,9 @@ void Pathfinder::SetupLineStep() {
 // 0x4a2ec0: Checks whether the settler can get past an obstacle: steps out up to two tiles in the current sextant's
 // direction and reports whether one of them is passable (0), all are blocked (0x20) or the walk left the map (0xff;
 // then a passable tile still gives 0).
-std::uint32_t Pathfinder::StepOut() {
+int Pathfinder::StepOut() {
     const int direction = sextant;
-    std::uint32_t result = kStepOutBlocked;
+    int result = kStepOutBlocked;
     probe_x = x;
     probe_y = y;
     int count = 0;
@@ -499,9 +497,9 @@ std::uint32_t Pathfinder::StepOut() {
 // 0x4a2f70: Walks around the obstacle in front of the settler along both of its edges at once (left and right hand), at
 // most four steps each, to see which side reaches the free tile found by StepOut first; remembers the side and the
 // number of steps in the settler.
-std::uint32_t Pathfinder::CompareEdges() {
+int Pathfinder::CompareEdges() {
     int count = 0;
-    std::uint32_t result = kEdgeUndecided;
+    int result = kEdgeUndecided;
     int leftX = x, leftY = y;
     int rightX = x, rightY = y;
     int left = PreviousDirection(chosen);
@@ -549,12 +547,12 @@ std::uint32_t Pathfinder::CompareEdges() {
 
 // 0x4a2e20: The settler is blocked: checks whether it can get past the obstacle and, if so, starts walking along the
 // obstacle's edge on the shorter side; otherwise gives up and plans a new line.
-std::uint32_t Pathfinder::StartEdgeWalk() {
+int Pathfinder::StartEdgeWalk() {
     SetPhase(kPhaseStartEdgeWalk);
     if (StepOut() != kStepOutFree) {
         settler.path_mode = kPathRestart;
     } else {
-        const std::uint32_t edges = CompareEdges();
+        const int edges = CompareEdges();
         if ((edges & kEdgeNone) != 0) {
             settler.path_mode = kPathRestart;
         } else {
@@ -571,19 +569,18 @@ std::uint32_t Pathfinder::StartEdgeWalk() {
 // 0x4a33d0: The step in `direction` is taken by another settler: if that settler is idle in the same area, or a queue
 // of walking settlers leads back to this one, they swap or give way (0x10); if another settler waits for this one, a
 // random free direction is chosen (0x40); otherwise the settler has to wait (8).
-std::uint32_t Pathfinder::ResolveBlocker(std::uint32_t direction) {
-    const auto first = static_cast<int>(direction);
+std::uint32_t Pathfinder::ResolveBlocker(int direction) {
     // An idle settler in the same area swaps places.
-    const Tile& next = TileAt(StepX(x, first), StepY(y, first));
+    const Tile& next = TileAt(StepX(x, direction), StepY(y, direction));
     if (next.settler != 0 && CGameData::IsIdleJob(SettlerAt(world, next.settler).job) && next.area == area) {
         return direction | kPathSwap;
     }
     // Follow the settlers that wait for each other: a queue that leads back
     // to this settler.
-    std::uint32_t current = number;
+    int current = number;
     int count = 0;
     int atX = x, atY = y;
-    int step = first;
+    int step = direction;
     do {
         atX = StepX(atX, step);
         atY = StepY(atY, step);
@@ -606,13 +603,13 @@ std::uint32_t Pathfinder::ResolveBlocker(std::uint32_t direction) {
         return direction | kPathWait;
     }
     if (count == 2) {
-        const Tile& neighbour = TileAt(StepX(x, first), StepY(y, first));
+        const Tile& neighbour = TileAt(StepX(x, direction), StepY(y, direction));
         if (neighbour.area == area) {
             Settler& other = SettlerAt(world, neighbour.settler);
             const std::uint8_t mode = other.path_mode;
             if ((mode & layout::kPathFollowEdge) != 0) {
                 const int turned =
-                    (mode & layout::kPathEdgeLeft) != 0 ? NextDirection(first) : PreviousDirection(first);
+                    (mode & layout::kPathEdgeLeft) != 0 ? NextDirection(direction) : PreviousDirection(direction);
                 other.path_direction = static_cast<std::uint8_t>(turned);
                 FinishEdgeStep(other);
             }
@@ -623,7 +620,7 @@ std::uint32_t Pathfinder::ResolveBlocker(std::uint32_t direction) {
     int random = world->RandomBelow6();
     for (int i = 0; i < kDirections; ++i) {
         if (CanStep(x, y, random, true)) {
-            return static_cast<std::uint32_t>(random) | kStepRandom;
+            return random | kStepRandom;
         }
         random = PreviousDirection(random);
     }
@@ -643,23 +640,21 @@ std::uint32_t Pathfinder::TryStep() {
         second = NextDirection(sextant);
     }
     chosen = first;
-    const auto uFirst = static_cast<std::uint32_t>(first);
-    const auto uSecond = static_cast<std::uint32_t>(second);
     std::uint32_t result;
     // Free of settlers first (needEmpty 1), then only passable (0: a
     // settler is in the way).
     if (CanStep(x, y, first, true)) {
-        result = uFirst;
+        result = first;
     } else if (along_a == 0) {
-        result = CanStep(x, y, first, false) ? (uFirst | kPathWait) : (uFirst | kStepBlocked);
+        result = CanStep(x, y, first, false) ? (first | kPathWait) : (first | kStepBlocked);
     } else if (CanStep(x, y, second, true)) {
-        result = uSecond;
+        result = second;
     } else if (CanStep(x, y, first, false)) {
-        result = uFirst | kPathWait;
+        result = first | kPathWait;
     } else if (CanStep(x, y, second, false)) {
-        result = uSecond | kPathWait;
+        result = second | kPathWait;
     } else {
-        result = uFirst | kStepBlocked;
+        result = first | kStepBlocked;
     }
     if ((result & kPathWait) != 0) {
         result = ResolveBlocker(PathDirection(result));
@@ -715,7 +710,7 @@ std::uint32_t Pathfinder::ChooseStepByCost() {
         }
     }
     SetPhase(kPhaseFindPath);
-    return static_cast<std::uint32_t>(direction) | (best >= kHopelessScore ? kStepBlocked : 0);
+    return direction | (best >= kHopelessScore ? kStepBlocked : 0);
 }
 
 // 0x4a3170: One step along an obstacle's edge (keeping a hand on the wall): the first free direction turning from the
@@ -730,11 +725,11 @@ std::uint32_t Pathfinder::FollowEdge() {
         result = kNoStep;
         settler.path_mode = SwitchPathMode(settler.path_mode, layout::kPathWalkLine);
     } else if (CanStep(x, y, direction, true)) {
-        result = static_cast<std::uint32_t>(direction);
+        result = direction;
         settler.path_direction = static_cast<std::uint8_t>(next);
         FinishEdgeStep(settler);
     } else {
-        result = ResolveBlocker(PathDirection(static_cast<std::uint32_t>(direction)));
+        result = ResolveBlocker(PathDirection(direction));
         if ((result & kStepRandom) != 0) {
             settler.path_mode = kPathRestart;
             result = PathDirection(result);
@@ -756,8 +751,8 @@ std::uint32_t Pathfinder::FollowEdge() {
 // is still far), tries it, and switches to walking around an obstacle when the way is blocked.
 std::uint32_t Pathfinder::WalkLine() {
     SetPhase(kPhaseWalkLine);
-    dx = static_cast<int>(settler.waypoint_x) - static_cast<int>(settler.x);
-    dy = static_cast<int>(settler.waypoint_y) - static_cast<int>(settler.y);
+    dx = settler.waypoint_x - settler.x;
+    dy = settler.waypoint_y - settler.y;
     abs_dx = std::abs(dx);
     abs_dy = std::abs(dy);
     // Far from the waypoint: choose by terrain cost; near it, or when that
@@ -794,10 +789,10 @@ void Pathfinder::AdvanceTrace(int& px, int& py) {
 // 0x4a3e30: Follows the straight line from the trace point (the target) back to the settler. If an obstacle is in the
 // way, remembers the last free point before it and the blocked direction, moves the trace point to the first free tile
 // behind the obstacle and returns 0x20; else 0.
-std::uint32_t Pathfinder::TraceLine() {
+int Pathfinder::TraceLine() {
     SetPhase(kPhaseTraceLine);
     bool hit = false;
-    std::uint32_t result = kTraceClear;
+    int result = kTraceClear;
     int px = trace_x;
     int py = trace_y;
     while (TileOf(px) != x || TileOf(py) != y) {
@@ -835,15 +830,15 @@ std::uint32_t Pathfinder::TraceLine() {
 }
 
 void LogWall(const GameText& format, const Settler& settler, int x, int y) {
-    DebugLog(format, static_cast<std::uint32_t>(settler.art), static_cast<std::uint32_t>(settler.job), x, y);
+    DebugLog(format, static_cast<int>(settler.art), static_cast<int>(settler.job), x, y);
 }
 
 // 0x4a4050: Finds a way around the obstacle TraceLine ran into: two walkers start at the last free point, one keeping
 // its right hand on the wall and one its left, until one reaches the trace point behind the obstacle or the settler.
 // Then the target becomes the point of that walk from which the settler sees furthest round the obstacle (0x40); 0x20
 // when a walker reaches the trace point at once (no detour needed); 0x80 when both walks fail.
-std::uint32_t Pathfinder::FollowRightWall() {
-    std::uint32_t result = kWallNone;
+int Pathfinder::FollowRightWall() {
+    int result = kWallNone;
     // No detours while the settler has retries left, or when the obstacle
     // lies beyond the trace point.
     if ((settler.path_mode & kPathRetries) != 0 ||
@@ -1019,15 +1014,15 @@ std::uint32_t Pathfinder::FollowRightWall() {
 // 0x4a3ab0: Plans the next straight leg of a settler's way: a line from the target to the settler; if an obstacle
 // blocks it, a point beside the obstacle becomes the intermediate target (several rounds); the end point becomes the
 // settler's waypoint and the settler then walks there.
-std::uint32_t Pathfinder::PlanLine() {
-    const std::uint32_t retries = settler.path_mode & kPathRetries;
+int Pathfinder::PlanLine() {
+    const int retries = settler.path_mode & kPathRetries;
     SetPhase(kPhasePlanLine);
     bool done = false;
     target_x = settler.target_x;
     target_y = settler.target_y;
     target_free = CanEnter(target_x, target_y, false, true);
     int counter = 0;
-    std::uint32_t status = kTraceHit;
+    int status = kTraceHit;
     while (status != kWallNone) {
         ++counter;
         // Too many rounds towards a free target tile: aim at the real target
@@ -1043,13 +1038,13 @@ std::uint32_t Pathfinder::PlanLine() {
             done = true;
         }
         status = kTraceHit;
-        dx = static_cast<int>(settler.x) - target_x;
-        dy = static_cast<int>(settler.y) - target_y;
+        dx = settler.x - target_x;
+        dy = settler.y - target_y;
         abs_dx = std::abs(dx);
         abs_dy = std::abs(dy);
         // The trace starts at the centre of the target tile (16.16).
-        trace_y = static_cast<int>((static_cast<std::uint32_t>(target_y) << 16) + kFixedHalf);
-        trace_x = static_cast<int>((static_cast<std::uint32_t>(target_x) << 16) + kFixedHalf);
+        trace_y = (target_y << 16) + kFixedHalf;
+        trace_x = (target_x << 16) + kFixedHalf;
         const int direction = DirectionOfDelta(dx, dy);
         sextant = direction;
         // Per direction: the coefficients that split (dx, dy) into the two axis components and the two axes.
@@ -1097,7 +1092,7 @@ std::uint32_t Pathfinder::PlanLine() {
     return done ? kPlanGaveUp : 0;
 }
 
-Pathfinder::Pathfinder(CGameData* game, std::uint32_t settlerNumber)
+Pathfinder::Pathfinder(CGameData* game, int settlerNumber)
     : world(game),
       number(settlerNumber),
       settler(SettlerAt(game, settlerNumber)),
@@ -1155,14 +1150,14 @@ std::uint32_t Pathfinder::Run() {
     const bool onWaypoint = x == settler.waypoint_x && y == settler.waypoint_y;
     const int toX = onWaypoint ? settler.target_x : settler.waypoint_x;
     const int toY = onWaypoint ? settler.target_y : settler.waypoint_y;
-    return static_cast<std::uint32_t>(DirectionOfDelta(toX - x, toY - y)) | kPathWait;
+    return DirectionOfDelta(toX - x, toY - y) | kPathWait;
 }
 
 }  // namespace
 
 // 0x4a1ee0: The direction 0..5 in which a walking settler steps next, with kPathWait when it has to wait; kPathNoWay when its
 // target lies in another region or no step is possible this tick.
-std::uint32_t FindPath(CGameData* world, std::uint32_t number) { return Pathfinder(world, number).Run(); }
+std::uint32_t FindPath(CGameData* world, int number) { return Pathfinder(world, number).Run(); }
 
 S3RE_METHOD(0x004a36a0, Pathfinder::CanEnter);
 S3RE_METHOD(0x004a3870, Pathfinder::SectorTileCost);

@@ -72,26 +72,26 @@ constexpr int kTowerBowmanRange = 22, kTowerBowmanMinimum = 10;
 constexpr int kPikemanRange = 2, kPikemanMinimum = 1;
 // Phase 2 looks for enemies within 18; bowmen closer than 8 step back.
 constexpr int kApproachRadius = 18;
-constexpr std::uint32_t kBowmanKeepAway = 8;
+constexpr int kBowmanKeepAway = 8;
 // Thief-like targets are attacked within 7 (or once spotted).
 constexpr int kSpotDistance = 7;
 
 // The animation kinds of the attacks (+ direction) and of dying.
-constexpr std::uint32_t kDyingAnimation = 70;  // 0x46
+constexpr int kDyingAnimation = 70;  // 0x46
 // Arrows start and end 20 pixels above the tiles (0x14).
-constexpr std::uint32_t kArrowHeight = 20;
+constexpr int kArrowHeight = 20;
 // A tower's soldier places are 16 pixels apart.
-constexpr std::uint32_t kTowerPlaceWidth = 16;
+constexpr int kTowerPlaceWidth = 16;
 
 // Damage: the player's soldier strength scaled by 1/[0x730eec] (256), rounded.
-constexpr std::uint32_t kStrengthRounding = 128;
-constexpr std::uint32_t kSevenTileKillScore = 5;
+constexpr int kStrengthRounding = 128;
+constexpr int kSevenTileKillScore = 5;
 
 // Notification types (NotifyLocalPlayer) and events (QueueEvent).
-constexpr std::uint32_t kEventSettlerDied = 1;
-constexpr std::uint32_t kEventTowerCaptured = 3;
-constexpr std::uint32_t kEventTowerAttacked = 4;
-constexpr std::uint32_t kPendingEventTowerCaptured = 5;
+constexpr int kEventSettlerDied = 1;
+constexpr int kEventTowerCaptured = 3;
+constexpr int kEventTowerAttacked = 4;
+constexpr int kPendingEventTowerCaptured = 5;
 
 // The class number of a settler's type.
 int ClassNumber(const Settler& s) { return Value(ClassOf(s)); }
@@ -133,14 +133,14 @@ void UnlinkIdle(CGameData* world, Settler& s) {
 
 namespace {
 
-void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std::uint32_t victimNumber);
+void CaptureTower(CGameData* world, int settler, Settler& victim, int victimNumber);
 
 // The attacker hits target `t` (offset entry `entry`).
-void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapOffset& entry) {
+void Attack(CGameData* world, int settler, int t, const MapOffset& entry) {
     Settler& s = world->settlers[settler];
     // The direction towards the target: the entry's sector + 4 (mod 6).
-    std::uint32_t direction = static_cast<std::uint32_t>(entry.sector) + 4;
-    if (static_cast<int>(direction) >= static_cast<int>(kDirectionCount)) {
+    int direction = entry.sector + 4;
+    if (direction >= kDirectionCount) {
         direction -= kDirectionCount;
     }
     if (s.job != Job::GuardBuilding && s.job != Job::BowmanInTower) {
@@ -148,34 +148,31 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
     }
 
     // 1. The hit by soldier type: attack animation and base damage; bowmen shoot an arrow.
-    std::uint32_t damage = 0;
+    int damage = 0;
     const Settler& e = world->settlers[t];
     const std::uint32_t tick = g_gameTick;
     auto* const effects = &world->map_effects;
-    auto melee = [&](std::uint32_t animation, std::uint32_t base, std::uint32_t strong) {
+    auto melee = [&](int animation, int base, int strong) {
         damage = base;
         world->SetSettlerAnimation(settler, direction + animation);
         if ((s.flags & kFlagStrongHit) != 0) {
             damage = strong;
-            s.counter = static_cast<std::uint16_t>((static_cast<std::uint32_t>(s.counter) * 5) / 8);
+            s.counter = static_cast<std::uint16_t>((s.counter * 5) / 8);
         }
     };
     // An arrow from the soldier's place in its tower (12 places per race and building, by the place EnterBuildingSlot gave it).
     auto towerArrow = [&]() {
-        const std::uint32_t slot = s.slot;
-        const std::uint32_t place = slot & 7;
-        const std::uint32_t index = place + 12 * (3 * (slot >> 5) + ((slot >> 3) & 3));
-        const std::uint32_t offsetX =
-            static_cast<std::uint32_t>(g_towerSlotOffsets[index].x) - kTowerPlaceWidth * (place + 1);
-        const std::uint32_t offsetY = static_cast<std::uint32_t>(g_towerSlotOffsets[index].y);
-        const std::uint32_t ex = e.x, ey = e.y, sx = s.x, sy = s.y;
-        const std::uint32_t toY = world->TileScreenY(ex, ey) - kArrowHeight;
-        const std::uint32_t toX = world->TileScreenX(ex, ey);
-        const std::uint32_t fromY = world->TileScreenY(sx, sy) + offsetY - kArrowHeight;
-        const std::uint32_t fromX = world->TileScreenX(sx, sy) + offsetX;
-        effects->SpawnArrow(
-            tick, {static_cast<int>(fromX), static_cast<int>(fromY), static_cast<int>(sx), static_cast<int>(sy)},
-            {static_cast<int>(toX), static_cast<int>(toY), static_cast<int>(ex), static_cast<int>(ey)});
+        const int slot = s.slot;
+        const int place = slot & 7;
+        const int index = place + 12 * (3 * (slot >> 5) + ((slot >> 3) & 3));
+        const int offsetX = g_towerSlotOffsets[index].x - kTowerPlaceWidth * (place + 1);
+        const int offsetY = g_towerSlotOffsets[index].y;
+        const int ex = e.x, ey = e.y, sx = s.x, sy = s.y;
+        const int toY = world->TileScreenY(ex, ey) - kArrowHeight;
+        const int toX = world->TileScreenX(ex, ey);
+        const int fromY = world->TileScreenY(sx, sy) + offsetY - kArrowHeight;
+        const int fromX = world->TileScreenX(sx, sy) + offsetX;
+        effects->SpawnArrow(tick, {fromX, fromY, sx, sy}, {toX, toY, ex, ey});
     };
     auto arrow = [&](bool fromTarget) {
         EffectPlace from = EffectPlaceOf(world, s.x, s.y);
@@ -258,7 +255,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
 
     // 3. Who takes the hit: a seven-tile unit's part passes it on to the
     // catapult nearby (FindNearbyOwnCatapult).
-    std::uint32_t victimNumber = t;
+    int victimNumber = t;
     if (world->settlers[t].job == Job::SevenTileUnitPart) {
         world->NotifyLocalPlayer(world->settlers[t].owner, Notice::kUnderAttack, s.x, s.y);
         victimNumber = world->FindNearbyOwnCatapult(t, s.x, s.y);
@@ -342,16 +339,16 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
 
 // A tower's guard or garrison soldier dies (0x50f7a0..): it leaves the
 // garrison; if the building is then empty, the attacker takes it over.
-void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std::uint32_t victimNumber) {
+void CaptureTower(CGameData* world, int settler, Settler& victim, int victimNumber) {
     Settler& s = world->settlers[settler];
     world->NotifyLocalPlayer(victim.owner, Notice::kTowerSoldierDied, victim.x, victim.y);
-    const std::uint32_t tower = victim.building;
+    const int tower = victim.building;
     if (victim.job == Job::GuardBuilding) {
         std::uint16_t& head = world->buildings[tower].garrison;  // the garrison list
         if (head == victimNumber) {
             head = victim.next;
         } else {
-            std::uint32_t p = head;
+            int p = head;
             while (world->settlers[p].next != victimNumber) {
                 p = world->settlers[p].next;
             }
@@ -369,9 +366,8 @@ void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std:
     }
 
     // The tower is empty: its soldiers on the way are called off.
-    std::uint32_t left =
-        static_cast<std::uint32_t>(b.military.class1_coming) + b.military.class3_coming + b.military.class2_coming;
-    for (std::uint32_t i = 1; i <= world->settler_high_water; ++i) {
+    int left = b.military.class1_coming + b.military.class3_coming + b.military.class2_coming;
+    for (int i = 1; i <= world->settler_high_water; ++i) {
         const Settler& r = world->settlers[i];
         if (r.owner == kNoOwner || r.building != tower || ClassOf(r) == SettlerClass::Civilian) {
             continue;
@@ -390,21 +386,21 @@ void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std:
     // The attacker takes the tower.
     UnlinkIdle(world, s);
     world->RemoveSettlerFromLists(settler);
-    DebugLog(texts::kWinsTower, static_cast<std::uint32_t>(s.owner), static_cast<std::uint32_t>(victim.owner));
+    DebugLog(texts::kWinsTower, s.owner, victim.owner);
     world->NotifyLocalPlayer(s.owner, Notice::kTowerWon, s.x, s.y);
     world->NotifyLocalPlayer(victim.owner, Notice::kTowerLost, victim.x, victim.y);
     world->QueuePendingEvent(kPendingEventTowerCaptured, tower, b.owner);
     world->QueueEvent(kEventTowerCaptured, tower, b.owner, s.owner);
     b.owner = s.owner;
     // A new guard (type 37, class 99) at the dead one's place.
-    const std::uint32_t guard = world->CreateSettler(victim.x, victim.y, Value(S::Type37), s.owner);
+    const int guard = world->CreateSettler(victim.x, victim.y, Value(S::Type37), s.owner);
     world->settlers[guard].job = Job::GuardHeal;
     world->settlers[guard].building = static_cast<std::uint16_t>(tower);
     world->settlers[guard].health = 1;
     b.guard = static_cast<std::uint16_t>(guard);
 
     // The building's land changes hands too.
-    const auto reown = [&](std::uint32_t dx, std::uint32_t dy) {
+    const auto reown = [&](int dx, int dy) {
         world->ClearTileOwner(b.x + dx, b.y + dy);
         world->SetOwnerOfFreeTile(b.x + dx, b.y + dy, s.owner);
     };
@@ -474,31 +470,28 @@ bool ValidTarget(CGameData* world, const Settler& s, Settler& e, int distance, b
 }
 
 // Whether the tile (tx, ty) lies on the map (signed).
-bool OnMapSigned(std::uint32_t tx, std::uint32_t ty, int mapSize) {
-    return static_cast<int>(tx) >= 0 && static_cast<int>(tx) < mapSize && static_cast<int>(ty) >= 0 &&
-           static_cast<int>(ty) < mapSize;
-}
+bool OnMapSigned(int tx, int ty, int mapSize) { return tx >= 0 && tx < mapSize && ty >= 0 && ty < mapSize; }
 
 // Phase 1 (0x50eaa0..): attack the first valid enemy in reach. True if it attacked.
-bool AttackInReach(CGameData* world, std::uint32_t settler, int range, int minimum) {
+bool AttackInReach(CGameData* world, int settler, int range, int minimum) {
     Settler& s = world->settlers[settler];
     const int cls = ClassNumber(s);
-    const std::uint32_t x = s.x, y = s.y;
+    const int x = s.x, y = s.y;
     const auto mapSize = static_cast<int>(world->map_size);
     if ((s.flags & kFlagNoFight) != 0 || !world->IsOtherPlayerNear(x, y, range, s.owner) ||
         world->offsets[1].distance > range) {
         return false;
     }
-    for (std::uint32_t k = 1; world->offsets[k].distance <= range; ++k) {
+    for (int k = 1; world->offsets[k].distance <= range; ++k) {
         const MapOffset& entry = world->offsets[k];
         if (entry.distance < minimum) {
             continue;
         }
-        const std::uint32_t tx = entry.dx + x, ty = entry.dy + y;
+        const int tx = entry.dx + x, ty = entry.dy + y;
         if (!OnMapSigned(tx, ty, mapSize)) {
             continue;
         }
-        const std::uint32_t t = TileAt(world, tx, ty).settler;
+        const int t = TileAt(world, tx, ty).settler;
         if (t == 0) {
             continue;
         }
@@ -545,21 +538,21 @@ bool IsEnemyToApproach(CGameData* world, const Settler& s, const Settler& e) {
 }
 
 // Phase 2 (0x50fa00..): walk towards the first valid enemy within 18.
-void ApproachEnemy(CGameData* world, std::uint32_t settler) {
+void ApproachEnemy(CGameData* world, int settler) {
     Settler& s = world->settlers[settler];
     const int cls = ClassNumber(s);
-    const std::uint32_t x = s.x, y = s.y;
+    const int x = s.x, y = s.y;
     const auto mapSize = static_cast<int>(world->map_size);
     if (!world->IsOtherPlayerNear(x, y, kApproachRadius, s.owner) || world->offsets[1].distance > kApproachRadius) {
         return;
     }
-    for (std::uint32_t k = 1; world->offsets[k].distance <= kApproachRadius; ++k) {
+    for (int k = 1; world->offsets[k].distance <= kApproachRadius; ++k) {
         const MapOffset& entry = world->offsets[k];
-        const std::uint32_t tx = entry.dx + x, ty = entry.dy + y;
+        const int tx = entry.dx + x, ty = entry.dy + y;
         if (!OnMapSigned(tx, ty, mapSize)) {
             continue;
         }
-        const std::uint32_t t = TileAt(world, tx, ty).settler;
+        const int t = TileAt(world, tx, ty).settler;
         if (t == 0) {
             continue;
         }
@@ -575,18 +568,18 @@ void ApproachEnemy(CGameData* world, std::uint32_t settler) {
         }
         // Next to the enemy; bowmen that are already close go next to the
         // tile beside themselves away from it.
-        std::uint32_t nearX = tx, nearY = ty;
+        int nearX = tx, nearY = ty;
         if (cls == kBowman && TileDistance(s.x, s.y, e.x, e.y) < kBowmanKeepAway) {
-            const std::uint32_t away = static_cast<std::uint32_t>((entry.sector + 3) % 6);
+            const int away = (entry.sector + 3) % 6;
             nearX = NeighbourX(s.x, away);
             nearY = NeighbourY(s.y, away);
         }
         // The first neighbour (offset entries 1..6) in the soldier's walk
         // region that is free (any, next to a catapult).
         bool sent = false;
-        for (std::uint32_t j = 1; j <= kDirectionCount && !sent; ++j) {
-            const std::uint32_t nx = world->offsets[j].dx + nearX, ny = world->offsets[j].dy + nearY;
-            if (nx >= world->map_size || ny >= world->map_size) {
+        for (int j = 1; j <= kDirectionCount && !sent; ++j) {
+            const int nx = world->offsets[j].dx + nearX, ny = world->offsets[j].dy + nearY;
+            if (!world->IsOnMap(nx, ny)) {
                 continue;
             }
             const Tile& spot = TileAt(world, nx, ny);
@@ -612,7 +605,7 @@ void ApproachEnemy(CGameData* world, std::uint32_t settler) {
 
 // 0x50e9f0: One step of a soldier: attack an enemy within reach (melee or arrows; killing it, or taking an enemy tower
 // when its last defender falls), otherwise walk towards an enemy nearby. Returns 1 if it attacked.
-bool CGameData::UpdateSoldier(std::uint32_t settler) {
+bool CGameData::UpdateSoldier(int settler) {
     Settler& s = settlers[settler];
     int range = 0, minimum = 0;
     switch (ClassOf(s)) {

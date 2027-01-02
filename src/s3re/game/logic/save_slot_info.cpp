@@ -25,22 +25,22 @@ namespace {
 using fileformats::CMapFile;
 using fileformats::SaveHeaderChunk;
 
-constexpr std::uint32_t kOpenForReading = 5;
+constexpr int kOpenForReading = 5;
 constexpr int kOldestLoadableVersion = 150;
-constexpr std::uint32_t kTextBuffer = 0x800;
-constexpr std::uint32_t kCurrentLanguage = 0xffffffffu;
-constexpr std::uint32_t kSecondsCharacters = 3;  // ":SS" at the end of the "%c" text
+constexpr int kTextBuffer = 0x800;
+constexpr int kCurrentLanguage = -1;
+constexpr int kSecondsCharacters = 3;  // ":SS" at the end of the "%c" text
 constexpr int kFreeGame = -1;
 constexpr int kTutorial = 98;  // mission 99 minus one
 
 // The race names (game texts) of races 0..3.
-constexpr std::uint32_t kRaceTexts[] = {0x9002d, 0x9002e, 0x9002f, 0x90155};
-constexpr std::uint32_t kTutorialText = 0x900ef;  // a game text id (raw-ok)
+constexpr int kRaceTexts[] = {0x9002d, 0x9002e, 0x9002f, 0x90155};
+constexpr int kTutorialText = 0x900ef;  // a game text id (raw-ok)
 
 // The campaigns: missions below `end` (counting from 0) belong to the one with text `text`, numbered from `first`.
 struct Campaign {
     std::int32_t end;
-    std::uint32_t text;
+    int text;
     std::int32_t first;
 };
 constexpr Campaign kCampaigns[] = {

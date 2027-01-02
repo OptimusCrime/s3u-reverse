@@ -113,7 +113,7 @@ void ai::EconomyAgent::ConsiderBuildings() {
         ConsiderResidences();
     }
     ConsiderCommonAfterResidences(this);
-    switch (static_cast<std::uint32_t>(race)) {
+    switch (static_cast<int>(race)) {
     case Value(Race::Roman): ConsiderRoman(this); break;
     case Value(Race::Egyptian): ConsiderEgyptian(this); break;
     case Value(Race::Asian): ConsiderAsian(this); break;
