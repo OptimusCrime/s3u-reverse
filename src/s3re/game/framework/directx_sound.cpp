@@ -65,7 +65,7 @@ framework::CDirectSound::CDirectSound() : sound(nullptr) { g_directSound = this;
 
 void framework::CDirectSound::ReleaseBuffers() {}
 
-std::uint32_t framework::CDirectSound::Restore() { return 0; }
+int framework::CDirectSound::Restore() { return 0; }
 
 S3RE_METHOD(0x005c1da0, framework::CDirectSound::Disconnect);
 

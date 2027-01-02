@@ -126,7 +126,7 @@ namespace s3re::tooling {
 
 namespace {
 
-constexpr std::uint32_t kStateLobby = 7;  // menu state of the lobby dialog
+constexpr int kStateLobby = 7;  // menu state of the lobby dialog
 
 // The lobby dialog (constructor 0x43e800, lobby_dialog_construct.cpp).
 
@@ -156,7 +156,7 @@ constexpr ButtonName kButtons[] = {
     {"exit", offsetof(game::CLobbyDialog, exit_button)},
 };
 
-constexpr std::uint32_t kOptionBoxCount = 9;
+constexpr int kOptionBoxCount = 9;
 
 constexpr std::uint32_t kStepMillis = 1500;
 constexpr std::uint32_t kOptionalBoxMillis = 4000;
@@ -164,14 +164,14 @@ constexpr int kSettleFrames = 3;  // the lobby's menu frames come about twice a 
 
 constexpr unsigned char kFirstPrintable = 32;  // ' '
 constexpr unsigned char kLastPrintable = 126;  // '~'
-constexpr std::uint32_t kMaxDataDump = 4096;
+constexpr int kMaxDataDump = 4096;
 // CGroup flags: the message carried a group record   // longer data blocks are not dumped
 constexpr std::uint32_t kGroupHasRecord = 1u << 10;
 
 // A game string for the log: quoted, other than printable ASCII as \xNN.
 std::string Quote(const std::string& s) {
     std::string out = "\"";
-    for (std::uint32_t i = 0; i < s.size(); ++i) {
+    for (int i = 0; i < s.size(); ++i) {
         const unsigned char c = static_cast<unsigned char>(s[i]);
         if (c >= kFirstPrintable && c <= kLastPrintable && c != '"' && c != '\\') {
             out += static_cast<char>(c);
@@ -184,20 +184,20 @@ std::string Quote(const std::string& s) {
     return out + "\"";
 }
 
-std::string Hex(const std::uint8_t* p, std::uint32_t n) {
+std::string Hex(const std::uint8_t* p, int n) {
     std::string out;
     char buf[4];
-    for (std::uint32_t i = 0; i < n; ++i) {
+    for (int i = 0; i < n; ++i) {
         std::snprintf(buf, sizeof(buf), "%02x", p[i]);
         out += buf;
     }
     return out.empty() ? "-" : out;
 }
 
-std::string Dwords(const std::uint32_t* p, std::uint32_t n) {
+std::string Dwords(const std::uint32_t* p, int n) {
     std::string out;
     char buf[16];
-    for (std::uint32_t i = 0; i < n; ++i) {
+    for (int i = 0; i < n; ++i) {
         std::snprintf(buf, sizeof(buf), "%s%u", i ? "," : "", p[i]);
         out += buf;
     }
@@ -218,9 +218,9 @@ std::string AddressText(const game::lobby::SocketAddress& a) {
 // The member NAME's index in the dialog's player list (-1: none).
 int PlayerIndex(const game::CLobbyDialog* dialog, const std::string& name) {
     const auto& players = dialog->players;
-    for (std::uint32_t i = 0; i < players.size(); ++i) {
+    for (int i = 0; i < players.size(); ++i) {
         if (PlayerName(players[i]) == name) {
-            return static_cast<int>(i);
+            return i;
         }
     }
     return -1;
@@ -230,10 +230,10 @@ struct Script {
     bool loaded = false;
     std::vector<std::string> steps;
     std::size_t next = 0;
-    std::uint32_t lastStep = 0;
+    int lastStep = 0;
     int frames = 0;
-    std::uint32_t chatDumped = 0;     // chat lines already dumped
-    std::uint32_t backlogDumped = 0;  // backlog lines already dumped
+    int chatDumped = 0;     // chat lines already dumped
+    int backlogDumped = 0;  // backlog lines already dumped
     int dumps = 0;
     bool done = false;
     bool leaving = false;  // "click exit" ran: the end is when the lobby is left
@@ -265,16 +265,16 @@ void DumpGroup(const char* indent, const game::lobby::Group& g, bool deep) {
         S3RE_LOG("lobby-dump: %s  ids=%s", indent, Dwords(ids.data(), ids.size()).c_str());
     }
     const auto& images = g.images;
-    for (std::uint32_t i = 0; i < images.size(); ++i) {
+    for (int i = 0; i < images.size(); ++i) {
         const auto& image = images[i];
         S3RE_LOG("lobby-dump: %s  image %u %u %s", indent, image.id, image.second, Quote(image.name).c_str());
     }
     const auto& players = g.players;
-    for (std::uint32_t i = 0; i < players.size(); ++i) {
+    for (int i = 0; i < players.size(); ++i) {
         DumpPlayer("  ", players[i]);
     }
     const auto& subgroups = g.groups;
-    for (std::uint32_t i = 0; i < subgroups.size(); ++i) {
+    for (int i = 0; i < subgroups.size(); ++i) {
         DumpGroup("  sub", subgroups[i], false);
     }
 }
@@ -285,7 +285,7 @@ void DumpSession(game::lobby::LobbySession* session) {
     if (g_script.chatDumped > chat.size()) {
         g_script.chatDumped = 0;
     }
-    for (std::uint32_t i = g_script.chatDumped; i < chat.size(); ++i) {
+    for (int i = g_script.chatDumped; i < chat.size(); ++i) {
         const auto& line = chat[i];
         S3RE_LOG("lobby-dump: chat %u group=%u from=%u flags=%u %s", i, line.group_id, line.player_id, line.flags,
                  Quote(line.text).c_str());
@@ -299,20 +299,20 @@ void DumpSession(game::lobby::LobbySession* session) {
     if (g_script.backlogDumped > backlog.size()) {
         g_script.backlogDumped = 0;
     }
-    for (std::uint32_t i = g_script.backlogDumped; i < backlog.size(); ++i) {
+    for (int i = g_script.backlogDumped; i < backlog.size(); ++i) {
         const auto& line = backlog[i];
         S3RE_LOG("lobby-dump: backlog %u group=%u from=%u flags=%u %s", i, line.group_id, line.player_id, line.flags,
                  Quote(line.text).c_str());
     }
     g_script.backlogDumped = backlog.size();
     const auto& groups = session->groups;
-    for (std::uint32_t i = 0; i < groups.size(); ++i) {
+    for (int i = 0; i < groups.size(); ++i) {
         DumpGroup("", groups[i], true);
     }
     const auto& ignored = session->ignoredPlayers;
     S3RE_LOG("lobby-dump: ignored [%s]", Dwords(ignored.data(), ignored.size()).c_str());
     const auto& chats = session->privateChats;
-    for (std::uint32_t i = 0; i < chats.size(); ++i) {
+    for (int i = 0; i < chats.size(); ++i) {
         const auto& c = chats[i];
         S3RE_LOG("lobby-dump: private chat with %u %s in group %u accepted=%u flag175=%u", c.partner.id,
                  Quote(c.partner.name).c_str(), c.group.id, c.flag174, c.flag175);
@@ -330,16 +330,16 @@ void DumpDialog(const game::CLobbyDialog* dialog) {
         static_cast<int>(dialog->slot_ids[2]), dialog->slot_flags[0], dialog->slot_flags[1], dialog->slot_flags[2],
         dialog->messages.size());
     const auto& players = dialog->players;
-    for (std::uint32_t i = 0; i < players.size(); ++i) {
+    for (int i = 0; i < players.size(); ++i) {
         DumpPlayer("list ", players[i]);
     }
     const auto& games = dialog->games;
-    for (std::uint32_t i = 0; i < games.size(); ++i) {
+    for (int i = 0; i < games.size(); ++i) {
         DumpGroup("list ", games[i], false);
     }
     const auto& themes = dialog->groups;
     S3RE_LOG("lobby-dump: group page: %u group(s), move mask %u", themes.size(), dialog->selection_position);
-    for (std::uint32_t i = 0; i < themes.size(); ++i) {
+    for (int i = 0; i < themes.size(); ++i) {
         DumpGroup("page ", themes[i], false);
     }
 }
@@ -359,7 +359,7 @@ void Dump(const game::CLobbyDialog* dialog, const char* when) {
 
 bool LoadScript(Script& s) {
     char path[260] = {};
-    const std::uint32_t length = LauncherOption("S3RE_LOBBY_SCRIPT", path, sizeof(path));
+    const int length = LauncherOption("S3RE_LOBBY_SCRIPT", path, sizeof(path));
     if (length == 0 || length >= sizeof(path)) {
         return false;
     }
@@ -390,7 +390,7 @@ void SplitStep(const std::string& step, std::string* word, std::string* rest) {
     *rest = space == std::string::npos ? std::string() : step.substr(space + 1);
 }
 
-std::uint32_t SlotArgument(std::string* rest) {
+int SlotArgument(std::string* rest) {
     std::string word;
     std::string text;
     SplitStep(*rest, &word, &text);
@@ -412,7 +412,7 @@ void OpenPrivateChat(game::CLobbyDialog* dialog, const std::string& name) {
         S3RE_LOG("lobby-script: no member '%s' in the list", name.c_str());
         return;
     }
-    const std::uint32_t id = dialog->players[static_cast<std::uint32_t>(index)].id;
+    const int id = dialog->players[index].id;
     game::MenuSharedData* const shared = dialog->shared;
     game::framework::CLock lock{};
     lock.Lock(shared->GetLock());
@@ -436,7 +436,7 @@ void LogBanner(game::CLobbyDialog* dialog, const std::string& label) {
     char dir[260] = {};
     char path[260 * 2] = {};
     const char* dump = nullptr;
-    const std::uint32_t length = LauncherOption("S3RE_SCREEN_DUMP", dir, sizeof(dir));
+    const int length = LauncherOption("S3RE_SCREEN_DUMP", dir, sizeof(dir));
     if (length > 0 && length < sizeof(dir)) {
         std::snprintf(path, sizeof(path), "%s\\banner-%s.bmp", dir, label.empty() ? "shown" : label.c_str());
         dump = path;
@@ -488,11 +488,11 @@ void RunStep(game::menus::CDrawThread* thread, game::CLobbyDialog* dialog, const
             return;
         }
         if (word == "pick") {
-            const auto& player = dialog->players[static_cast<std::uint32_t>(index)];
+            const auto& player = dialog->players[index];
             dialog->selected = player.id;
             return;
         }
-        const auto line = static_cast<std::uint32_t>(index);
+        const auto line = index;
         if (word == "cell") {
             dialog->OnChatPlayerCell(nullptr, line);
         } else if (word == "selected") {
@@ -503,15 +503,15 @@ void RunStep(game::menus::CDrawThread* thread, game::CLobbyDialog* dialog, const
     } else if (word == "private-open") {
         OpenPrivateChat(dialog, rest);
     } else if (word == "private-say") {
-        const std::uint32_t slot = SlotArgument(&rest);
+        const int slot = SlotArgument(&rest);
         SetEditText(&dialog->private_edits[slot], rest);
         Click(&dialog->private_send_buttons[slot]);
     } else if (word == "private-close") {
-        const std::uint32_t slot = SlotArgument(&rest);
+        const int slot = SlotArgument(&rest);
         dialog->OnClosePrivateChat(dialog->private_send_buttons[slot].Element());
     } else if (word == "gcell") {
         // The group page's list cell functor for entry N (only when shown).
-        const std::uint32_t n = static_cast<std::uint32_t>(std::atoi(rest.c_str()));
+        const int n = std::atoi(rest.c_str());
         if (n >= dialog->groups.size()) {
             S3RE_LOG("lobby-script: the group page has no entry %u", n);
             return;
@@ -544,8 +544,7 @@ void RunStep(game::menus::CDrawThread* thread, game::CLobbyDialog* dialog, const
             button = &dialog->none_button;
         } else if (rest == "all") {
             button = &dialog->all_button;
-        } else if (const int k = std::atoi(rest.c_str());
-                   !rest.empty() && k >= 0 && k < static_cast<int>(kOptionBoxCount)) {
+        } else if (const int k = std::atoi(rest.c_str()); !rest.empty() && k >= 0 && k < kOptionBoxCount) {
             button = &dialog->filter_buttons[k];
         }
         if (button == nullptr) {
@@ -644,7 +643,7 @@ bool DriveLobbyScript(game::menus::CDrawThread* thread) {
     // dump in between (the state while an answer is on its way depends on
     // the timing; the dump before the following step is after it).
     const bool pause = !lastDone && s.steps[s.next].rfind("pause", 0) == 0;
-    const std::uint32_t wanted =
+    const int wanted =
         pause ? std::max<std::uint32_t>(kStepMillis, static_cast<std::uint32_t>(std::atoi(s.steps[s.next].c_str() + 5)))
               : kStepMillis;
     if (++s.frames < kSettleFrames || TickClock() - s.lastStep < wanted) {

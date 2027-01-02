@@ -57,7 +57,7 @@ void Hooked_CLogicThread_Step(CLogicThread* self);
 int Hooked_WinMain(void* instance, void* previous, char* commandLine, int showCommand);
 
 // Menus::CDrawThread::Update (0x493880) with the menu scripts and --load-save (savegame_start.cpp).
-void MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, std::uint32_t redraw);
+void MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, int redraw);
 
 // CNetThread::OnNetAnnounce (0x46cbd0) with the log of commands (net/net_thread.cpp).
 void OnNetAnnounceWithTooling(net::NetThread* self, const std::uint8_t* packet);

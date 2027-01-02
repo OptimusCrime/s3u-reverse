@@ -48,32 +48,31 @@ namespace {
 
 using game::BuildingType;
 using game::Value;
-using U = std::uint32_t;
 
 constexpr int kMinDistance = 6;
 constexpr int kMaxWorkshopDistance = 18;
 constexpr int kMaxShipyardDistance = 30;
-constexpr U kSiteWait = 10;  // ticks for a placed site to appear, or an order to arrive
-constexpr U kMaxAttempts = 20;
-constexpr U kProductTicks = 4000;
+constexpr int kSiteWait = 10;  // ticks for a placed site to appear, or an order to arrive
+constexpr int kMaxAttempts = 20;
+constexpr std::uint32_t kProductTicks = 4000;
 
 // SetWorkshopProduction's value: the product (high nibble) and the race.
-constexpr U kStop = 0;
-constexpr U kFirstMachine = 0x10, kSecondMachine = 0x20;
-constexpr U kFirstShip = 0x30, kSecondShip = 0x40;
+constexpr int kStop = 0;
+constexpr int kFirstMachine = 0x10, kSecondMachine = 0x20;
+constexpr int kFirstShip = 0x30, kSecondShip = 0x40;
 constexpr std::uint8_t kNoExtraTiles = 0xff;
 
-constexpr U kShipsWatched = 4;
-constexpr U kLoadDelay = 100, kFirstHitDelay = 300, kHitInterval = 50, kHits = 3;
-constexpr U kHitTime = 20;     // ticks the shot flies
-constexpr U kHitDamage = 100;  // a ship's health is 250
+constexpr int kShipsWatched = 4;
+constexpr int kLoadDelay = 100, kFirstHitDelay = 300, kHitInterval = 50, kHits = 3;
+constexpr std::uint32_t kHitTime = 20;  // ticks the shot flies
+constexpr int kHitDamage = 100;         // a ship's health is 250
 
 // S3RE_WORKSHOP_TEST, or 0 if unset.
-U WorkshopTestTick() {
-    static const U value = [] {
+std::uint32_t WorkshopTestTick() {
+    static const int value = [] {
         char text[32] = {};
-        const std::uint32_t length = LauncherOption("S3RE_WORKSHOP_TEST", text, sizeof(text));
-        return (length > 0 && length < sizeof(text)) ? static_cast<U>(std::strtoul(text, nullptr, 10)) : 0U;
+        const int length = LauncherOption("S3RE_WORKSHOP_TEST", text, sizeof(text));
+        return (length > 0 && length < sizeof(text)) ? static_cast<std::uint32_t>(std::strtoul(text, nullptr, 10)) : 0U;
     }();
     return value;
 }
@@ -96,24 +95,24 @@ const char* Name(Stage stage) {
 struct Workshop {
     BuildingType type = BuildingType::CatapultWorkshop;
     Stage stage = Stage::Done;
-    U building = 0;
-    U siteX = 0, siteY = 0;
-    U homeX = 0, homeY = 0;
-    U nextOffset = 0;
-    U attempts = 0;
-    U since = 0;            // the tick of the last command or stage
+    int building = 0;
+    int siteX = 0, siteY = 0;
+    int homeX = 0, homeY = 0;
+    int nextOffset = 0;
+    int attempts = 0;
+    int since = 0;          // the tick of the last command or stage
     bool ordered = false;   // the stage's product is ordered
     bool stopping = false;  // the stop is sent
 };
 
 struct Ship {
-    U settler = 0;
-    U since = 0;
+    int settler = 0;
+    int since = 0;
 };
 
 // Only touched by the logic thread.
 bool g_started = false;
-U g_lastTick = 0xffffffffu;
+std::uint32_t g_lastTick = 0xffffffffu;
 Workshop g_workshops[game::layout::kPlayers][2];
 Ship g_ships[game::layout::kPlayers][kShipsWatched];
 
@@ -129,7 +128,7 @@ BuildingType WorkshopOfRace(game::Race race) {
 }
 
 // SetWorkshopProduction: player, value, building (word).
-void PushProduction(game::CLogicThread* self, U player, U building, U value) {
+void PushProduction(game::CLogicThread* self, int player, int building, int value) {
     alignas(4) std::uint8_t message[kTestCommandBytes] = {};
     message[0] = Value(game::NetMessage::CommandRequest);
     message[1] = Value(game::CommandId::SetWorkshopProduction);
@@ -142,7 +141,7 @@ void PushProduction(game::CLogicThread* self, U player, U building, U value) {
 }
 
 // LoadAmmunition: player, settler (word).
-void PushLoadAmmunition(game::CLogicThread* self, U player, U ship) {
+void PushLoadAmmunition(game::CLogicThread* self, int player, int ship) {
     alignas(4) std::uint8_t message[kTestCommandBytes] = {};
     message[0] = Value(game::NetMessage::CommandRequest);
     message[1] = Value(game::CommandId::LoadAmmunition);
@@ -153,12 +152,12 @@ void PushLoadAmmunition(game::CLogicThread* self, U player, U ship) {
     PushCommand(self, message);
 }
 
-void PlaceSite(game::CLogicThread* self, U player, Workshop& w) {
+void PlaceSite(game::CLogicThread* self, int player, Workshop& w) {
     const int maxDistance = IsShipyard(w) ? kMaxShipyardDistance : kMaxWorkshopDistance;
     if (++w.attempts > kMaxAttempts || !FindSite(self->world.get(), player, w.type, w.homeX, w.homeY, kMinDistance,
                                                  maxDistance, w.nextOffset, w.siteX, w.siteY)) {
         S3RE_LOG("workshop-test: tick %u: player %u: no place for building type %u", game::g_gameTick.get(), player,
-                 static_cast<U>(Value(w.type)));
+                 static_cast<std::uint32_t>(Value(w.type)));
         w.stage = Stage::Done;
         return;
     }
@@ -166,13 +165,13 @@ void PlaceSite(game::CLogicThread* self, U player, Workshop& w) {
     w.since = game::g_gameTick;
     PushPlaceBuilding(self, player, w.siteX, w.siteY, w.type);
     S3RE_LOG("workshop-test: tick %u: player %u places building type %u at %u,%u", game::g_gameTick.get(), player,
-             static_cast<U>(Value(w.type)), w.siteX, w.siteY);
+             static_cast<std::uint32_t>(Value(w.type)), w.siteX, w.siteY);
 }
 
 void Start(game::CLogicThread* self) {
     const game::CGameData* world = self->world.get();
-    for (U p = 0; p < game::layout::kPlayers; ++p) {
-        U homeX = 0, homeY = 0;
+    for (int p = 0; p < game::layout::kPlayers; ++p) {
+        int homeX = 0, homeY = 0;
         if (world->players[p].active == 0 || !FindPlayerHome(world, p, homeX, homeY)) {
             continue;
         }
@@ -186,7 +185,7 @@ void Start(game::CLogicThread* self) {
     }
 }
 
-void Enter(Workshop& w, U player, Stage stage) {
+void Enter(Workshop& w, int player, Stage stage) {
     w.stage = stage;
     w.since = game::g_gameTick;
     w.ordered = false;
@@ -195,9 +194,9 @@ void Enter(Workshop& w, U player, Stage stage) {
              Name(stage));
 }
 
-void UpdateSite(game::CLogicThread* self, U player, Workshop& w) {
+void UpdateSite(game::CLogicThread* self, int player, Workshop& w) {
     const game::CGameData* world = self->world.get();
-    const U building = SiteBuilding(world, player, w.type, w.siteX, w.siteY);
+    const int building = SiteBuilding(world, player, w.type, w.siteX, w.siteY);
     if (building == 0) {
         if (game::g_gameTick - w.since >= kSiteWait) {
             PlaceSite(self, player, w);
@@ -212,7 +211,7 @@ void UpdateSite(game::CLogicThread* self, U player, Workshop& w) {
         Enter(w, player, Stage::Stop);
         return;
     }
-    U waterX = 0, waterY = 0;
+    int waterX = 0, waterY = 0;
     if (FindOpenWater(world, w.siteX, w.siteY, waterX, waterY)) {
         PushDock(self, game::CommandId::SetShipyardDock, player, building, waterX, waterY);
     }
@@ -220,14 +219,14 @@ void UpdateSite(game::CLogicThread* self, U player, Workshop& w) {
 }
 
 // A stage with a product: order it; then stop, crush or wait for it.
-void UpdateProduct(game::CLogicThread* self, U player, Workshop& w) {
+void UpdateProduct(game::CLogicThread* self, int player, Workshop& w) {
     const game::CGameData* world = self->world.get();
-    const U tick = game::g_gameTick;
+    const std::uint32_t tick = game::g_gameTick;
     const game::layout::Building& building = world->buildings[w.building];
     const bool second = w.stage == Stage::Second;
-    const U product = IsShipyard(w) ? (second ? kSecondShip : kFirstShip) : (second ? kSecondMachine : kFirstMachine);
+    const int product = IsShipyard(w) ? (second ? kSecondShip : kFirstShip) : (second ? kSecondMachine : kFirstMachine);
     if (!w.ordered) {
-        PushProduction(self, player, w.building, product | static_cast<U>(world->players[player].race));
+        PushProduction(self, player, w.building, product | static_cast<std::uint32_t>(world->players[player].race));
         w.ordered = true;
         w.since = tick;
         return;
@@ -254,7 +253,7 @@ void UpdateProduct(game::CLogicThread* self, U player, Workshop& w) {
     }
 }
 
-void Update(game::CLogicThread* self, U player, Workshop& w) {
+void Update(game::CLogicThread* self, int player, Workshop& w) {
     if (w.stage == Stage::Done) {
         return;
     }
@@ -283,7 +282,7 @@ bool IsShip(const game::layout::Settler& settler) {
 
 // Ships that appeared since are watched from now on.
 void WatchShips(const game::CGameData* world) {
-    for (U n = 1; n <= world->settler_high_water; ++n) {
+    for (int n = 1; n <= world->settler_high_water; ++n) {
         const game::layout::Settler& settler = world->settlers[n];
         if (settler.owner >= game::layout::kPlayers || !IsShip(settler)) {
             continue;
@@ -295,39 +294,40 @@ void WatchShips(const game::CGameData* world) {
             if (ship.settler == 0) {
                 ship.settler = n;
                 ship.since = game::g_gameTick;
-                S3RE_LOG("workshop-test: tick %u: player %u has ship %u (type %u)", ship.since, U{settler.owner}, n,
-                         static_cast<U>(Value(settler.art)));
+                S3RE_LOG("workshop-test: tick %u: player %u has ship %u (type %u)", ship.since,
+                         std::uint32_t{settler.owner}, n, static_cast<std::uint32_t>(Value(settler.art)));
                 break;
             }
         }
     }
 }
 
-void UpdateShip(game::CLogicThread* self, U player, const Ship& ship) {
+void UpdateShip(game::CLogicThread* self, int player, const Ship& ship) {
     const game::layout::Settler& settler = self->world->settlers[ship.settler];
     if (ship.settler == 0 || settler.owner != player || !IsShip(settler)) {
         return;
     }
-    const U age = game::g_gameTick - ship.since;
+    const int age = game::g_gameTick - ship.since;
     if (age == kLoadDelay) {
         PushLoadAmmunition(self, player, ship.settler);
     }
     if (age >= kFirstHitDelay && age < kFirstHitDelay + kHits * kHitInterval &&
         (age - kFirstHitDelay) % kHitInterval == 0) {
         S3RE_LOG("workshop-test: tick %u: a shot at ship %u (health %u, passengers %u)", game::g_gameTick.get(),
-                 ship.settler, U{settler.health}, U{settler.passengers});
-        self->world->AddTimer(game::layout::TimerType::ShipHit, kHitTime, {ship.settler, kHitDamage});
+                 ship.settler, std::uint32_t{settler.health}, std::uint32_t{settler.passengers});
+        self->world->AddTimer(game::layout::TimerType::ShipHit, kHitTime,
+                              {static_cast<std::uint32_t>(ship.settler), kHitDamage});
     }
 }
 
 }  // namespace
 
 void WorkshopTestIfDue(game::CLogicThread* self) {
-    const U at = WorkshopTestTick();
+    const int at = WorkshopTestTick();
     if (at == 0 || self->world == nullptr || game::g_gameTick < at) {
         return;
     }
-    const U tick = game::g_gameTick;
+    const std::uint32_t tick = game::g_gameTick;
     if (tick == g_lastTick) {
         return;  // once per tick: a step that does not advance the tick (timing) is skipped
     }
@@ -339,7 +339,7 @@ void WorkshopTestIfDue(game::CLogicThread* self) {
         return;
     }
     WatchShips(self->world.get());
-    for (U p = 0; p < game::layout::kPlayers; ++p) {
+    for (int p = 0; p < game::layout::kPlayers; ++p) {
         for (Workshop& w : g_workshops[p]) {
             Update(self, p, w);
         }

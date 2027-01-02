@@ -39,23 +39,21 @@ namespace s3re::tooling {
 
 namespace {
 
-using U = std::uint32_t;
-
 constexpr int kTutorialMission = 99;
-constexpr U kTutorialStepEntries = 58;  // g_tutorialSteps: steps 0 .. 600
+constexpr int kTutorialStepEntries = 58;  // g_tutorialSteps: steps 0 .. 600
 
 // S3RE_TUTORIAL_WALK, or 0 if unset.
-U WalkTicks() {
-    static const U value = [] {
+std::uint32_t WalkTicks() {
+    static const int value = [] {
         char text[32] = {};
-        const std::uint32_t length = LauncherOption("S3RE_TUTORIAL_WALK", text, sizeof(text));
-        return (length > 0 && length < sizeof(text)) ? static_cast<U>(std::strtoul(text, nullptr, 10)) : 0U;
+        const int length = LauncherOption("S3RE_TUTORIAL_WALK", text, sizeof(text));
+        return (length > 0 && length < sizeof(text)) ? static_cast<std::uint32_t>(std::strtoul(text, nullptr, 10)) : 0U;
     }();
     return value;
 }
 
 bool InStepTable(int step) {
-    for (U i = 0; i < kTutorialStepEntries; ++i) {
+    for (int i = 0; i < kTutorialStepEntries; ++i) {
         if (game::g_tutorialSteps[i].step == step) {
             return true;
         }
@@ -64,7 +62,7 @@ bool InStepTable(int step) {
 }
 
 int NextStep(int step) {
-    for (U i = 0; i < kTutorialStepEntries; ++i) {
+    for (int i = 0; i < kTutorialStepEntries; ++i) {
         if (game::g_tutorialSteps[i].step == step) {
             return game::g_tutorialSteps[i].next;
         }
@@ -74,20 +72,20 @@ int NextStep(int step) {
 
 // Only touched by the logic thread.
 int g_step = -1;
-U g_since = 0;
-U g_lastTick = 0xffffffffu;
+int g_since = 0;
+std::uint32_t g_lastTick = 0xffffffffu;
 bool g_done = false;
 
 }  // namespace
 
 void TutorialWalkIfDue(game::CLogicThread* self) {
-    const U ticks = WalkTicks();
+    const std::uint32_t ticks = WalkTicks();
     if (ticks == 0 || g_done || self->world == nullptr || game::g_campaignMission != kTutorialMission) {
         return;
     }
     game::CGameData* world = self->world.get();
     const int step = world->tutorial_step;
-    const U tick = game::g_gameTick;
+    const std::uint32_t tick = game::g_gameTick;
     // Once per tick: a step that does not advance the tick (it depends on
     // timing) must not see the world a second time.
     if (tick == g_lastTick) {

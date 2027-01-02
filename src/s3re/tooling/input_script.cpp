@@ -151,12 +151,12 @@ struct ScriptState {
     std::vector<Line> lines;
     std::size_t next = 0;
     bool haveBase = false;
-    std::uint32_t base = 0;
+    int base = 0;
     bool loggedGeometry = false;
-    std::uint32_t viewX = 0;  // the tile a view- action last looked at
-    std::uint32_t viewY = 0;
-    std::uint32_t target = 0;   // view-building: the building click-building selects
-    std::uint32_t settler = 0;  // view-settler: the settler click-settler selects
+    int viewX = 0;  // the tile a view- action last looked at
+    int viewY = 0;
+    int target = 0;   // view-building: the building click-building selects
+    int settler = 0;  // view-settler: the settler click-settler selects
 };
 
 ScriptState g_script;  // only touched by the logic thread
@@ -183,7 +183,7 @@ std::string Lower(std::string s) {
 void Load(ScriptState& s) {
     s.initialized = true;
     char path[260] = {};
-    const std::uint32_t length = LauncherOption("S3RE_INPUT_SCRIPT", path, sizeof(path));
+    const int length = LauncherOption("S3RE_INPUT_SCRIPT", path, sizeof(path));
     if (length == 0 || length >= sizeof(path)) {
         return;
     }
@@ -255,8 +255,8 @@ bool ParsePoint(const std::string& text, int* x, int* y) {
             return false;
         }
         const int cell = game::g_uiCellSize;
-        *x = static_cast<int>(game::g_minimapLeft.get()) + a * cell + cell / 2;
-        *y = static_cast<int>(game::g_minimapTop.get()) + b * cell + cell / 2;
+        *x = game::g_minimapLeft.get() + a * cell + cell / 2;
+        *y = game::g_minimapTop.get() + b * cell + cell / 2;
         return true;
     }
     if (text.rfind("map:", 0) == 0) {
@@ -348,16 +348,16 @@ void LogGeometry() {
              game::g_minimapBottom.get());
 }
 
-constexpr std::uint32_t kSyncTimeoutMs = 2000;
+constexpr int kSyncTimeoutMs = 2000;
 // As long as Windows' pause of 1 ms, which lasts until its next clock tick. How many frames are prepared
 // between two actions depends on it (with a shorter one the waits below end before the draw
 // thread is done and has asked for the next), and on their number the marks for good building
 // places (MarkBuildingSite: some tiles per frame) and so where a click places a building.
-constexpr std::uint32_t kSyncPauseMs = 15;
+constexpr int kSyncPauseMs = 15;
 
 void SyncDrawThread(game::CLogicThread* thread) {
     const game::DrawDataSlot* const slot = thread->draw_slot;
-    const std::uint32_t start = MillisecondsSinceStart();
+    const int start = MillisecondsSinceStart();
     // Only when the draw thread asks for data (force = 0), as in the game:
     // data published over data that was not drawn yet would lose what is in
     // one frame only (the panel's redraw flag and values, the tooltip's text
@@ -392,18 +392,18 @@ void Bad(const Line& line, const char* why) {
 
 // ---- buildings: view-building, view-site, click-building, buildings
 
-constexpr std::uint32_t kBuildingSlots = 4000;  // CGameData::buildings
-constexpr std::uint16_t kHitBuilding = 100;     // HitArea::kind of a building
+constexpr int kBuildingSlots = 4000;         // CGameData::buildings
+constexpr std::uint16_t kHitBuilding = 100;  // HitArea::kind of a building
 
-bool OwnBuilding(const game::CGameData* world, std::uint32_t n) {
+bool OwnBuilding(const game::CGameData* world, int n) {
     const game::layout::Building& b = world->buildings[n];
-    return b.owner != 0xff && b.owner == static_cast<std::uint32_t>(world->local_player);
+    return b.owner != 0xff && b.owner == world->local_player;
 }
 
 void LogBuildings(const game::CGameData* world) {
     int finished[256] = {};
     int sites[256] = {};
-    for (std::uint32_t n = 1; n < kBuildingSlots; ++n) {
+    for (int n = 1; n < kBuildingSlots; ++n) {
         if (!OwnBuilding(world, n)) {
             continue;
         }
@@ -434,9 +434,9 @@ void ViewBuilding(game::CGameData* world, const Line& line, bool site) {
     while (start <= list.size()) {
         const std::size_t comma = list.find(',', start);
         const std::string item = list.substr(start, comma == std::string::npos ? std::string::npos : comma - start);
-        const auto type = static_cast<std::uint32_t>(std::strtoul(item.c_str(), nullptr, 0));
+        const auto type = static_cast<int>(std::strtoul(item.c_str(), nullptr, 0));
         int seen = 0;
-        for (std::uint32_t n = 1; n < kBuildingSlots; ++n) {
+        for (int n = 1; n < kBuildingSlots; ++n) {
             if (!OwnBuilding(world, n)) {
                 continue;
             }
@@ -466,12 +466,12 @@ void ViewBuilding(game::CGameData* world, const Line& line, bool site) {
 // ---- any player's: play-as, view-tile, view-unit, view-job, view-effect, view-terrain, survey
 
 constexpr const char* kRaceNames[] = {"roman", "egyptian", "asian", "amazon"};
-constexpr std::uint32_t kPlayerSlots = 20;
-constexpr std::uint32_t kSurveyStep = 16;  // tiles between the places view-terrain looks at
+constexpr int kPlayerSlots = 20;
+constexpr int kSurveyStep = 16;  // tiles between the places view-terrain looks at
 
-void CenterOn(game::CGameData* world, std::uint32_t x, std::uint32_t y, const Line& line, std::uint32_t what) {
+void CenterOn(game::CGameData* world, int x, int y, const Line& line, int what) {
     using CenterFn = void (*)(game::CGameData*, int, std::int32_t);
-    world->CenterCameraOnTile(static_cast<int>(x), static_cast<int>(y));
+    world->CenterCameraOnTile(x, y);
     g_script.viewX = x;
     g_script.viewY = y;
     S3RE_LOG("input-script: %s %s: %u at %u,%u; camera %d,%d", line.action.c_str(), line.rest.c_str(), what, x, y,
@@ -479,7 +479,7 @@ void CenterOn(game::CGameData* world, std::uint32_t x, std::uint32_t y, const Li
 }
 
 // Whether `value` is in the list "1,2,0x30".
-bool InList(const std::string& list, std::uint32_t value) {
+bool InList(const std::string& list, int value) {
     std::size_t start = 0;
     while (start < list.size()) {
         if (std::strtoul(list.c_str() + start, nullptr, 0) == value) {
@@ -496,13 +496,13 @@ bool InList(const std::string& list, std::uint32_t value) {
 
 void PlayAs(game::CGameData* world, const Line& line) {
     const std::string wanted = line.args.empty() ? std::string() : Lower(line.args[0]);
-    std::uint32_t player = kPlayerSlots;
+    int player = kPlayerSlots;
     if (!wanted.empty() && std::isdigit(static_cast<unsigned char>(wanted[0]))) {
         player = static_cast<std::uint32_t>(std::strtoul(wanted.c_str(), nullptr, 10));
     } else {
-        for (std::uint32_t n = kPlayerSlots; n-- > 0;) {
+        for (int n = kPlayerSlots; n-- > 0;) {
             const game::layout::Player& p = world->players[n];
-            const std::uint32_t race = static_cast<std::uint32_t>(p.race);  // -1: no race
+            const int race = static_cast<int>(p.race);  // -1: no race
             if (p.active != 0 && race < game::kRaces && wanted == kRaceNames[race]) {
                 player = n;
             }
@@ -512,7 +512,7 @@ void PlayAs(game::CGameData* world, const Line& line) {
         Bad(line, "no such player");
         return;
     }
-    world->local_player = static_cast<int>(player);
+    world->local_player = player;
     S3RE_LOG("input-script: the local player is now %u", player);
 }
 
@@ -536,9 +536,9 @@ void ViewAny(game::CGameData* world, const Line& line) {
             return;
         }
     } else if (line.action == "view-terrain") {
-        for (std::uint32_t x = kSurveyStep; x < world->map_size; x += kSurveyStep) {
-            for (std::uint32_t y = kSurveyStep; y < world->map_size; y += kSurveyStep) {
-                const std::uint32_t terrain = world->tiles[x][y].terrain;
+        for (int x = kSurveyStep; x < world->map_size; x += kSurveyStep) {
+            for (int y = kSurveyStep; y < world->map_size; y += kSurveyStep) {
+                const int terrain = world->tiles[x][y].terrain;
                 if (!InList(line.args[0], terrain) || skip-- > 0) {
                     continue;
                 }
@@ -547,9 +547,9 @@ void ViewAny(game::CGameData* world, const Line& line) {
             }
         }
     } else {
-        for (std::uint32_t n = 1; n < std::size(world->settlers); ++n) {
+        for (int n = 1; n < std::size(world->settlers); ++n) {
             const game::layout::Settler& settler = world->settlers[n];
-            const std::uint32_t value = line.action == "view-job" ? game::Value(settler.job) : game::Value(settler.art);
+            const int value = line.action == "view-job" ? game::Value(settler.job) : game::Value(settler.art);
             if (settler.owner >= kPlayerSlots || !InList(line.args[0], value) || skip-- > 0) {
                 continue;
             }
@@ -572,7 +572,7 @@ void LogCounts(const char* what, const Counts& counts) {
 }
 
 void Survey(const game::CGameData* world) {
-    for (std::uint32_t n = 0; n < kPlayerSlots; ++n) {
+    for (int n = 0; n < kPlayerSlots; ++n) {
         const game::layout::Player& p = world->players[n];
         if (p.active == 0) {
             continue;
@@ -580,10 +580,10 @@ void Survey(const game::CGameData* world) {
         S3RE_LOG("input-script: player %u: race %d, team %d, start %d,%d%s", n, game::Value(p.race), p.team, p.start_x,
                  p.start_y, static_cast<int>(n) == world->local_player ? ", local" : "");
     }
-    std::uint32_t types[256] = {};
-    std::uint32_t jobs[512] = {};
-    std::uint32_t terrains[256] = {};
-    for (std::uint32_t n = 1; n < std::size(world->settlers); ++n) {
+    int types[256] = {};
+    int jobs[512] = {};
+    int terrains[256] = {};
+    for (int n = 1; n < std::size(world->settlers); ++n) {
         const game::layout::Settler& settler = world->settlers[n];
         if (settler.owner >= kPlayerSlots) {
             continue;
@@ -591,8 +591,8 @@ void Survey(const game::CGameData* world) {
         ++types[game::Value(settler.art)];
         ++jobs[static_cast<std::uint32_t>(settler.job) % 512];
     }
-    for (std::uint32_t x = kSurveyStep; x < world->map_size; x += kSurveyStep) {
-        for (std::uint32_t y = kSurveyStep; y < world->map_size; y += kSurveyStep) {
+    for (int x = kSurveyStep; x < world->map_size; x += kSurveyStep) {
+        for (int y = kSurveyStep; y < world->map_size; y += kSurveyStep) {
             ++terrains[world->tiles[x][y].terrain];
         }
     }
@@ -612,12 +612,11 @@ bool Selectable(std::uint16_t kind) {
 
 // view-settler: the camera on the player's first settler of a type.
 void ViewSettler(game::CGameData* world, const Line& line) {
-    const auto type =
-        static_cast<std::uint32_t>(line.args.empty() ? 0 : std::strtoul(line.args[0].c_str(), nullptr, 0));
+    const auto type = static_cast<int>(line.args.empty() ? 0 : std::strtoul(line.args[0].c_str(), nullptr, 0));
     g_script.settler = 0;
-    for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
+    for (int n = 1; n <= world->settler_high_water; ++n) {
         const game::layout::Settler& settler = world->settlers[n];
-        if (settler.owner != static_cast<std::uint32_t>(world->local_player) || game::Value(settler.art) != type) {
+        if (settler.owner != world->local_player || game::Value(settler.art) != type) {
             continue;
         }
         using CenterFn = void (*)(game::CGameData*, int, std::int32_t);
@@ -630,7 +629,7 @@ void ViewSettler(game::CGameData* world, const Line& line) {
 }
 
 // click-building / click-settler: a click point that selects the target.
-bool FindTargetClick(const char* what, std::uint32_t number, int* x, int* y) {
+bool FindTargetClick(const char* what, int number, int* x, int* y) {
     const bool building = std::strcmp(what, "building") == 0;
     const int half = game::g_hitAreaReadHalf;
     const int count = game::g_hitAreaReadCount;
@@ -725,7 +724,7 @@ void Perform(game::CLogicThread* thread, const Line& line) {
         // The frame's picture is finished a little after its hit areas; the
         // draw thread then waits for new draw data, which only this (the
         // logic) thread makes.
-        constexpr std::uint32_t kFrameEndMs = 150;
+        constexpr int kFrameEndMs = 150;
         PauseThread(kFrameEndMs);
         LogGameScreen(line.args.empty() ? "game" : line.args[0].c_str());
         return;
@@ -793,7 +792,7 @@ void Perform(game::CLogicThread* thread, const Line& line) {
             Bad(line, "expected X,Y");
             return;
         }
-        CenterOn(world, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), line, 0);
+        CenterOn(world, x, y, line, 0);
         return;
     }
     if (world != nullptr && (a == "view-unit" || a == "view-job" || a == "view-effect" || a == "view-terrain")) {
@@ -808,7 +807,7 @@ void Perform(game::CLogicThread* thread, const Line& line) {
     }
     if (a == "click-building" || a == "click-settler") {
         const char* const what = a == "click-building" ? "building" : "settler";
-        const std::uint32_t target = a == "click-building" ? g_script.target : g_script.settler;
+        const int target = a == "click-building" ? g_script.target : g_script.settler;
         if (target == 0) {
             Bad(line, "no target (view-building, view-settler)");
             return;
@@ -846,7 +845,7 @@ void Perform(game::CLogicThread* thread, const Line& line) {
                                  : a == "lup"   ? kLeftUpMessage
                                  : a == "rdown" ? kRightDownMessage
                                                 : kRightUpMessage;
-        const std::uint32_t keys = a == "ldown" ? kLeftHeld : a == "rdown" ? kRightHeld : 0;
+        const int keys = a == "ldown" ? kLeftHeld : a == "rdown" ? kRightHeld : 0;
         InjectMouse(message, keys, x, y);
     } else if (a == "rclick") {
         if (!point(0)) {
@@ -926,7 +925,7 @@ void InjectScriptedInput(game::CLogicThread* self) {
     bool synced = false;
     while (s.next < s.lines.size()) {
         const Line& line = s.lines[s.next];
-        const std::uint32_t due = line.relative ? s.base + line.tick : line.tick;
+        const int due = line.relative ? s.base + line.tick : line.tick;
         if (tick < due) {
             break;
         }

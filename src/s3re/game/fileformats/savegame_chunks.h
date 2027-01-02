@@ -208,7 +208,7 @@ struct SaveTimeoutChunk : ChunkHeader {  // chunk 0x1f
 };
 
 // The game setup chunks GameSettings::SaveSetup writes ("unwritten": always 0).
-inline constexpr std::uint32_t kSavedPlayerSetups = 20;
+inline constexpr int kSavedPlayerSetups = 20;
 
 struct SavedPlayerSetup {      // 0x18 bytes, one per DirkPlayer
     std::uint32_t zero;        // always 0

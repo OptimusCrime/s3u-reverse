@@ -42,20 +42,20 @@ namespace {
 using sound::CSoundData;
 using sound::SndFileHeader;
 
-constexpr std::uint32_t kPathBuffer = 0x400;
+constexpr int kPathBuffer = 0x400;
 constexpr int kNoValue = -1;
 
 // Source lines (Dirk\SoundData.cpp).
-constexpr std::uint32_t kLineSaveDirectory = 86;
-constexpr std::uint32_t kLineRestoreDirectory = 92;
-constexpr std::uint32_t kLineFoundDirectory = 102;
-constexpr std::uint32_t kLineFindClose = 106;
-constexpr std::uint32_t kLineFinalRestore = 115;
-constexpr std::uint32_t kLineInvalidFormat = 199;
-constexpr std::uint32_t kLineDetach = 377;
+constexpr int kLineSaveDirectory = 86;
+constexpr int kLineRestoreDirectory = 92;
+constexpr int kLineFoundDirectory = 102;
+constexpr int kLineFindClose = 106;
+constexpr int kLineFinalRestore = 115;
+constexpr int kLineInvalidFormat = 199;
+constexpr int kLineDetach = 377;
 
-constexpr std::uint32_t kDetachAlways = 2;
-constexpr std::uint32_t kDetachIfRemovable = 3;
+constexpr int kDetachAlways = 2;
+constexpr int kDetachIfRemovable = 3;
 constexpr std::uint32_t kFileFlags = kFileNormal | kFileSequentialRead;
 
 // DirectSound values.
@@ -63,9 +63,9 @@ constexpr int kDSErrAllocated = static_cast<int>(0x8878000a);
 constexpr int kDSErrNoDriver = static_cast<int>(0x88780078);
 constexpr int kEFail = static_cast<int>(0x80004005);
 constexpr int kDSErrBadFormat = static_cast<int>(0x88780064);
-constexpr std::uint32_t kCoopNormal = 1;    // DSSCL_NORMAL
-constexpr std::uint32_t kCoopPriority = 2;  // DSSCL_PRIORITY
-constexpr std::uint32_t kPlayLooping = 1;   // DSBPLAY_LOOPING
+constexpr int kCoopNormal = 1;    // DSSCL_NORMAL
+constexpr int kCoopPriority = 2;  // DSSCL_PRIORITY
+constexpr int kPlayLooping = 1;   // DSBPLAY_LOOPING
 // The group names "00" and "01" (g_gfxGroupNames runs from "61" down to "00").
 constexpr std::size_t kName00 = kGfxGroupNameCount - 1;
 constexpr std::size_t kName01 = kGfxGroupNameCount - 2;
@@ -76,7 +76,7 @@ framework::DirectSoundBuffer* PrimaryInterface(const CSoundData* sound) { return
 // ---- Errors ----
 
 // VERIFY failed in SoundData.cpp: ThrowWin32Error with an empty message.
-void ThrowWin32Error(const char* expression, std::uint32_t line) {
+void ThrowWin32Error(const char* expression, int line) {
     std::string message;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression, texts::kSoundDataFile, line, error, &message);
@@ -101,7 +101,7 @@ bool TryConnect(CSoundData* sound) {
     return false;
 }
 
-void SetCooperativeLevel(CSoundData* sound, WindowHandle window, std::uint32_t level) {
+void SetCooperativeLevel(CSoundData* sound, WindowHandle window, int level) {
     const int hr = sound->sound->SetCooperativeLevel(window, level);
     DirectX_CheckDSResult(hr, texts::kDSSetCooperativeLevel);
 }
@@ -241,7 +241,7 @@ S3RE_METHOD(0x005fdef0, sound::CSoundData::Restore);
 
 // After DirectSound lost its buffers (another program took the sound card), reloads every sound effect; if that fails,
 // the sound stays off.
-std::uint32_t sound::CSoundData::Restore() {
+int sound::CSoundData::Restore() {
     CSoundData* const sound = this;
     try {
         RestoreEffects(sound);
@@ -285,7 +285,7 @@ bool sound::CSoundData::IsEnabled() { return enabled; }
 S3RE_METHOD(0x005ff4e0, sound::CSoundData::GetSetNumber);
 
 // The number from the SND files' headers (+0x14; probably a sound set or language number).
-std::uint32_t sound::CSoundData::GetSetNumber() { return static_cast<std::uint32_t>(set_number); }
+int sound::CSoundData::GetSetNumber() { return set_number; }
 
 S3RE_METHOD(0x005ff230, sound::CSoundData::DetachFromMedium);
 
@@ -307,8 +307,7 @@ void sound::CSoundData::DetachFromMedium(bool always) {
         const int result = static_cast<int>(Win32_DetachMemory(sound->views[file], sound->fileSizes[file]));
         if (result < 0) {
             std::string message;
-            Win32_ThrowHResult(texts::kErrorCheck, texts::kSoundDataFile, kLineDetach,
-                               static_cast<std::uint32_t>(result), &message);
+            Win32_ThrowHResult(texts::kErrorCheck, texts::kSoundDataFile, kLineDetach, result, &message);
         }
     }
 }
@@ -324,7 +323,7 @@ std::string sound::CSoundData::FindDirectoryContainingFile(const containers::Vec
     if (WorkingFolder(kPathBuffer, saved) == 0) {
         ThrowWin32Error(texts::kDwResultNotZero, kLineSaveDirectory);
     }
-    std::uint32_t index = 0;
+    int index = 0;
     do {
         if (SetWorkingFolder(saved) == 0) {
             ThrowWin32Error(texts::kBResult, kLineRestoreDirectory);
@@ -358,8 +357,7 @@ S3RE_METHOD(0x005fe760, sound::CSoundData::Open);
 
 // Starts the sound: creates the DirectSound object and the primary buffer (looping, so the card keeps running) and maps
 // the SND files into memory.
-void sound::CSoundData::Open(WindowHandle window, const std::string& basePath, std::uint32_t detachMode,
-                             std::uint32_t format) {
+void sound::CSoundData::Open(WindowHandle window, const std::string& basePath, int detachMode, int format) {
     CSoundData* const sound = this;
     const char* const groups[sound::kFiles] = {g_gfxGroupNames[kName00], g_gfxGroupNames[kName01]};
 
@@ -390,9 +388,8 @@ void sound::CSoundData::Open(WindowHandle window, const std::string& basePath, s
     for (std::size_t index = 0; index < sound::kFiles; ++index) {
         auto fileObject = std::make_unique<framework::CFile>();
         const std::string path = sound->folder + SndFileName(groups[index]);
-        fileObject->Open(path.c_str(), static_cast<std::uint32_t>(kFileReadAccess),
-                         static_cast<std::uint32_t>(kFileShareRead), nullptr,
-                         static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
+        fileObject->Open(path.c_str(), kFileReadAccess, kFileShareRead, nullptr, kFileOpenExisting, kFileFlags,
+                         nullptr);
         sound->fileSizes[index] = fileObject->GetSize(nullptr);
         framework::CFileMapping* const mapping = &sound->mappings[index];
         mapping->Create(std::move(fileObject), nullptr, detach ? kPagePrivateCopy : kPageReadOnly, 0, 0, nullptr);

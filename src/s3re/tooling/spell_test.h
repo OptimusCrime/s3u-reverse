@@ -19,6 +19,6 @@ void SpellTestIfDue(game::CLogicThread* self);
 // The player's home for the scripted tests: its castle, else its first
 // military building (small or large tower), else its start position if that
 // is on the map; false if none.
-bool FindPlayerHome(const game::CGameData* world, std::uint32_t player, std::uint32_t& x, std::uint32_t& y);
+bool FindPlayerHome(const game::CGameData* world, int player, int& x, int& y);
 
 }  // namespace s3re::tooling

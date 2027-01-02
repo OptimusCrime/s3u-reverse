@@ -38,7 +38,7 @@ namespace {
 
 constexpr std::uint32_t kInvalidArgument = 0x80070057;  // E_INVALIDARG
 constexpr std::uint32_t kStreamModeReadWrite = 3;
-constexpr std::uint32_t kChecksumStart = 8;           // after the checksum and the file type
+constexpr int kChecksumStart = 8;                     // after the checksum and the file type
 constexpr std::uint32_t kChecksumBlock = 256 * 1024;  // 0x40000 bytes per read
 constexpr std::uint32_t kEncodeCounter = 0x628;       // as GetChunk's decoding
 constexpr std::uint32_t kDataEncodeCounter = 0x18a;   // WriteChunkData: counted from the payload
@@ -47,7 +47,7 @@ int StreamRead(CMapFileStream* stream, void* buffer, std::uint32_t size) { retur
 
 void StreamWrite(CMapFileStream* stream, const void* buffer, std::uint32_t size) { stream->Write(buffer, size); }
 
-void StreamSeek(CMapFileStream* stream, int offset, std::uint32_t origin) { stream->Seek(offset, origin); }
+void StreamSeek(CMapFileStream* stream, int offset, int origin) { stream->Seek(offset, origin); }
 
 void StreamClose(CMapFileStream* stream) { stream->Close(); }
 
@@ -60,7 +60,7 @@ void SetStreamError(CMapFileStream* stream, std::uint32_t error) { stream->error
 // to the start afterwards. `buffer` holds kChecksumBlock bytes.
 std::uint32_t ChecksumFile(CMapFileStream* stream, std::uint32_t* buffer) {
     const int size = StreamGetSize(stream);
-    StreamSeek(stream, static_cast<int>(kChecksumStart), kSeekFromStart);
+    StreamSeek(stream, kChecksumStart, kSeekFromStart);
     std::uint32_t checksum = 0;
     for (int position = kChecksumStart; position < size;) {
         std::uint32_t block = static_cast<std::uint32_t>(size - position);
@@ -82,7 +82,7 @@ std::uint32_t ChecksumFile(CMapFileStream* stream, std::uint32_t* buffer) {
 namespace fileformats {
 
 // The constructor (0x4a5a70).
-CMapFile::CMapFile(std::uint32_t rethrow) : memory_only(0), open(0), stream(rethrow), checksum(0) {}
+CMapFile::CMapFile(int rethrow) : memory_only(0), open(0), stream(rethrow), checksum(0) {}
 
 // The destructor (0x4a5b50).
 CMapFile::~CMapFile() noexcept(false) {
@@ -147,7 +147,7 @@ void fileformats::CMapFile::Close() {
 }
 
 // Appends a chunk the caller built (header included) to a savegame being written.
-void fileformats::CMapFile::WriteChunk(std::uint32_t type, std::uint32_t /*subIndex*/, const ChunkHeader* chunk) {
+void fileformats::CMapFile::WriteChunk(int type, int /*subIndex*/, const ChunkHeader* chunk) {
     const std::uint32_t size = chunk->size;
     std::vector<std::uint8_t> buffer(size);
     std::memcpy(buffer.data(), chunk, size);
@@ -159,7 +159,7 @@ void fileformats::CMapFile::WriteChunk(std::uint32_t type, std::uint32_t /*subIn
 
 // Appends a chunk made of a header part and a separate tail (probably for chunks whose last part lives elsewhere) to a
 // savegame.
-void fileformats::CMapFile::WriteChunkWithTail(std::uint32_t type, std::uint32_t /*subIndex*/, const ChunkHeader* chunk,
+void fileformats::CMapFile::WriteChunkWithTail(int type, int /*subIndex*/, const ChunkHeader* chunk,
                                                std::uint32_t tailSize, const std::uint8_t* tail) {
     const std::uint32_t size = chunk->size;
     StreamSeek(&stream, 0, kSeekFromEnd);
@@ -173,8 +173,7 @@ void fileformats::CMapFile::WriteChunkWithTail(std::uint32_t type, std::uint32_t
 }
 
 // Appends raw data as a chunk to a savegame (the tile rows and the computer players' state are saved this way).
-void fileformats::CMapFile::WriteChunkData(std::uint32_t type, std::uint32_t subIndex, std::uint32_t size,
-                                           const std::uint8_t* data) {
+void fileformats::CMapFile::WriteChunkData(int type, int subIndex, std::uint32_t size, const std::uint8_t* data) {
     const ChunkHeader header{fileformats::ChunkKey(type, subIndex),
                              size + static_cast<std::uint32_t>(sizeof(ChunkHeader))};
     StreamSeek(&stream, 0, kSeekFromEnd);

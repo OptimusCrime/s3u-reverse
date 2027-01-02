@@ -18,7 +18,7 @@ void EndFastLogicTicks();
 // The logic step's wait for its timer (CWaitableBag::WaitFor): the signalled object; with --fast a poll that reports
 // the timer when nothing is signalled.
 const game::framework::CWin32Waitable* WaitForLogicTick(game::framework::CWaitableBag& waitSet,
-                                                        const game::framework::CWin32Waitable& timer,
-                                                        std::uint32_t timeoutMs, bool throwOnTimeout);
+                                                        const game::framework::CWin32Waitable& timer, int timeoutMs,
+                                                        bool throwOnTimeout);
 
 }  // namespace s3re::tooling

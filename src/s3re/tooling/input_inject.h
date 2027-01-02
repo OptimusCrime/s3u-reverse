@@ -41,9 +41,9 @@ PixelRect ControlRect(std::uintptr_t object);
 
 // The middle of cell (line, column) of a CListView (screen coordinates).
 // False when there is no such cell.
-bool ListViewCellCenter(std::uintptr_t view, std::uint32_t line, std::uint32_t column, int* x, int* y);
+bool ListViewCellCenter(std::uintptr_t view, int line, int column, int* x, int* y);
 
 // The middle of line `line` of a CListBox.
-void ListBoxLineCenter(std::uintptr_t listBox, std::uint32_t line, int* x, int* y);
+void ListBoxLineCenter(std::uintptr_t listBox, int line, int* x, int* y);
 
 }  // namespace s3re::tooling

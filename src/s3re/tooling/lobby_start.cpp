@@ -170,13 +170,13 @@ namespace s3re::tooling {
 namespace {
 
 // Menu states (Menus::CDrawThread +0x104).
-constexpr std::uint32_t kStateMainMenu = 0;
-constexpr std::uint32_t kStateLogon = 6;
-constexpr std::uint32_t kStateVideo = 10;
-constexpr std::uint32_t kStateLobby = 7;
+constexpr int kStateMainMenu = 0;
+constexpr int kStateLogon = 6;
+constexpr int kStateVideo = 10;
+constexpr int kStateLobby = 7;
 
 // CLobbyManager::state in a channel.
-constexpr std::uint32_t kManagerStateChat = 3;
+constexpr int kManagerStateChat = 3;
 
 // Frames to wait on a screen before clicking (the menus are up and idle).
 constexpr int kSettleFrames = 20;
@@ -186,7 +186,7 @@ constexpr std::uint32_t kStatusCancelMillis = 3000;
 
 std::string EnvironmentText(const char* name) {
     char value[256] = {};
-    const std::uint32_t length = LauncherOption(name, value, sizeof(value));
+    const int length = LauncherOption(name, value, sizeof(value));
     return (length > 0 && length < sizeof(value)) ? std::string(value, length) : std::string();
 }
 
@@ -245,7 +245,7 @@ struct LogonState {
     std::vector<std::string> plan;
     std::size_t planNext = 0;
     std::string action;  // the plan step under way (empty: none)
-    std::uint32_t actionStart = 0;
+    int actionStart = 0;
     bool statusCancelled = false;
     int createStage = 0;  // the create-player dialog's OK clicks so far
     int planFrames = 0;
@@ -268,11 +268,11 @@ void DriveLobbyChat(LogonState& s, game::menus::CDrawThread* thread, bool idle) 
         return;
     }
     auto* const dialog = static_cast<game::CLobbyDialog*>(thread->current_screen.get());
-    const std::uint32_t rooms = dialog->zones.size();
-    const std::uint32_t channels = dialog->channels.size();
-    const std::uint32_t games = dialog->games.size();
-    const std::uint32_t players = dialog->players.size();
-    const std::uint32_t managerState = dialog->shared->lobby_manager->state;
+    const int rooms = dialog->zones.size();
+    const int channels = dialog->channels.size();
+    const int games = dialog->games.size();
+    const int players = dialog->players.size();
+    const int managerState = dialog->shared->lobby_manager->state;
     bool ready = false;
     switch (s.step) {
     case Step::LobbyZones: ready = true; break;

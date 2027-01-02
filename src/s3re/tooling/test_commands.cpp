@@ -13,15 +13,14 @@ namespace s3re::tooling {
 namespace {
 
 using game::Value;
-using U = std::uint32_t;
 
-constexpr U kCheckOnly = 0;
-constexpr U kSignal = 1;
-constexpr U kSearchOffsets = 3000;
-constexpr U kDockOffsets = 1300;  // ring offsets up to distance 20
+constexpr int kCheckOnly = 0;
+constexpr int kSignal = 1;
+constexpr int kSearchOffsets = 3000;
+constexpr int kDockOffsets = 1300;  // ring offsets up to distance 20
 
-std::uint8_t High(U word) { return static_cast<std::uint8_t>(word >> 8); }
-std::uint8_t Low(U word) { return static_cast<std::uint8_t>(word); }
+std::uint8_t High(int word) { return static_cast<std::uint8_t>(word >> 8); }
+std::uint8_t Low(int word) { return static_cast<std::uint8_t>(word); }
 
 void SetHeader(std::uint8_t (&message)[kTestCommandBytes], game::CommandId id) {
     message[0] = Value(game::NetMessage::CommandRequest);
@@ -31,11 +30,11 @@ void SetHeader(std::uint8_t (&message)[kTestCommandBytes], game::CommandId id) {
 
 }  // namespace
 
-void PushCommand(game::CLogicThread* self, const std::uint8_t* message, U bytes) {
+void PushCommand(game::CLogicThread* self, const std::uint8_t* message, std::uint32_t bytes) {
     replay::Hooked_MessageQueue_Push(self->toNet, message, bytes / 4, kSignal);
 }
 
-void PushPlaceBuilding(game::CLogicThread* self, U player, U x, U y, game::BuildingType type) {
+void PushPlaceBuilding(game::CLogicThread* self, int player, int x, int y, game::BuildingType type) {
     alignas(4) std::uint8_t message[kTestCommandBytes] = {};
     SetHeader(message, game::CommandId::PlaceBuilding);
     message[4] = High(x);
@@ -48,7 +47,7 @@ void PushPlaceBuilding(game::CLogicThread* self, U player, U x, U y, game::Build
     PushCommand(self, message);
 }
 
-void PushDestroyBuilding(game::CLogicThread* self, U player, U building) {
+void PushDestroyBuilding(game::CLogicThread* self, int player, int building) {
     alignas(4) std::uint8_t message[kTestCommandBytes] = {};
     SetHeader(message, game::CommandId::DestroyBuilding);
     message[4] = High(building);
@@ -57,7 +56,7 @@ void PushDestroyBuilding(game::CLogicThread* self, U player, U building) {
     PushCommand(self, message);
 }
 
-void PushDock(game::CLogicThread* self, game::CommandId id, U player, U building, U x, U y) {
+void PushDock(game::CLogicThread* self, game::CommandId id, int player, int building, int x, int y) {
     alignas(4) std::uint8_t message[kTestCommandBytes] = {};
     SetHeader(message, id);
     message[4] = High(x);
@@ -75,47 +74,46 @@ bool OnMap(const game::CGameData* world, int x, int y) {
     return x >= 0 && y >= 0 && x < size && y < size;
 }
 
-bool FindSite(game::CGameData* world, U player, game::BuildingType type, U homeX, U homeY, int minDistance,
-              int maxDistance, U& nextOffset, U& x, U& y) {
-    for (U i = nextOffset; i < kSearchOffsets; ++i) {
+bool FindSite(game::CGameData* world, int player, game::BuildingType type, int homeX, int homeY, int minDistance,
+              int maxDistance, int& nextOffset, int& x, int& y) {
+    for (int i = nextOffset; i < kSearchOffsets; ++i) {
         const game::layout::MapOffset& offset = world->offsets[i];
         if (offset.distance < minDistance || offset.distance > maxDistance) {
             continue;
         }
-        const int siteX = static_cast<int>(homeX) + offset.dx;
-        const int siteY = static_cast<int>(homeY) + offset.dy;
+        const int siteX = homeX + offset.dx;
+        const int siteY = homeY + offset.dy;
         if (!OnMap(world, siteX, siteY)) {
             continue;
         }
-        const U earthClass =
-            world->CheckBuildingSite(static_cast<U>(siteX), static_cast<U>(siteY), Value(type), player, kCheckOnly);
+        const int earthClass = world->CheckBuildingSite(siteX, siteY, Value(type), player, kCheckOnly);
         if ((earthClass & 0xff) == 0) {
             continue;
         }
         nextOffset = i + 1;
-        x = static_cast<U>(siteX);
-        y = static_cast<U>(siteY);
+        x = siteX;
+        y = siteY;
         return true;
     }
     return false;
 }
 
-U SiteBuilding(const game::CGameData* world, U player, game::BuildingType type, U x, U y) {
+int SiteBuilding(const game::CGameData* world, int player, game::BuildingType type, int x, int y) {
     const game::layout::Tile& tile = world->tiles[x][y];
     if ((tile.flags & game::layout::kTileHasBuilding) == 0) {
         return 0;
     }
     const game::layout::Building& building = world->buildings[tile.object_number];
-    return building.art == type && building.owner == player ? U{tile.object_number} : 0;
+    return building.art == type && building.owner == player ? std::uint32_t{tile.object_number} : 0;
 }
 
-bool FindOpenWater(const game::CGameData* world, U fromX, U fromY, U& x, U& y) {
-    for (U i = 0; i < kDockOffsets; ++i) {
-        const int waterX = static_cast<int>(fromX) + world->offsets[i].dx;
-        const int waterY = static_cast<int>(fromY) + world->offsets[i].dy;
+bool FindOpenWater(const game::CGameData* world, int fromX, int fromY, int& x, int& y) {
+    for (int i = 0; i < kDockOffsets; ++i) {
+        const int waterX = fromX + world->offsets[i].dx;
+        const int waterY = fromY + world->offsets[i].dy;
         if (OnMap(world, waterX, waterY) && world->tiles[waterX][waterY].terrain == game::kTerrainWater5) {
-            x = static_cast<U>(waterX);
-            y = static_cast<U>(waterY);
+            x = waterX;
+            y = waterY;
             return true;
         }
     }

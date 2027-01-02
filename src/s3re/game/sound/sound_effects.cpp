@@ -29,11 +29,11 @@ using sound::CSoundData;
 using sound::SndSample;
 using sound::SndSound;
 
-constexpr std::uint32_t kAnyVariant = 0xffffffff;
+constexpr int kAnyVariant = -1;
 constexpr std::uint32_t kPurgeInterval = 60000;   // ms between full purges
 constexpr std::uint32_t kKeepPlayedAgo = 300000;  // the "exactly 300 s ago" exception (quirk)
 
-const SndSound* SoundOf(const CSoundData* sound, std::uint32_t file, std::uint32_t index) {
+const SndSound* SoundOf(const CSoundData* sound, int file, int index) {
     return AtFileOffset<SndSound>(sound->views[file], sound->tables[file]->sounds[index]);
 }
 
@@ -54,11 +54,10 @@ void CollectStoppedEffects(CSoundData* sound, containers::Vector<unsigned>* keys
 }
 
 // The collection pass over one sound's variants.
-void CollectStoppedVariants(CSoundData* sound, containers::Vector<unsigned>* keys, std::uint32_t id,
-                            std::uint32_t variant) {
-    const int file = static_cast<int>(id) >> 16;
-    const SndSound* const entry = SoundOf(sound, static_cast<std::uint32_t>(file), id & 0xffff);
-    for (std::uint32_t v = 0; v < entry->count; ++v) {
+void CollectStoppedVariants(CSoundData* sound, containers::Vector<unsigned>* keys, int id, int variant) {
+    const int file = id >> 16;
+    const SndSound* const entry = SoundOf(sound, file, id & 0xffff);
+    for (int v = 0; v < entry->count; ++v) {
         if (variant != kAnyVariant && variant != v) {
             continue;
         }
@@ -76,7 +75,7 @@ S3RE_METHOD(0x005ff700, sound::CSoundData::PurgeEffects);
 
 // Deletes sound effects that have stopped playing (all of them about once a minute, or the variants of one sound), to
 // free the memory of their DirectSound buffers.
-void sound::CSoundData::PurgeEffects(std::uint32_t id, std::uint32_t variant, std::uint32_t keep) {
+void sound::CSoundData::PurgeEffects(int id, int variant, std::uint32_t keep) {
     CSoundData* const sound = this;
     const std::uint32_t now = Milliseconds();
     if (id == kAnyVariant && static_cast<int>(now - sound->createdTime - kPurgeInterval) <= 0) {
@@ -101,14 +100,14 @@ void sound::CSoundData::PurgeEffects(std::uint32_t id, std::uint32_t variant, st
 namespace {
 
 // GetEffect without its error report. `logged` is the value the report shows.
-CSoundEffect* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t variant, std::uint32_t* logged) {
+CSoundEffect* GetEffectBody(CSoundData* sound, int id, int variant, std::uint32_t* logged) {
     if (sound->enabled == 0) {
         return nullptr;
     }
-    const std::uint32_t file = id >> 16;
+    const int file = id >> 16;
     const SndSound* const entry = SoundOf(sound, file, id & 0xffff);
     if (variant == kAnyVariant) {
-        const auto random = static_cast<std::uint32_t>(static_cast<int>(msvc6::Rand()));
+        const int random = msvc6::Rand();
         variant = random % entry->count;
     }
     const std::uint32_t key = (id << 24) | variant;
@@ -133,7 +132,7 @@ CSoundEffect* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t v
 S3RE_METHOD(0x005ff4f0, sound::CSoundData::GetEffect);
 
 // The sound effect object of a sound (and variant) for playing, created from the SND file on first use and cached.
-framework::CSoundEffect* sound::CSoundData::GetEffect(std::uint32_t id, std::uint32_t variant) {
+framework::CSoundEffect* sound::CSoundData::GetEffect(int id, int variant) {
     std::uint32_t logged = id;
     try {
         return GetEffectBody(this, id, variant, &logged);

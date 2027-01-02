@@ -42,7 +42,7 @@ const game::ui::CScreenElement* ElementOf(std::uintptr_t object) {
 
 PixelRect ControlRect(std::uintptr_t object) { return ElementOf(object)->rect; }
 
-bool ListViewCellCenter(std::uintptr_t view, std::uint32_t line, std::uint32_t column, int* x, int* y) {
+bool ListViewCellCenter(std::uintptr_t view, int line, int column, int* x, int* y) {
     const auto& list = *reinterpret_cast<const game::ui::CListView*>(view);
     if (line >= list.lines.size() || column >= list.columns.size()) {
         return false;
@@ -54,11 +54,11 @@ bool ListViewCellCenter(std::uintptr_t view, std::uint32_t line, std::uint32_t c
     return true;
 }
 
-void ListBoxLineCenter(std::uintptr_t listBox, std::uint32_t line, int* x, int* y) {
+void ListBoxLineCenter(std::uintptr_t listBox, int line, int* x, int* y) {
     const auto& box = *reinterpret_cast<const game::ui::CListBox*>(listBox);
     const auto lineHeight = static_cast<int>(box.line_height);
     *x = (box.text_rect.left + box.text_rect.right) / 2;
-    *y = box.text_rect.top + (static_cast<int>(line) - box.first_visible) * lineHeight + lineHeight / 2;
+    *y = box.text_rect.top + (line - box.first_visible) * lineHeight + lineHeight / 2;
 }
 
 }  // namespace s3re::tooling

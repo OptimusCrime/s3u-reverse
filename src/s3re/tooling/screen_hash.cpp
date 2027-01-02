@@ -54,22 +54,21 @@ struct BitmapHeader {
 #pragma pack(pop)
 static_assert(sizeof(BitmapHeader) == 54);
 
-void WriteBmp(const char* path, const std::uint8_t* pixels, int pitch, std::uint32_t width, std::uint32_t height,
-              std::uint32_t bits) {
+void WriteBmp(const char* path, const std::uint8_t* pixels, int pitch, int width, int height, int bits) {
     std::FILE* const file = system_c::OpenFile(path, "wb");
     if (file == nullptr) {
         return;
     }
-    const std::uint32_t rowBytes = (width * 3 + 3) & ~3u;
+    const int rowBytes = (width * 3 + 3) & ~3u;
     BitmapHeader header;
     header.bytes = sizeof(header) + rowBytes * height;
     header.width = width;
     header.height = height;  // bottom-up
     std::fwrite(&header, sizeof(header), 1, file);
     std::vector<std::uint8_t> row(rowBytes, 0);
-    for (std::uint32_t y = height; y-- > 0;) {
+    for (int y = height; y-- > 0;) {
         const std::uint8_t* source = pixels + static_cast<std::ptrdiff_t>(y) * pitch;
-        for (std::uint32_t x = 0; x < width; ++x) {
+        for (int x = 0; x < width; ++x) {
             std::uint8_t r = 0;
             std::uint8_t g = 0;
             std::uint8_t b = 0;
@@ -79,7 +78,7 @@ void WriteBmp(const char* path, const std::uint8_t* pixels, int pitch, std::uint
                 g = static_cast<std::uint8_t>(((v >> 5) & 63) * 255 / 63);
                 b = static_cast<std::uint8_t>((v & 31) * 255 / 31);
             } else if (bits == 32 || bits == 24) {
-                const std::uint32_t step = bits / 8;
+                const int step = bits / 8;
                 b = source[step * x];
                 g = source[step * x + 1];
                 r = source[step * x + 2];
@@ -93,12 +92,11 @@ void WriteBmp(const char* path, const std::uint8_t* pixels, int pitch, std::uint
     std::fclose(file);
 }
 
-std::uint64_t HashPixels(const std::uint8_t* pixels, std::ptrdiff_t pitch, std::uint32_t rowBytes,
-                         std::uint32_t height) {
+std::uint64_t HashPixels(const std::uint8_t* pixels, std::ptrdiff_t pitch, int rowBytes, int height) {
     std::uint64_t hash = kFnvOffset;
-    for (std::uint32_t y = 0; y < height; ++y) {
+    for (int y = 0; y < height; ++y) {
         const std::uint8_t* const row = pixels + static_cast<std::ptrdiff_t>(y) * pitch;
-        for (std::uint32_t i = 0; i < rowBytes; ++i) {
+        for (int i = 0; i < rowBytes; ++i) {
             hash = (hash ^ row[i]) * kFnvPrime;
         }
     }
@@ -116,7 +114,7 @@ bool HashDirectDrawSurface(void* surface, ScreenHash* out, const char* dumpPath)
         return false;
     }
     const auto* const pixels = static_cast<const std::uint8_t*>(desc.surface);
-    const std::uint32_t bits = desc.pixel_format.bit_count;
+    const int bits = desc.pixel_format.bit_count;
     out->hash = HashPixels(pixels, desc.pitch, desc.width * (bits / 8), desc.height);
     out->width = desc.width;
     out->height = desc.height;
@@ -134,7 +132,7 @@ void LogSurface(void* surface, const char* label) {
     char dir[260] = {};
     char path[260 * 2] = {};
     const char* dump = nullptr;
-    const std::uint32_t length = LauncherOption("S3RE_SCREEN_DUMP", dir, sizeof(dir));
+    const int length = LauncherOption("S3RE_SCREEN_DUMP", dir, sizeof(dir));
     if (length > 0 && length < sizeof(dir)) {
         std::snprintf(path, sizeof(path), "%s\\%s.bmp", dir, label);
         dump = path;

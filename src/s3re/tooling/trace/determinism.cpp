@@ -52,7 +52,7 @@ bool LocalViewSkipped();  // --trace-skip-local-view (below)
 int EnabledState() {
     static const int state = [] {
         char value[64] = {};
-        const std::uint32_t length = LauncherOption("S3RE_TRACE", value, sizeof(value));
+        const int length = LauncherOption("S3RE_TRACE", value, sizeof(value));
         return (length > 0 && length < sizeof(value) && std::strstr(value, "determinism")) ? 1 : 0;
     }();
     return state;
@@ -150,7 +150,7 @@ bool IsDumpTick(std::uint32_t tick) {
     static const Ticks ticks = [] {
         Ticks result;
         char text[256] = {};
-        const std::uint32_t length = LauncherOption("S3RE_DUMP_TICK", text, sizeof(text));
+        const int length = LauncherOption("S3RE_DUMP_TICK", text, sizeof(text));
         if (length == 0 || length >= sizeof(text)) {
             return result;
         }
@@ -381,7 +381,7 @@ constexpr std::uint8_t kTileRedrawBit = 0x80;
 bool LocalViewSkipped() {
     static const bool skipped = [] {
         char value[16] = {};
-        const std::uint32_t length = LauncherOption("S3RE_TRACE_LOCAL_VIEW", value, sizeof(value));
+        const int length = LauncherOption("S3RE_TRACE_LOCAL_VIEW", value, sizeof(value));
         return length > 0 && length < sizeof(value) && std::strcmp(value, "skip") == 0;
     }();
     return skipped;
@@ -508,8 +508,8 @@ std::uint64_t HashRest(std::uint64_t hash, const std::uint8_t* world, std::size_
 
 // Must not contain objects with destructors because of __try.
 template <std::size_t H, std::size_t R>
-bool HashRegionsWith(const std::uint8_t* world, std::uint32_t mapSize, RegionHashes* out,
-                     const SkipList<H>& headerSkips, const SkipList<R>& restSkips, bool localView) {
+bool HashRegionsWith(const std::uint8_t* world, int mapSize, RegionHashes* out, const SkipList<H>& headerSkips,
+                     const SkipList<R>& restSkips, bool localView) {
     {
         // The first word through WorldVtable: the same hash as of the bytes
         // themselves (Hash takes 4-byte words), and no header skip starts at 0.
@@ -524,7 +524,7 @@ bool HashRegionsWith(const std::uint8_t* world, std::uint32_t mapSize, RegionHas
 
         out->map = kHashSeed;
         if (mapSize > 0 && mapSize <= kMapRowTiles) {
-            for (std::uint32_t row = 0; row < mapSize; ++row) {
+            for (int row = 0; row < mapSize; ++row) {
                 const std::uint8_t* rowStart = world + kTilesBegin + row * kMapRowBytes;
                 const std::size_t rowBytes = mapSize * kTileBytes;
                 out->map = HashTiles(out->map, rowStart, ReadableLength(rowStart, rowBytes) / kTileBytes, localView);
@@ -538,7 +538,7 @@ bool HashRegionsWith(const std::uint8_t* world, std::uint32_t mapSize, RegionHas
     }
 }
 
-bool HashRegions(const std::uint8_t* world, std::uint32_t mapSize, RegionHashes* out) {
+bool HashRegions(const std::uint8_t* world, int mapSize, RegionHashes* out) {
     static const auto headerSkips = WithLocalView(kHeaderSkips, kLocalViewHeader);
     static const auto restSkips = WithLocalView(kRestSkips, kLocalViewRest.ranges);
     return HashRegionsWith(world, mapSize, out, headerSkips, restSkips, LocalViewSkipped());
@@ -568,7 +568,7 @@ void OnLogicStep(const void* logicThread) {
     const auto* fields = reinterpret_cast<const CGameData*>(world);
     std::uint16_t random[3];
     std::memcpy(random, fields->random_state, sizeof(random));
-    const std::uint32_t mapSize = fields->map_size;
+    const int mapSize = fields->map_size;
 
     // A new game (different world, or the tick going backwards) starts a new
     // segment so traces of several games in one session stay comparable.

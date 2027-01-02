@@ -63,9 +63,9 @@ struct CSoundData : framework::CDirectSound {
     CSoundData();                            // 0x5fdb60
     ~CSoundData() noexcept(false) override;  // 0x5fdc70; 0x5fdc90
     void ReleaseBuffers() override;          // 0x5fde20
-    std::uint32_t Restore() override;        // 0x5fdef0
+    int Restore() override;                  // 0x5fdef0
 
-    std::uint32_t format;                      // +0x008 Open's 4th argument: primary format 1, 2 or 4
+    int format;                                // +0x008 Open's 4th argument: primary format 1, 2 or 4
     std::uint8_t enabled;                      // +0x00c set when the primary buffer plays (IsEnabled 0x5ff4d0)
     std::uint8_t pad0d[3];                     // +0x00d
     std::string folder;                        // +0x010 the SND folder (with a trailing '\')
@@ -79,16 +79,16 @@ struct CSoundData : framework::CDirectSound {
     std::unique_ptr<framework::CPrimaryBuffer> primary;            // +0x140
     std::uint32_t createdTime;                                     // +0x144 timeGetTime at construction
     // +0x148 header +0x14 of the first file where it isn't -1 (getter 0x5ff4e0)
-    std::int32_t set_number;
+    int set_number;
 
     void Close();
     void DetachFromMedium(bool always);
-    framework::CSoundEffect* GetEffect(std::uint32_t id, std::uint32_t variant);
-    std::uint32_t GetSetNumber();
+    framework::CSoundEffect* GetEffect(int id, int variant);
+    int GetSetNumber();
     int GetVolume();
     bool IsEnabled();
-    void Open(WindowHandle window, const std::string& basePath, std::uint32_t detachMode, std::uint32_t format);
-    void PurgeEffects(std::uint32_t id, std::uint32_t variant, std::uint32_t keep);
+    void Open(WindowHandle window, const std::string& basePath, int detachMode, int format);
+    void PurgeEffects(int id, int variant, std::uint32_t keep);
     void SetVolume(int volume);
 
     std::string FindDirectoryContainingFile(const containers::Vector<std::string>& folders, const std::string& file);

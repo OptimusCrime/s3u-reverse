@@ -11,7 +11,7 @@ namespace s3re::tooling {
 
 // Number of start positions the map dialog gives a random map of this size
 // (chunk 1, 0x4820fb): min(((size - 32)^2 >> 14) + 1, 20).
-std::uint32_t StartPositions(std::uint32_t size);
+int StartPositions(int size);
 
 // The setup the random-map start applied to the running game; flags 0 if
 // the game was not started that way (or not yet).
@@ -21,6 +21,6 @@ recording::GameSetup AppliedGameSetup();
 // before the record is set: while the -map start's NewGame runs with
 // --race, a human player's (type 0) race becomes the chosen one and its
 // race-given flag 1, as a chunk 2 race would; otherwise nothing changes.
-void ApplyHumanRaceOverride(std::uint32_t type, std::uint32_t party, std::uint32_t& race, std::uint32_t& raceGiven);
+void ApplyHumanRaceOverride(int type, int party, std::uint32_t& race, std::uint32_t& raceGiven);
 
 }  // namespace s3re::tooling

@@ -22,28 +22,23 @@ constexpr std::uint8_t kTestCommandBytes = 12;
 // A finished message (its type, id and size are in bytes 0..2).
 void PushCommand(game::CLogicThread* self, const std::uint8_t* message, std::uint32_t bytes = kTestCommandBytes);
 // As the build menu sends it.
-void PushPlaceBuilding(game::CLogicThread* self, std::uint32_t player, std::uint32_t x, std::uint32_t y,
-                       game::BuildingType type);
+void PushPlaceBuilding(game::CLogicThread* self, int player, int x, int y, game::BuildingType type);
 // As the building menu's destroy button and its "yes" send it.
-void PushDestroyBuilding(game::CLogicThread* self, std::uint32_t player, std::uint32_t building);
+void PushDestroyBuilding(game::CLogicThread* self, int player, int building);
 // SetHarbourDock or SetShipyardDock, as a click on the water on the dock page.
-void PushDock(game::CLogicThread* self, game::CommandId id, std::uint32_t player, std::uint32_t building,
-              std::uint32_t x, std::uint32_t y);
+void PushDock(game::CLogicThread* self, game::CommandId id, int player, int building, int x, int y);
 
 bool OnMap(const game::CGameData* world, int x, int y);
 
 // The next tile minDistance..maxDistance from (homeX, homeY), from ring offset
 // `nextOffset` on (moved behind it), where CheckBuildingSite allows the building now.
-bool FindSite(game::CGameData* world, std::uint32_t player, game::BuildingType type, std::uint32_t homeX,
-              std::uint32_t homeY, int minDistance, int maxDistance, std::uint32_t& nextOffset, std::uint32_t& x,
-              std::uint32_t& y);
+bool FindSite(game::CGameData* world, int player, game::BuildingType type, int homeX, int homeY, int minDistance,
+              int maxDistance, int& nextOffset, int& x, int& y);
 
 // The player's building of that type on the tile, 0 if none.
-std::uint32_t SiteBuilding(const game::CGameData* world, std::uint32_t player, game::BuildingType type, std::uint32_t x,
-                           std::uint32_t y);
+int SiteBuilding(const game::CGameData* world, int player, game::BuildingType type, int x, int y);
 
 // The nearest open water (terrain 5) within 20 tiles; false if none.
-bool FindOpenWater(const game::CGameData* world, std::uint32_t fromX, std::uint32_t fromY, std::uint32_t& x,
-                   std::uint32_t& y);
+bool FindOpenWater(const game::CGameData* world, int fromX, int fromY, int& x, int& y);
 
 }  // namespace s3re::tooling

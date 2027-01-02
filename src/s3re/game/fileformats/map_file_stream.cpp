@@ -60,8 +60,7 @@ int Transfer(CMapFileStream* stream, Direction direction, void* buffer, std::uin
 using namespace fileformats;
 
 // Sets up the file stream of a map or savegame file object.
-fileformats::CMapFileStream::CMapFileStream(std::uint32_t rethrow)
-    : rethrow(static_cast<std::uint8_t>(rethrow)), error(0) {}
+fileformats::CMapFileStream::CMapFileStream(int rethrow) : rethrow(static_cast<std::uint8_t>(rethrow)), error(0) {}
 
 // Opens a map or savegame file for reading (loading, the map and savegame lists) or writing (saving); a missing file
 // becomes error 2. Returns whether it worked; nothing happens while an error is pending.
@@ -114,7 +113,7 @@ void fileformats::CMapFileStream::Write(const void* buffer, std::uint32_t size) 
 }
 
 // Moves within a map or savegame file (over chunk headers and chunks, back to the start for the checksum).
-void fileformats::CMapFileStream::Seek(int offset, std::uint32_t origin) {
+void fileformats::CMapFileStream::Seek(int offset, int origin) {
     std::uint32_t position = 0;
     KeepError(this, [&] { position = file.Seek(offset, nullptr, origin); });
 }

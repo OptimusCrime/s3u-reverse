@@ -20,37 +20,35 @@ namespace s3re::game::fileformats {
 
 namespace {
 
-constexpr std::uint32_t kMaxMapSize = 768;  // the world's tiles in one direction
-constexpr std::uint32_t kMaxPlayers = 20;
-constexpr std::uint32_t kPreviewWidth = 256;  // (a preview of another width is not drawn)
+constexpr int kMaxMapSize = 768;  // the world's tiles in one direction
+constexpr int kMaxPlayers = 20;
+constexpr int kPreviewWidth = 256;  // (a preview of another width is not drawn)
 
 // The chunks of a map (re/file_formats.md, "Map chunks").
-constexpr std::uint32_t kMapInfo = 1;
-constexpr std::uint32_t kMapSlots = 2;
-constexpr std::uint32_t kTeamSetup = 3;
-constexpr std::uint32_t kPreview = 4;
-constexpr std::uint32_t kRandomMap = 5;
-constexpr std::uint32_t kLandscape = 6;
-constexpr std::uint32_t kSettlers = 7;
-constexpr std::uint32_t kBuildings = 8;
-constexpr std::uint32_t kPiles = 9;
-constexpr std::uint32_t kVictoryConditions = 10;
+constexpr int kMapInfo = 1;
+constexpr int kMapSlots = 2;
+constexpr int kTeamSetup = 3;
+constexpr int kPreview = 4;
+constexpr int kRandomMap = 5;
+constexpr int kLandscape = 6;
+constexpr int kSettlers = 7;
+constexpr int kBuildings = 8;
+constexpr int kPiles = 9;
+constexpr int kVictoryConditions = 10;
 
 class Chunks {
 public:
     explicit Chunks(CMapFile& file) : file_(file), sizes_(file.ChunkSizes()) {}
 
-    bool Has(std::uint32_t type, std::uint32_t subIndex = 0) const { return sizes_.contains(ChunkKey(type, subIndex)); }
+    bool Has(int type, int subIndex = 0) const { return sizes_.contains(ChunkKey(type, subIndex)); }
     // (64 bits: the sizes worked out from a damaged file's counts may be huge.)
-    bool HasBytes(std::uint32_t type, std::uint32_t subIndex, std::uint64_t size) const {
+    bool HasBytes(int type, int subIndex, std::uint64_t size) const {
         const auto found = sizes_.find(ChunkKey(type, subIndex));
         return found != sizes_.end() && found->second >= size;
     }
-    bool HasBytes(SaveChunk type, std::uint64_t size) const {
-        return HasBytes(static_cast<std::uint32_t>(type), 0, size);
-    }
+    bool HasBytes(SaveChunk type, std::uint64_t size) const { return HasBytes(static_cast<int>(type), 0, size); }
     // The number at `offset` of a chunk that is long enough for it.
-    std::uint32_t Number(std::uint32_t type, std::size_t offset) const {
+    std::uint32_t Number(int type, std::size_t offset) const {
         const std::vector<std::uint8_t> chunk = file_.CopyOfChunk(type, 0);
         std::uint32_t value = 0;
         if (chunk.size() >= offset + sizeof(value)) {
@@ -58,9 +56,7 @@ public:
         }
         return value;
     }
-    std::uint32_t Number(SaveChunk type, std::size_t offset) const {
-        return Number(static_cast<std::uint32_t>(type), offset);
-    }
+    std::uint32_t Number(SaveChunk type, std::size_t offset) const { return Number(static_cast<int>(type), offset); }
 
 private:
     CMapFile& file_;
@@ -68,7 +64,7 @@ private:
 };
 
 // A list of a map, if it is there: a count, then the records.
-bool ListFits(const Chunks& chunks, std::uint32_t type, std::uint32_t recordBytes) {
+bool ListFits(const Chunks& chunks, int type, std::uint32_t recordBytes) {
     constexpr std::uint32_t kRecords = offsetof(SaveTableChunk, records);
     return !chunks.Has(type) ||
            (chunks.HasBytes(type, 0, kRecords) &&
@@ -77,7 +73,7 @@ bool ListFits(const Chunks& chunks, std::uint32_t type, std::uint32_t recordByte
 
 bool LandscapeFits(const Chunks& chunks) {
     constexpr std::uint32_t kRecords = offsetof(SaveTableChunk, records);
-    constexpr std::uint32_t kTileBytes = 6;
+    constexpr int kTileBytes = 6;
     const std::uint32_t size = chunks.Number(kLandscape, sizeof(ChunkHeader));
     return size > 0 && size <= kMaxMapSize &&
            chunks.HasBytes(kLandscape, 0, kRecords + std::uint64_t{size} * size * kTileBytes);
@@ -97,8 +93,8 @@ bool TilesFit(const Chunks& chunks) {
     if (size == 0 || size > kMaxMapSize) {
         return false;
     }
-    for (std::uint32_t row = 0; row < size; ++row) {
-        if (!chunks.HasBytes(static_cast<std::uint32_t>(SaveChunk::TileRow), row,
+    for (int row = 0; row < size; ++row) {
+        if (!chunks.HasBytes(static_cast<int>(SaveChunk::TileRow), row,
                              sizeof(ChunkHeader) + size * sizeof(layout::Tile))) {
             return false;
         }
@@ -125,7 +121,7 @@ bool SetupFits(const Chunks& chunks) {
 bool LaterChunksFit(const Chunks& chunks) {
     const auto version = static_cast<int>(chunks.Number(SaveChunk::Header, offsetof(SaveHeaderChunk, version)));
     struct Later {
-        std::int32_t version;
+        int version;
         SaveChunk type;
         std::size_t bytes;
     };
@@ -143,7 +139,7 @@ bool LaterChunksFit(const Chunks& chunks) {
         }
     }
     // Without the first of these the computer players start anew.
-    return !chunks.Has(static_cast<std::uint32_t>(SaveChunk::AiState15)) ||
+    return !chunks.Has(static_cast<int>(SaveChunk::AiState15)) ||
            (chunks.HasBytes(SaveChunk::AiState15, sizeof(ChunkHeader) + sizeof(ai::AiGroupOrders)) &&
             chunks.HasBytes(SaveChunk::AiState16, sizeof(ChunkHeader) + sizeof(ai::AiAgentData)) &&
             chunks.HasBytes(SaveChunk::AiState17, sizeof(ChunkHeader) + sizeof(ai::AiArmyState)));
@@ -158,7 +154,7 @@ bool IsWholeMap(const Chunks& chunks) {
         !chunks.HasBytes(kMapSlots, 0, offsetof(MapSlotsChunk, slots) + places * sizeof(MapSlotRecord))) {
         return false;
     }
-    for (std::uint32_t setup = 0; chunks.Has(kTeamSetup, setup); ++setup) {
+    for (int setup = 0; chunks.Has(kTeamSetup, setup); ++setup) {
         if (!chunks.HasBytes(kTeamSetup, setup, offsetof(MapTeamSetupChunk, slots) + places * sizeof(TeamSetupSlot))) {
             return false;
         }
@@ -171,9 +167,9 @@ bool IsWholeMap(const Chunks& chunks) {
     if (chunks.Has(kLandscape) ? !LandscapeFits(chunks) : !chunks.HasBytes(kRandomMap, 0, sizeof(RandomMapChunk))) {
         return false;
     }
-    constexpr std::uint32_t kSettlerBytes = 6;
-    constexpr std::uint32_t kBuildingBytes = 12;
-    constexpr std::uint32_t kPileBytes = 8;
+    constexpr int kSettlerBytes = 6;
+    constexpr int kBuildingBytes = 12;
+    constexpr int kPileBytes = 8;
     return ListFits(chunks, kSettlers, kSettlerBytes) && ListFits(chunks, kBuildings, kBuildingBytes) &&
            ListFits(chunks, kPiles, kPileBytes) &&
            (!chunks.Has(kVictoryConditions) ||
@@ -195,8 +191,8 @@ bool IsWholeSavegame(CMapFile& file) {
     return chunks.HasBytes(SaveChunk::Header, sizeof(SaveHeaderChunk)) && SetupFits(chunks) &&
            chunks.HasBytes(SaveChunk::General, sizeof(SaveGeneralChunk)) &&
            chunks.HasBytes(SaveChunk::Events, kEvents) &&
-           chunks.HasBytes(static_cast<std::uint32_t>(SaveChunk::Events), 1, kEvents) && TilesFit(chunks) &&
-           SectorsFit(chunks) && chunks.HasBytes(SaveChunk::Player, sizeof(SavePlayerChunk)) &&
+           chunks.HasBytes(static_cast<int>(SaveChunk::Events), 1, kEvents) && TilesFit(chunks) && SectorsFit(chunks) &&
+           chunks.HasBytes(SaveChunk::Player, sizeof(SavePlayerChunk)) &&
            TableFits<decltype(CGameData::settlers)>(chunks, SaveChunk::Settlers) &&
            TableFits<decltype(CGameData::buildings)>(chunks, SaveChunk::Buildings) &&
            TableFits<decltype(CGameData::piles)>(chunks, SaveChunk::Piles) &&

@@ -55,12 +55,12 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kMenuStartupMap = 0x14;
-constexpr std::uint32_t kMenuStartGame = 4;
+constexpr int kMenuStartupMap = 0x14;
+constexpr int kMenuStartGame = 4;
 
 std::string SaveToLoad() {
     char value[260 * 2] = {};
-    const std::uint32_t length = LauncherOption("S3RE_LOAD_SAVE", value, sizeof(value));
+    const int length = LauncherOption("S3RE_LOAD_SAVE", value, sizeof(value));
     return (length > 0 && length < sizeof(value)) ? std::string(value, length) : std::string();
 }
 
@@ -83,7 +83,7 @@ void LoadSave(menus::CDrawThread* self, const std::string& path) {
 
 }  // namespace
 
-void MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, std::uint32_t redraw) {
+void MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, int redraw) {
     if (!g_handled && self->menuState == kMenuStartupMap && self->message_box_shown == 0) {
         g_handled = true;
         const std::string path = SaveToLoad();

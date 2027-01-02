@@ -65,13 +65,13 @@ using namespace s3re::game;
 
 constexpr std::uint32_t kConsoleQueueDwords = 0x2000;
 constexpr std::uint32_t kNetQueueDwords = 0x1000;
-constexpr std::uint32_t kRgb = 0x40;         // DDPF_RGB
-constexpr std::uint32_t kStartupMap = 0x14;  // the menu thread's state with a `-map` startup map
+constexpr int kRgb = 0x40;         // DDPF_RGB
+constexpr int kStartupMap = 0x14;  // the menu thread's state with a `-map` startup map
 constexpr int kExitNoGame = 4;
 
 std::string ProgramSetting(const char* name) {
     char value[260 * 2] = {};
-    const std::uint32_t length = LauncherOption(name, value, sizeof(value));
+    const int length = LauncherOption(name, value, sizeof(value));
     return length > 0 && length < sizeof(value) ? std::string(value, length) : std::string();
 }
 
@@ -113,7 +113,7 @@ void OpenGraphicsData() {
     g_soundData = new sound::CSoundData();
 }
 
-framework::CEvent* NewEvent(std::uint32_t signalled) {
+framework::CEvent* NewEvent(int signalled) {
     auto* const event = new framework::CEvent();
     event->Create(nullptr, 0, signalled, nullptr);
     return event;
@@ -125,7 +125,7 @@ bool ChooseGame(const char* commandLine) {
     const std::string save = ProgramSetting("S3RE_LOAD_SAVE");
     if (!save.empty()) {
         const std::string& name = save;
-        const std::uint32_t failed = g_gameSettings.LoadSaveGame(name, 0);
+        const int failed = g_gameSettings.LoadSaveGame(name, 0);
         S3RE_LOG("simulate: savegame %s: %s", save.c_str(), failed == 0 ? "loaded" : "can't be loaded");
         return failed == 0;
     }

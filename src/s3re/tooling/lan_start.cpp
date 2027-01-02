@@ -127,11 +127,11 @@ namespace {
 // reads it): per team row (TeamRow(i)) the players up-down in column 1, the
 // computers among them in column 2; the team count +0x31cc. NewGame makes
 // a team's last `computers` players computer players.
-constexpr std::uint32_t kColumnPlayers = 1;
-constexpr std::uint32_t kColumnComputers = 2;
+constexpr int kColumnPlayers = 1;
+constexpr int kColumnComputers = 2;
 
-constexpr std::uint32_t kStateMainMenu = 0;
-constexpr std::uint32_t kStateVideo = 10;
+constexpr int kStateMainMenu = 0;
+constexpr int kStateVideo = 10;
 
 // The map selection CGameSetupDialog opens by itself (OnChooseMap 0x4878b0 ->
 // RunModalDialog 0x496cd0, which PushModal 0x417920s the dialog's element
@@ -139,7 +139,7 @@ constexpr std::uint32_t kStateVideo = 10;
 // The random map's seed the host types in (the dialog's default is rand(),
 // different in every run; a fixed one gives ours and the original the same map).
 constexpr const char* kRandomMapSeed = "4321";
-constexpr std::uint32_t kLaunchRows = 20;  // rows searched for the local player (at most 20 players)
+constexpr int kLaunchRows = 20;  // rows searched for the local player (at most 20 players)
 constexpr int kNoPlayer = -1;
 
 constexpr int kSettleFrames = 4;  // (the menus draw about twice a second)
@@ -175,7 +175,7 @@ struct LanState {
     bool teamSwitch = false;  // --lan-team-switch (guest): another team and back, teamSwitchStage
     int teamSwitchStage = 0;
     int teamSwitchWait = 0;
-    std::uint32_t teamSwitchHome = 0;
+    int teamSwitchHome = 0;
     bool setupTeams = false;  // --lan-setup-teams (host): the setup's team controls with real input before OK
     int setupTeamsStage = 0;
     bool cellsDone = false;
@@ -195,20 +195,20 @@ struct LanState {
     bool ready = false;
     int launchRounds = 0;
     int modalFrames = 0;
-    std::uint32_t lastHeartbeat = 0;
+    int lastHeartbeat = 0;
 };
 
 LanState g_lan;  // only touched by the menu thread
 
 std::string EnvironmentText(const char* name) {
     char value[256] = {};
-    const std::uint32_t length = LauncherOption(name, value, sizeof(value));
+    const int length = LauncherOption(name, value, sizeof(value));
     return (length > 0 && length < sizeof(value)) ? std::string(value, length) : std::string();
 }
 
 game::GameSettings& Settings() { return game::g_gameSettings; }
 
-std::uint32_t PlayerCount() { return Settings().player_setups.size(); }
+int PlayerCount() { return Settings().player_setups.size(); }
 
 void LogSettings(const char* role) {
     const game::GameSettings& settings = game::g_gameSettings;
@@ -223,17 +223,17 @@ constexpr std::uint32_t kNoLocalPlayer = 0xffffffff;
 
 // The local player's row in the waiting room's list, or -1.
 int LocalPlayerRow(game::CGameLaunchDialog* dialog) {
-    const std::uint32_t local = Settings().LocalPlayerId();
+    const int local = Settings().LocalPlayerId();
     if (local == kNoLocalPlayer) {
         return -1;
     }
-    for (std::uint32_t row = 0; row < kLaunchRows; ++row) {
+    for (int row = 0; row < kLaunchRows; ++row) {
         const int player = dialog->PlayerIdForRow(row);
         if (player == kNoPlayer) {
             continue;
         }
         if (Settings().PlayerSetup(player)->player_id == local) {
-            return static_cast<int>(row);
+            return row;
         }
     }
     return -1;
@@ -242,22 +242,22 @@ int LocalPlayerRow(game::CGameLaunchDialog* dialog) {
 // The players as CanStartGame (0x4912d0) checks them.
 std::vector<LanPlayerState> PlayerStates() {
     std::vector<LanPlayerState> players;
-    const std::uint32_t count = PlayerCount();
-    for (std::uint32_t i = 0; i < count && i < kLaunchRows; ++i) {
-        game::DirkPlayer* const setup = Settings().PlayerSetup(static_cast<int>(i));
+    const int count = PlayerCount();
+    for (int i = 0; i < count && i < kLaunchRows; ++i) {
+        game::DirkPlayer* const setup = Settings().PlayerSetup(i);
         players.push_back({setup->SyncFlags(), static_cast<std::uint8_t>(setup->IsReady() ? 1 : 0), setup->type});
     }
     return players;
 }
 
 bool LocalPlayerReady() {
-    const std::uint32_t local = Settings().LocalPlayerId();
+    const int local = Settings().LocalPlayerId();
     if (local == kNoLocalPlayer) {
         return false;
     }
-    const std::uint32_t count = PlayerCount();
-    for (std::uint32_t i = 0; i < count && i < kLaunchRows; ++i) {
-        game::DirkPlayer* const setup = Settings().PlayerSetup(static_cast<int>(i));
+    const int count = PlayerCount();
+    for (int i = 0; i < count && i < kLaunchRows; ++i) {
+        game::DirkPlayer* const setup = Settings().PlayerSetup(i);
         if (setup->player_id == local) {
             return setup->IsReady();
         }
@@ -265,13 +265,13 @@ bool LocalPlayerReady() {
     return false;
 }
 
-game::CUpDown* TeamUpDown(game::CGameSetupDialog* dialog, std::uint32_t team, std::uint32_t column) {
+game::CUpDown* TeamUpDown(game::CGameSetupDialog* dialog, int team, int column) {
     return dialog->team_list.GetCellUpDown(dialog->TeamRow(team), column);
 }
 
 void LogTeams(game::CGameSetupDialog* dialog) {
-    const auto teams = static_cast<std::uint32_t>(dialog->shown_team_count);
-    for (std::uint32_t team = 0; team < teams && team < kLaunchRows; ++team) {
+    const auto teams = dialog->shown_team_count;
+    for (int team = 0; team < teams && team < kLaunchRows; ++team) {
         game::CUpDown* const players = TeamUpDown(dialog, team, kColumnPlayers);
         game::CUpDown* const computers = TeamUpDown(dialog, team, kColumnComputers);
         S3RE_LOG("lan: host:   team %u: players %d, computers %d", team, players != nullptr ? players->GetValue() : -1,
@@ -335,7 +335,7 @@ void AddHumanPlayers(LanState& s, game::CGameSetupDialog* dialog) {
 // open -> computer -> open). The player types are logged before and after.
 
 void LogSlotTypes(game::CGameLaunchDialog* dialog, const char* when) {
-    for (std::uint32_t row = 0; row < kLaunchRows; ++row) {
+    for (int row = 0; row < kLaunchRows; ++row) {
         const int player = dialog->PlayerIdForRow(row);
         if (player == kNoPlayer) {
             continue;
@@ -350,17 +350,17 @@ void ClickCells(game::CGameLaunchDialog* dialog) {
     S3RE_LOG("lan: host: cells: the Romans' race button");
     Click(&dialog->race_button1);
     int open = -1;
-    for (std::uint32_t row = 0; row < kLaunchRows && open < 0; ++row) {
+    for (int row = 0; row < kLaunchRows && open < 0; ++row) {
         const int player = dialog->PlayerIdForRow(row);
         if (player != kNoPlayer && Settings().PlayerSetup(player)->type == 0) {
-            open = static_cast<int>(row);
+            open = row;
         }
     }
     if (open < 0) {
         S3RE_LOG("lan: host: cells: no open slot");
         return;
     }
-    const auto row = static_cast<std::uint32_t>(open);
+    const auto row = open;
     for (int click = 0; click < 2; ++click) {
         S3RE_LOG("lan: host: cells: close slot on row %d", open);
         dialog->OnCloseSlotCell(nullptr, row, 0);
@@ -381,19 +381,18 @@ void ClickCells(game::CGameLaunchDialog* dialog) {
 // (column 5, a CEditControl), then "hi s3re!" and a backspace typed there
 // (CEditControl::OnChar; the cell functor OnChatCell 0x48d620 sends each
 // change with Dirk::CPlayer::TypeChatKey 0x49f750). True while it acts.
-constexpr std::uint32_t kColumnTeam = 3;
-constexpr std::uint32_t kColumnChat = 5;
+constexpr int kColumnTeam = 3;
+constexpr int kColumnChat = 5;
 
 bool GuestCells(LanState& s, game::CGameLaunchDialog* dialog) {
     const int row = LocalPlayerRow(dialog);
     if (row < 0 || s.guestCellsStage >= 3) {
         return false;
     }
-    const std::uint32_t column = s.guestCellsStage == 0 ? kColumnTeam : kColumnChat;
+    const int column = s.guestCellsStage == 0 ? kColumnTeam : kColumnChat;
     int x = 0;
     int y = 0;
-    if (!ListViewCellCenter(reinterpret_cast<std::uintptr_t>(&dialog->player_list), static_cast<std::uint32_t>(row),
-                            column, &x, &y)) {
+    if (!ListViewCellCenter(reinterpret_cast<std::uintptr_t>(&dialog->player_list), row, column, &x, &y)) {
         S3RE_LOG("lan: join: cells: no cell (%d, %u)", row, column);
         s.guestCellsStage = 3;
         return false;
@@ -434,7 +433,7 @@ bool GuestCells(LanState& s, game::CGameLaunchDialog* dialog) {
 
 constexpr std::uint32_t kNoParty = 0xffffffffu;
 
-std::uint32_t RowParty(game::CGameLaunchDialog* dialog, std::uint32_t row) {
+int RowParty(game::CGameLaunchDialog* dialog, int row) {
     const int player = dialog->PlayerIdForRow(row);
     return player == kNoPlayer ? kNoParty : Settings().PlayerSetup(player)->party;
 }
@@ -453,8 +452,7 @@ bool GuestTeamSwitch(LanState& s, game::CGameLaunchDialog* dialog) {
         // into its own chat cell with real input like --lan-cells.
         int x = 0;
         int y = 0;
-        if (!ListViewCellCenter(reinterpret_cast<std::uintptr_t>(&dialog->player_list), static_cast<std::uint32_t>(row),
-                                kColumnChat, &x, &y)) {
+        if (!ListViewCellCenter(reinterpret_cast<std::uintptr_t>(&dialog->player_list), row, kColumnChat, &x, &y)) {
             S3RE_LOG("lan: join: team switch: no chat cell in row %d", row);
             s.teamSwitchStage = 6;
             return false;
@@ -470,7 +468,7 @@ bool GuestTeamSwitch(LanState& s, game::CGameLaunchDialog* dialog) {
         }
         return true;
     }
-    const std::uint32_t party = RowParty(dialog, static_cast<std::uint32_t>(row));
+    const int party = RowParty(dialog, row);
     if (s.teamSwitchStage == 1 || s.teamSwitchStage == 3) {
         const bool moved = s.teamSwitchStage == 1 ? party != s.teamSwitchHome : party == s.teamSwitchHome;
         if (!moved && ++s.teamSwitchWait < 4) {
@@ -486,11 +484,10 @@ bool GuestTeamSwitch(LanState& s, game::CGameLaunchDialog* dialog) {
         s.teamSwitchHome = party;
     }
     int target = -1;
-    for (std::uint32_t r = 0; r < kLaunchRows && target < 0; ++r) {
-        const std::uint32_t p = RowParty(dialog, r);
-        if (p != kNoParty && static_cast<int>(r) != row &&
-            (s.teamSwitchStage == 0 ? p != s.teamSwitchHome : p == s.teamSwitchHome)) {
-            target = static_cast<int>(r);
+    for (int r = 0; r < kLaunchRows && target < 0; ++r) {
+        const int p = RowParty(dialog, r);
+        if (p != kNoParty && r != row && (s.teamSwitchStage == 0 ? p != s.teamSwitchHome : p == s.teamSwitchHome)) {
+            target = r;
         }
     }
     if (target < 0) {
@@ -500,7 +497,7 @@ bool GuestTeamSwitch(LanState& s, game::CGameLaunchDialog* dialog) {
     }
     S3RE_LOG("lan: join: team switch: in team %u (row %d), the team cell of row %d (team %u)", party, row, target,
              RowParty(dialog, static_cast<std::uint32_t>(target)));
-    dialog->OnTeamCell(nullptr, static_cast<std::uint32_t>(target), kColumnTeam);
+    dialog->OnTeamCell(nullptr, target, kColumnTeam);
     ++s.teamSwitchStage;
     return true;
 }
@@ -517,10 +514,9 @@ bool HostKick(LanState& s, game::CGameLaunchDialog* dialog) {
     if (s.kickStage == 0) {
         const std::vector<LanPlayerState> players = PlayerStates();
         const int own = LocalPlayerRow(dialog);
-        for (std::uint32_t row = 0; row < kLaunchRows; ++row) {
+        for (int row = 0; row < kLaunchRows; ++row) {
             const int player = dialog->PlayerIdForRow(row);
-            if (player == kNoPlayer || static_cast<int>(row) == own || players[player].filled == 0 ||
-                players[player].sync_flags != 0) {
+            if (player == kNoPlayer || row == own || players[player].filled == 0 || players[player].sync_flags != 0) {
                 continue;
             }
             LogSlotTypes(dialog, "before the kick");
@@ -582,7 +578,7 @@ void DriveWaitingRoom(LanState& s, game::CGameLaunchDialog* dialog) {
             const int row = LocalPlayerRow(dialog);
             S3RE_LOG("lan: %s: clicking Ready in row %d", role, row);
             if (row >= 0) {
-                dialog->OnReadyCell(nullptr, static_cast<std::uint32_t>(row), 0);
+                dialog->OnReadyCell(nullptr, row, 0);
             }
             return;
         }
@@ -604,7 +600,7 @@ void DriveWaitingRoom(LanState& s, game::CGameLaunchDialog* dialog) {
             allReady &= p.filled == 0 || (p.ready != 0 && p.sync_flags == 0);
         }
         if (open && allReady && filled >= static_cast<std::size_t>(s.humansWanted)) {
-            for (std::uint32_t row = 0; row < kLaunchRows; ++row) {
+            for (int row = 0; row < kLaunchRows; ++row) {
                 const int player = dialog->PlayerIdForRow(row);
                 if (player != kNoPlayer && Settings().PlayerSetup(player)->type == 0) {
                     S3RE_LOG("lan: host: open slot: closing row %u (player %u)", row, player);
@@ -640,7 +636,7 @@ constexpr std::uint32_t kHeartbeatMilliseconds = 10000;
 
 bool Busy(const game::MenuSharedData* shared) { return shared->busy != 0; }
 
-std::uint32_t SessionCount(const game::MenuSharedData* shared) { return shared->sessions.size(); }
+int SessionCount(const game::MenuSharedData* shared) { return shared->sessions.size(); }
 
 void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
     const std::string screenClass = ClassNameOf(thread->current_screen.get());
@@ -671,8 +667,8 @@ void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
 void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
     game::MenuSharedData* const shared = dialog->shared;
     s.shared = shared;
-    const std::uint32_t providers = shared->connections.size();
-    const std::uint32_t sessions = SessionCount(shared);
+    const int providers = shared->connections.size();
+    const int sessions = SessionCount(shared);
     const bool busy = Busy(shared);
     switch (s.step) {
     case Step::Provider: {
@@ -682,7 +678,7 @@ void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
         constexpr int index = 0;  // (TCP/IP is all there is)
         S3RE_LOG("lan: %u provider(s); choosing TCP/IP (index %d); name '%s', address '%s'", providers, index,
                  s.name.c_str(), s.role == Role::Join ? s.address.c_str() : "");
-        dialog->provider_list->SetSelection(static_cast<std::uint32_t>(index), 1);
+        dialog->provider_list->SetSelection(index, 1);
         dialog->OnProviderSelected(nullptr, index);  // (the sender, the list, is not read)
         SetEditText(dialog->name_edit.get(), s.name);
         SetEditText(dialog->address_edit.get(), s.role == Role::Join ? s.address : std::string());
@@ -970,19 +966,19 @@ namespace {
 // on every call; a thread of ours logs it
 // ("menu-hang:") when no call came for kMenuHangSeconds, up to three times,
 // so a time-out of a LAN run says where the menus wait.
-constexpr std::uint32_t kMenuHangSeconds = 20;
+constexpr int kMenuHangSeconds = 20;
 std::atomic<std::uint32_t> g_lastMenuStep{0};
 
 void MenuHangWatchdog() {
     int dumps = 0;
-    std::uint32_t lastDumpedStep = 0;
+    int lastDumpedStep = 0;
     while (dumps < 3) {
         PauseThisThread(1000);
         // Once a game runs, the menus' Update stops on purpose.
         if (game::g_gameTick != 0) {
             return;
         }
-        const std::uint32_t last = g_lastMenuStep.load();
+        const int last = g_lastMenuStep.load();
         if (last != lastDumpedStep && TickClock() - last > kMenuHangSeconds * 1000) {
             S3RE_LOG("menu-hang: the menus' Update was not called for %lu s",
                      static_cast<unsigned long>((TickClock() - last) / 1000));

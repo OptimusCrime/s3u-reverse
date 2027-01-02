@@ -374,7 +374,7 @@ struct CDirectSound {
     virtual ~CDirectSound() noexcept(false);  // 0x5c1d00
     virtual void RestoreIfActive();           // 0x5c1dc0
     virtual void ReleaseBuffers();            // (empty)
-    virtual std::uint32_t Restore();          // (empty)
+    virtual int Restore();                    // (empty)
 
     DirectSound* sound;  // (null until Connect)
 

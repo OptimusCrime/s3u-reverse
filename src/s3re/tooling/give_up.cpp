@@ -42,23 +42,23 @@ namespace {
 
 constexpr std::uint8_t kNoOwner = 0xff;  // Building::owner of a free record
 constexpr std::uint8_t kCommandBytes = 8;
-constexpr std::uint32_t kSignal = 1;
+constexpr int kSignal = 1;
 
 std::uint32_t TickFromEnvironment(const char* name) {
     char text[32] = {};
-    const std::uint32_t length = LauncherOption(name, text, sizeof(text));
+    const int length = LauncherOption(name, text, sizeof(text));
     return (length > 0 && length < sizeof(text)) ? static_cast<std::uint32_t>(std::strtoul(text, nullptr, 10)) : 0U;
 }
 
 // S3RE_GIVE_UP_AT, or 0 if unset.
 std::uint32_t GiveUpTick() {
-    static const std::uint32_t value = TickFromEnvironment("S3RE_GIVE_UP_AT");
+    static const int value = TickFromEnvironment("S3RE_GIVE_UP_AT");
     return value;
 }
 
 // S3RE_FINISH_AT, or 0 if unset.
 std::uint32_t FinishTick() {
-    static const std::uint32_t value = TickFromEnvironment("S3RE_FINISH_AT");
+    static const int value = TickFromEnvironment("S3RE_FINISH_AT");
     return value;
 }
 
@@ -72,7 +72,7 @@ bool IsMilitary(const game::layout::Building& building) {
            type == game::BuildingType::Castle;
 }
 
-void PushDestroy(game::CLogicThread* self, std::uint32_t building, std::uint8_t player) {
+void PushDestroy(game::CLogicThread* self, int building, std::uint8_t player) {
     alignas(4) std::uint8_t message[kCommandBytes] = {};
     message[0] = game::Value(game::NetMessage::CommandRequest);
     message[1] = game::Value(game::CommandId::DestroyBuilding);
@@ -86,7 +86,7 @@ void PushDestroy(game::CLogicThread* self, std::uint32_t building, std::uint8_t 
 }  // namespace
 
 void GiveUpIfDue(game::CLogicThread* self) {
-    const std::uint32_t finishAt = FinishTick();
+    const int finishAt = FinishTick();
     if (finishAt != 0 && !g_finished && game::g_gameTick >= finishAt && self->world != nullptr) {
         g_finished = true;
         S3RE_LOG("finish: tick %lu: FinishGame (--finish-at %lu; game outcome %ld)",
@@ -95,7 +95,7 @@ void GiveUpIfDue(game::CLogicThread* self) {
         self->FinishGame();
         EndFastLogicTicks();
     }
-    const std::uint32_t at = GiveUpTick();
+    const int at = GiveUpTick();
     if (at == 0 || g_done || game::g_gameTick < at || self->world == nullptr) {
         return;
     }
@@ -103,7 +103,7 @@ void GiveUpIfDue(game::CLogicThread* self) {
     game::CGameData* world = self->world.get();
     const std::uint8_t player = static_cast<std::uint8_t>(world->local_player);
     int count = 0;
-    for (std::uint32_t n = 1; n <= world->building_high_water; ++n) {
+    for (int n = 1; n <= world->building_high_water; ++n) {
         const game::layout::Building& building = world->buildings[n];
         if (building.owner != player || building.owner == kNoOwner || !IsMilitary(building)) {
             continue;

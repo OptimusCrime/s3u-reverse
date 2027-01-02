@@ -15,9 +15,9 @@ namespace s3re::tooling {
 
 struct ScreenHash {
     std::uint64_t hash = 0;  // FNV-1a 64 over the visible pixel bytes, row by row (no pitch padding)
-    std::uint32_t width = 0;
-    std::uint32_t height = 0;
-    std::uint32_t bits = 0;  // bits per pixel
+    int width = 0;
+    int height = 0;
+    int bits = 0;  // bits per pixel
 };
 
 // Hashes an IDirectDrawSurface (any interface version 1..7; locked

@@ -79,22 +79,21 @@ namespace {
 
 using game::Spell;
 using game::Value;
-using U = std::uint32_t;
 
 constexpr std::uint8_t kNoOwner = 0xff;
 constexpr std::uint8_t kCommandBytes = 12;
-constexpr U kSignal = 1;
+constexpr int kSignal = 1;
 
 constexpr int kMana = 1000000;
-constexpr U kFirstCastDelay = 10;  // ticks after the set-up
-constexpr U kCastInterval = 30;    // ticks between a player's casts
-constexpr U kSpellSlots = 8;
+constexpr int kFirstCastDelay = 10;          // ticks after the set-up
+constexpr std::uint32_t kCastInterval = 30;  // ticks between a player's casts
+constexpr int kSpellSlots = 8;
 // Priests stand 4..14 tiles from a castle: outside its footprint, well
 // within the spells' range of 25 tiles.
 constexpr int kPriestMinDistance = 4;
 constexpr int kPriestMaxDistance = 14;
-constexpr U kPriestSearchOffsets = 2000;
-constexpr U kTargetSearchOffsets = 300;  // about 10 tiles around the castle
+constexpr int kPriestSearchOffsets = 2000;
+constexpr int kTargetSearchOffsets = 300;  // about 10 tiles around the castle
 constexpr std::uint8_t kTileFlagsTaken = 0x0f;
 // Catapults: the defender 6..12 tiles from its home, the attacker 12..16
 // tiles from the enemy's defender: SoldierShoot shoots only at targets at
@@ -105,34 +104,34 @@ constexpr int kDefenderMaxDistance = 12;
 constexpr int kAttackerMinDistance = 12;
 constexpr int kAttackerMaxDistance = 16;
 constexpr std::uint8_t kSelectionGroup = 0;
-constexpr U kOrderTimeout = 200;  // ticks after making the catapults: give up on the orders
+constexpr int kOrderTimeout = 200;  // ticks after making the catapults: give up on the orders
 // SpellBurnTrees (spells.cpp) sets the trees 0x44..0x51 on fire.
 constexpr std::uint8_t kLastBurningTree = 0x51;
 
 // S3RE_SPELL_TEST, or 0 if unset.
-U SpellTestTick() {
-    static const U value = [] {
+std::uint32_t SpellTestTick() {
+    static const int value = [] {
         char text[32] = {};
-        const std::uint32_t length = LauncherOption("S3RE_SPELL_TEST", text, sizeof(text));
-        return (length > 0 && length < sizeof(text)) ? static_cast<U>(std::strtoul(text, nullptr, 10)) : 0U;
+        const int length = LauncherOption("S3RE_SPELL_TEST", text, sizeof(text));
+        return (length > 0 && length < sizeof(text)) ? static_cast<std::uint32_t>(std::strtoul(text, nullptr, 10)) : 0U;
     }();
     return value;
 }
 
 struct Caster {
     bool active = false;
-    U castleX = 0, castleY = 0;
-    U enemy = 0;  // the player whose castle the forward priest stands at
-    U homePriest = 0, forwardPriest = 0;
-    U defenderX = 0, defenderY = 0;  // 0, 0: no defender
+    int castleX = 0, castleY = 0;
+    int enemy = 0;  // the player whose castle the forward priest stands at
+    int homePriest = 0, forwardPriest = 0;
+    int defenderX = 0, defenderY = 0;  // 0, 0: no defender
 };
 
 // Only touched by the logic thread.
 bool g_setUp = false;
-U g_slotsCast = 0;
+int g_slotsCast = 0;
 bool g_catapultsSent = false;
-U g_attackers[game::layout::kPlayers] = {};  // the attackers' record numbers, 0 = none
-U g_lastReport = 0;
+int g_attackers[game::layout::kPlayers] = {};  // the attackers' record numbers, 0 = none
+int g_lastReport = 0;
 bool g_catapultsMade = false;
 bool g_ordered[game::layout::kPlayers] = {};
 Caster g_casters[game::layout::kPlayers];
@@ -146,16 +145,16 @@ bool OnMap(const game::CGameData* world, int x, int y) {
 // among the first `count` whose tile is on the map and passes `test`; false
 // if there is none.
 template <typename Test>
-bool FindNear(const game::CGameData* world, U x, U y, U count, Test test, U& foundX, U& foundY) {
-    for (U i = 0; i < count; ++i) {
+bool FindNear(const game::CGameData* world, int x, int y, int count, Test test, int& foundX, int& foundY) {
+    for (int i = 0; i < count; ++i) {
         const game::layout::MapOffset& offset = world->offsets[i];
-        const int tx = static_cast<int>(x) + offset.dx;
-        const int ty = static_cast<int>(y) + offset.dy;
+        const int tx = x + offset.dx;
+        const int ty = y + offset.dy;
         if (!OnMap(world, tx, ty) || !test(offset, world->tiles[tx][ty])) {
             continue;
         }
-        foundX = static_cast<U>(tx);
-        foundY = static_cast<U>(ty);
+        foundX = tx;
+        foundY = ty;
         return true;
     }
     return false;
@@ -171,13 +170,12 @@ bool IsFreeForPriest(const game::layout::MapOffset& offset, const game::layout::
 }
 
 // A new priest of `player` on a free tile near (x, y); 0 if none was made.
-U MakePriest(game::CGameData* world, U player, U x, U y) {
-    U px = 0, py = 0;
+int MakePriest(game::CGameData* world, int player, int x, int y) {
+    int px = 0, py = 0;
     if (!FindNear(world, x, y, kPriestSearchOffsets, IsFreeForPriest, px, py)) {
         return 0;
     }
-    using CreateFn = U (*)(game::CGameData*, U, U, U, U);
-    const U settler = world->CreateSettler(px, py, Value(game::SettlerType::Mage), player);
+    const int settler = world->CreateSettler(px, py, Value(game::SettlerType::Mage), player);
     S3RE_LOG("spell-test: player %u: priest %u at %u,%u", player, settler, px, py);
     return settler;
 }
@@ -199,21 +197,20 @@ bool SevenTilesFree(const game::CGameData* world, int x, int y) {
 
 // A new catapult of `player` minDistance..maxDistance tiles from (x, y);
 // its record number, 0 if none was made.
-U MakeCatapult(game::CGameData* world, U player, U x, U y, int minDistance, int maxDistance, U& cx, U& cy) {
+int MakeCatapult(game::CGameData* world, int player, int x, int y, int minDistance, int maxDistance, int& cx, int& cy) {
     const bool found = FindNear(
         world, x, y, kPriestSearchOffsets,
         [&](const game::layout::MapOffset& offset, const game::layout::Tile&) {
             return offset.distance >= minDistance && offset.distance <= maxDistance &&
-                   SevenTilesFree(world, static_cast<int>(x) + offset.dx, static_cast<int>(y) + offset.dy);
+                   SevenTilesFree(world, x + offset.dx, y + offset.dy);
         },
         cx, cy);
     if (!found) {
         S3RE_LOG("spell-test: player %u: no place for a catapult near %u,%u", player, x, y);
         return 0;
     }
-    using CreateFn = U (*)(game::CGameData*, U, U, U, U);
     world->CreateSevenTileUnit(Value(game::SettlerType::Catapult), player, cx, cy);
-    const U settler = world->tiles[cx][cy].settler;
+    const int settler = world->tiles[cx][cy].settler;
     S3RE_LOG("spell-test: player %u: catapult %u at %u,%u", player, settler, cx, cy);
     return settler;
 }
@@ -222,9 +219,9 @@ U MakeCatapult(game::CGameData* world, U player, U x, U y, int minDistance, int 
 
 // The player's home: its castle, else its first military building, else
 // its start position (Player +0x10 / +0x14) if that is on the map.
-bool FindPlayerHome(const game::CGameData* world, std::uint32_t player, std::uint32_t& x, std::uint32_t& y) {
+bool FindPlayerHome(const game::CGameData* world, int player, int& x, int& y) {
     bool military = false;
-    for (U n = 1; n <= world->building_high_water; ++n) {
+    for (int n = 1; n <= world->building_high_water; ++n) {
         const game::layout::Building& building = world->buildings[n];
         if (building.owner != player || building.owner == kNoOwner) {
             continue;
@@ -246,8 +243,8 @@ bool FindPlayerHome(const game::CGameData* world, std::uint32_t player, std::uin
     }
     const game::layout::Player& record = world->players[player];
     if (OnMap(world, record.start_x, record.start_y)) {
-        x = static_cast<U>(record.start_x);
-        y = static_cast<U>(record.start_y);
+        x = record.start_x;
+        y = record.start_y;
         return true;
     }
     return false;
@@ -257,23 +254,23 @@ namespace {
 
 void SetUp(game::CGameData* world) {
     S3RE_LOG("spell-test: set-up at tick %lu", static_cast<unsigned long>(game::g_gameTick));
-    for (U n = 1; n <= world->building_high_water; ++n) {
+    for (int n = 1; n <= world->building_high_water; ++n) {
         const game::layout::Building& building = world->buildings[n];
         S3RE_LOG("spell-test: building %u: owner %u, type %u at %u,%u", n, building.owner, building.art, building.x,
                  building.y);
     }
-    for (U p = 0; p < game::layout::kPlayers; ++p) {
+    for (int p = 0; p < game::layout::kPlayers; ++p) {
         Caster& caster = g_casters[p];
         caster.active = world->players[p].active != 0 && FindPlayerHome(world, p, caster.castleX, caster.castleY);
     }
-    for (U p = 0; p < game::layout::kPlayers; ++p) {
+    for (int p = 0; p < game::layout::kPlayers; ++p) {
         Caster& caster = g_casters[p];
         if (!caster.active) {
             continue;
         }
         caster.enemy = p;
-        for (U step = 1; step < game::layout::kPlayers; ++step) {
-            const U other = (p + step) % game::layout::kPlayers;
+        for (int step = 1; step < game::layout::kPlayers; ++step) {
+            const int other = (p + step) % game::layout::kPlayers;
             if (g_casters[other].active) {
                 caster.enemy = other;
                 break;
@@ -289,7 +286,7 @@ void SetUp(game::CGameData* world) {
     }
 }
 
-void PushCast(game::CLogicThread* self, U player, U slot, U x, U y, U priest) {
+void PushCast(game::CLogicThread* self, int player, int slot, int x, int y, int priest) {
     alignas(4) std::uint8_t message[kCommandBytes] = {};
     message[0] = Value(game::NetMessage::CommandRequest);
     message[1] = Value(game::CommandId::CastSpell);
@@ -305,7 +302,7 @@ void PushCast(game::CLogicThread* self, U player, U slot, U x, U y, U priest) {
     replay::Hooked_MessageQueue_Push(self->toNet, message, kCommandBytes / 4, kSignal);
 }
 
-void PushCommand(game::CLogicThread* self, game::CommandId id, U player, U a, U b, U c) {
+void PushCommand(game::CLogicThread* self, game::CommandId id, int player, int a, int b, int c) {
     alignas(4) std::uint8_t message[kCommandBytes] = {};
     message[0] = Value(game::NetMessage::CommandRequest);
     message[1] = Value(id);
@@ -321,20 +318,20 @@ void PushCommand(game::CLogicThread* self, game::CommandId id, U player, U a, U 
 
 void MakeCatapults(game::CGameData* world) {
     S3RE_LOG("spell-test: catapults at tick %lu", static_cast<unsigned long>(game::g_gameTick));
-    for (U p = 0; p < game::layout::kPlayers; ++p) {
+    for (int p = 0; p < game::layout::kPlayers; ++p) {
         Caster& caster = g_casters[p];
         if (caster.active) {
             MakeCatapult(world, p, caster.castleX, caster.castleY, kDefenderMinDistance, kDefenderMaxDistance,
                          caster.defenderX, caster.defenderY);
         }
     }
-    for (U p = 0; p < game::layout::kPlayers; ++p) {
+    for (int p = 0; p < game::layout::kPlayers; ++p) {
         const Caster& caster = g_casters[p];
         const Caster& enemy = g_casters[caster.enemy];
         if (!caster.active || caster.enemy == p || (enemy.defenderX == 0 && enemy.defenderY == 0)) {
             continue;
         }
-        U ax = 0, ay = 0;
+        int ax = 0, ay = 0;
         g_attackers[p] = MakeCatapult(world, p, enemy.defenderX, enemy.defenderY, kAttackerMinDistance,
                                       kAttackerMaxDistance, ax, ay);
     }
@@ -346,8 +343,8 @@ void MakeCatapults(game::CGameData* world) {
 bool SendCatapults(game::CLogicThread* self) {
     const game::CGameData* world = self->world.get();
     bool all = true;
-    for (U p = 0; p < game::layout::kPlayers; ++p) {
-        const U attacker = g_attackers[p];
+    for (int p = 0; p < game::layout::kPlayers; ++p) {
+        const int attacker = g_attackers[p];
         if (attacker == 0 || g_ordered[p]) {
             continue;
         }
@@ -358,8 +355,8 @@ bool SendCatapults(game::CLogicThread* self) {
         g_ordered[p] = true;
         const Caster& enemy = g_casters[g_casters[p].enemy];
         const bool amazon = world->players[p].race == game::Race::Amazon;
-        const U tx = amazon ? enemy.castleX : enemy.defenderX;
-        const U ty = amazon ? enemy.castleY : enemy.defenderY;
+        const int tx = amazon ? enemy.castleX : enemy.defenderX;
+        const int ty = amazon ? enemy.castleY : enemy.defenderY;
         PushCommand(self, game::CommandId::SetSettlerGroup, p, kSelectionGroup, 1, attacker);
         PushCommand(self, game::CommandId::MoveUnits, p, kSelectionGroup, tx, ty);
         S3RE_LOG("spell-test: tick %lu: player %u sends catapult %u to %u,%u",
@@ -370,10 +367,10 @@ bool SendCatapults(game::CLogicThread* self) {
 
 // Every 50 ticks after the catapults were sent: where the attackers are and
 // what they do (diagnostics only).
-constexpr U kReportInterval = 50;
+constexpr std::uint32_t kReportInterval = 50;
 
 void ReportAttackers(const game::CGameData* world) {
-    for (U p = 0; p < game::layout::kPlayers; ++p) {
+    for (int p = 0; p < game::layout::kPlayers; ++p) {
         if (g_attackers[p] == 0) {
             continue;
         }
@@ -382,15 +379,15 @@ void ReportAttackers(const game::CGameData* world) {
             "spell-test: tick %lu: catapult %u of player %u: type %u owner %u at %u,%u job %u walk_state %u "
             "arrows %u walk target %u,%u, attack target %u,%u mark %u range %u; wide region %u, the enemy defender's %u; group 0: %d, first %u",
             static_cast<unsigned long>(game::g_gameTick), g_attackers[p], p, s.art, s.owner, s.x, s.y,
-            static_cast<U>(s.job), s.walk_state, s.ammunition, s.target_x, s.target_y, s.path_cache[2], s.path_cache[3],
-            s.path_cache[4], s.path_cache[5], world->tiles[s.x][s.y].wide_region,
+            static_cast<std::uint32_t>(s.job), s.walk_state, s.ammunition, s.target_x, s.target_y, s.path_cache[2],
+            s.path_cache[3], s.path_cache[4], s.path_cache[5], world->tiles[s.x][s.y].wide_region,
             world->tiles[g_casters[g_casters[p].enemy].defenderX][g_casters[g_casters[p].enemy].defenderY].wide_region,
             world->active_settler_counts[p][kSelectionGroup], world->active_settlers[p][kSelectionGroup][0]);
     }
 }
 
 // Where to cast `spell` for `caster`, and with which priest.
-void ChooseTarget(const game::CGameData* world, const Caster& caster, Spell spell, U& x, U& y, U& priest,
+void ChooseTarget(const game::CGameData* world, const Caster& caster, Spell spell, int& x, int& y, int& priest,
                   bool& forward) {
     const Caster& enemy = g_casters[caster.enemy];
     x = caster.castleX;
@@ -440,16 +437,16 @@ void ChooseTarget(const game::CGameData* world, const Caster& caster, Spell spel
     }
 }
 
-void CastSlot(game::CLogicThread* self, U slot) {
+void CastSlot(game::CLogicThread* self, int slot) {
     game::CGameData* world = self->world.get();
-    for (U p = 0; p < game::layout::kPlayers; ++p) {
+    for (int p = 0; p < game::layout::kPlayers; ++p) {
         Caster& caster = g_casters[p];
         if (!caster.active) {
             continue;
         }
-        const auto race = static_cast<U>(world->players[p].race);
+        const auto race = static_cast<int>(world->players[p].race);
         const Spell spell = static_cast<Spell>(game::g_raceSpells[race][slot]);
-        U x = 0, y = 0, priest = 0;
+        int x = 0, y = 0, priest = 0;
         bool forward = false;
         ChooseTarget(world, caster, spell, x, y, priest, forward);
         if (forward) {
@@ -469,11 +466,11 @@ void CastSlot(game::CLogicThread* self, U slot) {
 }  // namespace
 
 void SpellTestIfDue(game::CLogicThread* self) {
-    const U at = SpellTestTick();
+    const int at = SpellTestTick();
     if (at == 0 || self->world == nullptr || game::g_gameTick < at) {
         return;
     }
-    const U catapultTick = at + kFirstCastDelay + kCastInterval * kSpellSlots;
+    const std::uint32_t catapultTick = at + kFirstCastDelay + kCastInterval * kSpellSlots;
     if (g_catapultsSent) {
         if (game::g_gameTick >= g_lastReport + kReportInterval) {
             g_lastReport = game::g_gameTick;

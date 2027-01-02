@@ -45,7 +45,7 @@ const CWin32Waitable* FastLogicWait(CWaitableBag& waitSet, const CWin32Waitable&
 
 void EndFastLogicTicks() { g_ended = true; }
 
-const CWin32Waitable* WaitForLogicTick(CWaitableBag& waitSet, const CWin32Waitable& timer, std::uint32_t timeoutMs,
+const CWin32Waitable* WaitForLogicTick(CWaitableBag& waitSet, const CWin32Waitable& timer, int timeoutMs,
                                        bool throwOnTimeout) {
     if (g_fastLogicTicks && !g_ended) {
         return FastLogicWait(waitSet, timer);

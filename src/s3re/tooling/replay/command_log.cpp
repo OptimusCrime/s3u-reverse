@@ -54,20 +54,20 @@ FILE* g_recordFile = nullptr;
 std::vector<Command> g_recorded;  // replay: the whole file
 std::size_t g_nextInject = 0;     // replay: next recorded command to push
 std::size_t g_nextCompare = 0;    // replay: next recorded command to compare
-std::uint32_t g_slot = 0;         // 0x20 messages pushed so far
+int g_slot = 0;                   // 0x20 messages pushed so far
 unsigned long g_commands = 0;     // live 0x21 messages seen
 unsigned long g_mismatches = 0;
 unsigned long g_paddingDifferences = 0;  // see EqualIgnoringPadding
 unsigned long g_matched = 0;
 bool g_logCommands = false;
-std::uint32_t g_lastStepCountdown = 0;  // record: g_stepCountdown at the last step message
-unsigned long g_fastForwards = 0;       // record: F12 fast-forwards seen
+int g_lastStepCountdown = 0;       // record: g_stepCountdown at the last step message
+unsigned long g_fastForwards = 0;  // record: F12 fast-forwards seen
 
 FILE* OpenFile(const char* path, const char* mode) { return system_c::OpenFile(path, mode); }
 
 std::string Env(const char* name) {
     char value[260] = {};
-    const std::uint32_t length = LauncherOption(name, value, sizeof(value));
+    const int length = LauncherOption(name, value, sizeof(value));
     return (length > 0 && length < sizeof(value)) ? std::string(value) : std::string();
 }
 
@@ -284,7 +284,7 @@ void CompareLive(const std::uint32_t* dwords, std::size_t count) {
 // work in the simulation (fog of war, minimap), so the replay may diverge
 // from there. Warn in the log when it happens while recording.
 void WarnAboutFastForward() {
-    const std::uint32_t countdown = game::g_stepCountdown;
+    const int countdown = game::g_stepCountdown;
     if (countdown > g_lastStepCountdown) {
         ++g_fastForwards;
         S3RE_LOG(

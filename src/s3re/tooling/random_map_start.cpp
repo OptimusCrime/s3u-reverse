@@ -99,17 +99,17 @@ namespace {
 
 using game::fileformats::CMapFile;
 
-constexpr std::uint32_t kHumanType = 0;     // DirkPlayer type of a human player
-constexpr std::uint32_t kComputerType = 2;  // DirkPlayer type of a computer player
+constexpr int kHumanType = 0;     // DirkPlayer type of a human player
+constexpr int kComputerType = 2;  // DirkPlayer type of a computer player
 
 // A number from the environment variable `name`, or `fallback` if unset.
-std::uint32_t EnvironmentNumber(const char* name, std::uint32_t fallback) {
+int EnvironmentNumber(const char* name, int fallback) {
     char text[32] = {};
-    const std::uint32_t length = LauncherOption(name, text, sizeof(text));
+    const int length = LauncherOption(name, text, sizeof(text));
     return (length > 0 && length < sizeof(text)) ? static_cast<std::uint32_t>(std::strtoul(text, nullptr, 10))
                                                  : fallback;
 }
-constexpr std::uint32_t kMaxStartPositions = 20;
+constexpr int kMaxStartPositions = 20;
 
 struct RandomMapChunk {  // chunk 5
     std::uint16_t type = 5;
@@ -139,7 +139,7 @@ static_assert(sizeof(MapInfoChunk) == 0x20);
 recording::GameSetup ReadParams() {
     recording::GameSetup params;
     char text[160] = {};
-    const std::uint32_t length = LauncherOption("S3RE_RANDOM_MAP", text, sizeof(text));
+    const int length = LauncherOption("S3RE_RANDOM_MAP", text, sizeof(text));
     if (length == 0 || length >= sizeof(text)) {
         return params;
     }
@@ -185,12 +185,11 @@ std::unique_ptr<CMapFile> MakeRandomMapFile(const recording::GameSetup& params) 
 // Rewrites the two party vectors of the -map start to `computers` + 1
 // parties of one player each: the human alone in party 0, a computer
 // player in every other one.
-void SetOnePlayerParties(containers::Vector<int>& players, containers::Vector<int>& computers,
-                         std::uint32_t computerCount) {
+void SetOnePlayerParties(containers::Vector<int>& players, containers::Vector<int>& computers, int computerCount) {
     S3RE_LOG("random-map: party vectors from the -map file: %u parties, %u", players.size(), computers.size());
     players.Clear();
     computers.Clear();
-    for (std::uint32_t party = 0; party <= computerCount; ++party) {
+    for (int party = 0; party <= computerCount; ++party) {
         players.Append(1);
         computers.Append(party == 0 ? 0 : 1);
     }
@@ -267,13 +266,13 @@ void GameSettings_NewGameWithTooling(game::GameSettings* self, std::uint32_t a1,
     }
 }
 
-std::uint32_t StartPositions(std::uint32_t size) {
-    const std::uint32_t distance = size - 0x20;
-    const std::uint32_t positions = ((distance * distance) >> 14) + 1;
+int StartPositions(int size) {
+    const int distance = size - 0x20;
+    const int positions = ((distance * distance) >> 14) + 1;
     return positions < kMaxStartPositions ? positions : kMaxStartPositions;
 }
 
-void ApplyHumanRaceOverride(std::uint32_t type, std::uint32_t party, std::uint32_t& race, std::uint32_t& raceGiven) {
+void ApplyHumanRaceOverride(int type, int party, std::uint32_t& race, std::uint32_t& raceGiven) {
     if (g_humanRaceDuringNewGame != recording::kRandomRace && type == kHumanType) {
         S3RE_LOG("random-map: human player (party %u) gets race %u instead of %u", party, g_humanRaceDuringNewGame,
                  race);

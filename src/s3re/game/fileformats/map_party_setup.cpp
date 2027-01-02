@@ -12,8 +12,8 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kHeaderChunk = 1;      // the map header: +0xc the number of player slots
-constexpr std::uint32_t kPartySetupChunk = 3;  // the team setups (one per subIndex)
+constexpr int kHeaderChunk = 1;      // the map header: +0xc the number of player slots
+constexpr int kPartySetupChunk = 3;  // the team setups (one per subIndex)
 constexpr std::uint8_t kNoParty = 0xff;
 constexpr std::uint8_t kComputerSlot = 2;
 
@@ -23,7 +23,7 @@ S3RE_METHOD(0x004a67c0, fileformats::CMapFile::ReadPartySetup);
 
 // Reads a map's team setup: how many player slots each party has and how many of them are computer players (type 2), so
 // the game setup can show and fill the teams. The empty parties at the end are cut off.
-void fileformats::CMapFile::ReadPartySetup(std::uint32_t subIndex, containers::Vector<int>& parties,
+void fileformats::CMapFile::ReadPartySetup(int subIndex, containers::Vector<int>& parties,
                                            containers::Vector<int>& computers, std::uint8_t* hasComputer) {
     const auto* const header = static_cast<const fileformats::MapInfoChunk*>(this->GetChunk(kHeaderChunk, 0));
     const auto slotCount = static_cast<int>(header->slot_count);
@@ -54,7 +54,7 @@ void fileformats::CMapFile::ReadPartySetup(std::uint32_t subIndex, containers::V
     }
 
     // Cut the empty parties at the end.
-    std::uint32_t used = parties.size();
+    int used = parties.size();
     while (used > 0 && parties[used - 1] == 0) {
         --used;
     }

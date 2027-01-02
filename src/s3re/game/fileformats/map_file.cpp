@@ -41,7 +41,7 @@ constexpr int kFirstChunk = 8;  // after the checksum and the file type
 
 int StreamRead(CMapFileStream* stream, void* buffer, std::uint32_t size) { return stream->Read(buffer, size); }
 
-void StreamSeek(CMapFileStream* stream, int offset, std::uint32_t origin) { stream->Seek(offset, origin); }
+void StreamSeek(CMapFileStream* stream, int offset, int origin) { stream->Seek(offset, origin); }
 
 bool StreamHasError(CMapFileStream* stream) { return stream->HasError(); }
 
@@ -76,7 +76,7 @@ std::vector<std::uint8_t> ReadChunkFromFile(CMapFileStream* stream, std::uint32_
             break;
         }
         buffer.resize(header.size);
-        if (static_cast<std::uint32_t>(StreamRead(stream, buffer.data(), header.size)) != header.size) {
+        if (StreamRead(stream, buffer.data(), header.size) != header.size) {
             buffer.clear();
         }
     } while (!StreamHasError(stream) && headerBytes == sizeof(ChunkHeader) && header.key != key);
@@ -110,7 +110,7 @@ std::uint32_t fileformats::CMapFile::GetChecksum() { return checksum; }
 
 // Gives the loaders one chunk of a map or savegame (terrain, settlers, buildings, ...), header included and decoded,
 // from the cache (its reference count goes up) or from the file; null if it isn't there or can't be read.
-ChunkHeader* fileformats::CMapFile::GetChunk(std::uint32_t type, std::uint32_t subIndex) {
+ChunkHeader* fileformats::CMapFile::GetChunk(int type, int subIndex) {
     const std::uint32_t key = fileformats::ChunkKey(type, subIndex);
     if (std::int32_t* const count = references.Find(key); count != nullptr) {
         // 0x4a6132: cached: one more reference.
@@ -155,7 +155,7 @@ std::map<std::uint32_t, std::uint32_t> fileformats::CMapFile::ChunkSizes() {
     return sizes;
 }
 
-std::vector<std::uint8_t> fileformats::CMapFile::CopyOfChunk(std::uint32_t type, std::uint32_t subIndex) {
+std::vector<std::uint8_t> fileformats::CMapFile::CopyOfChunk(int type, int subIndex) {
     const std::uint32_t key = fileformats::ChunkKey(type, subIndex);
     if (references.Contains(key)) {
         return chunks.ValueOf(key);
@@ -165,7 +165,7 @@ std::vector<std::uint8_t> fileformats::CMapFile::CopyOfChunk(std::uint32_t type,
 
 // The loaders hand a chunk back when they are done with it; the last release frees it. The result is 0 when the chunk
 // isn't cached; nobody uses it.
-bool fileformats::CMapFile::ReleaseChunk(std::uint32_t type, std::uint32_t subIndex) {
+bool fileformats::CMapFile::ReleaseChunk(int type, int subIndex) {
     const std::uint32_t key = fileformats::ChunkKey(type, subIndex);
     std::int32_t* const count = references.Find(key);
     if (count == nullptr) {
@@ -181,7 +181,7 @@ bool fileformats::CMapFile::ReleaseChunk(std::uint32_t type, std::uint32_t subIn
 
 // Puts a copy of a chunk that exists only in memory into the cache (the random map dialog adds its parameters this
 // way); one that is cached already is replaced and its reference count goes up.
-void fileformats::CMapFile::AddChunk(std::uint32_t type, std::uint32_t subIndex, const ChunkHeader* data) {
+void fileformats::CMapFile::AddChunk(int type, int subIndex, const ChunkHeader* data) {
     const std::uint32_t size = data->size;
     const std::uint32_t key = fileformats::ChunkKey(type, subIndex);
     const auto* const bytes = reinterpret_cast<const std::uint8_t*>(data);

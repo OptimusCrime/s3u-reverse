@@ -18,8 +18,8 @@ constexpr unsigned kRightDownMessage = 0x204;
 constexpr unsigned kRightUpMessage = 0x205;
 
 // The buttons held, in a mouse message.
-constexpr std::uint32_t kLeftHeld = 1;
-constexpr std::uint32_t kRightHeld = 2;
+constexpr int kLeftHeld = 1;
+constexpr int kRightHeld = 2;
 
 // Keys; letters and digits have their character's number.
 constexpr unsigned kBackspaceKey = 8;

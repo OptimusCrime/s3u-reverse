@@ -118,70 +118,70 @@ namespace {
 
 constexpr unsigned long kLastCampaignMission = 72;  // 3 x 8 + 3 x 8 (Mission CD) + 2 x 12 (Amazons)
 
-constexpr std::uint32_t kStateMainMenu = 0;
-constexpr std::uint32_t kStateVideo = 10;
-constexpr std::uint32_t kStateGameEnded = 14;
-constexpr std::uint32_t kStateGameEndedCampaign = 15;
-constexpr std::uint32_t kStateCampaign = 16;
-constexpr std::uint32_t kStateNationSelect = 17;
-constexpr std::uint32_t kStateLoadGame = 18;
-constexpr std::uint32_t kStateCampaignEnd = 22;
-constexpr std::uint32_t kStateCredits = 19;
+constexpr int kStateMainMenu = 0;
+constexpr int kStateVideo = 10;
+constexpr int kStateGameEnded = 14;
+constexpr int kStateGameEndedCampaign = 15;
+constexpr int kStateCampaign = 16;
+constexpr int kStateNationSelect = 17;
+constexpr int kStateLoadGame = 18;
+constexpr int kStateCampaignEnd = 22;
+constexpr int kStateCredits = 19;
 constexpr int kAnyState = -1;
 constexpr int kGameEndedStates = -2;  // 14 or 15
 
 // The main menu's buttons (CMainMenu 0x474010).
-constexpr std::uint32_t kMainTutorial = offsetof(game::CMainMenu, tutorial_button);
-constexpr std::uint32_t kMainCampaign = offsetof(game::CMainMenu, campaign_button);
-constexpr std::uint32_t kMainOption = offsetof(game::CMainMenu, option_button);
-constexpr std::uint32_t kMainHelp = offsetof(game::CMainMenu, help_button);
-constexpr std::uint32_t kMainCredits = offsetof(game::CMainMenu, credits_button);
-constexpr std::uint32_t kMainQuit = offsetof(game::CMainMenu, quit_button);
-constexpr std::uint32_t kMainLoadGame = offsetof(game::CMainMenu, load_game_button);
+constexpr int kMainTutorial = offsetof(game::CMainMenu, tutorial_button);
+constexpr int kMainCampaign = offsetof(game::CMainMenu, campaign_button);
+constexpr int kMainOption = offsetof(game::CMainMenu, option_button);
+constexpr int kMainHelp = offsetof(game::CMainMenu, help_button);
+constexpr int kMainCredits = offsetof(game::CMainMenu, credits_button);
+constexpr int kMainQuit = offsetof(game::CMainMenu, quit_button);
+constexpr int kMainLoadGame = offsetof(game::CMainMenu, load_game_button);
 // CLoadGameDialog 0x47a320.
-constexpr std::uint32_t kLoadBack = offsetof(game::CLoadGameDialog, load_button);  // result 1
-constexpr std::uint32_t kLoadSavesTab = offsetof(game::CLoadGameDialog, saved_games_button);
-constexpr std::uint32_t kLoadCampaignsTab = offsetof(game::CLoadGameDialog, campaigns_button);
+constexpr int kLoadBack = offsetof(game::CLoadGameDialog, load_button);  // result 1
+constexpr int kLoadSavesTab = offsetof(game::CLoadGameDialog, saved_games_button);
+constexpr int kLoadCampaignsTab = offsetof(game::CLoadGameDialog, campaigns_button);
 // CNationSelectDialog 0x476f10, mode 0: +0xc4 result 14 (the Romans).
-constexpr std::uint32_t kNationRomans = offsetof(game::CNationSelectDialog, race_picture0);
+constexpr int kNationRomans = offsetof(game::CNationSelectDialog, race_picture0);
 // CCampaignDialog 0x478b90.
-constexpr std::uint32_t kCampaignStart = offsetof(game::CCampaignDialog, start_button);  // OnStartMission
-constexpr std::uint32_t kCampaignBack = offsetof(game::CCampaignDialog, back_button);    // result 1
+constexpr int kCampaignStart = offsetof(game::CCampaignDialog, start_button);  // OnStartMission
+constexpr int kCampaignBack = offsetof(game::CCampaignDialog, back_button);    // result 1
 // CCreditsDialog 0x4923d0: one button over the whole screen, result 1.
-constexpr std::uint32_t kCreditsButton = offsetof(game::CCreditsDialog, close_button);
+constexpr int kCreditsButton = offsetof(game::CCreditsDialog, close_button);
 // CGameStatsDialog 0x491820: one button over the whole screen, result 2.
-constexpr std::uint32_t kStatsButton = offsetof(game::CGameStatsDialog, close_button);
+constexpr int kStatsButton = offsetof(game::CGameStatsDialog, close_button);
 
 // The main menu's single player button (result 6: CGameSetupDialog).
-constexpr std::uint32_t kMainSinglePlayer = offsetof(game::CMainMenu, single_player_button);
+constexpr int kMainSinglePlayer = offsetof(game::CMainMenu, single_player_button);
 // The map selection CGameSetupDialog opens by itself (OnChooseMap 0x4878b0 ->
 // RunModalDialog 0x496cd0, which pushes the dialog's element on the current
 // screen's group (+0x38) as its captured child (+0x30)); CMapSelectDialog
 // 0x47fea0: its element at +0x269c, the "Single" maps tab +0x15c, OK +0x440,
 // the list's names (WCValOrderedVector<String>) +0x257c.
-constexpr std::uint32_t kMapSelectSingleTab = offsetof(game::CMapSelectDialog, tab_single);
-constexpr std::uint32_t kMapSelectOk = offsetof(game::CMapSelectDialog, ok_button);
+constexpr int kMapSelectSingleTab = offsetof(game::CMapSelectDialog, tab_single);
+constexpr int kMapSelectOk = offsetof(game::CMapSelectDialog, ok_button);
 // The map list (CListBox +0x4d8): a click sets its selection, then calls the
 // functor; OnOk 0x482c30 needs the selection.
-constexpr std::uint32_t kMapSelectList = offsetof(game::CMapSelectDialog, map_list);
+constexpr int kMapSelectList = offsetof(game::CMapSelectDialog, map_list);
 // CGameSetupDialog 0x484410: OK +0x3058 (result 2: CGameLaunchDialog).
-constexpr std::uint32_t kSetupOk = offsetof(game::CGameSetupDialog, ok_button);
+constexpr int kSetupOk = offsetof(game::CGameSetupDialog, ok_button);
 // CGameLaunchDialog 0x48b8d0: the race buttons (+0x70c the Romans; their
 // functor OnRaceButton 0x48ddf0), the start button +0xa34 (OnStartGame).
-constexpr std::uint32_t kLaunchRaceRomans = offsetof(game::CGameLaunchDialog, race_button1);
-constexpr std::uint32_t kLaunchStart = offsetof(game::CGameLaunchDialog, start_button);
+constexpr int kLaunchRaceRomans = offsetof(game::CGameLaunchDialog, race_button1);
+constexpr int kLaunchStart = offsetof(game::CGameLaunchDialog, start_button);
 // CBriefingDialog 0x479de0: the start button +0x974 (result 2).
-constexpr std::uint32_t kBriefingStart = offsetof(game::CBriefingDialog, ok_button);
-constexpr std::uint32_t kStateGameSetup = 9;
-constexpr std::uint32_t kStateGameLaunch = 3;
-constexpr std::uint32_t kStateBriefing = 21;
+constexpr int kBriefingStart = offsetof(game::CBriefingDialog, ok_button);
+constexpr int kStateGameSetup = 9;
+constexpr int kStateGameLaunch = 3;
+constexpr int kStateBriefing = 21;
 
 // A step acts once its screen has been there for kSettleFrames frames and
 // kSettleMs milliseconds (the menus update about twice a second when idle,
 // much faster while something moves).
 constexpr int kSettleFrames = 3;
-constexpr std::uint32_t kSettleMs = 1500;
-constexpr std::uint32_t kHeartbeatMs = 10000;
+constexpr int kSettleMs = 1500;
+constexpr int kHeartbeatMs = 10000;
 
 enum class Op {
     Screen,         // log the screen hash (the step's label)
@@ -217,8 +217,8 @@ struct Step {
     const char* screen;  // the current screen's class (null: any)
     Wait wait;
     Op op;
-    std::uint32_t arg;
-    std::uint32_t arg2 = 0;
+    int arg;
+    int arg2 = 0;
     const char* text = nullptr;
 };
 
@@ -237,11 +237,11 @@ constexpr const char* kCLoadGameDialog = "CLoadGameDialog";
 constexpr const char* kCMainMenu = "CMainMenu";
 constexpr const char* kCNationSelectDialog = "CNationSelectDialog";
 
-constexpr int kMain = static_cast<int>(kStateMainMenu);
-constexpr int kLoad = static_cast<int>(kStateLoadGame);
-constexpr int kNation = static_cast<int>(kStateNationSelect);
-constexpr int kCampaign = static_cast<int>(kStateCampaign);
-constexpr int kCredits = static_cast<int>(kStateCredits);
+constexpr int kMain = kStateMainMenu;
+constexpr int kLoad = kStateLoadGame;
+constexpr int kNation = kStateNationSelect;
+constexpr int kCampaign = kStateCampaign;
+constexpr int kCredits = kStateCredits;
 
 const std::vector<Step> kMenusScript = {
     {"main-menu", kMain, kCMainMenu, kIdle, Op::Screen, 0},
@@ -303,9 +303,9 @@ const std::vector<Step> kLoadSaveScript = {
     {"choose the savegame", kLoad, kCLoadGameDialog, kIdle, Op::ChooseSave, 0},
 };
 
-constexpr int kSetup = static_cast<int>(kStateGameSetup);
-constexpr int kLaunch = static_cast<int>(kStateGameLaunch);
-constexpr int kBriefing = static_cast<int>(kStateBriefing);
+constexpr int kSetup = kStateGameSetup;
+constexpr int kLaunch = kStateGameLaunch;
+constexpr int kBriefing = kStateBriefing;
 
 const std::vector<Step> kSinglePlayerScript = {
     {"main-menu", kMain, kCMainMenu, kIdle, Op::Screen, 0},
@@ -332,9 +332,9 @@ const std::vector<Step> kSinglePlayerScript = {
 // the main menu), CGameSetupDialog +0x2fc4 (OnCancel 0x4882e0: back to the
 // main menu), CGameLaunchDialog +0x90c (OnCancel 0x48c550). The script ends
 // after the last one (--exit-after-seconds ends the run).
-constexpr std::uint32_t kMapSelectCancel = offsetof(game::CMapSelectDialog, cancel_button);
-constexpr std::uint32_t kSetupCancel = offsetof(game::CGameSetupDialog, cancel_button);
-constexpr std::uint32_t kLaunchCancel = offsetof(game::CGameLaunchDialog, cancel_button);
+constexpr int kMapSelectCancel = offsetof(game::CMapSelectDialog, cancel_button);
+constexpr int kSetupCancel = offsetof(game::CGameSetupDialog, cancel_button);
+constexpr int kLaunchCancel = offsetof(game::CGameLaunchDialog, cancel_button);
 
 const std::vector<Step> kCancelsScript = {
     {"main-menu", kMain, kCMainMenu, kIdle, Op::Screen, 0},
@@ -362,17 +362,17 @@ const std::vector<Step> kCancelsScript = {
 
 // CGameSetupDialog members (game_setup_dialog_construct.cpp): the game name
 // edit, the team setup dropdown, the team count up-down, the team list.
-constexpr std::uint32_t kSetupNameEdit = offsetof(game::CGameSetupDialog, name_edit);
-constexpr std::uint32_t kSetupTeamSetup = offsetof(game::CGameSetupDialog, team_setup_dropdown);
-constexpr std::uint32_t kSetupTeamCount = offsetof(game::CGameSetupDialog, team_count_updown);
-constexpr std::uint32_t kSetupTeamList = offsetof(game::CGameSetupDialog, team_list);
+constexpr int kSetupNameEdit = offsetof(game::CGameSetupDialog, name_edit);
+constexpr int kSetupTeamSetup = offsetof(game::CGameSetupDialog, team_setup_dropdown);
+constexpr int kSetupTeamCount = offsetof(game::CGameSetupDialog, team_count_updown);
+constexpr int kSetupTeamList = offsetof(game::CGameSetupDialog, team_list);
 // CMapSelectDialog's player list (a CListView).
-constexpr std::uint32_t kMapSelectPlayerList = offsetof(game::CMapSelectDialog, player_list);
+constexpr int kMapSelectPlayerList = offsetof(game::CMapSelectDialog, player_list);
 // CUpDown's buttons, CDropdown's arrow button and drop list.
-constexpr std::uint32_t kUpDownUp = offsetof(game::CUpDown, up);
-constexpr std::uint32_t kUpDownDown = offsetof(game::CUpDown, down);
-constexpr std::uint32_t kDropdownArrow = offsetof(game::CDropdown, arrow);
-constexpr std::uint32_t kDropdownList = offsetof(game::CDropdown, list);
+constexpr int kUpDownUp = offsetof(game::CUpDown, up);
+constexpr int kUpDownDown = offsetof(game::CUpDown, down);
+constexpr int kDropdownArrow = offsetof(game::CDropdown, arrow);
+constexpr int kDropdownList = offsetof(game::CDropdown, list);
 
 // single-player with real mouse clicks and keys instead of the button
 // functions (CButton::OnLButtonDown / OnLButtonUp, the edit, list box,
@@ -418,15 +418,15 @@ const std::vector<Step> kInputSinglePlayerScript = {
     {"briefing: start (mouse)", kBriefing, kCBriefingDialog, kIdle, Op::MouseClick, kBriefingStart},
 };
 
-constexpr std::uint32_t kMapListBar = kMapSelectList + offsetof(game::ui::CListBox, scroll_bar);
-constexpr std::uint32_t kMapListUp = kMapListBar + offsetof(game::CVScrollBar, buttons[0]);
-constexpr std::uint32_t kMapListDown = kMapListBar + offsetof(game::CVScrollBar, buttons[1]);
-constexpr std::uint32_t kSetupFixed = offsetof(game::CGameSetupDialog, fixed_setup_button);
-constexpr std::uint32_t kSetupDuel = offsetof(game::CGameSetupDialog, duel_button);
-constexpr std::uint32_t kSetupGoodsObjective = offsetof(game::CGameSetupDialog, goods_objective_button);
-constexpr std::uint32_t kCampaignEndButton = offsetof(game::CCampaignEndDialog, close_button);
-constexpr int kCampaignEnd = static_cast<int>(kStateCampaignEnd);
-constexpr std::uint32_t kMissionCDCampaign = 3;  // the first campaign whose end shows the screen
+constexpr int kMapListBar = kMapSelectList + offsetof(game::ui::CListBox, scroll_bar);
+constexpr int kMapListUp = kMapListBar + offsetof(game::CVScrollBar, buttons[0]);
+constexpr int kMapListDown = kMapListBar + offsetof(game::CVScrollBar, buttons[1]);
+constexpr int kSetupFixed = offsetof(game::CGameSetupDialog, fixed_setup_button);
+constexpr int kSetupDuel = offsetof(game::CGameSetupDialog, duel_button);
+constexpr int kSetupGoodsObjective = offsetof(game::CGameSetupDialog, goods_objective_button);
+constexpr int kCampaignEndButton = offsetof(game::CCampaignEndDialog, close_button);
+constexpr int kCampaignEnd = kStateCampaignEnd;
+constexpr int kMissionCDCampaign = 3;  // the first campaign whose end shows the screen
 
 const std::vector<Step> kLeftoversScript = {
     {"main-menu", kMain, kCMainMenu, kIdle, Op::Screen, 0},
@@ -504,18 +504,18 @@ struct ScriptState {
     std::string name;
     std::size_t next = 0;
     int frames = 0;
-    std::uint32_t readySince = 0;
+    int readySince = 0;
     std::uint32_t lastState = 0xffffffffu;
     std::string lastScreen;
     bool lastBox = false;
-    std::uint32_t lastHeartbeat = 0;
+    int lastHeartbeat = 0;
 };
 
 ScriptState g_script;  // only touched by the menu thread
 
 std::string EnvironmentText(const char* name) {
     char value[512] = {};
-    const std::uint32_t length = LauncherOption(name, value, sizeof(value));
+    const int length = LauncherOption(name, value, sizeof(value));
     return (length > 0 && length < sizeof(value)) ? std::string(value, length) : std::string();
 }
 
@@ -568,14 +568,14 @@ const std::vector<Step>* ScriptNamed(const std::string& name) {
     return nullptr;
 }
 
-bool StateMatches(int wanted, std::uint32_t state) {
+bool StateMatches(int wanted, int state) {
     if (wanted == kAnyState) {
         return true;
     }
     if (wanted == kGameEndedStates) {
         return state == kStateGameEnded || state == kStateGameEndedCampaign;
     }
-    return state == static_cast<std::uint32_t>(wanted);
+    return state == wanted;
 }
 
 void ChooseSave(game::CLoadGameDialog* dialog) {
@@ -585,11 +585,11 @@ void ChooseSave(game::CLoadGameDialog* dialog) {
     }
     const auto& names = dialog->names;
     int index = -1;
-    for (std::uint32_t i = 0; i < names.size(); ++i) {
+    for (int i = 0; i < names.size(); ++i) {
         const std::string name = TextOf(names[i]);
         S3RE_LOG("menu-script: savegame list entry %u: '%s'", i, name.c_str());
         if (index < 0 && system_c::CompareIgnoringCase(name.c_str(), wanted.c_str()) == 0) {
-            index = static_cast<int>(i);
+            index = i;
         }
     }
     if (index < 0) {
@@ -618,14 +618,14 @@ void ChooseMap(game::CMapSelectDialog* dialog) {
     }
     const auto& names = dialog->file_names;
     int index = -1;
-    for (std::uint32_t i = 0; i < names.size(); ++i) {
+    for (int i = 0; i < names.size(); ++i) {
         std::string name = TextOf(names[i]);
         S3RE_LOG("menu-script: map list entry %u: '%s'", i, name.c_str());
         const std::size_t dot = name.rfind('.');
         const std::string stem = dot == std::string::npos ? name : name.substr(0, dot);
         if (index < 0 && (system_c::CompareIgnoringCase(name.c_str(), wanted.c_str()) == 0 ||
                           system_c::CompareIgnoringCase(stem.c_str(), wanted.c_str()) == 0)) {
-            index = static_cast<int>(i);
+            index = i;
         }
     }
     if (index < 0) {
@@ -633,8 +633,8 @@ void ChooseMap(game::CMapSelectDialog* dialog) {
         return;
     }
     S3RE_LOG("menu-script: choosing map %d ('%s')", index, wanted.c_str());
-    dialog->map_list.SetSelection(static_cast<std::uint32_t>(index), 1);
-    dialog->OnMapSelected(nullptr, static_cast<std::uint32_t>(index));
+    dialog->map_list.SetSelection(index, 1);
+    dialog->OnMapSelected(nullptr, index);
     S3RE_LOG("menu-script: the map choice returned");
 }
 
@@ -659,7 +659,7 @@ void MouseClickPart(std::uintptr_t control, bool low) {
     InjectClick(x, y, false);
 }
 
-void ClickListBoxLine(std::uintptr_t listBox, std::uint32_t line) {
+void ClickListBoxLine(std::uintptr_t listBox, int line) {
     int x = 0;
     int y = 0;
     ListBoxLineCenter(listBox, line, &x, &y);
@@ -669,7 +669,7 @@ void ClickListBoxLine(std::uintptr_t listBox, std::uint32_t line) {
 
 // A left, then a right click on the first column of a CListView's line (the
 // middle of the list when it has no such line).
-void ClickListViewLine(std::uintptr_t view, std::uint32_t line) {
+void ClickListViewLine(std::uintptr_t view, int line) {
     int x = 0;
     int y = 0;
     if (!ListViewCellCenter(view, line, 0, &x, &y)) {
@@ -764,9 +764,9 @@ void ChooseMission(game::menus::CDrawThread* thread) {
 
 // The screen after the last mission of a campaign (0..8, eight missions
 // each), as OnGameEnded shows it: the mission index already at the next one.
-void ShowCampaignEnd(game::menus::CDrawThread* thread, std::uint32_t campaign) {
+void ShowCampaignEnd(game::menus::CDrawThread* thread, int campaign) {
     constexpr int kMissionsPerCampaign = 8;
-    thread->campaign_mission = static_cast<int>(campaign + 1) * kMissionsPerCampaign;
+    thread->campaign_mission = (campaign + 1) * kMissionsPerCampaign;
     thread->SetActualScreen(kStateCampaignEnd);
     S3RE_LOG("menu-script: the end of campaign %u (menu state %u)", campaign, thread->menuState);
 }

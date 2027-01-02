@@ -54,19 +54,17 @@ namespace s3re::tooling {
 
 namespace {
 
-using U = std::uint32_t;
-
-constexpr U kSinglePlayer = 0;
-constexpr U kMultiplayer = 1;
-constexpr U kSaveSlot = 3;
-constexpr U kSlots = 8;
+constexpr int kSinglePlayer = 0;
+constexpr int kMultiplayer = 1;
+constexpr int kSaveSlot = 3;
+constexpr int kSlots = 8;
 
 // S3RE_SAVE_AT, or 0 if unset.
-U SaveAtTick() {
-    static const U value = [] {
+std::uint32_t SaveAtTick() {
+    static const int value = [] {
         char text[32] = {};
-        const std::uint32_t length = LauncherOption("S3RE_SAVE_AT", text, sizeof(text));
-        return (length > 0 && length < sizeof(text)) ? static_cast<U>(std::strtoul(text, nullptr, 10)) : 0U;
+        const int length = LauncherOption("S3RE_SAVE_AT", text, sizeof(text));
+        return (length > 0 && length < sizeof(text)) ? static_cast<std::uint32_t>(std::strtoul(text, nullptr, 10)) : 0U;
     }();
     return value;
 }
@@ -74,7 +72,7 @@ U SaveAtTick() {
 // S3RE_SAVE_DIR with a trailing backslash, or "" if unset.
 std::string SaveFolder() {
     char text[260] = {};
-    const std::uint32_t length = LauncherOption("S3RE_SAVE_DIR", text, sizeof(text));
+    const int length = LauncherOption("S3RE_SAVE_DIR", text, sizeof(text));
     if (length == 0 || length >= sizeof(text)) {
         return {};
     }
@@ -104,18 +102,16 @@ private:
     std::string saved_;
 };
 
-U Low8(U value) { return value & 0xff; }
+int Low8(std::uint32_t value) { return value & 0xff; }
 
-U SaveToSlot(game::CLogicThread* self, U multiplayer, U slot) {
-    using Fn = U (*)(game::CLogicThread*, U, U);
+int SaveToSlot(game::CLogicThread* self, int multiplayer, int slot) {
     return Low8(self->SaveGameToSlot(multiplayer, slot));
 }
 
 void LogSlotInfos(game::CLogicThread* self) {
-    using Fn = U (*)(game::CLogicThread*, U, U, std::string*, std::string*, std::string*);
-    for (U slot = 1; slot <= kSlots; ++slot) {
+    for (int slot = 1; slot <= kSlots; ++slot) {
         std::string label, race, date;
-        const U valid = self->ReadSaveSlotInfo(slot, &label, &race, &date) ? 1 : 0;
+        const int valid = self->ReadSaveSlotInfo(slot, &label, &race, &date) ? 1 : 0;
         S3RE_LOG("save-at: slot %u: valid %u, label \"%s\", race \"%s\", date \"%s\"", slot, valid, Text(label),
                  Text(race), Text(date));
     }
@@ -123,19 +119,19 @@ void LogSlotInfos(game::CLogicThread* self) {
 
 // The tick --save-at counts from: 0 for a new game, the first tick seen for
 // a game loaded with --load-save (as --exit-after-ticks).
-U TickBase(U tick) {
-    static const U base = HasLauncherOption("S3RE_LOAD_SAVE") ? tick : 0;
+std::uint32_t TickBase(std::uint32_t tick) {
+    static const std::uint32_t base = HasLauncherOption("S3RE_LOAD_SAVE") ? tick : 0;
     return base;
 }
 
 }  // namespace
 
 void SaveIfDue(game::CLogicThread* self) {
-    const U at = SaveAtTick();
+    const int at = SaveAtTick();
     if (at == 0 || g_done || self->world == nullptr) {
         return;
     }
-    const U base = TickBase(game::g_gameTick);
+    const int base = TickBase(game::g_gameTick);
     if (game::g_gameTick - base < at) {
         return;
     }
@@ -149,14 +145,14 @@ void SaveIfDue(game::CLogicThread* self) {
     S3RE_LOG("save-at: tick %lu (%lu after %lu): saving into %s", static_cast<unsigned long>(game::g_gameTick),
              static_cast<unsigned long>(game::g_gameTick - base), static_cast<unsigned long>(base), folder.c_str());
     RedirectedGameFolder redirect(folder);
-    const U saved = SaveToSlot(self, kSinglePlayer, kSaveSlot);
+    const int saved = SaveToSlot(self, kSinglePlayer, kSaveSlot);
     S3RE_LOG("save-at: SaveGameToSlot(single player, slot %u) = %u", kSaveSlot, saved);
     LogSlotInfos(self);
-    const U multi = SaveToSlot(self, kMultiplayer, 0);
-    const U committed = Low8(self->CommitMultiplayerSave());
+    const int multi = SaveToSlot(self, kMultiplayer, 0);
+    const int committed = Low8(self->CommitMultiplayerSave());
     S3RE_LOG("save-at: SaveGameToSlot(multiplayer) = %u, CommitMultiplayerSave = %u", multi, committed);
-    const U multi2 = SaveToSlot(self, kMultiplayer, 0);
-    const U discarded = Low8(self->DiscardMultiplayerTempSave());
+    const int multi2 = SaveToSlot(self, kMultiplayer, 0);
+    const int discarded = Low8(self->DiscardMultiplayerTempSave());
     S3RE_LOG("save-at: SaveGameToSlot(multiplayer) = %u, DiscardMultiplayerTempSave = %u", multi2, discarded);
     S3RE_LOG("save-at: done");
 }
