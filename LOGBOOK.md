@@ -17,10 +17,9 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 a time (`docs/tools/game_lock.md`). In parallel, for the user: a long game on the Mac (`docs/todo/macos.md`) and a copy of `evidence/` outside this PC (one is on `D:` since 2026-12-31).
 After it: network games of our own (`docs/todo/network.md`), and the enhancements (`docs/enhancements_plan.md`: a switch in the one program, off by default) as the very last thing.
 
-**Under way on 2027-01-02** (the PC crashed at 01:25, the Wi-Fi driver; the work was saved as commits on its branches): `feature/tls` (encryption for lobby and relay: written, being
-checked), `cleanup/int-sim` and `cleanup/int-ui` (unsigned numbers become `int`; each begins with an unproven commit "Unfinished"). Then the rest of "Modern C++" in
+**Under way on 2027-01-02** (the PC crashed at 01:25, the Wi-Fi driver; the work was saved as commits on its branches): `cleanup/int-sim` and `cleanup/int-ui` (unsigned numbers become `int`; each begins with an unproven commit "Unfinished"). Then the rest of "Modern C++" in
 `docs/todo/cleanup.md` (the user's goal of 2027-01-02). On Windows at 6434a3e04: seven network checks and `check_lobby.py` pass, 9 of 12 menu scripts are the same; still to run with a window: the
-menu scripts from `leftovers` on, all pictures, `check_s3lobby.py` (broken on `main`: it starts the deleted launcher; rewritten on `feature/tls`).
+menu scripts from `leftovers` on, all pictures, `check_s3lobby.py` (broken on `main`: it starts the deleted launcher; rewritten since, passes on Linux).
 
 **Decided by the user on 2026-12-31:** no games with S3.EXE or other versions (DirectPlay is gone); one program on Windows (the one with Windows' own
 functions is gone); maps and savegames of the original stay readable for good; GoogleTest; a body always in braces (clang-format puts them in).
@@ -38,6 +37,15 @@ Linux) in their documents and the archive.
 - Endings seen once and never explained: `docs/todo/evidence.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2027-01-02 (115): lobby and relay are encrypted; `int` for plain numbers begins
+- **TLS 1.3 for lobby and relay** (Mbed TLS here, Go's own library in `s3lobby`; `docs/network_layer.md`, "Encryption"): the server is known by its key's fingerprint, entered with the address
+  (`HOST:PORT#FINGERPRINT`). Without one the connection is encrypted but not checked, and the log says so. Cleartext only towards the test server, by `--lobby-cleartext`.
+  The review found: empty blocks could fill our memory without limit; a join request sent in part was never finished.
+- **`std::int32_t` is `int`** where it is only a number (the program byte for byte the same).
+- **Checked on the merged state, Windows:** 621 unit tests, 46 games. On the branch: unit tests and network games on Linux (direct, three through the relay, the encrypted lobby; all end with code 0),
+  the password not found on the wire, GitHub's Linux and macOS. **Not checked:** anything of it with a window on Windows, eight players, two real computers, `check_lan_systems.py`, the Docker file.
+- **Small thing left:** a server that is full only closes the connection, and our log then wrongly speaks of an older server.
 
 ### 2027-01-01 (114): every network game crashed at its end; the relay is a setting; the rest of the clean-up
 - **Fault of ours, on `main` from 09:40 to 21:00:** every network game ended with a crash (f7c886b8b). The list of what a thread waits for deleted what was in it, and the network thread no longer emptied
